@@ -1,8 +1,8 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-11-27T21:26:28.687894+00:00
-- 本轮原始发现：13
-- 未收录文章候选：45
+- 生成时间：2026-11-28T20:09:12.317848+00:00
+- 本轮原始发现：11
+- 未收录文章候选：46
 - 新信源候选：100
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
@@ -10,12 +10,12 @@
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
+- hn_official: ok · 0 条
 - accepted_link_graph: ok · 11 条
 
 ## 优先检查的新信源
 
-- **www.infoq.com** · PROBATION · 4 篇 · accepted_link_graph
+- **www.infoq.com** · PROBATION · 5 篇 · accepted_link_graph
 - **www.snowflake.com** · PROBATION · 4 篇 · accepted_link_graph
 - **www-cdn.anthropic.com** · PROBATION · 2 篇 · accepted_link_graph
 - **www.imf.org** · PROBATION · 1 篇 · accepted_link_graph
@@ -33,7 +33,7 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 97 次
+- **Visier Blog** · DEGRADED · 连续失败 99 次
 
 ## 优先检查的文章
 

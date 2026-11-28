@@ -1,6 +1,543 @@
 {
-  "generated_at": "2026-11-28T16:01:08.488580+08:00",
+  "generated_at": "2026-11-29T04:09:14.854279+08:00",
   "events": [
+    {
+      "event_id": "991b59f94cba",
+      "zh_title": "微软Azure AI Gateway正式独立发布",
+      "zh_summary": "微软将Azure AI Gateway从Azure API Management中的专属层级独立为正式商用的独立Azure服务，用于统一治理应用和Agent访问各类AI模型及MCP工具。该服务支持接入Foundry、Azure OpenAI、OpenAI、Anthropic、Bedrock、Vertex AI及任意OpenAI兼容端点，可按优先级/权重/条件路由并故障切换。定价为每网关每月1万次免费请求，2027年1月1日起每网关每月500美元含1000万次请求，超出部分每百万次20美元。私有网络仍处预览，Model Router也仍在预览。",
+      "reason": "AI网关正成为企业统一接入、路由与治理多模型和多MCP工具的关键基础设施层，其独立商用、跨厂商路由和按用户/团队/Agent的成本预算控制，对搭建AI数据平台与Agent体系的团队有直接参考价值。",
+      "full_zh": "Microsoft 已使 Azure AI Gateway 正式发布，作为一项独立的 Azure 服务，用于治理应用程序和代理如何访问 AI 模型和 MCP 工具，此时距其作为 Azure API Management 的专用层级进入公开预览已过去三个月。\n\n当 InfoQ 在 8 月报道该预览版时，AI 网关层级仅在 East US 2 和 Sweden Central 运行，不提供 SLA，也未公布定价。随着正式发布，Microsoft 已将其从 API Management 中移出，成为拥有仅面向 AI 路线图的独立产品。根据 Microsoft Learn 概述，这两项服务仍使用 Microsoft.ApiManagement 资源提供程序，但作为不同的资源类型，其他 API Management SKU 上的 AI 工作负载仍受支持。Microsoft 记录了从 AIGateway SKU 迁移的路径，并建议将业务 API 保留在 API Management 中，同时通过 AI Gateway 路由模型和工具流量。\n\n定价现已公开：每个网关每月获得 10,000 次免费请求，付费计费于 2027 年 1 月 1 日开始，每个网关每月 500 美元，最多 10 百万次请求，之后每增加一百万次请求另收 20 美元。该服务目前在 17 个区域运行，Microsoft 将在计费开始时公布区域价格。\n\n在模型方面，该网关作为前端对接 Microsoft Foundry、Azure OpenAI、OpenAI、Anthropic、Amazon Bedrock、Google Vertex AI，以及位于自定义别名之后的任何 OpenAI 兼容端点，支持按优先级、权重或自定义条件进行路由，并在后端之间进行故障转移。应用程序通过 OpenAI 兼容 API 或 Anthropic Messages API 调用它，而基于成本和质量的多模型路由器仍处于预览阶段。对于工具，它联合 MCP 服务器，并将 OpenAPI 规范、连接器和 API Management API 转换为 MCP 工具，Microsoft Agent 365 可以发现这些服务器并应用由网关执行的工具策略。\n\n（来源：Microsoft Tech Community）\n\n对于成本控制，该网关按用户、团队、应用程序、代理和提供程序跟踪令牌和估算成本，一旦估算支出达到限制，已执行的预算就会阻止新的请求。\n\nMicrosoft 将该服务定位为轴辐式模型中的枢纽，以 Foundry 项目作为辐条，这些项目可以共享部署（包括预配吞吐量），并故障转移到其他 Foundry 资源或提供程序。用于入站调用的 Private Link、用于专用后端的 VNet 集成，以及用于工具调用的 Defender 和 Purview 威胁防护仍处于预览阶段。\n\n应用程序继续使用标准 SDK，并将它们指向该网关而非模型提供程序。首次模型调用实验位于 Azure/aigateway 仓库中展示了这一模式，在 model 字段中使用网关别名，并以网关运行时密钥代替 Foundry 凭据：\n\nimport os\r\n\r\nfrom openai import OpenAI\r\n\r\ngateway_url = os.environ[\"AI_GATEWAY_URL\"].rstrip(\"/\")\r\nmodel = os.environ[\"AI_GATEWAY_MODEL\"]\r\n\r\nclient = OpenAI(\r\n    base_url=f\"{gateway_url}/default/models/openai/v1\",\r\n    api_key=os.environ[\"AI_GATEWAY_API_KEY\"],\r\n)\r\n\r\nresponse = client.responses.create(model=model, input=\"Write a one-sentence status update.\")\r\nprint(f\"Responses API:    {response.output_text}\")\n\n该网关在转发请求之前应用令牌限制、成本限制和内容安全措施，然后将调用方的密钥替换为它自己的托管标识令牌以访问 Foundry。\n\nDan Rios 是 Howden Insurance 的首席架构师兼 Microsoft MVP，他使用 Bicep 部署了该网关，对接一个 Foundry 模型和 Microsoft Learn MCP 服务器。他将按调用方计费策略称为最大的差异化优势，并指出 API Management 的文档化策略目录中没有等效的货币预算策略。他还发现，将网关与 Foundry 关联并不会阻止对 Foundry 的直接调用，因此团队需要专用终结点和 RBAC 来强制流量通过网关。在他帖子的 Reddit 讨论中，Rios 将部署工作流列为主要担忧：\n\n我唯一的抱怨是我使用 APIOps 作为我的 gitops 方法，而看起来使用 AI Gateway 时，我在这种方法上受到更多限制，只能使用一点 IaC，然后主要是 ClickOps。\n\n其他评论者质疑是否真的需要第二个网关。有人争辩说，Foundry 已经通过 Azure Policy、RBAC、令牌配额及其自己的模型路由器覆盖了大部分相同领域：\n\n当你花两倍多的价钱就能拥有两个网关（Foundry）时，为什么还要一个呢？\n\nRios 回复说，单个 AI Gateway 可以服务多个 Foundry 账户，正如 API Management 目前所做的那样，同时承认它并不便宜。第三位评论者关注代理的执行时机：\n\n按调用方计费策略是我想要看到的部分。当调用方超过限制时，它真的会切断调用方吗，还是只会在日志中出现？当代理在循环中调用模型时，事后报告有点晚\n\nMicrosoft 的公告和实验描述称，预算在请求到达模型之前就已强制执行，尽管限制是基于估算而非开票支出。在他对此次发布的 分析中，Darthick Somu 建议从试点开始，并警告说该网关“并不能消除对应用程序级安全检查、下游授权或模型评估的需求。”\n\n该 Azure/aigateway 仓库包含 26 个实验、一个 Azure CLI 扩展、一个编码代理插件和一个迁移工具，并且该服务的 文档可在 Microsoft Learn 上获取。",
+      "content_blocks": [
+        {
+          "type": "paragraph",
+          "id": "b-a6201f013072",
+          "children": [
+            {
+              "type": "text",
+              "text": "Microsoft 已使 ",
+              "marks": [],
+              "id": "t-f3f8da6e4773"
+            },
+            {
+              "type": "text",
+              "text": "Azure AI Gateway 正式发布",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644"
+                }
+              ],
+              "id": "t-582cc0e45dd0"
+            },
+            {
+              "type": "text",
+              "text": "，作为一项独立的 Azure 服务，用于治理应用程序和代理如何访问 AI 模型和 MCP 工具，此时距其作为 Azure API Management 的专用层级进入公开预览已过去三个月。",
+              "marks": [],
+              "id": "t-e4451ee2f778"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-f07091d2f6ed",
+          "children": [
+            {
+              "type": "text",
+              "text": "当 InfoQ ",
+              "marks": [],
+              "id": "t-7a41803937ae"
+            },
+            {
+              "type": "text",
+              "text": "在 8 月报道该预览版时",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://www.infoq.com/news/2026/08/azure-apim-ai-gateway-tier/"
+                }
+              ],
+              "id": "t-17bb035e9323"
+            },
+            {
+              "type": "text",
+              "text": "，AI 网关层级仅在 East US 2 和 Sweden Central 运行，不提供 SLA，也未公布定价。随着正式发布，Microsoft 已将其从 API Management 中移出，成为拥有仅面向 AI 路线图的独立产品。根据 ",
+              "marks": [],
+              "id": "t-7bd06d7f08ae"
+            },
+            {
+              "type": "text",
+              "text": "Microsoft Learn 概述",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://learn.microsoft.com/en-us/azure/ai-gateway/overview"
+                }
+              ],
+              "id": "t-f4416fd9e8f6"
+            },
+            {
+              "type": "text",
+              "text": "，这两项服务仍使用 Microsoft.ApiManagement 资源提供程序，但作为不同的资源类型，其他 API Management SKU 上的 AI 工作负载仍受支持。Microsoft 记录了从 AIGateway SKU 迁移的路径，并建议将业务 API 保留在 API Management 中，同时通过 AI Gateway 路由模型和工具流量。",
+              "marks": [],
+              "id": "t-35be5c74198e"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-6a16450c05e5",
+          "children": [
+            {
+              "type": "text",
+              "text": "定价现已公开：每个网关每月获得 10,000 次免费请求，付费计费于 2027 年 1 月 1 日开始，每个网关每月 500 美元，最多 10 百万次请求，之后每增加一百万次请求另收 20 美元。该服务目前在 17 个区域运行，Microsoft 将在计费开始时公布区域价格。",
+              "marks": [],
+              "id": "t-858da9f489f1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-966f67063b34",
+          "children": [
+            {
+              "type": "text",
+              "text": "在模型方面，该网关作为前端对接 Microsoft Foundry、Azure OpenAI、OpenAI、Anthropic、Amazon Bedrock、Google Vertex AI，以及位于自定义别名之后的任何 OpenAI 兼容端点，支持按优先级、权重或自定义条件进行路由，并在后端之间进行故障转移。应用程序通过 OpenAI 兼容 API 或 Anthropic Messages API 调用它，而基于成本和质量的多模型路由器仍处于预览阶段。对于工具，它联合 MCP 服务器，并将 OpenAPI 规范、连接器和 API Management API 转换为 MCP 工具，Microsoft Agent 365 可以发现这些服务器并应用由网关执行的工具策略。",
+              "marks": [],
+              "id": "t-ed5fc9d4b379"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-26fbf8815ad3",
+          "children": [
+            {
+              "type": "text",
+              "text": "（来源：",
+              "marks": [
+                "em"
+              ],
+              "id": "t-9dd55b8b15c8"
+            },
+            {
+              "type": "text",
+              "text": "Microsoft Tech Community",
+              "marks": [
+                "em",
+                {
+                  "type": "link",
+                  "href": "https://techcommunity.microsoft.com/blog/integrationsonazureblog/azure-ai-gateway-is-now-generally-available-ship-faster-stay-in-control/4572644"
+                }
+              ],
+              "id": "t-5bc20ace7055"
+            },
+            {
+              "type": "text",
+              "text": "）",
+              "marks": [
+                "em"
+              ],
+              "id": "t-46c48b398723"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-99327ca6a286",
+          "children": [
+            {
+              "type": "text",
+              "text": "对于成本控制，该网关按用户、团队、应用程序、代理和提供程序跟踪令牌和估算成本，一旦估算支出达到限制，已执行的预算就会阻止新的请求。",
+              "marks": [],
+              "id": "t-6bebfc3ddb2e"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-e74ebe012454",
+          "children": [
+            {
+              "type": "text",
+              "text": "Microsoft 将该服务定位为轴辐式模型中的枢纽，以 Foundry 项目作为辐条，这些项目可以共享部署（包括预配吞吐量），并故障转移到其他 Foundry 资源或提供程序。用于入站调用的 Private Link、用于专用后端的 VNet 集成，以及用于工具调用的 Defender 和 Purview 威胁防护仍处于预览阶段。",
+              "marks": [],
+              "id": "t-53fffd194718"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-c77e62d7a844",
+          "children": [
+            {
+              "type": "text",
+              "text": "应用程序继续使用标准 SDK，并将它们指向该网关而非模型提供程序。",
+              "marks": [],
+              "id": "t-07950275964f"
+            },
+            {
+              "type": "text",
+              "text": "首次模型调用实验",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://azure.github.io/aigateway/labs/02-first-model-call/"
+                }
+              ],
+              "id": "t-c17e8902267d"
+            },
+            {
+              "type": "text",
+              "text": "位于 ",
+              "marks": [],
+              "id": "t-a066e7cad53e"
+            },
+            {
+              "type": "text",
+              "text": "Azure/aigateway 仓库",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://github.com/Azure/aigateway"
+                }
+              ],
+              "id": "t-ddc6fcb18547"
+            },
+            {
+              "type": "text",
+              "text": "中展示了这一模式，在 model 字段中使用网关别名，并以网关运行时密钥代替 Foundry 凭据：",
+              "marks": [],
+              "id": "t-6bc0ab7736a9"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-543beb4900f7",
+          "text": "import os\r\n\r\nfrom openai import OpenAI\r\n\r\ngateway_url = os.environ[\"AI_GATEWAY_URL\"].rstrip(\"/\")\r\nmodel = os.environ[\"AI_GATEWAY_MODEL\"]\r\n\r\nclient = OpenAI(\r\n    base_url=f\"{gateway_url}/default/models/openai/v1\",\r\n    api_key=os.environ[\"AI_GATEWAY_API_KEY\"],\r\n)\r\n\r\nresponse = client.responses.create(model=model, input=\"Write a one-sentence status update.\")\r\nprint(f\"Responses API:    {response.output_text}\")"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-2046315d6fd5",
+          "children": [
+            {
+              "type": "text",
+              "text": "该网关在转发请求之前应用令牌限制、成本限制和内容安全措施，然后将调用方的密钥替换为它自己的托管标识令牌以访问 Foundry。",
+              "marks": [],
+              "id": "t-dbfffaa899cc"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-470950a76042",
+          "children": [
+            {
+              "type": "text",
+              "text": "Dan Rios 是 Howden Insurance 的首席架构师兼 Microsoft MVP，他",
+              "marks": [],
+              "id": "t-ff25f4fb0e5f"
+            },
+            {
+              "type": "text",
+              "text": "使用 Bicep 部署了该网关",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://rios.engineer/a-closer-look-at-microsoft-foundry-ai-gateway/"
+                }
+              ],
+              "id": "t-1b1fcd81b1ef"
+            },
+            {
+              "type": "text",
+              "text": "，对接一个 Foundry 模型和 Microsoft Learn MCP 服务器。他将按调用方计费策略称为最大的差异化优势，并指出 API Management 的文档化策略目录中没有等效的货币预算策略。他还发现，将网关与 Foundry 关联并不会阻止对 Foundry 的直接调用，因此团队需要专用终结点和 RBAC 来强制流量通过网关。在他帖子的 ",
+              "marks": [],
+              "id": "t-1aabe2d7d22e"
+            },
+            {
+              "type": "text",
+              "text": "Reddit 讨论",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://www.reddit.com/r/AZURE/comments/1y0b1nn/a_closer_look_at_microsoft_foundry_ai_gateway/"
+                }
+              ],
+              "id": "t-717e6f01be4b"
+            },
+            {
+              "type": "text",
+              "text": "中，Rios 将部署工作流列为主要担忧：",
+              "marks": [],
+              "id": "t-b6f7ab57ffcb"
+            }
+          ]
+        },
+        {
+          "type": "blockquote",
+          "id": "b-c20843250e63",
+          "children": [
+            {
+              "type": "text",
+              "text": "  我唯一的抱怨是我使用 APIOps 作为我的 gitops 方法，而看起来使用 AI Gateway 时，我在这种方法上受到更多限制，只能使用一点 IaC，然后主要是 ClickOps。 ",
+              "marks": [],
+              "id": "t-baa0ca858f3a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-64325170ef38",
+          "children": [
+            {
+              "type": "text",
+              "text": "其他评论者质疑是否真的需要第二个网关。有人争辩说，Foundry 已经通过 Azure Policy、RBAC、令牌配额及其自己的模型路由器覆盖了大部分相同领域：",
+              "marks": [],
+              "id": "t-236146fa25c6"
+            }
+          ]
+        },
+        {
+          "type": "blockquote",
+          "id": "b-48009e59fe97",
+          "children": [
+            {
+              "type": "text",
+              "text": "  当你花两倍多的价钱就能拥有两个网关（Foundry）时，为什么还要一个呢？ ",
+              "marks": [],
+              "id": "t-e6ea3c4ff136"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-749f8de11376",
+          "children": [
+            {
+              "type": "text",
+              "text": "Rios 回复说，单个 AI Gateway 可以服务多个 Foundry 账户，正如 API Management 目前所做的那样，同时承认它并不便宜。第三位评论者关注代理的执行时机：",
+              "marks": [],
+              "id": "t-64f85a782de9"
+            }
+          ]
+        },
+        {
+          "type": "blockquote",
+          "id": "b-4c6edaafb900",
+          "children": [
+            {
+              "type": "text",
+              "text": "  按调用方计费策略是我想要看到的部分。当调用方超过限制时，它真的会切断调用方吗，还是只会在日志中出现？当代理在循环中调用模型时，事后报告有点晚 ",
+              "marks": [],
+              "id": "t-d3998fbcea5a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-f931440aeec0",
+          "children": [
+            {
+              "type": "text",
+              "text": "Microsoft 的公告和实验描述称，预算在请求到达模型之前就已强制执行，尽管限制是基于估算而非开票支出。在他对此次发布的 ",
+              "marks": [],
+              "id": "t-421507538896"
+            },
+            {
+              "type": "text",
+              "text": "分析",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://darthicksomu.com/azure-ai-gateway-ga-enterprise-multi-model-access/"
+                }
+              ],
+              "id": "t-da6cd86fce51"
+            },
+            {
+              "type": "text",
+              "text": "中，Darthick Somu 建议从试点开始，并警告说该网关“并不能消除对应用程序级安全检查、下游授权或模型评估的需求。”",
+              "marks": [],
+              "id": "t-d831e9435633"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-f714623c0d1b",
+          "children": [
+            {
+              "type": "text",
+              "text": "该",
+              "marks": [],
+              "id": "t-4b8733e625de"
+            },
+            {
+              "type": "text",
+              "text": " Azure/aigateway 仓库",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://github.com/Azure/aigateway"
+                }
+              ],
+              "id": "t-37857dc4893b"
+            },
+            {
+              "type": "text",
+              "text": "包含 26 个实验、一个 Azure CLI 扩展、一个编码代理插件和一个迁移工具，并且该服务的 ",
+              "marks": [],
+              "id": "t-82ebda3cf062"
+            },
+            {
+              "type": "text",
+              "text": "文档",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://learn.microsoft.com/en-us/azure/ai-gateway/"
+                }
+              ],
+              "id": "t-d6d4274eb37c"
+            },
+            {
+              "type": "text",
+              "text": "可在 Microsoft Learn 上获取。",
+              "marks": [],
+              "id": "t-f4f0250483d9"
+            }
+          ]
+        }
+      ],
+      "content_format": "blocks-v1",
+      "category": "platform",
+      "category_label": "AI 数据平台",
+      "vendors": [
+        "Microsoft",
+        "Azure",
+        "OpenAI",
+        "Anthropic",
+        "Amazon"
+      ],
+      "heat": 57,
+      "star": false,
+      "importance": 62,
+      "quality_score": 62,
+      "trend_score": 52,
+      "signal": 0,
+      "topics": [
+        "平台AI化"
+      ],
+      "shelf": "news",
+      "pinned": false,
+      "published": "2026-11-28T14:47:00+08:00",
+      "first_seen": "2026-11-29T04:09:14.854279+08:00",
+      "items": [
+        {
+          "id": "2a6ccf9bd922",
+          "source": "InfoQ（AI/数据工程）",
+          "link": "https://www.infoq.com/news/2026/11/azure-ai-gateway-ga/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+          "published": "2026-11-28T14:47:00+08:00",
+          "ingested_at": "2026-11-29T04:09:14.854279+08:00",
+          "title": "Azure AI Gateway Reaches General Availability as a Standalone Service"
+        }
+      ],
+      "work_tags": {
+        "taxonomy_version": "work-tags-v1",
+        "product_objects": [
+          "Agent接口与工具",
+          "权限与治理"
+        ],
+        "use_cases": [
+          "Agent构建",
+          "生产评估与运营"
+        ],
+        "decision_concerns": [
+          "权限与安全",
+          "成本与性能"
+        ]
+      },
+      "quality_breakdown": {
+        "originality": 14,
+        "evidence_density": 18,
+        "information_gain": 16,
+        "actionability_depth": 14
+      },
+      "enrichment_status": "complete",
+      "content_parse": {
+        "run_id": "github-46184033592-1",
+        "processor_version": "original-first-v7",
+        "attempted_at": "2026-11-29T04:10:22.283932+08:00",
+        "status": "ready",
+        "source": "InfoQ（AI/数据工程）",
+        "strategy": "semantic_container",
+        "blocks": 18,
+        "text_chars": 5403,
+        "figures": 0,
+        "tables": 0,
+        "figures_discovered": 0,
+        "figures_selected": 0,
+        "figures_rejected": 0,
+        "candidate_count": 17,
+        "figures_rejected_author": 0,
+        "figures_rejected_decorative": 0,
+        "figures_rejected_duplicate": 0,
+        "figures_rejected_small": 0,
+        "figures_rejected_limit": 0,
+        "trimmed_tail_blocks": 2,
+        "trimmed_head_blocks": 0,
+        "trimmed_promotional_blocks": 0,
+        "trimmed_embedded_ui_blocks": 0,
+        "embedded_ui_components": 0,
+        "selected_depth": 10,
+        "selected_raw_blocks": 20,
+        "selected_raw_text_chars": 5440,
+        "broad_raw_blocks": 38,
+        "broad_raw_text_chars": 7089,
+        "parent_extra_blocks": 18,
+        "candidate_count_raw": 30,
+        "candidate_duplicates": 13,
+        "candidate_quality_rejected": 7,
+        "duplicate_blocks": 0,
+        "selected_score": 1008.01,
+        "quality_status": "pass",
+        "boundary_marker": "About the Author",
+        "selected_tag": "div",
+        "focus_ratio": 0.7674,
+        "link_ratio": 0.05,
+        "duplicate_ratio": 0.0,
+        "selection_evidence": [
+          "tail_boundary",
+          "prose_density",
+          "integrity_gate",
+          "semantic_container"
+        ],
+        "media": {
+          "figures": 0,
+          "cached": 0,
+          "link_only": 0,
+          "policy_version": "source-cdn-v1"
+        },
+        "content_mode": "translated",
+        "source_language": "other",
+        "translation_status": "complete",
+        "source_content_hash": "7668604d88a18f2301dd0483",
+        "translation": {
+          "run_id": "github-46184033592-1",
+          "policy_version": "faithful-translation-retry-v1",
+          "attempted_at": "2026-11-29T04:10:22.283970+08:00",
+          "purpose": "body_translation",
+          "status": "complete"
+        }
+      },
+      "content_mode": "translated",
+      "content_level": "translated",
+      "source_language": "other",
+      "translation_status": "complete",
+      "source_content_hash": "7668604d88a18f2301dd0483",
+      "body_chars": 2693
+    },
     {
       "event_id": "1b54c00f7ee9",
       "zh_title": "追知工科用工业大模型学习老师傅手感，切入5.4万亿制程环节",
@@ -845,11 +1382,11 @@
         "追知工科",
         "应流股份"
       ],
-      "heat": 68,
+      "heat": 63,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 63,
+      "trend_score": 53,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -1907,11 +2444,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 64,
+      "heat": 59,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 63,
+      "trend_score": 53,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -3077,11 +3614,11 @@
         "卖家精灵",
         "Bright Data"
       ],
-      "heat": 68,
+      "heat": 63,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 62,
+      "trend_score": 52,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -4324,11 +4861,11 @@
       "vendors": [
         "腾讯"
       ],
-      "heat": 61,
+      "heat": 57,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 52,
+      "trend_score": 43,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -4910,11 +5447,11 @@
       "vendors": [
         "DoorDash"
       ],
-      "heat": 65,
+      "heat": 61,
       "star": true,
       "importance": 85,
       "quality_score": 85,
-      "trend_score": 48,
+      "trend_score": 41,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -5504,11 +6041,11 @@
         "PingCAP",
         "Databricks"
       ],
-      "heat": 57,
+      "heat": 53,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 48,
+      "trend_score": 40,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -6386,11 +6923,11 @@
       "vendors": [
         "Microsoft"
       ],
-      "heat": 51,
+      "heat": 47,
       "star": false,
       "importance": 58,
       "quality_score": 58,
-      "trend_score": 46,
+      "trend_score": 39,
       "signal": 0,
       "topics": [
         "组织人才",
@@ -8444,11 +8981,11 @@
         "Quickwit",
         "ClickHouse"
       ],
-      "heat": 60,
+      "heat": 56,
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 42,
+      "trend_score": 36,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -10988,11 +11525,11 @@
         "Google",
         "Google Cloud"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -11727,11 +12264,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 55,
+      "heat": 51,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 45,
+      "trend_score": 38,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -13941,11 +14478,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 46,
+      "heat": 43,
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 35,
+      "trend_score": 29,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -16960,11 +17497,11 @@
         "ClickHouse",
         "RunReveal"
       ],
-      "heat": 33,
+      "heat": 31,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -18779,11 +19316,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 47,
+      "heat": 44,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 34,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -19791,11 +20328,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 49,
+      "heat": 45,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 35,
+      "trend_score": 30,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -20664,11 +21201,11 @@
       "vendors": [
         "火山引擎"
       ],
-      "heat": 46,
+      "heat": 43,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 35,
+      "trend_score": 29,
       "signal": 0,
       "topics": [],
       "shelf": "news",
@@ -21335,11 +21872,11 @@
         "谷歌",
         "Cockroach Labs"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 56,
       "quality_score": 56,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -22903,11 +23440,11 @@
         "Presto",
         "StarRocks"
       ],
-      "heat": 51,
+      "heat": 49,
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -23123,11 +23660,11 @@
       "vendors": [
         "美团闪购"
       ],
-      "heat": 40,
+      "heat": 37,
       "star": false,
       "importance": 47,
       "quality_score": 47,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "客户运营",
@@ -23465,11 +24002,11 @@
       "vendors": [
         "美团"
       ],
-      "heat": 50,
+      "heat": 47,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -25435,11 +25972,11 @@
         "Decagon",
         "Agora"
       ],
-      "heat": 45,
+      "heat": 42,
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 32,
+      "trend_score": 27,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -26516,11 +27053,11 @@
       "vendors": [
         "Dell"
       ],
-      "heat": 47,
+      "heat": 44,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -27574,11 +28111,11 @@
         "Microsoft",
         "Azure"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 56,
       "quality_score": 56,
-      "trend_score": 31,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -28445,11 +28982,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 50,
+      "heat": 47,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 32,
+      "trend_score": 27,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -29670,11 +30207,11 @@
       "vendors": [
         "思迈特软件"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -34077,11 +34614,11 @@
       "vendors": [
         "爱分析"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "语义层",
@@ -34952,11 +35489,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 45,
+      "heat": 43,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "实时分析"
@@ -38267,11 +38804,11 @@
         "TiDB",
         "MongoDB"
       ],
-      "heat": 53,
+      "heat": 51,
       "star": true,
       "importance": 86,
       "quality_score": 86,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -38711,11 +39248,11 @@
       "vendors": [
         "DoorDash"
       ],
-      "heat": 48,
+      "heat": 46,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 25,
+      "trend_score": 21,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -38946,11 +39483,11 @@
       "vendors": [
         "OpenAI"
       ],
-      "heat": 49,
+      "heat": 47,
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 22,
+      "trend_score": 18,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -40866,11 +41403,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 51,
+      "heat": 48,
       "star": true,
       "importance": 80,
       "quality_score": 80,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -43159,11 +43696,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 54,
+      "heat": 52,
       "star": true,
       "importance": 87,
       "quality_score": 87,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -43940,11 +44477,11 @@
         "Dataverse",
         "Fabric"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -45725,11 +46262,11 @@
       "vendors": [
         "腾讯云"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 23,
+      "trend_score": 20,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -46257,11 +46794,11 @@
         "OceanBase",
         "蚂蚁"
       ],
-      "heat": 44,
+      "heat": 42,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -47052,11 +47589,11 @@
         "数翊科技",
         "爱分析"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 59,
       "quality_score": 59,
-      "trend_score": 20,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -48976,11 +49513,11 @@
       "category": "insight",
       "category_label": "AI分析",
       "vendors": [],
-      "heat": 39,
+      "heat": 37,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 20,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "销售增长"
@@ -50091,11 +50628,11 @@
         "ClickHouse",
         "DBOS"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 19,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -53115,11 +53652,11 @@
         "PostgreSQL",
         "Ubicloud"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -54021,11 +54558,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 35,
+      "heat": 33,
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -56044,11 +56581,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 40,
+      "heat": 39,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 16,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -57633,11 +58170,11 @@
         "Snowflake",
         "dbt Labs"
       ],
-      "heat": 45,
+      "heat": 44,
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -59535,7 +60072,7 @@
       "star": false,
       "importance": 54,
       "quality_score": 54,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -60408,11 +60945,11 @@
         "Dagster",
         "dbt Labs"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -62088,11 +62625,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -64621,11 +65158,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -65054,11 +65591,11 @@
         "ClickHouse",
         "AWS"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -65970,11 +66507,11 @@
       "category": "product",
       "category_label": "数据产品",
       "vendors": [],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -66092,11 +66629,11 @@
       "category": "product",
       "category_label": "数据产品",
       "vendors": [],
-      "heat": 23,
+      "heat": 22,
       "star": false,
       "importance": 35,
       "quality_score": 35,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "数据人",
@@ -67012,11 +67549,11 @@
       "vendors": [
         "百度智能云"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -67930,11 +68467,11 @@
       "vendors": [
         "亚马逊云科技"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -68822,11 +69359,11 @@
         "西部数据",
         "IDC"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -69396,11 +69933,11 @@
       "vendors": [
         "Netflix"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -71126,11 +71663,11 @@
         "Snowflake",
         "Fivetran"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -72305,11 +72842,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 41,
+      "heat": 39,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -73298,11 +73835,11 @@
         "Snowflake",
         "BigQuery"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -76043,11 +76580,11 @@
         "PingCAP",
         "TiDB"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -76743,11 +77280,11 @@
         "Databricks",
         "Snowflake"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "语义层",
@@ -77178,7 +77715,7 @@
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -80541,11 +81078,11 @@
         "Pinterest",
         "Intel"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [],
       "shelf": "evergreen",
@@ -81460,11 +81997,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -82211,11 +82748,11 @@
         "WorkBuddy",
         "CodeBuddy"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -83543,11 +84080,11 @@
       "vendors": [
         "腾讯元宝"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 86,
       "quality_score": 86,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -84080,11 +84617,11 @@
       "vendors": [
         "Google"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -84563,11 +85100,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -88105,7 +88642,7 @@
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -88983,11 +89520,11 @@
       "vendors": [
         "阿里巴巴"
       ],
-      "heat": 27,
+      "heat": 26,
       "star": false,
       "importance": 53,
       "quality_score": 53,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -89598,7 +90135,7 @@
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -90297,7 +90834,7 @@
       "star": false,
       "importance": 54,
       "quality_score": 54,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -91002,7 +91539,7 @@
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "语义层",
@@ -96969,7 +97506,7 @@
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -97445,7 +97982,7 @@
         "Google",
         "CNCF"
       ],
-      "heat": 30,
+      "heat": 29,
       "star": false,
       "importance": 61,
       "quality_score": 61,
@@ -97813,7 +98350,7 @@
       "star": false,
       "importance": 49,
       "quality_score": 49,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -98793,11 +99330,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 25,
+      "heat": 24,
       "star": false,
       "importance": 49,
       "quality_score": 49,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "数据人"
@@ -100370,7 +100907,7 @@
       "star": false,
       "importance": 44,
       "quality_score": 44,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "客户运营"
@@ -101590,11 +102127,11 @@
         "Dataform",
         "Vodafone"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -102625,11 +103162,11 @@
         "Google",
         "Google Cloud"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -104701,11 +105238,11 @@
         "Google",
         "Google Cloud"
       ],
-      "heat": 30,
+      "heat": 29,
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -105826,11 +106363,11 @@
         "Google Cloud",
         "BigQuery"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -108726,11 +109263,11 @@
       "vendors": [
         "DuckDB"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -109420,7 +109957,7 @@
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 18,
+      "trend_score": 17,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -112022,7 +112559,7 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 32,
+      "heat": 31,
       "star": false,
       "importance": 66,
       "quality_score": 66,
@@ -113293,11 +113830,11 @@
         "AWS",
         "Amazon MSK"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 88,
       "quality_score": 88,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "实时分析"
@@ -120413,7 +120950,7 @@
         "AWS",
         "Amazon Redshift"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 73,
       "quality_score": 73,
@@ -121674,7 +122211,7 @@
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -121826,7 +122363,7 @@
       "editorial_pick": true,
       "curated_at": "2026-11-20T07:00:00+00:00",
       "quality_score": 80,
-      "trend_score": 4
+      "trend_score": 3
     },
     {
       "event_id": "7f753283bbd1",
@@ -121867,7 +122404,7 @@
       "editorial_pick": true,
       "curated_at": "2026-11-20T07:00:00+00:00",
       "quality_score": 80,
-      "trend_score": 4
+      "trend_score": 3
     },
     {
       "event_id": "63167b41129f",
@@ -125218,7 +125755,7 @@
       "vendors": [
         "Indeed"
       ],
-      "heat": 29,
+      "heat": 28,
       "star": false,
       "importance": 61,
       "quality_score": 61,
@@ -126292,7 +126829,7 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 26,
+      "heat": 25,
       "star": false,
       "importance": 53,
       "quality_score": 53,
@@ -128137,7 +128674,7 @@
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -140789,7 +141326,7 @@
       "star": false,
       "importance": 59,
       "quality_score": 59,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -141809,7 +142346,7 @@
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -143160,7 +143697,7 @@
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "实时分析"
@@ -176542,7 +177079,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -189712,7 +190249,7 @@
         "Stitch",
         "dbt Labs"
       ],
-      "heat": 28,
+      "heat": 27,
       "star": false,
       "importance": 59,
       "quality_score": 59,
@@ -192009,7 +192546,7 @@
       "vendors": [
         "百度"
       ],
-      "heat": 29,
+      "heat": 28,
       "star": false,
       "importance": 61,
       "quality_score": 61,
@@ -193490,7 +194027,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -195322,7 +195859,7 @@
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "语义层",
@@ -199774,7 +200311,7 @@
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -201314,7 +201851,7 @@
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -205063,11 +205600,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -205186,7 +205723,7 @@
       "zh_title": "用Claude Code与Snowflake搭建可复现的AI研究分析环境",
       "zh_summary": "作者介绍了自己日常用于研究数据分析和论文写作的环境：数据与数据版本记录都放在Snowflake，笔记本上只保留代码与稿件；Claude Code通过SQL和MCP server两种方式访问Snowflake，并把每次分析的输入与结果写回Snowflake，从而在任何没有数据的机器上复现分析。代码与图表推送到GitHub，用GitHub审阅产出，离开工位时用手机端远程下达指令。作者使用20美元/月的Claude Code Pro，笔记本是无GPU的老款Intel Mac，聚合计算全部放到Snowflake执行。",
       "reason": "展示了一种“数据在云数仓、代码在Git仓库、Agent作为分析执行层”的可复现分析工作流，对思考Data Agent与数据平台如何协作的数据从业者有直接参考价值。",
-      "full_zh": "This article shows the environment I use every day for research data analysis and paper writing.\n\nThe big picture\n\nOnly code and manuscripts live on my laptop. Snowflake holds the data itself and records which version of the data I used. Claude Code reaches the data in Snowflake in two ways: SQL (snow sql) and an MCP server. I also write the inputs and results of each analysis back to Snowflake, so an analysis can be reproduced from Snowflake even on a machine that has no data.\n\nCode, manuscripts and figures are pushed to GitHub, and I review the output on GitHub. When I am away from my desk, I check the output in the GitHub app on my phone and give Claude Code the next instruction through Remote Control in the Claude app.\n\nMy laptop is an Intel MacBook from a few years ago, with 32 GB of memory and no GPU. Aggregations over billions of rows and anything that needs a GPU run in Snowflake, so the laptop’s specs are not a problem.\n\nTools\n\nI use Claude Code on the Pro plan at 20 dollars a month. On weekdays I have little time for research and do not ask Claude Code for that much, so I do not need a higher plan.\n\nI have no strong preferences about the analysis language or how environments are managed. Claude Code writes the analysis code and sets up the libraries and environments it needs. Whether it writes Python or R, and which tool it uses to isolate environments, I take whatever Claude Code picks.\n\nI used to write R in RStudio and keep analysis environments consistent with Docker. I no longer open either. Claude Code writes the code, builds the environment and fixes the errors, so the tools built for humans to do those things are no longer needed. I open an editor mostly when I read and edit a manuscript myself.\n\nClaude Code pushes its output straight to GitHub, so I check manuscript diffs and figures on GitHub. Apart from editing manuscripts, I rarely open VS Code. One terminal is enough.\n\nHow the workspace is organized\n\nEach paper has its own GitHub repository for code and manuscript. I bundle them into one workspace with git submodules and start Claude Code at the root of that workspace.\n\nworkspace/\n├── CLAUDE.md            rules for the whole workspace\n├── .claude/skills/      skills (wrappers that call each repository's skills, plus shared skills)\n├── scripts/             bootstrap / sync / add-repo / skill wrapper generation\n└── repos/               one repository per paper (git submodules)\n\nIn one session, I can ask for work that crosses repositories, such as referring to the analysis code of my first paper from my second paper, or reading a manuscript in a co-author’s repository.\n\nDay-to-day operations are wrapped in three scripts.\n\n./scripts/bootstrap.sh         # fetch all repositories for the first time\n./scripts/sync.sh              # update all repositories to the latest\n./scripts/add-repo.sh <name>   # add a repository under repos/<name>\n\nThe workspace CLAUDE.md says where changes go.\n\n- Always make changes inside the target child repository (`repos/<name>/`). Do not write a child repository's contents directly in the parent.\n- Each child repository has its own `CLAUDE.md` and settings. When working inside a child repository, follow its rules.\n- Commit and push changes in the child repository first, then update the submodule pointer in the parent.\n\nRules for each paper go into skills\n\nEach paper’s repository has its own CLAUDE.md and skills.\n\nI also record the history of discussions in CLAUDE.md, with lines such as “Do not reopen items that have already been decided.” That way, a new session does not repeat the same discussion.\n\nClaude Code only reads the skills of the directory it was started in, so I automatically generate thin wrappers in the workspace .claude/skills/ that point to each repository’s skills.\n\n<!-- GENERATED by scripts/gen-skill-wrappers.sh — do not edit by hand. See SOURCE for the real skill -->\n\n## Steps\n\n1. Load the real skill (the single source of truth):\n   repos/<name>/.claude/skills/<skill>/SKILL.md\n2. Move the working directory to `repos/<name>/`, read that repository's `CLAUDE.md` if it exists,\n   and then follow the real skill's instructions as they are.\n\nSkills that are used across papers live directly in the workspace. One of them traces the terms, people and venues of an unfamiliar field and collects the original papers and articles.\n\nSnowflake as the data store\n\nI use Snowflake as the place for research data, as the compute resource and as the entry point for AI. This section covers the data store.\n\nAll research data, from imported public data to analysis results, lives in Snowflake. It is my single source of truth (SSoT) for research data.\n\nIf I managed data as local CSVs and files, I would have to remember which file is the latest, which version I used for which analysis, and where on which external drive I put it. The more papers I have, the more this bookkeeping alone takes over. With a database, the data is in one place, and when I ask AI for an analysis and when I check the results myself, we look at the same tables. Public data I imported and tables I built for my first paper can be used directly in my second.\n\nRunning my own database server is too much for one person. Because Snowflake is a managed service, I do not have to handle backups, storage expansion or server maintenance myself.\n\nImporting public data. Public data goes into RAW in the same shape as it is distributed. The largest table has about 17 billion rows, and RAW as a whole holds about 27 billion rows.\n\nTables shaped for each research question go into MART. Each table has a comment that says what one row represents, what the values mean and how the table was built.\n\nCOMMENT ON TABLE MART.<study>.FACT_SCORE IS\n'1 row = sample x item. Values are already the difference between treatment and control, so there is no need to look up the control separately.\nRanks are assigned across all items before filtering. Source: <publisher>.';\n\nClaude Code reads the table comments before it writes SQL, so it stops writing aggregations that misread what the values mean.\n\nFiles that do not fit in tables go to a stage. Life-science data comes in many file formats that are hard to turn into tables. I do not force them into tables. I put them in S3 as they are and handle them as unstructured data through a Snowflake external stage.\n\nCREATE STAGE RAW.<study>.FILES_STAGE\n  URL = 's3://<bucket>/<study>/'\n  STORAGE_INTEGRATION = <storage_integration>\n  DIRECTORY = (ENABLE = TRUE);\n\n-- List the files in the stage with SQL\nALTER STAGE RAW.<study>.FILES_STAGE REFRESH;\nSELECT RELATIVE_PATH, SIZE, LAST_MODIFIED\nFROM DIRECTORY(@RAW.<study>.FILES_STAGE);\n\nWith a directory table enabled, I can check with SQL which files were added and when, just like a table. The files are read by a Notebook on a compute pool (see the next section). It pulls a file from the stage, reads it with a library for that format and writes the result to a table.\n\nsession.file.get('@RAW.<study>.FILES_STAGE/<file>', '/tmp/data')\n\nThe files themselves sit in S3, but where they are and what is there can be looked up from Snowflake. Both tabular data and files are handled with Snowflake as the entry point.\n\nAnalyses read from Snowflake. The connection is defined once as default in ~/.snowflake/config.toml. The Snowflake CLI and Python scripts read the same settings, so Claude Code can try SQL in the terminal with snow sql -c default and then put the same SQL into a script.\n\nAggregation is done in Snowflake, and only the small aggregated table comes to my laptop.\n\nq = '''SELECT condition, item, MEDIAN(value) AS value, COUNT(*) AS n\n       FROM MART.<study>.FACT_SCORE\n       WHERE condition IN (...) GROUP BY condition, item'''\ndf = pd.read_sql(q, con)\n\nInputs and results go back too. Data I fetch from other public databases for additional validation, and the results of those analyses, also go back into each paper’s schema. I put Parquet files in S3, create a table with INFER_SCHEMA, load it with COPY INTO and add a table comment.\n\nCREATE OR REPLACE TABLE <validation_schema>.RESULTS USING TEMPLATE (\n  SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*)) WITHIN GROUP (ORDER BY ORDER_ID)\n  FROM TABLE(INFER_SCHEMA(LOCATION => '@<stage>/export/RESULTS/',\n                          FILE_FORMAT => '<validation_schema>.PARQUET_FMT')));\n\nCOPY INTO <validation_schema>.RESULTS FROM '@<stage>/export/RESULTS/'\n  FILE_FORMAT = (FORMAT_NAME = '<validation_schema>.PARQUET_FMT')\n  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;\n\nThe analysis scripts can re-read their inputs from Snowflake. In a git worktree with no data, I run “read inputs from Snowflake, then run every script,” and check that the 20 main result files match the original results.\n\nSnowflake for heavy compute\n\nSnowflake is also my external compute resource. Aggregations over billions of rows run on a warehouse. Work that needs a GPU, or does not fit in my laptop’s memory, runs on a compute pool.\n\nOn a compute pool, I run Python in a Notebook on Container Runtime. The data is in tables in the same Snowflake account, so I do not have to export it and move it to another environment for the computation. Results are written straight back to tables.\n\nCREATE COMPUTE POOL GPU_POOL\n  MIN_NODES = 1\n  MAX_NODES = 1\n  INSTANCE_FAMILY = GPU_NV_S\n  AUTO_SUSPEND_SECS = 300;\n\nWith a short AUTO_SUSPEND_SECS, the pool stops five minutes after the computation ends. I pay only for the time the GPU is used, and I do not need a GPU machine of my own.\n\nSnowflake as the entry point for AI\n\nSnowflake has a full set of AI features. On MART, I built a semantic view and Cortex Agents and exposed them as an MCP server.\n\nWith a semantic view defined, a Cortex Agent turns a natural-language question into SQL and answers it. AI functions such as summarization and classification can be called inside SQL. Because the research data is already in Snowflake, I do not have to move it anywhere for AI to read it.\n\nBesides this MCP server, Claude Code is connected to Gmail, Google Calendar and Google Drive. Browser work is handled by Claude in Chrome.\n\nWhat it costs\n\nYou might think Snowflake is expensive for one person. I pay only for what I use, and here are my bills from May to October 2026.\n\nThe six-month average is about 23 dollars a month.\n\nStorage is about 270 GB for all research data, including the roughly 27 billion rows, at around 6 dollars a month. That is easier than preparing local disks and backups myself. The warehouse for aggregation is almost always XS and stops when it is not in use, so even the busiest month was 20 dollars. Compute pool costs go up only in months when I use a GPU or similar, and with a short AUTO_SUSPEND_SECS, idle time costs almost nothing. In the month I used AI functions heavily, they alone cost more than ten dollars.\n\nThe bill changes a lot only in months with heavy computation or AI features. A month with nothing going on costs about 6 dollars for storage. How to stop warehouses and compute pools, and how to see which features use credits, is covered in detail in my book, Snowflake Cost Optimization in Practice.\n\nhttps://leanpub.com/snowflake-cost-optimization\n\nHow the research flows\n\nHere is where each tool is used, in the order: collect prior work, analyze, write, check the output.\n\nCollecting prior work as original texts\n\nWhen I enter an unfamiliar field, I use a skill that collects prior work. It has two rules. The first is to save the original texts without summarizing them. Summarizing at the start of an investigation fixes a conclusion too early from the AI’s point of view and drops details I need for my own judgment. The second is to decide when to stop by evidence, not by confidence. I first write down three to six claims I need to answer the question, and stop when every claim has a location in an original text, or when more than 70 percent of newly found items are already known.\n\nThe skill first writes the question and the claims I need into map.md. It then runs two search subagents in parallel with different approaches, such as English and Japanese, to collect terms, people, venues (conferences, journals, blogs, videos, repositories) and standard references. From there it follows the trail: references and citing papers for papers, and links in the article or the same author’s earlier posts for personal writing. Original texts related to the claims are saved under ~/research/<topic>/sources/, and for each claim map.md records “which file, which line.” When it stops, it builds a page that lists excerpts cut verbatim from the original texts for each claim, and a script checks that each excerpt really appears at the given line of the original.\n\n~/research/<topic>/\n├── map.md        question, claims needed, terms, people, venues, table of original texts\n├── log.md        the trail followed and why it stopped\n├── sources/      original texts (PDFs and their .txt, HTML as .md)\n├── extracts.json excerpts\n└── report.html   page of excerpts\n\nCitations are traced with OpenAlex, and papers are looked up by DOI. I ask AI only to point to the place in the original text. Reading it and judging it are my job.\n\nAsking for an analysis and waiting\n\nI ask Claude Code for analyses: read the data from Snowflake and write the results back to Snowflake (the flow described in the Snowflake sections). Once I ask, I work on something else and let it tell me when it is done.\n\nIn ~/.claude/settings.json, I have hooks that notify me with a notification and a voice when Claude Code asks for permission and when it finishes. Even when I am not looking at the screen, I hear “Your confirmation is needed” or “The task is complete.”\n\n\"hooks\": {\n  \"Notification\": [{ \"matcher\": \"\", \"hooks\": [{ \"type\": \"command\",\n    \"command\": \"osascript -e 'display notification \\\"Claude Code is asking for permission\\\" with title \\\"Claude Code\\\"' && say -v Samantha 'Your confirmation is needed'\" }] }],\n  \"Stop\": [{ \"matcher\": \"\", \"hooks\": [{ \"type\": \"command\",\n    \"command\": \"osascript -e 'display notification \\\"The task is complete\\\" with title \\\"Claude Code\\\"' && say -v Samantha 'The task is complete'\" }] }]\n}\n\nWriting the manuscript in Markdown and converting it to Word\n\nI write manuscripts in Markdown and manage them with git. When I hand a manuscript to co-authors or a journal, I convert it to Word with pandoc.\n\nI write the Japanese version first and treat it as the source. Japanese is my first language, so I settle the argument there, then bring the English version in line in one pass.\n\nReferences are kept in BibTeX, and the text cites them by key, like [@smith2020]. The citation style is set by a CSL file for the target journal, so changing journals does not require changing the text. I use the CSL files published in the Citation Style Language repository.\n\nWord conversion is a single script called from a slash command.\n\nPANDOC = ['pandoc', '--from', 'markdown-implicit_figures', '--to', 'docx', '--citeproc',\n          '--bibliography=refs/<paper>.bib', '--csl=<style>.csl']\n\nThe script produces two versions. The draft for reading puts each figure legend right below its figure. The submission version reorders the sections to the journal’s order (References, figure legends, tables) and removes the figure images, because figures are submitted as separate files.\n\nThe writing rules (write in prose, do not open with a negative sentence, verify each reference’s DOI) and the checklist for separating Results from Discussion are written in the paper repository’s skills and CLAUDE.md. When I ask Claude Code, it writes the Markdown following those rules and builds the Word file.\n\nBut I let Claude Code write only the first draft. Many journals require authors to declare the use of generative AI and hold the authors responsible for the content. Once the first draft is ready, I check myself that the claims match the analysis results and that each cited reference really says what we cite it for, and I revise the text by hand. I never submit AI-written text as it is. The extent of AI use is stated in the manuscript, following the journal’s rules.\n\nChecking the output on GitHub and my phone\n\nI review output mainly on GitHub. Every task I give Claude Code ends with a commit and a push to GitHub. Revised manuscript diffs, regenerated figures and PR descriptions can all be viewed on GitHub, from my laptop or my phone.\n\nWhen I leave my desk, I connect Remote Control to the running session. I open the same session from the Claude app on my phone, read the results and give the next instruction. The session keeps running on the Mac, so the Snowflake connection and the workspace files work just as they do when I am at my desk.\n\nTo reread manuscripts on my phone, I also have a script that turns a manuscript into a single HTML page. It switches between the Japanese and English versions and highlights in yellow the sentences that changed since a given commit. On the move, I can check only what changed since I last read it.\n\npython scripts/build_review_page.py <commit_to_compare>   # creates build/review_page/index.html\n\nHow much faster it is\n\nThis is my personal impression, but with this setup, going from an idea to the first draft of a paper takes one to two days. Collecting prior work, analyzing data in Snowflake, making figures and writing a rough manuscript can all be done in one push together with Claude Code.\n\nThat is only a first draft, though. Revising the manuscript by hand, deepening the analysis, tightening the claims and working with co-authors and reviewers to finish it still take much more time. What AI shortened is the time to reach a first shape. I now spend that time on making the research deeper.\n\nClosing\n\nI have shown my everyday research environment, focusing on how my laptop and Snowflake work together.\n\nPapers publish their results, but they rarely describe in detail the environment and steps used to do the research. Where the data lives, how much is left to AI, and how the work is kept reproducible, are part of how research is done. I think how this environment is built could become a methodology paper on its own.\n\nI would love to see the environments of others who do research with AI.\n\nThis article does not show how to automate research or paper submission entirely with AI. I let AI write the analysis code and the first draft of a manuscript. I check the results and finish the manuscript myself.\n\nJournals and conferences may restrict the use of generative AI. Always check the policy of the venue you submit to before you use it. If you use AI, declare where and how you used it, following the venue’s rules. The authors, not the AI, are responsible for the content.\n\nAI Research Environment with Claude Code and Snowflake was originally published in Snowflake Builders Blog: Data Engineers, App Developers, AI, & Data Science on Medium, where people are continuing the conversation by highlighting and responding to this story.",
+      "full_zh": "本文展示我每天用于研究数据分析和论文写作的环境。\n\n总体概览\n\n我的笔记本电脑上只存放代码和稿件。Snowflake 保存数据本身，并记录我使用了哪个版本的数据。Claude Code 通过两种方式访问 Snowflake 中的数据：SQL（snow sql）和 MCP 服务器。我还会把每次分析的输入和结果写回 Snowflake，因此即使在没有任何数据的机器上，也能从 Snowflake 复现一次分析。\n\n代码、稿件和图表会推送到 GitHub，我在 GitHub 上审查输出。当我离开办公桌时，我会在手机上的 GitHub 应用中查看输出，并通过 Claude 应用中的 Remote Control 给 Claude Code 下一条指令。\n\n我的笔记本电脑是几年前的 Intel MacBook，32 GB 内存，没有 GPU。数十亿行的聚合以及任何需要 GPU 的任务都在 Snowflake 中运行，所以笔记本的配置不是问题。\n\n工具\n\n我在 Pro 计划上使用 Claude Code，每月 20 美元。工作日我用于研究的时间很少，也不会向 Claude Code 提出那么多请求，所以我不需要更高的计划。\n\n我对分析语言或环境管理方式没有强烈偏好。Claude Code 编写分析代码，并设置它所需的库和环境。无论它写 Python 还是 R，也无论它用哪个工具隔离环境，我都接受 Claude Code 的选择。\n\n我以前在 RStudio 中写 R，并用 Docker 保持分析环境一致。我现在这两个都不再打开了。Claude Code 编写代码、构建环境并修复错误，所以那些为人类做这些事而构建的工具不再需要了。我打开编辑器主要是为了自己阅读和编辑稿件。\n\nClaude Code 将其输出直接推送到 GitHub，所以我在 GitHub 上检查稿件差异和图表。除了编辑稿件，我很少打开 VS Code。一个终端就够了。\n\n工作区的组织方式\n\n每篇论文都有自己的 GitHub 仓库，用于存放代码和稿件。我用 git submodule 将它们捆绑到一个工作区中，并在该工作区的根目录启动 Claude Code。\n\nworkspace/\n├── CLAUDE.md            rules for the whole workspace\n├── .claude/skills/      skills (wrappers that call each repository's skills, plus shared skills)\n├── scripts/             bootstrap / sync / add-repo / skill wrapper generation\n└── repos/               one repository per paper (git submodules)\n\n在一次会话中，我可以请求跨仓库的工作，例如从我的第二篇论文引用第一篇论文的分析代码，或阅读合作者仓库中的稿件。\n\n日常操作封装在三个脚本中。\n\n./scripts/bootstrap.sh         # fetch all repositories for the first time\n./scripts/sync.sh              # update all repositories to the latest\n./scripts/add-repo.sh <name>   # add a repository under repos/<name>\n\n工作区的 CLAUDE.md 说明更改应该放在哪里。\n\n- Always make changes inside the target child repository (`repos/<name>/`). Do not write a child repository's contents directly in the parent.\n- Each child repository has its own `CLAUDE.md` and settings. When working inside a child repository, follow its rules.\n- Commit and push changes in the child repository first, then update the submodule pointer in the parent.\n\n每篇论文的规则写入 skills\n\n每篇论文的仓库都有自己的 CLAUDE.md 和 skills。\n\n我还会在 CLAUDE.md 中记录讨论历史，例如写有“不要重新打开已经决定的事项”这样的行。这样，新的会话就不会重复同样的讨论。\n\nClaude Code 只读取它启动时所在目录的 skills，所以我在工作区的 .claude/skills/ 中自动生成指向各仓库 skills 的薄包装。\n\n<!-- GENERATED by scripts/gen-skill-wrappers.sh — do not edit by hand. See SOURCE for the real skill -->\n\n## Steps\n\n1. Load the real skill (the single source of truth):\n   repos/<name>/.claude/skills/<skill>/SKILL.md\n2. Move the working directory to `repos/<name>/`, read that repository's `CLAUDE.md` if it exists,\n   and then follow the real skill's instructions as they are.\n\n跨论文使用的 skills 直接放在工作区中。其中一个会追踪不熟悉领域的术语、人物和发表场所，并收集原始论文和文章。\n\nSnowflake 作为数据存储\n\n我使用 Snowflake 作为研究数据存放处、计算资源和 AI 的入口。本节介绍数据存储。\n\n所有研究数据，从导入的公共数据到分析结果，都存放在 Snowflake 中。它是我研究数据的唯一事实来源（SSoT）。\n\n如果我把数据管理为本地 CSV 和文件，我就必须记住哪个文件是最新的、我为哪项分析使用了哪个版本，以及我把它放在哪个外部硬盘的什么位置。我的论文越多，光是这些记录工作就越占主导。使用数据库，数据就在一个地方，当我要求 AI 进行分析以及当我自己检查结果时，我们看的是同一批表。我导入的公共数据和我为第一篇论文构建的表，可以直接在第二篇论文中使用。\n\n为一个人运行自己的数据库服务器负担太重。由于 Snowflake 是托管服务，我不必自己处理备份、存储扩容或服务器维护。\n\n导入公共数据。公共数据以其分发时的原始形态进入 RAW。最大的表约有 170 亿行，整个 RAW 约持有 270 亿行。\n\n为每个研究问题定形的表进入 MART。每张表都有注释，说明一行代表什么、值是什么意思以及该表是如何构建的。\n\nCOMMENT ON TABLE MART.<study>.FACT_SCORE IS\n'1 row = sample x item. Values are already the difference between treatment and control, so there is no need to look up the control separately.\nRanks are assigned across all items before filtering. Source: <publisher>.';\n\nClaude Code 在编写 SQL 之前会读取表注释，因此它不会编写误读值含义的聚合。\n\n无法放入表中的文件进入 stage。生命科学数据有许多难以转换为表的文件格式。我不会强行将它们转换为表。我将它们原样放入 S3，并通过 Snowflake 外部 stage 将其作为非结构化数据处理。\n\nCREATE STAGE RAW.<study>.FILES_STAGE\n  URL = 's3://<bucket>/<study>/'\n  STORAGE_INTEGRATION = <storage_integration>\n  DIRECTORY = (ENABLE = TRUE);\n\n-- List the files in the stage with SQL\nALTER STAGE RAW.<study>.FILES_STAGE REFRESH;\nSELECT RELATIVE_PATH, SIZE, LAST_MODIFIED\nFROM DIRECTORY(@RAW.<study>.FILES_STAGE);\n\n启用目录表后，我可以像查询表一样用 SQL 检查添加了哪些文件以及何时添加。文件由计算池上的 Notebook 读取（见下一节）。它从 stage 拉取文件，用对应格式的库读取，并将结果写入表。\n\nsession.file.get('@RAW.<study>.FILES_STAGE/<file>', '/tmp/data')\n\n文件本身位于 S3 中，但它们的位置和内容可以从 Snowflake 查询。表格数据文件和文件都以 Snowflake 为入口进行处理。\n\n分析从 Snowflake 读取数据。连接在 ~/.snowflake/config.toml 中一次性定义为 default。Snowflake CLI 和 Python 脚本读取相同的设置，因此 Claude Code 可以在终端中用 snow sql -c default 尝试 SQL，然后将相同的 SQL 放入脚本。\n\n聚合在 Snowflake 中完成，只有小的聚合表来到我的笔记本电脑。\n\nq = '''SELECT condition, item, MEDIAN(value) AS value, COUNT(*) AS n\n       FROM MART.<study>.FACT_SCORE\n       WHERE condition IN (...) GROUP BY condition, item'''\ndf = pd.read_sql(q, con)\n\n输入和结果也会写回。我为额外验证从其他公共数据库获取的数据，以及这些分析的结果，也会写回每篇论文的 schema。我将 Parquet 文件放入 S3，用 INFER_SCHEMA 创建表，用 COPY INTO 加载它，并添加表注释。\n\nCREATE OR REPLACE TABLE <validation_schema>.RESULTS USING TEMPLATE (\n  SELECT ARRAY_AGG(OBJECT_CONSTRUCT(*)) WITHIN GROUP (ORDER BY ORDER_ID)\n  FROM TABLE(INFER_SCHEMA(LOCATION => '@<stage>/export/RESULTS/',\n                          FILE_FORMAT => '<validation_schema>.PARQUET_FMT')));\n\nCOPY INTO <validation_schema>.RESULTS FROM '@<stage>/export/RESULTS/'\n  FILE_FORMAT = (FORMAT_NAME = '<validation_schema>.PARQUET_FMT')\n  MATCH_BY_COLUMN_NAME = CASE_INSENSITIVE;\n\n分析脚本可以从 Snowflake 重新读取其输入。在一个没有数据的 git worktree 中，我运行“从 Snowflake 读取输入，然后运行每个脚本”，并检查 20 个主要结果文件与原始结果是否一致。\n\nSnowflake 用于重计算\n\nSnowflake 也是我的外部计算资源。对数十亿行的聚合在仓库上运行。需要 GPU 或超出我笔记本电脑内存的工作则在计算池上运行。\n\n在计算池上，我在容器运行时上的 Notebook 中运行 Python。数据位于同一 Snowflake 账户中的表里，因此我不必将其导出并移动到另一个环境进行计算。结果会直接写回表中。\n\nCREATE COMPUTE POOL GPU_POOL\n  MIN_NODES = 1\n  MAX_NODES = 1\n  INSTANCE_FAMILY = GPU_NV_S\n  AUTO_SUSPEND_SECS = 300;\n\n通过设置较短的 AUTO_SUSPEND_SECS，计算池在计算结束五分钟后停止。我只为 GPU 被使用的时间付费，并且不需要自己拥有一台 GPU 机器。\n\nSnowflake 作为 AI 的入口点\n\nSnowflake 拥有一整套 AI 功能。在 MART 上，我构建了一个语义视图和 Cortex Agents，并将它们作为 MCP 服务器暴露出来。\n\n定义语义视图后，Cortex Agent 会将自然语言问题转换为 SQL 并作答。摘要和分类等 AI 函数可以在 SQL 内部调用。由于研究数据已经在 Snowflake 中，我不必为了 AI 读取它而将其移动到任何地方。\n\n除了这个 MCP 服务器，Claude Code 还连接到 Gmail、Google Calendar 和 Google Drive。浏览器工作由 Chrome 中的 Claude 处理。\n\n成本是多少\n\n你可能认为 Snowflake 对一个人来说很贵。我只为自己使用的内容付费，以下是我 2026 年 5 月到 10 月的账单。\n\n六个月平均约为每月 23 美元。\n\n所有研究数据的存储约为 270 GB，包括大约 270 亿行，每月约 6 美元。这比我自己准备本地磁盘和备份更容易。用于聚合的仓库几乎总是 XS，并且在不使用时停止，因此即使最繁忙的月份也只有 20 美元。计算池成本只在我使用 GPU 或类似资源的月份上升，并且通过较短的 AUTO_SUSPEND_SECS，空闲时间几乎不产生费用。在我大量使用 AI 函数的那个月，仅它们就花费了十多美元。\n\n只有在进行重计算或使用 AI 功能的月份，账单才会有较大变化。没有活动发生的月份，存储费用约为 6 美元。如何停止仓库和计算池，以及如何查看哪些功能使用积分，在我的书中有详细介绍，《Snowflake 成本优化实战》。\n\nhttps://leanpub.com/snowflake-cost-optimization\n\n研究如何流转\n\n以下是每个工具的使用环节，按顺序：收集先前工作、分析、写作、检查输出。\n\n以原文形式收集先前工作\n\n当我进入一个不熟悉的领域时，我会使用一个收集先前工作的技能。它有两条规则。第一条是保存原文而不进行摘要。在研究开始时进行摘要，会从 AI 的角度过早固定结论，并遗漏我自己判断所需的细节。第二条是依据证据而非信心来决定何时停止。我首先写下回答该问题所需的 3 到 6 个主张，当每个主张都在原文中有位置，或者新找到的条目中超过 70% 是已知的时，就停止。\n\n该技能首先将问题和需要的主张写入 map.md。然后它并行运行两个采用不同方法的搜索子代理，例如英语和日语，以收集术语、人物、场所（会议、期刊、博客、视频、仓库）和标准参考文献。从那里开始追踪线索：论文的参考文献和引用论文，以及个人写作中文章中的链接或同一作者早期文章中的链接。与主张相关的原文保存在 ~/research/<topic>/sources/ 下，并且对于每个主张，map.md 记录“哪个文件、哪一行”。当它停止时，它会构建一个页面，为每个主张列出从原文逐字截取的摘录，并且一个脚本检查每个摘录是否确实出现在原文的给定行。\n\n~/research/<topic>/\n├── map.md        question, claims needed, terms, people, venues, table of original texts\n├── log.md        the trail followed and why it stopped\n├── sources/      original texts (PDFs and their .txt, HTML as .md)\n├── extracts.json excerpts\n└── report.html   page of excerpts\n\n引用通过 OpenAlex 追踪，论文通过 DOI 查找。我只要求 AI 指向原文中的位置。阅读和判断是我的工作。\n\n请求分析并等待\n\n我向 Claude Code 请求分析：从 Snowflake 读取数据并将结果写回 Snowflake（Snowflake 章节中描述的流程）。一旦我提出请求，我就会去做别的事情，让它完成后告诉我。\n\n在 ~/.claude/settings.json 中，我设置了钩子，当 Claude Code 请求权限以及完成时，会通过通知和语音提醒我。即使我不看屏幕，也能听到“需要您的确认”或“任务已完成”。\n\n\"hooks\": {\n  \"Notification\": [{ \"matcher\": \"\", \"hooks\": [{ \"type\": \"command\",\n    \"command\": \"osascript -e 'display notification \\\"Claude Code is asking for permission\\\" with title \\\"Claude Code\\\"' && say -v Samantha 'Your confirmation is needed'\" }] }],\n  \"Stop\": [{ \"matcher\": \"\", \"hooks\": [{ \"type\": \"command\",\n    \"command\": \"osascript -e 'display notification \\\"The task is complete\\\" with title \\\"Claude Code\\\"' && say -v Samantha 'The task is complete'\" }] }]\n}\n\n用 Markdown 撰写稿件并转换为 Word\n\n我用 Markdown 撰写稿件并用 git 管理。当我将稿件交给共同作者或期刊时，我会用 pandoc 将其转换为 Word。\n\n我先写日文版并将其作为源版本。日语是我的第一语言，所以我在其中敲定论证，然后一次性将英文版调整一致。\n\n参考文献保存在 BibTeX 中，文本通过键引用它们，例如 [@smith2020]。引用样式由目标期刊的 CSL 文件设置，因此更换期刊不需要更改文本。我使用 Citation Style Language 仓库中发布的 CSL 文件。\n\nWord 转换是通过斜杠命令调用的单个脚本。\n\nPANDOC = ['pandoc', '--from', 'markdown-implicit_figures', '--to', 'docx', '--citeproc',\n          '--bibliography=refs/<paper>.bib', '--csl=<style>.csl']\n\n该脚本生成两个版本。阅读用草稿将每个图注放在其图的正下方。投稿版本按期刊顺序重排章节（参考文献、图注、表格）并移除图像，因为图作为单独文件提交。\n\n写作规则（用散文体写作、不要以否定句开头、核实每条参考文献的 DOI）以及把结果与讨论分开的检查清单，都写在论文仓库的 skills 和 CLAUDE.md 里。当我让 Claude Code 去做时，它会按照这些规则写出 Markdown，并构建 Word 文件。\n\n但我只让 Claude Code 写初稿。许多期刊要求作者声明使用生成式 AI，并由作者对内容负责。初稿完成后，我会自己检查论点是否与分析结果一致，以及每条引用的参考文献是否确实表达了我们引用它的理由，然后亲手修改文本。我绝不会原样提交 AI 写的文本。AI 使用的程度会按照期刊的规定在稿件中说明。\n\n在 GitHub 和手机上检查输出\n\n我主要在 GitHub 上检查输出。我交给 Claude Code 的每项任务最后都会提交并推送到 GitHub。修改后的稿件差异、重新生成的图表和 PR 描述都可以在 GitHub 上查看，用笔记本电脑或手机都行。\n\n离开工位时，我会把 Remote Control 连接到正在运行的会话。我从手机上的 Claude 应用打开同一个会话，阅读结果并给出下一条指令。会话继续在 Mac 上运行，所以 Snowflake 连接和工作区文件都像我在工位时一样正常工作。\n\n为了在手机上重读稿件，我还有一个脚本，可以把一份稿件转成单个 HTML 页面。它能在日文版和英文版之间切换，并用黄色高亮显示自某个提交以来发生变化的句子。在路上，我可以只检查自上次阅读以来变化的部分。\n\npython scripts/build_review_page.py <commit_to_compare>   # creates build/review_page/index.html\n\n快了多少\n\n这是我的个人感受，但在这样的配置下，从一个想法到论文初稿只需一两天。收集前期工作、在 Snowflake 中分析数据、制作图表和写出粗略的稿件，都可以和 Claude Code 一起一气呵成。\n\n不过那只是初稿。亲手修改稿件、深化分析、收紧论点，以及与共同作者和审稿人合作完成，仍然需要多得多的时间。AI 缩短的是达到初具雏形所需的时间。我现在把这段时间花在让研究更深入上。\n\n结语\n\n我展示了自己的日常研究环境，重点是笔记本电脑与 Snowflake 如何协同工作。\n\n论文发表的是结果，但很少详细描述做研究所用的环境和步骤。数据存放在哪里、有多少交给 AI、如何保持工作的可复现性，都是研究做法的一部分。我认为这个环境如何搭建，本身就可以成为一篇方法学论文。\n\n我很想看看其他用 AI 做研究的人的环境。\n\n本文并不展示如何用 AI 完全自动化研究或论文投稿。我让 AI 写分析代码和稿件初稿。结果由我检查，稿件由我完成。\n\n期刊和会议可能会限制使用生成式 AI。使用前务必查看你所投会议或期刊的政策。如果使用 AI，请按照该场所的规定声明你在哪里以及如何使用。对内容负责的是作者，而不是 AI。\n\n使用 Claude Code 和 Snowflake 的 AI 研究环境 最初发表于 Snowflake Builders Blog: Data Engineers, App Developers, AI, & Data Science 在 Medium 上，人们正在那里通过高亮和回应这个故事来继续对话。",
       "content_blocks": [
         {
           "type": "heading",
@@ -205194,7 +205731,7 @@
           "children": [
             {
               "type": "text",
-              "text": "This article shows the environment I use every day for research data analysis and paper writing.",
+              "text": "本文展示我每天用于研究数据分析和论文写作的环境。",
               "marks": [],
               "id": "t-3441879a1a31"
             }
@@ -205207,7 +205744,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The big picture",
+              "text": "总体概览",
               "marks": [],
               "id": "t-088150bd24ff"
             }
@@ -205230,7 +205767,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Only code and manuscripts live on my laptop. Snowflake holds the data itself and records which version of the data I used. Claude Code reaches the data in Snowflake in two ways: SQL (snow sql) and an MCP server. I also write the inputs and results of each analysis back to Snowflake, so an analysis can be reproduced from Snowflake even on a machine that has no data.",
+              "text": "我的笔记本电脑上只存放代码和稿件。Snowflake 保存数据本身，并记录我使用了哪个版本的数据。Claude Code 通过两种方式访问 Snowflake 中的数据：SQL（snow sql）和 MCP 服务器。我还会把每次分析的输入和结果写回 Snowflake，因此即使在没有任何数据的机器上，也能从 Snowflake 复现一次分析。",
               "marks": [],
               "id": "t-a5e005bb533a"
             }
@@ -205242,7 +205779,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Code, manuscripts and figures are pushed to GitHub, and I review the output on GitHub. When I am away from my desk, I check the output in the GitHub app on my phone and give Claude Code the next instruction through Remote Control in the Claude app.",
+              "text": "代码、稿件和图表会推送到 GitHub，我在 GitHub 上审查输出。当我离开办公桌时，我会在手机上的 GitHub 应用中查看输出，并通过 Claude 应用中的 Remote Control 给 Claude Code 下一条指令。",
               "marks": [],
               "id": "t-8c7f5fc2e7de"
             }
@@ -205254,7 +205791,7 @@
           "children": [
             {
               "type": "text",
-              "text": "My laptop is an Intel MacBook from a few years ago, with 32 GB of memory and no GPU. Aggregations over billions of rows and anything that needs a GPU run in Snowflake, so the laptop’s specs are not a problem.",
+              "text": "我的笔记本电脑是几年前的 Intel MacBook，32 GB 内存，没有 GPU。数十亿行的聚合以及任何需要 GPU 的任务都在 Snowflake 中运行，所以笔记本的配置不是问题。",
               "marks": [],
               "id": "t-3eea89963b14"
             }
@@ -205266,7 +205803,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Tools",
+              "text": "工具",
               "marks": [],
               "id": "t-68a16be453c8"
             }
@@ -205289,7 +205826,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I use Claude Code on the Pro plan at 20 dollars a month. On weekdays I have little time for research and do not ask Claude Code for that much, so I do not need a higher plan.",
+              "text": "我在 Pro 计划上使用 Claude Code，每月 20 美元。工作日我用于研究的时间很少，也不会向 Claude Code 提出那么多请求，所以我不需要更高的计划。",
               "marks": [],
               "id": "t-a6da2311ff44"
             }
@@ -205301,7 +205838,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I have no strong preferences about the analysis language or how environments are managed. Claude Code writes the analysis code and sets up the libraries and environments it needs. Whether it writes Python or R, and which tool it uses to isolate environments, I take whatever Claude Code picks.",
+              "text": "我对分析语言或环境管理方式没有强烈偏好。Claude Code 编写分析代码，并设置它所需的库和环境。无论它写 Python 还是 R，也无论它用哪个工具隔离环境，我都接受 Claude Code 的选择。",
               "marks": [],
               "id": "t-14b0194f2585"
             }
@@ -205313,7 +205850,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I used to write R in RStudio and keep analysis environments consistent with Docker. I no longer open either. Claude Code writes the code, builds the environment and fixes the errors, so the tools built for humans to do those things are no longer needed. I open an editor mostly when I read and edit a manuscript myself.",
+              "text": "我以前在 RStudio 中写 R，并用 Docker 保持分析环境一致。我现在这两个都不再打开了。Claude Code 编写代码、构建环境并修复错误，所以那些为人类做这些事而构建的工具不再需要了。我打开编辑器主要是为了自己阅读和编辑稿件。",
               "marks": [],
               "id": "t-0a02ad2968f3"
             }
@@ -205325,7 +205862,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Claude Code pushes its output straight to GitHub, so I check manuscript diffs and figures on GitHub. Apart from editing manuscripts, I rarely open VS Code. One terminal is enough.",
+              "text": "Claude Code 将其输出直接推送到 GitHub，所以我在 GitHub 上检查稿件差异和图表。除了编辑稿件，我很少打开 VS Code。一个终端就够了。",
               "marks": [],
               "id": "t-5765c0d45389"
             }
@@ -205337,7 +205874,7 @@
           "children": [
             {
               "type": "text",
-              "text": "How the workspace is organized",
+              "text": "工作区的组织方式",
               "marks": [],
               "id": "t-6280c481fe6b"
             }
@@ -205350,7 +205887,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Each paper has its own GitHub repository for code and manuscript. I bundle them into one workspace with git submodules and start Claude Code at the root of that workspace.",
+              "text": "每篇论文都有自己的 GitHub 仓库，用于存放代码和稿件。我用 git submodule 将它们捆绑到一个工作区中，并在该工作区的根目录启动 Claude Code。",
               "marks": [],
               "id": "t-2e0fb9eeb349"
             }
@@ -205367,7 +205904,7 @@
           "children": [
             {
               "type": "text",
-              "text": "In one session, I can ask for work that crosses repositories, such as referring to the analysis code of my first paper from my second paper, or reading a manuscript in a co-author’s repository.",
+              "text": "在一次会话中，我可以请求跨仓库的工作，例如从我的第二篇论文引用第一篇论文的分析代码，或阅读合作者仓库中的稿件。",
               "marks": [],
               "id": "t-cbf80cc634f7"
             }
@@ -205379,7 +205916,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Day-to-day operations are wrapped in three scripts.",
+              "text": "日常操作封装在三个脚本中。",
               "marks": [],
               "id": "t-002bcee8dfd5"
             }
@@ -205396,7 +205933,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The workspace CLAUDE.md says where changes go.",
+              "text": "工作区的 CLAUDE.md 说明更改应该放在哪里。",
               "marks": [],
               "id": "t-49a7138db21c"
             }
@@ -205413,7 +205950,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Rules for each paper go into skills",
+              "text": "每篇论文的规则写入 skills",
               "marks": [],
               "id": "t-1bb7fb0629f1"
             }
@@ -205426,7 +205963,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Each paper’s repository has its own CLAUDE.md and skills.",
+              "text": "每篇论文的仓库都有自己的 CLAUDE.md 和 skills。",
               "marks": [],
               "id": "t-40d37be41c8f"
             }
@@ -205448,7 +205985,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I also record the history of discussions in CLAUDE.md, with lines such as “Do not reopen items that have already been decided.” That way, a new session does not repeat the same discussion.",
+              "text": "我还会在 CLAUDE.md 中记录讨论历史，例如写有“不要重新打开已经决定的事项”这样的行。这样，新的会话就不会重复同样的讨论。",
               "marks": [],
               "id": "t-645140d281bc"
             }
@@ -205460,7 +205997,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Claude Code only reads the skills of the directory it was started in, so I automatically generate thin wrappers in the workspace .claude/skills/ that point to each repository’s skills.",
+              "text": "Claude Code 只读取它启动时所在目录的 skills，所以我在工作区的 .claude/skills/ 中自动生成指向各仓库 skills 的薄包装。",
               "marks": [],
               "id": "t-6f5e07cfaa80"
             }
@@ -205477,7 +206014,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Skills that are used across papers live directly in the workspace. One of them traces the terms, people and venues of an unfamiliar field and collects the original papers and articles.",
+              "text": "跨论文使用的 skills 直接放在工作区中。其中一个会追踪不熟悉领域的术语、人物和发表场所，并收集原始论文和文章。",
               "marks": [],
               "id": "t-3a0adef7874a"
             }
@@ -205489,7 +206026,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Snowflake as the data store",
+              "text": "Snowflake 作为数据存储",
               "marks": [],
               "id": "t-363994d38796"
             }
@@ -205502,7 +206039,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I use Snowflake as the place for research data, as the compute resource and as the entry point for AI. This section covers the data store.",
+              "text": "我使用 Snowflake 作为研究数据存放处、计算资源和 AI 的入口。本节介绍数据存储。",
               "marks": [],
               "id": "t-656adacb8596"
             }
@@ -205514,7 +206051,7 @@
           "children": [
             {
               "type": "text",
-              "text": "All research data, from imported public data to analysis results, lives in Snowflake. It is my single source of truth (SSoT) for research data.",
+              "text": "所有研究数据，从导入的公共数据到分析结果，都存放在 Snowflake 中。它是我研究数据的唯一事实来源（SSoT）。",
               "marks": [],
               "id": "t-7d837678e4a6"
             }
@@ -205526,7 +206063,7 @@
           "children": [
             {
               "type": "text",
-              "text": "If I managed data as local CSVs and files, I would have to remember which file is the latest, which version I used for which analysis, and where on which external drive I put it. The more papers I have, the more this bookkeeping alone takes over. With a database, the data is in one place, and when I ask AI for an analysis and when I check the results myself, we look at the same tables. Public data I imported and tables I built for my first paper can be used directly in my second.",
+              "text": "如果我把数据管理为本地 CSV 和文件，我就必须记住哪个文件是最新的、我为哪项分析使用了哪个版本，以及我把它放在哪个外部硬盘的什么位置。我的论文越多，光是这些记录工作就越占主导。使用数据库，数据就在一个地方，当我要求 AI 进行分析以及当我自己检查结果时，我们看的是同一批表。我导入的公共数据和我为第一篇论文构建的表，可以直接在第二篇论文中使用。",
               "marks": [],
               "id": "t-30a145970e07"
             }
@@ -205538,7 +206075,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Running my own database server is too much for one person. Because Snowflake is a managed service, I do not have to handle backups, storage expansion or server maintenance myself.",
+              "text": "为一个人运行自己的数据库服务器负担太重。由于 Snowflake 是托管服务，我不必自己处理备份、存储扩容或服务器维护。",
               "marks": [],
               "id": "t-cbd435d2e573"
             }
@@ -205550,7 +206087,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Importing public data.",
+              "text": "导入公共数据。",
               "marks": [
                 "strong"
               ],
@@ -205558,7 +206095,7 @@
             },
             {
               "type": "text",
-              "text": " Public data goes into RAW in the same shape as it is distributed. The largest table has about 17 billion rows, and RAW as a whole holds about 27 billion rows.",
+              "text": "公共数据以其分发时的原始形态进入 RAW。最大的表约有 170 亿行，整个 RAW 约持有 270 亿行。",
               "marks": [],
               "id": "t-e9cee676d006"
             }
@@ -205570,7 +206107,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Tables shaped for each research question go into MART. Each table has a comment that says what one row represents, what the values mean and how the table was built.",
+              "text": "为每个研究问题定形的表进入 MART。每张表都有注释，说明一行代表什么、值是什么意思以及该表是如何构建的。",
               "marks": [],
               "id": "t-252d8c30dde6"
             }
@@ -205587,7 +206124,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Claude Code reads the table comments before it writes SQL, so it stops writing aggregations that misread what the values mean.",
+              "text": "Claude Code 在编写 SQL 之前会读取表注释，因此它不会编写误读值含义的聚合。",
               "marks": [],
               "id": "t-de6d107eab50"
             }
@@ -205599,7 +206136,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Files that do not fit in tables go to a stage.",
+              "text": "无法放入表中的文件进入 stage。",
               "marks": [
                 "strong"
               ],
@@ -205607,7 +206144,7 @@
             },
             {
               "type": "text",
-              "text": " Life-science data comes in many file formats that are hard to turn into tables. I do not force them into tables. I put them in S3 as they are and handle them as unstructured data through a Snowflake external stage.",
+              "text": "生命科学数据有许多难以转换为表的文件格式。我不会强行将它们转换为表。我将它们原样放入 S3，并通过 Snowflake 外部 stage 将其作为非结构化数据处理。",
               "marks": [],
               "id": "t-01c04e9405ee"
             }
@@ -205624,7 +206161,7 @@
           "children": [
             {
               "type": "text",
-              "text": "With a directory table enabled, I can check with SQL which files were added and when, just like a table. The files are read by a Notebook on a compute pool (see the next section). It pulls a file from the stage, reads it with a library for that format and writes the result to a table.",
+              "text": "启用目录表后，我可以像查询表一样用 SQL 检查添加了哪些文件以及何时添加。文件由计算池上的 Notebook 读取（见下一节）。它从 stage 拉取文件，用对应格式的库读取，并将结果写入表。",
               "marks": [],
               "id": "t-e6a06fcecb18"
             }
@@ -205641,7 +206178,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The files themselves sit in S3, but where they are and what is there can be looked up from Snowflake. Both tabular data and files are handled with Snowflake as the entry point.",
+              "text": "文件本身位于 S3 中，但它们的位置和内容可以从 Snowflake 查询。表格数据文件和文件都以 Snowflake 为入口进行处理。",
               "marks": [],
               "id": "t-fb40bb7a98be"
             }
@@ -205653,7 +206190,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Analyses read from Snowflake.",
+              "text": "分析从 Snowflake 读取数据。",
               "marks": [
                 "strong"
               ],
@@ -205661,7 +206198,7 @@
             },
             {
               "type": "text",
-              "text": " The connection is defined once as default in ~/.snowflake/config.toml. The Snowflake CLI and Python scripts read the same settings, so Claude Code can try SQL in the terminal with snow sql -c default and then put the same SQL into a script.",
+              "text": "连接在 ~/.snowflake/config.toml 中一次性定义为 default。Snowflake CLI 和 Python 脚本读取相同的设置，因此 Claude Code 可以在终端中用 snow sql -c default 尝试 SQL，然后将相同的 SQL 放入脚本。",
               "marks": [],
               "id": "t-5d10b4349b97"
             }
@@ -205673,7 +206210,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Aggregation is done in Snowflake, and only the small aggregated table comes to my laptop.",
+              "text": "聚合在 Snowflake 中完成，只有小的聚合表来到我的笔记本电脑。",
               "marks": [],
               "id": "t-20fb2f743bf5"
             }
@@ -205690,7 +206227,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Inputs and results go back too.",
+              "text": "输入和结果也会写回。",
               "marks": [
                 "strong"
               ],
@@ -205698,7 +206235,7 @@
             },
             {
               "type": "text",
-              "text": " Data I fetch from other public databases for additional validation, and the results of those analyses, also go back into each paper’s schema. I put Parquet files in S3, create a table with INFER_SCHEMA, load it with COPY INTO and add a table comment.",
+              "text": "我为额外验证从其他公共数据库获取的数据，以及这些分析的结果，也会写回每篇论文的 schema。我将 Parquet 文件放入 S3，用 INFER_SCHEMA 创建表，用 COPY INTO 加载它，并添加表注释。",
               "marks": [],
               "id": "t-769ba4de03ac"
             }
@@ -205715,7 +206252,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The analysis scripts can re-read their inputs from Snowflake. In a git worktree with no data, I run “read inputs from Snowflake, then run every script,” and check that the 20 main result files match the original results.",
+              "text": "分析脚本可以从 Snowflake 重新读取其输入。在一个没有数据的 git worktree 中，我运行“从 Snowflake 读取输入，然后运行每个脚本”，并检查 20 个主要结果文件与原始结果是否一致。",
               "marks": [],
               "id": "t-3c0823e79440"
             }
@@ -205727,7 +206264,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Snowflake for heavy compute",
+              "text": "Snowflake 用于重计算",
               "marks": [],
               "id": "t-d09be5fd0ebf"
             }
@@ -205740,7 +206277,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Snowflake is also my external compute resource. Aggregations over billions of rows run on a warehouse. Work that needs a GPU, or does not fit in my laptop’s memory, runs on a compute pool.",
+              "text": "Snowflake 也是我的外部计算资源。对数十亿行的聚合在仓库上运行。需要 GPU 或超出我笔记本电脑内存的工作则在计算池上运行。",
               "marks": [],
               "id": "t-d275314cae72"
             }
@@ -205762,7 +206299,7 @@
           "children": [
             {
               "type": "text",
-              "text": "On a compute pool, I run Python in a Notebook on Container Runtime. The data is in tables in the same Snowflake account, so I do not have to export it and move it to another environment for the computation. Results are written straight back to tables.",
+              "text": "在计算池上，我在容器运行时上的 Notebook 中运行 Python。数据位于同一 Snowflake 账户中的表里，因此我不必将其导出并移动到另一个环境进行计算。结果会直接写回表中。",
               "marks": [],
               "id": "t-2752e0cff566"
             }
@@ -205779,7 +206316,7 @@
           "children": [
             {
               "type": "text",
-              "text": "With a short AUTO_SUSPEND_SECS, the pool stops five minutes after the computation ends. I pay only for the time the GPU is used, and I do not need a GPU machine of my own.",
+              "text": "通过设置较短的 AUTO_SUSPEND_SECS，计算池在计算结束五分钟后停止。我只为 GPU 被使用的时间付费，并且不需要自己拥有一台 GPU 机器。",
               "marks": [],
               "id": "t-aac62232b23e"
             }
@@ -205791,7 +206328,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Snowflake as the entry point for AI",
+              "text": "Snowflake 作为 AI 的入口点",
               "marks": [],
               "id": "t-267b05ac0cfe"
             }
@@ -205804,7 +206341,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Snowflake has a full set of AI features. On MART, I built a semantic view and Cortex Agents and exposed them as an MCP server.",
+              "text": "Snowflake 拥有一整套 AI 功能。在 MART 上，我构建了一个语义视图和 Cortex Agents，并将它们作为 MCP 服务器暴露出来。",
               "marks": [],
               "id": "t-31224ee68508"
             }
@@ -205826,7 +206363,7 @@
           "children": [
             {
               "type": "text",
-              "text": "With a semantic view defined, a Cortex Agent turns a natural-language question into SQL and answers it. AI functions such as summarization and classification can be called inside SQL. Because the research data is already in Snowflake, I do not have to move it anywhere for AI to read it.",
+              "text": "定义语义视图后，Cortex Agent 会将自然语言问题转换为 SQL 并作答。摘要和分类等 AI 函数可以在 SQL 内部调用。由于研究数据已经在 Snowflake 中，我不必为了 AI 读取它而将其移动到任何地方。",
               "marks": [],
               "id": "t-1dd926348ee7"
             }
@@ -205838,7 +206375,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Besides this MCP server, Claude Code is connected to Gmail, Google Calendar and Google Drive. Browser work is handled by Claude in Chrome.",
+              "text": "除了这个 MCP 服务器，Claude Code 还连接到 Gmail、Google Calendar 和 Google Drive。浏览器工作由 Chrome 中的 Claude 处理。",
               "marks": [],
               "id": "t-d164f6704bb4"
             }
@@ -205850,7 +206387,7 @@
           "children": [
             {
               "type": "text",
-              "text": "What it costs",
+              "text": "成本是多少",
               "marks": [],
               "id": "t-0017f7cf98c7"
             }
@@ -205863,7 +206400,7 @@
           "children": [
             {
               "type": "text",
-              "text": "You might think Snowflake is expensive for one person. I pay only for what I use, and here are my bills from May to October 2026.",
+              "text": "你可能认为 Snowflake 对一个人来说很贵。我只为自己使用的内容付费，以下是我 2026 年 5 月到 10 月的账单。",
               "marks": [],
               "id": "t-75ac7b3ae78c"
             }
@@ -205885,7 +206422,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The six-month average is about 23 dollars a month.",
+              "text": "六个月平均约为每月 23 美元。",
               "marks": [],
               "id": "t-f08b0235dcc8"
             }
@@ -205897,7 +206434,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Storage is about 270 GB for all research data, including the roughly 27 billion rows, at around 6 dollars a month. That is easier than preparing local disks and backups myself. The warehouse for aggregation is almost always XS and stops when it is not in use, so even the busiest month was 20 dollars. Compute pool costs go up only in months when I use a GPU or similar, and with a short AUTO_SUSPEND_SECS, idle time costs almost nothing. In the month I used AI functions heavily, they alone cost more than ten dollars.",
+              "text": "所有研究数据的存储约为 270 GB，包括大约 270 亿行，每月约 6 美元。这比我自己准备本地磁盘和备份更容易。用于聚合的仓库几乎总是 XS，并且在不使用时停止，因此即使最繁忙的月份也只有 20 美元。计算池成本只在我使用 GPU 或类似资源的月份上升，并且通过较短的 AUTO_SUSPEND_SECS，空闲时间几乎不产生费用。在我大量使用 AI 函数的那个月，仅它们就花费了十多美元。",
               "marks": [],
               "id": "t-6c699692635f"
             }
@@ -205909,13 +206446,13 @@
           "children": [
             {
               "type": "text",
-              "text": "The bill changes a lot only in months with heavy computation or AI features. A month with nothing going on costs about 6 dollars for storage. How to stop warehouses and compute pools, and how to see which features use credits, is covered in detail in my book, ",
+              "text": "只有在进行重计算或使用 AI 功能的月份，账单才会有较大变化。没有活动发生的月份，存储费用约为 6 美元。如何停止仓库和计算池，以及如何查看哪些功能使用积分，在我的书中有详细介绍，",
               "marks": [],
               "id": "t-a7a681db46e6"
             },
             {
               "type": "text",
-              "text": "Snowflake Cost Optimization in Practice",
+              "text": "《Snowflake 成本优化实战》",
               "marks": [
                 "em"
               ],
@@ -205923,7 +206460,7 @@
             },
             {
               "type": "text",
-              "text": ".",
+              "text": "。",
               "marks": [],
               "id": "t-ad144231fc6e"
             }
@@ -205952,7 +206489,7 @@
           "children": [
             {
               "type": "text",
-              "text": "How the research flows",
+              "text": "研究如何流转",
               "marks": [],
               "id": "t-18ec670a658c"
             }
@@ -205965,7 +206502,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Here is where each tool is used, in the order: collect prior work, analyze, write, check the output.",
+              "text": "以下是每个工具的使用环节，按顺序：收集先前工作、分析、写作、检查输出。",
               "marks": [],
               "id": "t-0d424edf5919"
             }
@@ -205977,7 +206514,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Collecting prior work as original texts",
+              "text": "以原文形式收集先前工作",
               "marks": [],
               "id": "t-cc3486669da1"
             }
@@ -205990,7 +206527,7 @@
           "children": [
             {
               "type": "text",
-              "text": "When I enter an unfamiliar field, I use a skill that collects prior work. It has two rules. The first is to save the original texts without summarizing them. Summarizing at the start of an investigation fixes a conclusion too early from the AI’s point of view and drops details I need for my own judgment. The second is to decide when to stop by evidence, not by confidence. I first write down three to six claims I need to answer the question, and stop when every claim has a location in an original text, or when more than 70 percent of newly found items are already known.",
+              "text": "当我进入一个不熟悉的领域时，我会使用一个收集先前工作的技能。它有两条规则。第一条是保存原文而不进行摘要。在研究开始时进行摘要，会从 AI 的角度过早固定结论，并遗漏我自己判断所需的细节。第二条是依据证据而非信心来决定何时停止。我首先写下回答该问题所需的 3 到 6 个主张，当每个主张都在原文中有位置，或者新找到的条目中超过 70% 是已知的时，就停止。",
               "marks": [],
               "id": "t-a818fc5c0502"
             }
@@ -206002,7 +206539,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The skill first writes the question and the claims I need into map.md. It then runs two search subagents in parallel with different approaches, such as English and Japanese, to collect terms, people, venues (conferences, journals, blogs, videos, repositories) and standard references. From there it follows the trail: references and citing papers for papers, and links in the article or the same author’s earlier posts for personal writing. Original texts related to the claims are saved under ~/research/<topic>/sources/, and for each claim map.md records “which file, which line.” When it stops, it builds a page that lists excerpts cut verbatim from the original texts for each claim, and a script checks that each excerpt really appears at the given line of the original.",
+              "text": "该技能首先将问题和需要的主张写入 map.md。然后它并行运行两个采用不同方法的搜索子代理，例如英语和日语，以收集术语、人物、场所（会议、期刊、博客、视频、仓库）和标准参考文献。从那里开始追踪线索：论文的参考文献和引用论文，以及个人写作中文章中的链接或同一作者早期文章中的链接。与主张相关的原文保存在 ~/research/<topic>/sources/ 下，并且对于每个主张，map.md 记录“哪个文件、哪一行”。当它停止时，它会构建一个页面，为每个主张列出从原文逐字截取的摘录，并且一个脚本检查每个摘录是否确实出现在原文的给定行。",
               "marks": [],
               "id": "t-9e94ac041090"
             }
@@ -206019,7 +206556,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Citations are traced with OpenAlex, and papers are looked up by DOI. I ask AI only to point to the place in the original text. Reading it and judging it are my job.",
+              "text": "引用通过 OpenAlex 追踪，论文通过 DOI 查找。我只要求 AI 指向原文中的位置。阅读和判断是我的工作。",
               "marks": [],
               "id": "t-c1fda4410e72"
             }
@@ -206031,7 +206568,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Asking for an analysis and waiting",
+              "text": "请求分析并等待",
               "marks": [],
               "id": "t-fcfbb45e031b"
             }
@@ -206044,7 +206581,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I ask Claude Code for analyses: read the data from Snowflake and write the results back to Snowflake (the flow described in the Snowflake sections). Once I ask, I work on something else and let it tell me when it is done.",
+              "text": "我向 Claude Code 请求分析：从 Snowflake 读取数据并将结果写回 Snowflake（Snowflake 章节中描述的流程）。一旦我提出请求，我就会去做别的事情，让它完成后告诉我。",
               "marks": [],
               "id": "t-e29e68c1107c"
             }
@@ -206056,7 +206593,7 @@
           "children": [
             {
               "type": "text",
-              "text": "In ~/.claude/settings.json, I have hooks that notify me with a notification and a voice when Claude Code asks for permission and when it finishes. Even when I am not looking at the screen, I hear “Your confirmation is needed” or “The task is complete.”",
+              "text": "在 ~/.claude/settings.json 中，我设置了钩子，当 Claude Code 请求权限以及完成时，会通过通知和语音提醒我。即使我不看屏幕，也能听到“需要您的确认”或“任务已完成”。",
               "marks": [],
               "id": "t-ff37db4f988c"
             }
@@ -206073,7 +206610,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Writing the manuscript in Markdown and converting it to Word",
+              "text": "用 Markdown 撰写稿件并转换为 Word",
               "marks": [],
               "id": "t-4f49c2f96515"
             }
@@ -206086,7 +206623,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I write manuscripts in Markdown and manage them with git. When I hand a manuscript to co-authors or a journal, I convert it to Word with pandoc.",
+              "text": "我用 Markdown 撰写稿件并用 git 管理。当我将稿件交给共同作者或期刊时，我会用 pandoc 将其转换为 Word。",
               "marks": [],
               "id": "t-29ecaa58a882"
             }
@@ -206108,7 +206645,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I write the Japanese version first and treat it as the source. Japanese is my first language, so I settle the argument there, then bring the English version in line in one pass.",
+              "text": "我先写日文版并将其作为源版本。日语是我的第一语言，所以我在其中敲定论证，然后一次性将英文版调整一致。",
               "marks": [],
               "id": "t-6905c30aaa67"
             }
@@ -206120,7 +206657,7 @@
           "children": [
             {
               "type": "text",
-              "text": "References are kept in BibTeX, and the text cites them by key, like [@smith2020]. The citation style is set by a CSL file for the target journal, so changing journals does not require changing the text. I use the CSL files published in the Citation Style Language repository.",
+              "text": "参考文献保存在 BibTeX 中，文本通过键引用它们，例如 [@smith2020]。引用样式由目标期刊的 CSL 文件设置，因此更换期刊不需要更改文本。我使用 Citation Style Language 仓库中发布的 CSL 文件。",
               "marks": [],
               "id": "t-01a1ffc4e9eb"
             }
@@ -206132,7 +206669,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Word conversion is a single script called from a slash command.",
+              "text": "Word 转换是通过斜杠命令调用的单个脚本。",
               "marks": [],
               "id": "t-0c7a5f5caaed"
             }
@@ -206149,7 +206686,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The script produces two versions. The draft for reading puts each figure legend right below its figure. The submission version reorders the sections to the journal’s order (References, figure legends, tables) and removes the figure images, because figures are submitted as separate files.",
+              "text": "该脚本生成两个版本。阅读用草稿将每个图注放在其图的正下方。投稿版本按期刊顺序重排章节（参考文献、图注、表格）并移除图像，因为图作为单独文件提交。",
               "marks": [],
               "id": "t-c409964daef8"
             }
@@ -206161,7 +206698,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The writing rules (write in prose, do not open with a negative sentence, verify each reference’s DOI) and the checklist for separating Results from Discussion are written in the paper repository’s skills and CLAUDE.md. When I ask Claude Code, it writes the Markdown following those rules and builds the Word file.",
+              "text": "写作规则（用散文体写作、不要以否定句开头、核实每条参考文献的 DOI）以及把结果与讨论分开的检查清单，都写在论文仓库的 skills 和 CLAUDE.md 里。当我让 Claude Code 去做时，它会按照这些规则写出 Markdown，并构建 Word 文件。",
               "marks": [],
               "id": "t-61fa09984ff1"
             }
@@ -206173,7 +206710,7 @@
           "children": [
             {
               "type": "text",
-              "text": "But I let Claude Code write only the first draft. Many journals require authors to declare the use of generative AI and hold the authors responsible for the content. Once the first draft is ready, I check myself that the claims match the analysis results and that each cited reference really says what we cite it for, and I revise the text by hand. I never submit AI-written text as it is. The extent of AI use is stated in the manuscript, following the journal’s rules.",
+              "text": "但我只让 Claude Code 写初稿。许多期刊要求作者声明使用生成式 AI，并由作者对内容负责。初稿完成后，我会自己检查论点是否与分析结果一致，以及每条引用的参考文献是否确实表达了我们引用它的理由，然后亲手修改文本。我绝不会原样提交 AI 写的文本。AI 使用的程度会按照期刊的规定在稿件中说明。",
               "marks": [],
               "id": "t-c10cb5738298"
             }
@@ -206185,7 +206722,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Checking the output on GitHub and my phone",
+              "text": "在 GitHub 和手机上检查输出",
               "marks": [],
               "id": "t-9d0225eef6cc"
             }
@@ -206198,7 +206735,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I review output mainly on GitHub. Every task I give Claude Code ends with a commit and a push to GitHub. Revised manuscript diffs, regenerated figures and PR descriptions can all be viewed on GitHub, from my laptop or my phone.",
+              "text": "我主要在 GitHub 上检查输出。我交给 Claude Code 的每项任务最后都会提交并推送到 GitHub。修改后的稿件差异、重新生成的图表和 PR 描述都可以在 GitHub 上查看，用笔记本电脑或手机都行。",
               "marks": [],
               "id": "t-6a15b68c0d72"
             }
@@ -206210,7 +206747,7 @@
           "children": [
             {
               "type": "text",
-              "text": "When I leave my desk, I connect Remote Control to the running session. I open the same session from the Claude app on my phone, read the results and give the next instruction. The session keeps running on the Mac, so the Snowflake connection and the workspace files work just as they do when I am at my desk.",
+              "text": "离开工位时，我会把 Remote Control 连接到正在运行的会话。我从手机上的 Claude 应用打开同一个会话，阅读结果并给出下一条指令。会话继续在 Mac 上运行，所以 Snowflake 连接和工作区文件都像我在工位时一样正常工作。",
               "marks": [],
               "id": "t-8006899cae8f"
             }
@@ -206222,7 +206759,7 @@
           "children": [
             {
               "type": "text",
-              "text": "To reread manuscripts on my phone, I also have a script that turns a manuscript into a single HTML page. It switches between the Japanese and English versions and highlights in yellow the sentences that changed since a given commit. On the move, I can check only what changed since I last read it.",
+              "text": "为了在手机上重读稿件，我还有一个脚本，可以把一份稿件转成单个 HTML 页面。它能在日文版和英文版之间切换，并用黄色高亮显示自某个提交以来发生变化的句子。在路上，我可以只检查自上次阅读以来变化的部分。",
               "marks": [],
               "id": "t-52b771b189ba"
             }
@@ -206239,7 +206776,7 @@
           "children": [
             {
               "type": "text",
-              "text": "How much faster it is",
+              "text": "快了多少",
               "marks": [],
               "id": "t-90a6b88e214e"
             }
@@ -206252,7 +206789,7 @@
           "children": [
             {
               "type": "text",
-              "text": "This is my personal impression, but with this setup, going from an idea to the first draft of a paper takes one to two days. Collecting prior work, analyzing data in Snowflake, making figures and writing a rough manuscript can all be done in one push together with Claude Code.",
+              "text": "这是我的个人感受，但在这样的配置下，从一个想法到论文初稿只需一两天。收集前期工作、在 Snowflake 中分析数据、制作图表和写出粗略的稿件，都可以和 Claude Code 一起一气呵成。",
               "marks": [],
               "id": "t-a65d4fe58cc7"
             }
@@ -206264,7 +206801,7 @@
           "children": [
             {
               "type": "text",
-              "text": "That is only a first draft, though. Revising the manuscript by hand, deepening the analysis, tightening the claims and working with co-authors and reviewers to finish it still take much more time. What AI shortened is the time to reach a first shape. I now spend that time on making the research deeper.",
+              "text": "不过那只是初稿。亲手修改稿件、深化分析、收紧论点，以及与共同作者和审稿人合作完成，仍然需要多得多的时间。AI 缩短的是达到初具雏形所需的时间。我现在把这段时间花在让研究更深入上。",
               "marks": [],
               "id": "t-97bdd5dc2c10"
             }
@@ -206276,7 +206813,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Closing",
+              "text": "结语",
               "marks": [],
               "id": "t-b204bb835fbb"
             }
@@ -206289,7 +206826,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I have shown my everyday research environment, focusing on how my laptop and Snowflake work together.",
+              "text": "我展示了自己的日常研究环境，重点是笔记本电脑与 Snowflake 如何协同工作。",
               "marks": [],
               "id": "t-645e36e553a3"
             }
@@ -206301,7 +206838,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Papers publish their results, but they rarely describe in detail the environment and steps used to do the research. Where the data lives, how much is left to AI, and how the work is kept reproducible, are part of how research is done. I think how this environment is built could become a methodology paper on its own.",
+              "text": "论文发表的是结果，但很少详细描述做研究所用的环境和步骤。数据存放在哪里、有多少交给 AI、如何保持工作的可复现性，都是研究做法的一部分。我认为这个环境如何搭建，本身就可以成为一篇方法学论文。",
               "marks": [],
               "id": "t-aed372e0e2e6"
             }
@@ -206313,7 +206850,7 @@
           "children": [
             {
               "type": "text",
-              "text": "I would love to see the environments of others who do research with AI.",
+              "text": "我很想看看其他用 AI 做研究的人的环境。",
               "marks": [],
               "id": "t-5c937e215a33"
             }
@@ -206325,7 +206862,7 @@
           "children": [
             {
               "type": "text",
-              "text": "This article does not show how to automate research or paper submission entirely with AI. I let AI write the analysis code and the first draft of a manuscript. I check the results and finish the manuscript myself.",
+              "text": "本文并不展示如何用 AI 完全自动化研究或论文投稿。我让 AI 写分析代码和稿件初稿。结果由我检查，稿件由我完成。",
               "marks": [
                 "em"
               ],
@@ -206339,7 +206876,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Journals and conferences may restrict the use of generative AI. Always check the policy of the venue you submit to before you use it. If you use AI, declare where and how you used it, following the venue’s rules. The authors, not the AI, are responsible for the content.",
+              "text": "期刊和会议可能会限制使用生成式 AI。使用前务必查看你所投会议或期刊的政策。如果使用 AI，请按照该场所的规定声明你在哪里以及如何使用。对内容负责的是作者，而不是 AI。",
               "marks": [
                 "em"
               ],
@@ -206353,7 +206890,7 @@
           "children": [
             {
               "type": "text",
-              "text": "AI Research Environment with Claude Code and Snowflake",
+              "text": "使用 Claude Code 和 Snowflake 的 AI 研究环境",
               "marks": [
                 {
                   "type": "link",
@@ -206364,7 +206901,7 @@
             },
             {
               "type": "text",
-              "text": " was originally published in ",
+              "text": " 最初发表于 ",
               "marks": [],
               "id": "t-7b2364c0cbbf"
             },
@@ -206381,7 +206918,7 @@
             },
             {
               "type": "text",
-              "text": " on Medium, where people are continuing the conversation by highlighting and responding to this story.",
+              "text": " 在 Medium 上，人们正在那里通过高亮和回应这个故事来继续对话。",
               "marks": [],
               "id": "t-d453b55ec3a3"
             }
@@ -206399,7 +206936,7 @@
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -206442,9 +206979,9 @@
       },
       "enrichment_status": "complete",
       "content_parse": {
-        "run_id": "github-44174090886-1",
+        "run_id": "github-46184033592-1",
         "processor_version": "original-first-v7",
-        "attempted_at": "2026-11-18T05:05:24.900056+08:00",
+        "attempted_at": "2026-11-29T04:11:16.545140+08:00",
         "status": "ready",
         "source": "Snowflake Engineering（Medium）",
         "strategy": "rss_document_fallback",
@@ -206486,7 +207023,6 @@
           "prose_density",
           "integrity_gate"
         ],
-        "reason": "LLMBudgetExceeded",
         "media": {
           "figures": 7,
           "cached": 0,
@@ -206496,25 +207032,24 @@
             "cache_total_limit": 7
           }
         },
-        "content_mode": "original",
+        "content_mode": "translated",
         "source_language": "other",
-        "translation_status": "failed",
-        "source_content_hash": "5b544e462b1464e242d0d15e",
+        "translation_status": "complete",
+        "source_content_hash": "19a4e6079e1b5ebdfbc28df4",
         "translation": {
-          "run_id": "github-44174090886-1",
+          "run_id": "github-46184033592-1",
           "policy_version": "faithful-translation-retry-v1",
-          "attempted_at": "2026-11-18T05:05:24.900102+08:00",
-          "purpose": "body_translation",
-          "status": "budget_deferred",
-          "error": "LLMBudgetExceeded"
+          "attempted_at": "2026-11-29T04:11:16.545177+08:00",
+          "purpose": "body_translation_backfill",
+          "status": "complete"
         }
       },
-      "content_mode": "original",
-      "content_level": "original",
+      "content_mode": "translated",
+      "content_level": "translated",
       "source_language": "other",
-      "translation_status": "failed",
-      "source_content_hash": "5b544e462b1464e242d0d15e",
-      "body_chars": 18918
+      "translation_status": "complete",
+      "source_content_hash": "19a4e6079e1b5ebdfbc28df4",
+      "body_chars": 9698
     },
     {
       "event_id": "004a342ace9b",
@@ -207729,11 +208264,11 @@
       "vendors": [
         "Netflix"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -223240,7 +223775,7 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 38,
+      "heat": 37,
       "star": true,
       "importance": 82,
       "quality_score": 82,
@@ -310917,11 +311452,11 @@
         "Google",
         "Looker"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 50,
       "quality_score": 50,
-      "trend_score": 29,
+      "trend_score": 28,
       "signal": 0,
       "topics": [],
       "shelf": "news",
@@ -1048305,7 +1048840,7 @@
         "BigQuery",
         "Google Cloud"
       ],
-      "heat": 54,
+      "heat": 52,
       "star": false,
       "importance": 70,
       "signal": 0,
@@ -1048798,7 +1049333,7 @@
       "translation_status": "failed",
       "source_content_hash": "3907a79213df9e15b816330c",
       "quality_score": 70,
-      "trend_score": 41
+      "trend_score": 37
     },
     {
       "event_id": "ba8377c644db",
@@ -1139857,9 +1140392,20 @@
     {
       "name": "爱分析",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "new": 1,
+      "fetched": 7,
+      "eligible": 6,
+      "prefiltered": 1,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 1,
+        "excluded": 0
+      },
+      "skipped_seen": 5,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 12.0,
@@ -1139876,19 +1140422,8 @@
       "name": "OpenAI News",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 0,
-      "prefiltered": 20,
-      "prefilter_dropped": {
-        "time": 20,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1139903,19 +1140438,8 @@
       "name": "Claude 官方博客",
       "ok": true,
       "new": 0,
-      "fetched": 0,
-      "eligible": 0,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1139929,20 +1140453,9 @@
     {
       "name": "Anthropic Economic Index",
       "ok": true,
-      "new": 2,
-      "fetched": 12,
-      "eligible": 10,
-      "prefiltered": 2,
-      "prefilter_dropped": {
-        "time": 2,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 8,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1139960,20 +1140473,9 @@
     {
       "name": "Indeed Hiring Lab",
       "ok": true,
-      "new": 4,
-      "fetched": 10,
-      "eligible": 6,
-      "prefiltered": 4,
-      "prefilter_dropped": {
-        "time": 1,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 3
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1139989,20 +1140491,9 @@
     {
       "name": "Josh Bersin",
       "ok": true,
-      "new": 2,
-      "fetched": 20,
-      "eligible": 3,
-      "prefiltered": 17,
-      "prefilter_dropped": {
-        "time": 17,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1140021,19 +1140512,8 @@
       "name": "AIHR",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 2,
-        "excluded": 8
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1140051,20 +1140531,9 @@
     {
       "name": "Handshake Network Trends",
       "ok": true,
-      "new": 2,
-      "fetched": 11,
-      "eligible": 5,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1140082,7 +1140551,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2245m_remaining",
+      "skip_reason": "frequency_gate:1517m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1140101,7 +1140570,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2245m_remaining",
+      "skip_reason": "frequency_gate:1517m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1140118,20 +1140587,9 @@
     {
       "name": "ADP Research",
       "ok": true,
-      "new": 2,
-      "fetched": 10,
-      "eligible": 4,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1140148,19 +1140606,8 @@
       "name": "Workday Newsroom",
       "ok": true,
       "new": 0,
-      "fetched": 5,
-      "eligible": 1,
-      "prefiltered": 4,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 1
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1140180,7 +1140627,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2245m_remaining",
+      "skip_reason": "frequency_gate:1517m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1140200,7 +1140647,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2245m_remaining",
+      "skip_reason": "frequency_gate:1517m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1140244,18 +1140691,18 @@
     {
       "name": "Aloudata 博客",
       "ok": true,
-      "new": 0,
-      "fetched": 0,
-      "eligible": 0,
-      "prefiltered": 0,
+      "new": 2,
+      "fetched": 102,
+      "eligible": 3,
+      "prefiltered": 99,
       "prefilter_dropped": {
-        "time": 0,
+        "time": 99,
         "missing_date": 0,
         "path": 0,
         "keyword": 0,
         "excluded": 0
       },
-      "skipped_seen": 0,
+      "skipped_seen": 1,
       "limit_reached": false,
       "schedule_reason": "interval_elapsed",
       "control": {
@@ -1140284,7 +1140731,7 @@
       },
       "skipped_seen": 0,
       "limit_reached": false,
-      "schedule_reason": "retry_after_failure",
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1140538,20 +1140985,9 @@
     {
       "name": "人人都是产品经理",
       "ok": true,
-      "new": 5,
-      "fetched": 15,
-      "eligible": 14,
-      "prefiltered": 1,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 1,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140596,20 +1141032,9 @@
     {
       "name": "InfoQ 中文",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 5,
-      "prefiltered": 15,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 15,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140623,20 +1141048,9 @@
     {
       "name": "雷锋网",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 14,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140650,20 +1141064,9 @@
     {
       "name": "极客公园",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 17,
-      "prefiltered": 3,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140677,20 +1141080,9 @@
     {
       "name": "量子位",
       "ok": true,
-      "new": 1,
-      "fetched": 10,
-      "eligible": 1,
-      "prefiltered": 9,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 9,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140704,9 +1141096,20 @@
     {
       "name": "InfoQ（AI/数据工程）",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "new": 8,
+      "fetched": 15,
+      "eligible": 15,
+      "prefiltered": 0,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 6,
+      "limit_reached": true,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "media_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140720,20 +1141123,9 @@
     {
       "name": "TechCrunch AI",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 7,
-      "prefiltered": 13,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 13,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140747,20 +1141139,9 @@
     {
       "name": "The Verge AI",
       "ok": true,
-      "new": 4,
-      "fetched": 10,
-      "eligible": 5,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 5,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:711m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1140774,9 +1141155,20 @@
     {
       "name": "Hacker News（数据关键词）",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "new": 2,
+      "fetched": 15,
+      "eligible": 2,
+      "prefiltered": 13,
+      "prefilter_dropped": {
+        "time": 13,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140790,9 +1141182,20 @@
     {
       "name": "Bluesky 数据社区",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "new": 2,
+      "fetched": 2,
+      "eligible": 2,
+      "prefiltered": 0,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140865,8 +1141268,19 @@
       "name": "Hex Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 446,
+      "eligible": 1,
+      "prefiltered": 445,
+      "prefilter_dropped": {
+        "time": 432,
+        "missing_date": 10,
+        "path": 0,
+        "keyword": 3,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140884,8 +1141298,19 @@
       "name": "Amplitude Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 2096,
+      "eligible": 0,
+      "prefiltered": 2096,
+      "prefilter_dropped": {
+        "time": 2092,
+        "missing_date": 0,
+        "path": 1,
+        "keyword": 3,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140903,8 +1141328,19 @@
       "name": "Netflix Technology Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 10,
+      "eligible": 1,
+      "prefiltered": 9,
+      "prefilter_dropped": {
+        "time": 9,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "engineering_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140921,8 +1141357,19 @@
       "name": "Google Cloud Data Analytics Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 9,
+      "eligible": 9,
+      "prefiltered": 0,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 9,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1140972,8 +1141419,19 @@
       "name": "Google Looker Release Notes",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 20,
+      "eligible": 3,
+      "prefiltered": 17,
+      "prefilter_dropped": {
+        "time": 16,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 1,
+        "excluded": 0
+      },
+      "skipped_seen": 3,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "structured_high",
         "fetch_interval_hours": 12.0,
@@ -1140991,8 +1141449,19 @@
       "name": "Microsoft Fabric Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 10,
+      "eligible": 1,
+      "prefiltered": 9,
+      "prefilter_dropped": {
+        "time": 9,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1141041,8 +1141510,19 @@
       "name": "Apache Iceberg Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 17,
+      "eligible": 0,
+      "prefiltered": 17,
+      "prefilter_dropped": {
+        "time": 17,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 12.0,
@@ -1141059,8 +1141539,19 @@
       "name": "TiDB Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 10,
+      "eligible": 1,
+      "prefiltered": 9,
+      "prefilter_dropped": {
+        "time": 9,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1141078,8 +1141569,19 @@
       "name": "Apache Doris Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:85m_remaining",
+      "fetched": 20,
+      "eligible": 0,
+      "prefiltered": 20,
+      "prefilter_dropped": {
+        "time": 18,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 2
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1141096,25 +1141598,24 @@
     }
   ],
   "structured_content": {
-    "run_id": "github-46122730042-1",
-    "attempted": 12,
-    "ready": 12,
-    "figures": 60,
-    "tables": 5,
-    "media_cached": 6,
-    "media_link_only": 54,
-    "candidate_duplicates": 67,
+    "run_id": "github-46184033592-1",
+    "attempted": 5,
+    "ready": 5,
+    "figures": 20,
+    "tables": 4,
+    "media_cached": 0,
+    "media_link_only": 20,
+    "candidate_duplicates": 35,
     "candidate_quality_rejected": 26,
     "strategies": {
-      "semantic_container": 9,
-      "rss_document_fallback": 3
+      "semantic_container": 4,
+      "rss_document_fallback": 1
     },
     "quality_statuses": {
-      "pass": 12
+      "pass": 5
     },
     "content_modes": {
-      "translated": 4,
-      "original": 8
+      "translated": 5
     },
     "fallbacks": {},
     "by_source": {
@@ -1141125,61 +1141626,40 @@
         "tables": 4,
         "media_cached": 0
       },
-      "AWS Big Data Blog": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 1,
-        "tables": 1,
-        "media_cached": 0
-      },
-      "人人都是产品经理": {
-        "attempted": 3,
-        "ready": 3,
-        "figures": 19,
-        "tables": 0,
-        "media_cached": 6
-      },
-      "InfoQ 中文": {
-        "attempted": 3,
-        "ready": 3,
-        "figures": 12,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "极客公园": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 8,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "量子位": {
+      "Snowflake Engineering（Medium）": {
         "attempted": 1,
         "ready": 1,
         "figures": 7,
         "tables": 0,
         "media_cached": 0
+      },
+      "InfoQ（AI/数据工程）": {
+        "attempted": 1,
+        "ready": 1,
+        "figures": 0,
+        "tables": 0,
+        "media_cached": 0
       }
     },
     "catalog": {
-      "events": 867,
-      "structured": 815,
-      "renderable": 814,
-      "current_pass": 808,
+      "events": 864,
+      "structured": 812,
+      "renderable": 811,
+      "current_pass": 805,
       "parser_debt": 7,
       "display_trimmed": 3,
       "display_suspect": 0,
       "embedded_ui_trimmed": 0,
       "embedded_ui_blocks": 0,
       "modes": {
-        "translated": 609,
-        "original": 205,
+        "original": 204,
+        "translated": 607,
         "ai_fallback": 21,
         "editorial_excerpt": 19,
         "missing": 13
       },
       "processor_versions": {
-        "original-first-v7": 846,
+        "original-first-v7": 843,
         "missing": 21
       }
     },
@@ -1141194,7 +1141674,7 @@
     },
     "backfill": {
       "foreign_limit": 6,
-      "eligible": 48,
+      "eligible": 47,
       "attempted": 12,
       "ready": 3,
       "original": 0,
@@ -1141218,7 +1141698,7 @@
     },
     "article_ui_cleanup": {
       "policy_version": "article-chrome-v3",
-      "scanned": 858,
+      "scanned": 862,
       "cleaned_events": 0,
       "removed_blocks": 0
     }

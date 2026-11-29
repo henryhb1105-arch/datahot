@@ -17726,23 +17726,24 @@
   "75184c0246c500434db2300538dc5c5a80cd40cc4d0d887fe15eb12a48332731": {
    "normalized_url": "https://duckdb.org/2026/11/20/announcing-duckdb-201.html",
    "source_id": "DuckDB Engineering Blog",
-   "content_hash": "c926607aad2930b18eaf8bfadeab94b96bac8d31c0dd0553ba2400ec9b602fb3",
+   "content_hash": "bbbe96b1d2c02acb510f579f758f0f3ec4b6c1ec88734abd733ab4d11e554b55",
    "status": "accepted",
-   "decided_at": "2026-11-21T04:32:15.401095+08:00",
+   "decided_at": "2026-11-30T04:42:51.429194+08:00",
    "model": "deepseek-v4-flash",
    "rule_version": "enrich-v4-quality-split-work-tags-v1",
    "enrichment": {
     "enrichment_status": "complete",
-    "zh_title": "DuckDB 2.0.1 LTS发布：修复安全与性能问题",
-    "zh_summary": "DuckDB发布2.0 LTS（Cyanoptera）系列首个补丁版2.0.1，距2.0.0发布仅一个月，含缺陷修复、性能改进与安全补丁，并新增更便捷的自定义扩展仓库注册方式。其中SECRET作用域的匹配规则变得更严格，防止凭据被发送到同前缀的其他主机或存储桶；UPDATE ... FROM与MERGE恢复1.x行为，即每匹配一次就更新一次目标行，以消除2.0.0中强制串行化导致的性能回退，但结果可能非确定性，官方预计2.1版本给出兼顾正确性与性能的修复。",
-    "reason": "DuckDB是数据分析与湖仓场景中广泛使用的嵌入式分析数据库，本次补丁涉及凭据作用域安全与批量更新语义变更，直接影响生产环境升级决策。",
+    "zh_title": "DuckDB 2.0.1 LTS发布：新增GPU原生执行扩展",
+    "zh_summary": "DuckDB发布2.0 LTS首个补丁版本2.0.1（Cyanoptera）。该版本在2.0.0发布一个月后推出，包含缺陷修复、性能优化与安全补丁，并简化了自定义扩展仓库的注册方式。同时新增核心扩展Sirius，支持在NVIDIA GPU上原生执行DuckDB查询。部分修复改变了既有行为，例如SECRET作用域匹配更严格、UPDATE...FROM与MERGE恢复1.x的逐匹配语义，官方提示升级前需检查相关语句与密钥配置。",
+    "reason": "DuckDB是数据分析与湖仓场景广泛使用的嵌入式分析数据库，LTS补丁的破坏性行为变更与GPU原生执行扩展直接影响生产环境升级决策与分析性能规划。",
     "category": "platform",
     "category_label": "AI 数据平台",
     "vendors": [
      "DuckDB"
     ],
     "topics": [
-     "湖仓"
+     "湖仓",
+     "实时分析"
     ],
     "work_tags": {
      "taxonomy_version": "work-tags-v1",
@@ -17751,21 +17752,21 @@
      ],
      "use_cases": [],
      "decision_concerns": [
-      "权限与安全",
-      "可靠性与评估"
+      "可靠性与评估",
+      "成本与性能"
      ]
     },
     "shelf": "news",
-    "importance": 77,
-    "quality_score": 77,
+    "importance": 76,
+    "quality_score": 76,
     "quality_breakdown": {
-     "originality": 25,
+     "originality": 24,
      "evidence_density": 18,
-     "information_gain": 16,
-     "actionability_depth": 18
+     "information_gain": 18,
+     "actionability_depth": 16
     },
-    "trend_score": 47,
-    "heat": 61
+    "trend_score": 2,
+    "heat": 35
    }
   },
   "ac02f80bc9798d728989e7c6decc3c0abbe80d508bc7e5f8e6384ac6b7b0c927": {
@@ -22191,25 +22192,345 @@
     "trend_score": 52,
     "heat": 57
    }
+  },
+  "e6043863ae422579f4541455acfe8dfa2c86d0b32e652067c13546bc2cb9a0b8": {
+   "normalized_url": "https://www.woshipm.com/ai/6502301.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "636f728a05447dab9479548c554ef39980addfd1e2fa7886fe8fa2676c42d558",
+   "status": "rejected",
+   "decided_at": "2026-11-30T04:42:50.514328+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "ecd9d7ef0efabdd2f7b4b4c20d6719ec664897f543f373e029815da6185d59c7": {
+   "normalized_url": "https://www.woshipm.com/share/6502303.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "033140f752d0b7be660375a78ecbe745c844c32db0162f1824e2573b3bb968fb",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:50.876489+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "A股数据资源入表两年仅136家，拆解四条证据链",
+    "zh_summary": "截至2026年4月30日，A股5000多家上市公司中仅136家披露数据资源入表，合计37.86亿元，82.42%列在无形资产项下。作者拆解对象、控制与权利、收益、成本四条证据链，说明评估值不能直接替代历史成本入账。文章还梳理了无形资产/存货/开发支出/费用化的判定口径，以及资本化五条件与共同成本分摊要求。历史已费用化支出不再重新资本化，是最容易被忽视的约束。",
+    "reason": "对数据平台与数据治理从业者，这是一份把数据资产从\"业务价值\"落到\"财务可核验\"的实操清单，直接决定数据项目立项、成本归集与资产确认方式。",
+    "category": "product",
+    "category_label": "数据产品",
+    "vendors": [],
+    "topics": [
+     "数据人"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "数据资产",
+      "权限与治理"
+     ],
+     "use_cases": [],
+     "decision_concerns": [
+      "可维护性与复用",
+      "用户采用与业务价值"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 84,
+    "quality_score": 84,
+    "quality_breakdown": {
+     "originality": 18,
+     "evidence_density": 22,
+     "information_gain": 21,
+     "actionability_depth": 23
+    },
+    "trend_score": 54,
+    "heat": 68
+   }
+  },
+  "aba2c78b601ffe3f9595d0edd3a0a79051b67e8a8ecd84a94018b1803feeb437": {
+   "normalized_url": "https://www.woshipm.com/ai/6502309.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "681c1a738b391c0244b263a4a4e68a3bb2e270e6bb7faa0623b19b21f9b80b59",
+   "status": "rejected",
+   "decided_at": "2026-11-30T04:42:50.876524+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "faaba9729504d424f72ad629d0f59c8909cd6766ee3422fd969b7547a715bf6f": {
+   "normalized_url": "https://www.woshipm.com/ai/6502311.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "029eef1ce30a687e19be87bc01da4eac09d84d475d40480d586ce89b5edeff1e",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:51.081202+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "假装智能：Agent过度工程化的三种症状与破局",
+    "zh_summary": "作者复盘一个智能诊断项目：合作方交付的诊断Skill包含1份SKILL.md和65个脚本，模型被压缩到format()函数里只做话术拼接。作者归纳出脚本化偏执、白盒化强迫症、评测真空三种「假装智能」症状，指出B端对不确定性的恐惧让控制欲从确定性交易场景蔓延到诊断分析、策略建议等推理型场景。提出用评测体系和经验飞轮重新划清Agent与Skill的边界，把智能还给模型。",
+    "reason": "直击Data Agent落地中最常见的「套壳报表」问题，对做Text-to-SQL/分析Agent的从业者在Agent与Skill边界、评测机制设计上有直接参考价值。",
+    "category": "agent",
+    "category_label": "Data Agent",
+    "vendors": [],
+    "topics": [
+     "Data Agent",
+     "平台AI化"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "知识与上下文",
+      "Agent接口与工具"
+     ],
+     "use_cases": [
+      "Agent构建",
+      "生产评估与运营"
+     ],
+     "decision_concerns": [
+      "可靠性与评估",
+      "可维护性与复用"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 68,
+    "quality_score": 68,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 13,
+     "information_gain": 20,
+     "actionability_depth": 15
+    },
+    "trend_score": 54,
+    "heat": 60
+   }
+  },
+  "72a3e0acb7b2a3da6e88be0980187509cb5350dfe006b2b97bbe14ee463f078f": {
+   "normalized_url": "https://www.infoq.cn/article/xKUCY2MvJKSaJ4SkXkG7",
+   "source_id": "InfoQ 中文",
+   "content_hash": "57619ecfcd6d656b01b8acc0ac64a86c6c14d18161570ecd2a4b952f6b9889c1",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:51.081237+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "Datadog 为 AI 智能体可观测性加入生产环境在线实验",
+    "zh_summary": "Datadog 在 Agent Observability 平台新增 Online Experiments，可基于真实生产流量对 AI 智能体做 A/B 对照，把评估得分与延迟、token 消耗、错误数等运营指标联动。文中示例对比两个模型版本，新版预估成本下降 44.3%、质量得分 3.84 对 3.86，但执行时长与工作流错误上升、无效工具参数更频繁，团队据此改进工具处理逻辑并补充离线回归用例。",
+    "reason": "展示了 AI 智能体生产评估与运营的闭环方法：在线实验、执行轨迹与指标联动，对构建 Data Agent / 分析 Agent 的团队直接可借鉴。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Datadog",
+     "LangSmith",
+     "Langfuse",
+     "LaunchDarkly"
+    ],
+    "topics": [
+     "Data Agent",
+     "平台AI化"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "知识与上下文",
+      "Agent接口与工具"
+     ],
+     "use_cases": [
+      "生产评估与运营",
+      "Agent构建"
+     ],
+     "decision_concerns": [
+      "可靠性与评估",
+      "成本与性能"
+     ]
+    },
+    "shelf": "news",
+    "importance": 79,
+    "quality_score": 79,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 20,
+     "information_gain": 19,
+     "actionability_depth": 20
+    },
+    "trend_score": 55,
+    "heat": 66
+   }
+  },
+  "43f19558fc7a3eee5f504e7c0d1067ecb167b63353f54c486c2d9159774cc9c7": {
+   "normalized_url": "https://www.infoq.cn/article/0vENa5PmrC00iIImGgI6",
+   "source_id": "InfoQ 中文",
+   "content_hash": "e9bde0d396babc9da2b37f4c27bee2c2191634824eeb4cde43385877be7c082a",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:51.081250+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "如何构建并实践生产级 SRE Agent",
+    "zh_summary": "快猫星云联合创始人秦晓辉将在 AICon 北京站分享基于 AI SRE 平台生产工程实践构建生产级 SRE Agent 的方法。内容聚焦三个运行时问题：多人群聊中按发起人签发临时凭据的鉴权与凭据交付、长会话中保持提示词前缀稳定并及时发现缓存失效、以及在无报错表象下结合工程信号与 LLM-as-a-Judge 审计会话识别未完成任务。还涉及告警收敛为故障、可观测性数据统一语义标签以便串联排查，以及让 Agent 以同事身份进 IM 群并按人区分权限。",
+    "reason": "面向生产级 Agent 的身份权限、上下文缓存与评估审计机制细节具体，对构建企业级 Data Agent 和分析 Agent 的工程团队有直接借鉴价值。",
+    "category": "agent",
+    "category_label": "Data Agent",
+    "vendors": [
+     "快猫星云"
+    ],
+    "topics": [
+     "Data Agent",
+     "平台AI化"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "知识与上下文",
+      "权限与治理"
+     ],
+     "use_cases": [
+      "Agent构建",
+      "生产评估与运营"
+     ],
+     "decision_concerns": [
+      "权限与安全",
+      "可靠性与评估"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 65,
+    "quality_score": 65,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 13,
+     "information_gain": 17,
+     "actionability_depth": 15
+    },
+    "trend_score": 55,
+    "heat": 59
+   }
+  },
+  "35b847121391b4917ae86fccb4803bf4362a606c33e9d1b811bb7fcda0a61fa6": {
+   "normalized_url": "https://www.infoq.cn/article/SIbrDUHW0RWVoNaKDGbA",
+   "source_id": "InfoQ 中文",
+   "content_hash": "1cfb16dd9c93cc73312ddfe2ad21a9457fa0dccd48c1f61538b698a52de67884",
+   "status": "rejected",
+   "decided_at": "2026-11-30T04:42:51.081264+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "fd19706550f5af587c0c93bde7bac5dccb257cc99c058b192b5489d04883f3ae": {
+   "normalized_url": "https://www.infoq.cn/article/oCd3rsle0TZvPLRwRdXY",
+   "source_id": "InfoQ 中文",
+   "content_hash": "37024cddd575e73d5ba1d5572534b9181d060123639bf8fdc83ff53f73f4d5dc",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:51.081277+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "Snowflake 推一体化实时分析：端到端延迟 P50 仅 3 秒",
+    "zh_summary": "Snowflake 推出整合数据连接、转换与服务的一体化实时分析体验，统一管理 Snowflake 原生表与 Apache Iceberg 表。其 Snowpipe Streaming 单表吞吐最高 20 GB/s，按摄取量固定费率计价；内部测试中结合流式转换与 Interactive Analytics，实现 P50 端到端延迟 3 秒。方案通过 Horizon Catalog 统一访问控制、血缘与数据质量，并可用 CoCo Skills 以对话方式搭建管道。目标是替代需手动集成的多系统实时栈，降低运维与治理成本。",
+    "reason": "对实时数仓与数据平台架构师而言，这是一份关于流式摄取、Iceberg 开放格式与低延迟查询整合路径的第一方技术说明，含可对比的延迟与吞吐指标。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Snowflake"
+    ],
+    "topics": [
+     "湖仓",
+     "实时分析"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "数据资产",
+      "权限与治理"
+     ],
+     "use_cases": [
+      "数据接入"
+     ],
+     "decision_concerns": [
+      "成本与性能",
+      "可靠性与评估"
+     ]
+    },
+    "shelf": "news",
+    "importance": 68,
+    "quality_score": 68,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 17,
+     "information_gain": 16,
+     "actionability_depth": 15
+    },
+    "trend_score": 29,
+    "heat": 46
+   }
+  },
+  "b44c9e89437ba0019979898baf44d0c17c04bc13004f76cc448bcdfaf7c4c0d8": {
+   "normalized_url": "https://www.qbitai.com/2026/11/513753.html",
+   "source_id": "量子位",
+   "content_hash": "0bd018ddfeb952bb33765ccdcd3e66939ba4621b1eea830b532ff84d5285a7ae",
+   "status": "rejected",
+   "decided_at": "2026-11-30T04:42:51.081288+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "89f93018787f925b53fa859c549c75b6a5674ae440559929f6bb4d5c6559841c": {
+   "normalized_url": "https://www.infoq.com/news/2026/11/pinecone-postgresql-vector",
+   "source_id": "InfoQ（AI/数据工程）",
+   "content_hash": "ec1951af113d859f0360695fe9d45aa898b34ba517a917eeafc98a98758a3c8f",
+   "status": "accepted",
+   "decided_at": "2026-11-30T04:42:51.081298+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "Pinecone开源PostgreSQL向量检索扩展pg_pinecone",
+    "zh_summary": "Pinecone 发布开源扩展 pg_pinecone，可直接为已有的 pgvector 列提供向量检索，且无需 Pinecone 账号。其原生引擎采用 IVF 索引与 RaBitQ 量化（约每维 1 bit 加校正值），在检索过程中而非召回后应用过滤，弥补 pgvector HNSW 在强选择性过滤下召回不足的问题。官方数据显示，10% 行匹配时单阶段过滤可达 1.000 召回、耗时 12.3ms，而 HNSW 迭代扫描最好为 0.920 召回、5.9ms。扩展完全运行在本地 PostgreSQL 内。",
+    "reason": "向量检索是 Data Agent 与 AI 数据平台的核心底座，本次发布把过滤下推与量化索引带到现有 PostgreSQL 表上，提供了可核验的召回与时延对比，对选型有直接参考价值。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Pinecone",
+     "PostgreSQL"
+    ],
+    "topics": [],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "数据资产",
+      "知识与上下文"
+     ],
+     "use_cases": [
+      "数据发现与搜索"
+     ],
+     "decision_concerns": [
+      "准确性与语义一致性",
+      "成本与性能"
+     ]
+    },
+    "shelf": "news",
+    "importance": 66,
+    "quality_score": 66,
+    "quality_breakdown": {
+     "originality": 18,
+     "evidence_density": 18,
+     "information_gain": 16,
+     "actionability_depth": 14
+    },
+    "trend_score": 53,
+    "heat": 59
+   }
+  },
+  "7a9742a2d62130aaf02b94f5abc20b6c5b2d68ff4b9d0f7f9d1ff228cc3edb94": {
+   "normalized_url": "https://www.expressvpn.com/research/2billion-credentials-exposed",
+   "source_id": "Hacker News（数据关键词）",
+   "content_hash": "7b661f929ba75348380a7029191ecfbdc833974c35836098d8c23968d4f166e4",
+   "status": "rejected",
+   "decided_at": "2026-11-30T04:42:51.081305+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
   }
  },
  "runs": [
-  {
-   "run_id": "github-42176096670-1",
-   "started_at": "2026-11-06T14:52:52.797964+08:00",
-   "finished_at": "2026-11-06T14:54:45.749786+08:00",
-   "lookups": 44,
-   "hits": 5,
-   "accepted_hits": 1,
-   "rejected_hits": 4,
-   "misses": 39,
-   "expired": 0,
-   "content_changed": 0,
-   "version_invalidated": 0,
-   "error_backoff_hits": 0,
-   "error_retries": 10,
-   "writes": 36
-  },
   {
    "run_id": "github-42279207548-1",
    "started_at": "2026-11-07T03:32:37.010644+08:00",
@@ -22993,23 +23314,39 @@
    "error_backoff_hits": 0,
    "error_retries": 0,
    "writes": 0
+  },
+  {
+   "run_id": "github-46306807193-1",
+   "started_at": "2026-11-30T04:41:31.245210+08:00",
+   "finished_at": "2026-11-30T04:45:57.187559+08:00",
+   "lookups": 62,
+   "hits": 42,
+   "accepted_hits": 5,
+   "rejected_hits": 37,
+   "misses": 20,
+   "expired": 0,
+   "content_changed": 1,
+   "version_invalidated": 0,
+   "error_backoff_hits": 0,
+   "error_retries": 0,
+   "writes": 12
   }
  ],
  "last_stats": {
-  "run_id": "github-46237915073-1",
-  "started_at": "2026-11-29T15:36:51.820448+08:00",
-  "finished_at": "2026-11-29T15:39:13.200446+08:00",
-  "lookups": 6,
-  "hits": 6,
-  "accepted_hits": 1,
-  "rejected_hits": 5,
-  "misses": 0,
+  "run_id": "github-46306807193-1",
+  "started_at": "2026-11-30T04:41:31.245210+08:00",
+  "finished_at": "2026-11-30T04:45:57.187559+08:00",
+  "lookups": 62,
+  "hits": 42,
+  "accepted_hits": 5,
+  "rejected_hits": 37,
+  "misses": 20,
   "expired": 0,
-  "content_changed": 0,
+  "content_changed": 1,
   "version_invalidated": 0,
   "error_backoff_hits": 0,
   "error_retries": 0,
-  "writes": 0
+  "writes": 12
  },
- "updated_at": "2026-11-29T15:39:13.200446+08:00"
+ "updated_at": "2026-11-30T04:45:57.187559+08:00"
 }

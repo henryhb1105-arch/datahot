@@ -2,132 +2,175 @@
  "schema_version": 1,
  "kind": "weekly_signals",
  "status": "ready",
- "week_id": "2026-W47",
- "period_start": "2026-11-16",
- "period_end": "2026-11-22",
- "generated_at": "2026-11-24T07:59:50.673063+08:00",
+ "week_id": "2026-W48",
+ "period_start": "2026-11-23",
+ "period_end": "2026-11-29",
+ "generated_at": "2026-11-30T16:34:19.759044+08:00",
  "ai_assisted": true,
- "content_fingerprint": "814b9ee55570630ea9faa60672b416543fa767d8150d49d1837045c8ac397019",
- "input_hash": "e179f72a7f52acccb57f0e6ed045ec12207ebf6b0dfa9775302fef8a126f14b4",
- "baseline_hash": "c02df68e0dc992982e4ff984f867de6b8cb05e74d23b454dfc32581af24249eb",
+ "content_fingerprint": "5a0c040bc233bac1ca8eb6c9ff132c6ea493da21b2555a68a495f07b3e962491",
+ "input_hash": "35e6706a66e4efe934a72d8d1b03132fb9a6b732d76bbd090c9a5eea78bb5bcb",
+ "baseline_hash": "e0de982a57b9752e730eb123a6b2a052f5835894814ca6f157e69ca1bfa89c8c",
  "prompt_version": "weekly-signals-v4",
  "model": "deepseek-v4-flash",
  "baseline": {
   "requested_weeks": 4,
   "requested_week_ids": [
+   "2026-W47",
    "2026-W46",
    "2026-W45",
-   "2026-W44",
-   "2026-W43"
+   "2026-W44"
   ],
   "available_weeks": 4,
   "available_week_ids": [
+   "2026-W47",
    "2026-W46",
    "2026-W45",
-   "2026-W44",
-   "2026-W43"
+   "2026-W44"
   ],
   "coverage": "complete"
  },
- "weekly_judgement": "本周相较过去四周，Data Agent 的竞争焦点从“能否准确回答”转向运行侧与语义侧同时加固：Databricks、Datadog、Google 分别推出 Agent 轨迹诊断、线上实验和数据模拟测试；语义上下文继续被当作 Agent 前置条件；Uber 展示了 MCP 工具的规模化治理。但多数证据仍来自单一供应商自述。",
+ "weekly_judgement": "本周信号集中在三处机制：生产线运维Agent的护栏化落地、语义/本体层作为Agent取数前提继续被多源强化、Agent查询并发膨胀引发的实时引擎成本重构。相较前四周，语义层讨论从选型横向对比转向具体口径冲突与本体自动抽取；运维Agent新增可回滚影子运行与分诊护栏；实时引擎定价论证首次出现，但仍以单一厂商推演为主。",
  "signals": [
   {
-   "signal_id": "agent-trajectory-ops",
-   "title": "Agent运行态观测与线上实验成型",
-   "change_type": "strengthening",
+   "signal_id": "guarded-production-agent-ops",
+   "title": "生产线运维Agent加装影子运行与回滚护栏",
+   "change_type": "early_signal",
    "confidence": "medium",
-   "confidence_reason": "Databricks与Datadog分别为供应商/媒体独立来源，方向一致指向用真实轨迹与生产流量治理Agent；但Databricks为自述，Google上周方案属可观测性但未满两周基线",
-   "anchor": "Databricks Unity Gateway Insights用Genie分析数百万条Agent轨迹、修复常见MCP错误年省约120万美元；Datadog Online Experiments用生产流量配合Feature Flags对比Agent版本并绑定延迟、token与成本",
-   "mechanism": "两者都把Agent运行产生的轨迹与流量当作可分析数据资产，用于定位成本浪费、验证版本变更，而非仅靠离线评测集",
-   "baseline_comparison": "延续W46 Google Cloud基于BigQuery的Agent可观测性方案，本周新增轨迹成本排序与线上A/B两条实现路径，热度较前四周上升",
+   "confidence_reason": "本周两则均为会议分享（QCon的OpenAI实践、AICon的SRE Agent），同属infoq来源家族，不构成两个独立来源家族；方向与W47的Uber MCP Gateway审计、Datadog线上实验一致，但均缺可复核指标，故仅为早期信号。",
+   "anchor": "OpenAI用Codex Agent自动化Spark版本升级，先建影子运行、配置覆盖与验证skill，Agent认领任务后审阅验证报告、迁移作业，失败自动回滚；快猫星云SRE Agent按发起人签发临时凭据、稳定提示词前缀并检测缓存失效、用LLM-as-a-Judge审计未完成任务会话。",
+   "mechanism": "两者都不是泛化Agent，而是把Agent嵌入既有生产变更/排障流程，并用影子执行、凭据按人签发、自动回滚与judge审计等确定性护栏包住非确定性输出。",
+   "baseline_comparison": "W47已有Uber MCP Gateway的默认禁用与两级鉴权、Datadog用生产流量对比Agent版本；本周从访问治理推进到变更执行与回滚环节，属同一护栏机制的方向延续而非突变。",
    "evidence_ids": [
-    "912a0fbf557c",
+    "c7e76c3b47cb",
+    "687245f8854f",
+    "b00a90055589",
     "99e51aeb96a0"
    ],
-   "counter_evidence": "两者均为单一供应商自述；Databricks披露的省钱数字未独立验证；Datadog未给出量化结果"
+   "counter_evidence": "两则均为会议议程或经验分享，无成功率、回滚频次等可核实数字；OpenAI与快猫星云分属不同运维域，机制同一性仅到护栏层面。"
   },
   {
-   "signal_id": "semantic-context-for-agent",
-   "title": "语义上下文成为数据Agent前置条件",
-   "change_type": "continuing",
-   "confidence": "medium",
-   "confidence_reason": "Underdog、SAP、Databricks Genie One均独立指出口径冲突是Agent失效主因，方向一致；但Databricks为自述，Underdog与SAP均为单一案例",
-   "anchor": "SAP称ERP积累超700万字段、50多万张表、1.5万业务流程构建知识图谱；Genie One以车险赔付率为例说明财务与承保口径冲突；Underdog用dbt项目定义与元数据支撑超1万次对话，并反向暴露dbt上下文缺口",
-   "mechanism": "同一机制：把业务定义、指标口径与表关系作为受治理上下文注入Agent，而非让Agent从纯表结构推断",
-   "baseline_comparison": "延续W46 Genie基准91%通过率、Constellation语义不统一与W44语义层选型讨论，本周新增SAP的ERP侧与Underdog的dbt闭环两个独立方向",
+   "signal_id": "semantic-ontology-agent-prerequisite",
+   "title": "语义/本体层被反复定位为Agent取数前提",
+   "change_type": "strengthening",
+   "confidence": "high",
+   "confidence_reason": "本周至少四组独立来源方向一致：爱分析Data Agent报告、厂商评估、六图语义层综述、摩根大通工程观点，来源家族各异；且与W47的Genie Ontology构成连续基线，方向一致。",
+   "anchor": "爱分析Data Agent报告列语义与计算可靠性为首要需求并评估数翊科技元知本体平台（反向推理业务语义供Agent访问）；六图一文给出Alcon用Tableau核对Cube语义层Agent问数、奔驰韩国将500多项KPI转Databricks指标视图；摩根大通主张把领域本体嵌入模型而非仅靠RAG。",
+   "mechanism": "共同机制是Agent直查数仓时选表、关联与口径判断会产生不同结果，因此需要把业务定义、指标与本体作为受治理上下文前置提供给Agent，而非交给Agent现场推断。",
+   "baseline_comparison": "W44-W46为语义层方案横向对比与Genie Ontology发布；本周进一步扩展到本土本体平台厂商与金融受监管场景，广度增强，但无新增量化对照实验。",
    "evidence_ids": [
-    "0b0d5083b536",
-    "ebe91710a990",
-    "6caadce113ec"
+    "80c6ecba40e1",
+    "bbeb85e0d636",
+    "6dff9a7a1e4c",
+    "2f2faafa70b8",
+    "ec161c787818",
+    "ebe91710a990"
    ],
-   "counter_evidence": "三者均为厂商自述或案例；Underdog为单一客户内部实践，无外部复现；SAP知识图谱尚在构建"
+   "counter_evidence": "本周多为报告定义与厂商自述，Alcon与奔驰韩国案例出自vendor_claim的二手引用，缺独立复现；摩根大通为观点性表述，未给出本体嵌入优于RAG的对比数据。"
   },
   {
-   "signal_id": "mcp-tool-governance-scale",
-   "title": "MCP工具规模化治理出现工程方案",
+   "signal_id": "agent-query-concurrency-realtime-cost",
+   "title": "Agent高并发查询倒逼实时引擎成本重构",
    "change_type": "early_signal",
    "confidence": "low",
-   "confidence_reason": "仅Uber一个独立来源，虽细节具体到规模与鉴权，但无第二独立证据方向一致，按规则只能为early_signal且置信度低",
-   "anchor": "Uber MCP Gateway管理800多个MCP服务器、5000多个工具，控制面Registry与执行面Proxy分离，AutoCrawler基于Cadence从IDL生成Schema，新工具默认禁用待审核，并以Omni MCP渐进式发现与Response Projection应对目录膨胀",
-   "mechanism": "同一机制：当Agent可用工具数量膨胀时，用注册表、按需发现与字段投影控制上下文与权限，而非一次性暴露全部工具",
-   "baseline_comparison": "W46仅有GitLab MCP服务器GA与Fivetran CLI等单点接入，未见工具目录规模治理问题；此前4周无同机制的可比实践",
+   "confidence_reason": "仅ClickHouse一家厂商以假设推演（8人小组、每人每天1000次Agent查询）论证，且同源的ClickHouse Security为产品辩护，无第二独立证据方向。",
+   "anchor": "文章推演8人小组、5组一个部门、每人每天1000次Agent查询下的并发规模，认为按信用额度或集群小时计费会随并发与查询持有时间失控，仅实时引擎可让计算核心毫秒级释放；ClickHouse Security以SQL直查列式存储做Agentic SIEM私密预览作为配套佐证。",
+   "mechanism": "Agent把查询发起方从工程用户扩展到PM与合规分析师，并发与长持有时间推高按集群小时或扫描量计费的边际成本，架构上可控制的变量收敛为每次查询的计算秒数。",
+   "baseline_comparison": "前四周ClickHouse仅出现在S3 Tables湖仓就地分析与ClickHouse Cloud产品发布，未涉及Agent并发成本论证；本周首次出现该定价层面的明确论述，属早期信号。",
    "evidence_ids": [
-    "b00a90055589"
+    "6882f89a0c5c",
+    "ec161c787818",
+    "9427023a58e6"
    ],
-   "counter_evidence": "单一企业内部平台，无外部采用或效果数字；未披露鉴权误判、工具审核延迟等成本"
+   "counter_evidence": "作者为ClickHouse方，结论指向自家实时引擎；推演数字为自设示例而非客户实测，无公开并发压力测试或账单对比。"
   }
  ],
  "signals_not_promoted": [
   {
-   "label": "数据Agent合成测试环境",
-   "reason": "Google Cloud数据模拟器与W46 Plurai数字孪生仿真方向相近，但一为开源工具、一为融资公司产品，尚无交叉验证，且模拟表现到生产的映射未经量化",
+   "label": "非确定性AI草稿的发布门禁",
+   "reason": "SAR起草的评估裁判、知识图谱接地与CI/CD门禁是受监管文档场景架构蓝图，与数据Agent取数机制不同，且仅单一InfoQ课程文章，无第二独立来源。",
    "evidence_ids": [
-    "b02a34c6173a",
-    "044ae80b3fc9"
+    "6b87f8accfce"
    ]
   },
   {
-   "label": "群聊Agent记忆评测",
-   "reason": "GroupAssistBench揭示召回不等于服务，但为单一学术基准，且EverMemOS等被测对象缺乏后续产品化证据，不构成产品机制趋势",
+   "label": "AI数据基础设施市场规模预测",
+   "reason": "729亿元至1984亿元、本体平台CAGR约78.6%等为单一机构测算，属市场预测而非产品机制变化，不足以构成信号。",
    "evidence_ids": [
-    "907cbc4a5404"
+    "ec161c787818"
    ]
   },
   {
-   "label": "AI看板批量迁移与Genie接入办公套件",
-   "reason": "Genie Code批量迁移Tableau/Power BI、Genie接入Teams/Excel属同一供应商产品扩张，单一来源，且与现有语义层信号重叠，未独立成趋势",
+   "label": "湖库一体AI数据平台发布",
+   "reason": "OceanLake的湖库一体、多模混合搜索与97%对象存储读取下降来自单一发布会，属厂商自述单点发布，且机制横跨湖仓、搜索与本体，未与其他事件形成同一机制。",
    "evidence_ids": [
-    "e3409e8c019c",
-    "50f1e28b5867"
-   ]
-  },
-  {
-   "label": "高德Data Agent实践",
-   "reason": "两篇正文尚未核验，仅有标题与主题标签，无法提取具体机制锚点",
-   "evidence_ids": [
-    "9073b083d299",
-    "7f753283bbd1"
+    "fddcc65a3006"
    ]
   }
  ],
- "uncertainty": "最大缺口是Agent运行态治理信号的两条证据均为供应商自述，缺少第三方复现或客户侧数据；Uber MCP Gateway虽细节充分但仅一家。此外高德两篇Data Agent原文未核验，可能遗漏中文侧机制进展。",
- "next_week_question": "Agent轨迹分析与线上实验是否会出现第二家独立厂商或客户披露可复现的成本/准确率收益，从而把该信号从medium推向high？",
+ "uncertainty": "本周多数证据为厂商自述、报告定义与会议议程，缺少独立的第三方复现或客户账单数据；语义层与本体机制虽证据面广，但没有本周新增的量化对照实验，难以判断其相较纯RAG或直查数仓的实际增益幅度。",
+ "next_week_question": "是否会出现第二个与ClickHouse无关的来源，给出Agent并发查询下的真实成本或延迟对照数据，并能与护栏型运维Agent的落地指标相互印证？",
  "evidence_index": [
   {
-   "event_id": "912a0fbf557c",
-   "title": "Databricks推出Unity Gateway Insights：用Genie分析Agent调用轨迹降本",
-   "summary": "Databricks发布Unity Gateway Insights，借助Genie自动分析数百万条Agent轨迹并结合业务数据与本体，定位token浪费环节。官方披露的实践包括：回放显示从Opus 4.8升级到Opus 5无性能收益故维持低成本模型，修复常见MCP错误每年约省120万美元，以及将简单提示路由至廉价模型。Insights按成本对各类浪费排序，可生成将重复工作流转为共享skill的提示词，并支持自定义问题与Genie追问。",
+   "event_id": "c7e76c3b47cb",
+   "title": "OpenAI用Codex Agent自动化Spark升级的工程实践",
+   "summary": "在QCon San Francisco 2026上，OpenAI数据基础设施工程经理Mouli Mukherjee分享了以Codex驱动的Agent承担开放式运维工作的实践。OpenAI平台运行在EB级规模，拥有数十万数据集和数百万核的Spark集群。团队先构建影子运行服务、配置覆盖服务和验证skill等安全护栏，再由Agent认领任务、发起影子运行、审阅验证报告、分类错误并迁移作业到新Spark版本。同一套原语还被用于持续调优作业效率和处理低风险库升级，失败作业可自动回滚。",
    "category": "platform",
-   "source": "Databricks Blog",
-   "source_family": "databricks",
-   "source_type": "vendor_claim",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
    "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/introducing-unity-gateway-insights",
-   "published": "2026-11-19T04:41:43.825414+08:00",
-   "heat": 45,
-   "importance": 80,
+   "source_url": "https://www.infoq.com/news/2026/11/openai-spark-fleet/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-11-25T14:20:00+08:00",
+   "heat": 44,
+   "importance": 83,
    "vendors": [
-    "Databricks"
+    "OpenAI"
+   ],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "687245f8854f",
+   "title": "如何构建并实践生产级 SRE Agent",
+   "summary": "快猫星云联合创始人秦晓辉将在 AICon 北京站分享基于 AI SRE 平台生产工程实践构建生产级 SRE Agent 的方法。内容聚焦三个运行时问题：多人群聊中按发起人签发临时凭据的鉴权与凭据交付、长会话中保持提示词前缀稳定并及时发现缓存失效、以及在无报错表象下结合工程信号与 LLM-as-a-Judge 审计会话识别未完成任务。还涉及告警收敛为故障、可观测性数据统一语义标签以便串联排查，以及让 Agent 以同事身份进 IM 群并按人区分权限。",
+   "category": "agent",
+   "source": "InfoQ 中文",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.cn/article/0vENa5PmrC00iIImGgI6?utm_source=rss&utm_medium=article",
+   "published": "2026-11-29T18:00:00+08:00",
+   "heat": 59,
+   "importance": 65,
+   "vendors": [
+    "快猫星云"
+   ],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "b00a90055589",
+   "title": "Uber构建MCP Gateway：统一管理800个MCP服务器与5000个工具",
+   "summary": "Uber构建MCP Gateway，统一管理AI智能体对内部服务的调用，解决集成碎片化、重复建设与安全不一致问题。平台将控制平面MCP Registry与执行平面Proxy Gateway分离，支持800多个MCP服务器和5000多个工具，可把现有API零改造暴露为MCP工具，并完成HTTP/gRPC/TChannel协议转换。AutoCrawler基于Cadence自动发现IDL中的API定义并生成MCP Schema，新工具默认禁用待团队审核；网关在服务器和工具两级鉴权，并支持PII脱敏与第三方Token交换。为应对工具目录膨胀，Uber推出Omni MCP渐进式发现与Response Projection按需取字段。",
+   "category": "agent",
+   "source": "InfoQ 中文",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.cn/article/FrDlAvNIwkr8ttdvWMCC?utm_source=rss&utm_medium=article",
+   "published": "2026-11-18T15:39:16.172255+08:00",
+   "heat": 44,
+   "importance": 82,
+   "vendors": [
+    "Uber"
    ],
    "topics": [
     "Data Agent",
@@ -159,27 +202,122 @@
    "week_id": "2026-W47"
   },
   {
-   "event_id": "0b0d5083b536",
-   "title": "SAP：Agent进生产失效，因业务语义断层",
-   "summary": "SAP在TechEd 2026上指出，企业AI Agent在POC阶段表现亮眼，但进入生产环境后常因数据分散、业务语义不一致、系统异构集成等问题失效。SAP提出需先做好Clean Core（数据与流程标准化、主数据治理）和语义就绪，并正将ERP积累的700多万字段、50多万张表、15000多个业务流程构建为知识图谱，为Agent提供企业上下文。Joule Work的财务预算案例展示了模型结合成本中心、审批流程等企业数据完成分析的能力。SAP认为Agent会改变ERP使用方式，但不会取代ERP。",
+   "event_id": "80c6ecba40e1",
+   "title": "爱分析发布Data Agent市场分析：定义、需求与厂商评估",
+   "summary": "爱分析发布Data Agent市场分析报告，将其定义为面向企业数据分析与决策支持、能理解业务问题并自主完成查询、指标计算、异常识别与原因分析的智能体应用，强调与BI互补而非替代。报告指出首批用户为已建数仓、BI与指标体系的中大型企业，金融、能源电力、交通制造需求最明确，核心需求集中在语义与计算可靠性、沿异常追问原因、结果直接产出看板报告、复用既有数据资产四方面。文中同时包含思迈特软件等厂商评估内容。",
    "category": "agent",
-   "source": "InfoQ 中文",
-   "source_family": "infoq",
-   "source_type": "media_report",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
    "source_count": 1,
-   "source_url": "https://www.infoq.cn/article/AsfcqUsutpSlPIBE1ok9?utm_source=rss&utm_medium=article",
-   "published": "2026-11-17T23:00:05+08:00",
-   "heat": 37,
-   "importance": 70,
+   "source_url": "https://www.ifenxi.com/research/content/7046",
+   "published": "2026-11-26T05:52:25.603835+08:00",
+   "heat": 36,
+   "importance": 60,
    "vendors": [
-    "SAP"
+    "思迈特软件"
+   ],
+   "topics": [
+    "Data Agent",
+    "ChatBI"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "bbeb85e0d636",
+   "title": "六张图看懂语义层：从BI报表到Agent分析",
+   "summary": "文章用六张图梳理指标口径从早期BI建模（BusinessObjects Universe、Cognos Framework Manager）到独立语义层的演进脉络，包括Airbnb Minerva统一指标、Cube与dbt Semantic Layer两条创业路线，以及Ossie（前身OSI）开源组织的形成。文中还给出Alcon用Tableau看板核对Cube语义层Agent问数准确性、奔驰韩国将Power BI的DAX逻辑转为Databricks Unity Catalog指标视图并完成500多项KPI定义的案例。核心论点是Agent直接查数仓时选表、关联、过滤的差异会带来不同结果，语义层是Agent做数据分析的前提，且需对各类工具和Agent开放互通。",
+   "category": "platform",
+   "source": "Aloudata 博客",
+   "source_family": "aloudata",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://aloudata.com/blogs/semantic-layer-from-bi-to-agent-six-diagrams",
+   "published": "2026-11-23T14:09:35+08:00",
+   "heat": 31,
+   "importance": 62,
+   "vendors": [
+    "Aloudata",
+    "Cube",
+    "dbt Labs",
+    "Databricks",
+    "Snowflake"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "6dff9a7a1e4c",
+   "title": "爱分析评估数翊科技本体平台：AI原生数据基础设施厂商",
+   "summary": "爱分析发布对AI原生数据基础设施厂商数翊科技的厂商评估。数翊科技以dataeasy企业AI数据智算平台为核心，构建元知（本体智能操作系统）、海纳（HTAP数据库）、百川（湖库一体多模态存算）、鲁班（高质量数据集治理）等产品矩阵。其中元知通过采集业务系统运行中的计算过程，反向推理业务语义与计算逻辑，将业务对象、属性和操作组织成大模型可读的“本体”，为Agent访问企业私域数据提供业务背景与访问依据。评估认为该方案可降低本体构建负担，适合业务系统较多、希望分阶段推进智能化的中大型企业。",
+   "category": "platform",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
+   "source_count": 1,
+   "source_url": "https://www.ifenxi.com/research/content/7045",
+   "published": "2026-11-25T06:39:30.694131+08:00",
+   "heat": 33,
+   "importance": 59,
+   "vendors": [
+    "数翊科技",
+    "爱分析"
    ],
    "topics": [
     "Data Agent",
     "语义层"
    ],
    "body_review_required": false,
-   "week_id": "2026-W47"
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "2f2faafa70b8",
+   "title": "摩根大通谈企业级推理：系统工程、TCO与领域本体",
+   "summary": "摩根大通架构师Dio Rettori分享企业级AI推理的落地现实：推理已不只是追求token生成速度，而需要专门系统工程，涉及GPU利用率陷阱、本地与云端TCO对比、多Agent延迟确定性等议题。他主张团队应把领域本体直接嵌入模型，而非仅依赖RAG。对企业而言，客户数据的严格治理与业务复杂度是推理架构设计的核心约束。",
+   "category": "platform",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.com/presentations/enterprise-ai-inference-architecture-costs/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-11-24T19:00:00+08:00",
+   "heat": 31,
+   "importance": 57,
+   "vendors": [],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
+  },
+  {
+   "event_id": "ec161c787818",
+   "title": "爱分析发布2026 AI数据基础设施厂商全景报告",
+   "summary": "爱分析发布《2026 AI数据基础设施厂商全景报告》，将行业主线归纳为Data for AI（为大模型与Agent供给可用数据）与AI for Data（用AI提升数据开发治理效率）。报告测算2026年中国AI数据基础设施市场规模约729亿元，2029年将达1984亿元，年复合增长率约44.9%。其中本体平台市场预计从2026年60亿元增至2029年285亿元（CAGR约78.6%），AI数据工程从18.2亿元增至116.7亿元（CAGR约85.8%）。报告重点分析AI数据工程与本体平台两个市场的甲方需求与厂商能力，并给出厂商全景地图与选型参考。",
+   "category": "product",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
+   "source_count": 1,
+   "source_url": "https://www.ifenxi.com/research/content/7042",
+   "published": "2026-11-26T05:52:25.603835+08:00",
+   "heat": 37,
+   "importance": 63,
+   "vendors": [
+    "爱分析"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W48"
   },
   {
    "event_id": "ebe91710a990",
@@ -205,210 +343,96 @@
    "week_id": "2026-W47"
   },
   {
-   "event_id": "6caadce113ec",
-   "title": "Underdog如何用dbt和Hex支撑上万次数据对话",
-   "summary": "Underdog团队在Hex博客发文，介绍其以dbt项目作为基础语义上下文层、支撑Hex对话式分析Agent的实践。目前200多名员工已在Hex、Slack和Claude中发起超过1万次分析对话。作者指出，当人人都能直接提问后，难点从提供查询界面转为让Agent真正理解口径与表关系，因此他们将dbt项目中的定义、测试与元数据直接作为AI上下文，并让对话反过来暴露dbt项目的上下文缺口，形成双向改进闭环。",
-   "category": "agent",
-   "source": "Hex Blog",
-   "source_family": "hex",
+   "event_id": "6882f89a0c5c",
+   "title": "Agent查询规模化后，批处理数据仓库为何撑不住",
+   "summary": "文章指出，当PM、合规分析师等非工程用户通过Agent大规模查询数据时，传统按信用额度计费的数仓、按集群小时计费的湖仓 SQL、按扫描数据量计费的查询模式都会因并发和查询持有时间而成本失控。作者以8人小组、5组一个部门、每人每天1000次Agent查询为例，推演不同规模下的并发量，认为实时引擎才能让计算核心毫秒级释放、吸收更多用户。文章强调Agent计算账单由五项因子构成，架构唯一能控制的是每次查询的计算秒数。",
+   "category": "platform",
+   "source": "ClickHouse Blog",
+   "source_family": "clickhouse",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://hex.tech/blog/how-underdog-powers-conversational-analytics-with-dbt-and-hex/",
-   "published": "2026-11-18T08:00:00+08:00",
-   "heat": 38,
-   "importance": 70,
+   "source_url": "https://clickhouse.com/blog/your-agents-dont-care-that-youre-a-batch-shop",
+   "published": "2026-11-24T16:22:07+08:00",
+   "heat": 34,
+   "importance": 65,
    "vendors": [
-    "dbt",
-    "Hex"
-   ],
-   "topics": [
-    "ChatBI",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W47"
-  },
-  {
-   "event_id": "b00a90055589",
-   "title": "Uber构建MCP Gateway：统一管理800个MCP服务器与5000个工具",
-   "summary": "Uber构建MCP Gateway，统一管理AI智能体对内部服务的调用，解决集成碎片化、重复建设与安全不一致问题。平台将控制平面MCP Registry与执行平面Proxy Gateway分离，支持800多个MCP服务器和5000多个工具，可把现有API零改造暴露为MCP工具，并完成HTTP/gRPC/TChannel协议转换。AutoCrawler基于Cadence自动发现IDL中的API定义并生成MCP Schema，新工具默认禁用待团队审核；网关在服务器和工具两级鉴权，并支持PII脱敏与第三方Token交换。为应对工具目录膨胀，Uber推出Omni MCP渐进式发现与Response Projection按需取字段。",
-   "category": "agent",
-   "source": "InfoQ 中文",
-   "source_family": "infoq",
-   "source_type": "media_report",
-   "source_count": 1,
-   "source_url": "https://www.infoq.cn/article/FrDlAvNIwkr8ttdvWMCC?utm_source=rss&utm_medium=article",
-   "published": "2026-11-18T15:39:16.172255+08:00",
-   "heat": 44,
-   "importance": 82,
-   "vendors": [
-    "Uber"
+    "ClickHouse"
    ],
    "topics": [
     "Data Agent",
-    "平台AI化"
+    "实时分析"
    ],
    "body_review_required": false,
-   "week_id": "2026-W47"
+   "week_id": "2026-W48"
   },
   {
-   "event_id": "b02a34c6173a",
-   "title": "Google Cloud开源数据模拟器，为数据Agent搭建测试风洞",
-   "summary": "Google Cloud Frontier AI团队介绍其内部数据模拟器（Data Simulator）：用一段自然语言描述生成与真实企业数仓结构、因果行为一致但内容全部合成的数据资产，供数据Agent在无敏感数据的环境下开发与测试。文章指出直接用生产数仓测试的困境：权限受限、目录描述不完整、缺乏答案键、难以系统调节数据复杂度。模拟器保留表间关系、业务事件与记录生成逻辑、机构知识分布等Agent推理所依赖的结构。其目标是让Agent在“风洞”中的表现能映射到生产数据上的表现。",
+   "event_id": "9427023a58e6",
+   "title": "ClickHouse推出基于自身列的Agentic SIEM技术解析",
+   "summary": "ClickHouse Security 是运行在 ClickHouse Cloud 上的 Agentic SIEM，源自 RunReveal 并入 ClickHouse 后的整合产品，已进入私密预览。它接入 120+ 云、身份与 SaaS 日志源，支持 SQL 与 Sigma 检测、调查时间线和 AI Agent 告警分诊、检测调优与威胁狩猎。所有数据以 SQL 直接查询 ClickHouse 列式存储，兼顾查询速度与长期留存成本。平台提供 MCP server、API、CLI 与 Slack bot 供自定义 Agent 扩展。",
    "category": "agent",
-   "source": "Google Cloud Data Analytics Blog",
-   "source_family": "googleclouddataanalytics",
+   "source": "ClickHouse Blog",
+   "source_family": "clickhouse",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://cloud.google.com/blog/products/data-analytics/a-data-simulator-to-test-agents",
-   "published": "2026-11-21T08:00:00+08:00",
-   "heat": 50,
-   "importance": 69,
+   "source_url": "https://clickhouse.com/blog/clickhouse-security-agentic-siem-overview",
+   "published": "2026-11-24T08:00:00+08:00",
+   "heat": 29,
+   "importance": 55,
    "vendors": [
-    "Google",
-    "Google Cloud"
+    "ClickHouse",
+    "RunReveal"
    ],
    "topics": [
-    "Data Agent"
+    "Data Agent",
+    "实时分析"
    ],
    "body_review_required": false,
-   "week_id": "2026-W47"
+   "week_id": "2026-W48"
   },
   {
-   "event_id": "044ae80b3fc9",
-   "title": "Plurai融资1300万美元，用自动驾驶式仿真提升AI Agent可靠性",
-   "summary": "AI Agent在复杂任务上仍不够可靠，基准测试显示领先模型成功率约76%-83%。创业公司Plurai获1300万美元种子轮融资，由Team8领投。其方法借鉴自动驾驶仿真：基于企业自身数字系统（知识库、工具、数据库）构建数字孪生，用合成数据模拟边缘场景来训练和评估Agent，解决跨数据集查询、长对话上下文过载、违反支出政策等问题。",
+   "event_id": "6b87f8accfce",
+   "title": "为非确定性AI草稿设工程护栏：评估、接地与发布门禁",
+   "summary": "InfoQ认证架构师课程文章给出金融可疑活动报告（SAR）自动起草的架构蓝图：用知识图谱接地、双层评估裁判（冻结版本LLM裁判+确定性事实核查器）、CI/CD发布门禁与黄金数据集回归测试来控制LLM非确定性；主张证据不足时显式输出「上下文不足」而非硬写，并以模型/提示/策略/检索配置版本化支撑可审计、可回滚的受监管生产环境。",
    "category": "agent",
-   "source": "TechCrunch AI",
-   "source_family": "techcrunchai",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
    "source_type": "media_report",
    "source_count": 1,
-   "source_url": "https://techcrunch.com/2026/11/11/plurai-wants-to-help-ai-agents-work-better-using-the-same-approach-that-helped-get-self-driving-cars-to-roads/",
-   "published": "2026-11-11T22:00:00+08:00",
+   "source_url": "https://www.infoq.com/articles/llm-agent-architecture-evals-grounding/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-11-24T17:30:00+08:00",
    "heat": 36,
-   "importance": 62,
-   "vendors": [
-    "Plurai"
-   ],
+   "importance": 69,
+   "vendors": [],
    "topics": [
-    "Data Agent"
+    "Data Agent",
+    "风险管理"
    ],
    "body_review_required": false,
-   "week_id": "2026-W46"
+   "week_id": "2026-W48"
   },
   {
-   "event_id": "907cbc4a5404",
-   "title": "腾讯元宝×KCL发布首个群聊Agent记忆基准GroupAssistBench",
-   "summary": "腾讯元宝与伦敦国王学院NLP团队联合推出GroupAssistBench，基于50个真实群聊、80,299条历史消息构建2,395道评测题，分L1记忆召回与L2开放式服务两层，并区分单记忆、多记忆整合、更新冲突三类依赖。研究测试14组配置，发现EverMemOS在L1得分0.621高于完整上下文的0.570，但在L2仅0.247、低于完整上下文的0.431，说明“会回忆不等于会服务”。团队追踪497条配对记忆，发现已召回但未被有效使用的记忆中约36%未进入L2模型输入、约64%进入输入却未被有效应用，并提出RER等轻量干预。论文、代码与数据集已公开。",
-   "category": "agent",
+   "event_id": "fddcc65a3006",
+   "title": "蚂蚁OceanBase发布湖库一体AI数据平台OceanLake",
+   "summary": "11月24日，蚂蚁OceanBase在北京发布湖库一体AI数据平台OceanLake，并开源核心AI数据库引擎OceanSeek（Apache 2.0）。CTO杨传辉提出湖库一体、Agent友好、多模混合搜索三大技术判断，并披露MCP访问量半年增长13.36倍、部分业务从BI转向AI后数仓调用量提升一个数量级。平台以OceanBase AI数据库为核心，支持Iceberg/Paimon、逻辑表隔离与数据分支试错；OceanBase Ontos宣称可将90%以上本体建模自动化。落地数据显示对象存储读取量减少97%、千亿级混合搜索P95响应15.7毫秒、保险文档处理准确率从60%升至97%且Token减少78.6%。",
+   "category": "platform",
    "source": "量子位",
    "source_family": "量子位",
    "source_type": "other",
    "source_count": 1,
-   "source_url": "https://www.qbitai.com/2026/11/511841.html",
-   "published": "2026-11-21T19:40:11+08:00",
-   "heat": 61,
-   "importance": 86,
+   "source_url": "https://www.qbitai.com/2026/11/512383.html",
+   "published": "2026-11-24T16:10:43+08:00",
+   "heat": 40,
+   "importance": 78,
    "vendors": [
-    "腾讯元宝"
+    "OceanBase",
+    "蚂蚁"
    ],
    "topics": [
+    "湖仓",
     "Data Agent"
    ],
    "body_review_required": false,
-   "week_id": "2026-W47"
-  },
-  {
-   "event_id": "e3409e8c019c",
-   "title": "Databricks推出Genie Code批量迁移仪表板至AI/BI",
-   "summary": "Databricks 的 Genie Code 新增批量迁移能力，可指向整个报表文件夹，一次运行将 Tableau 或 Power BI 报表转换为 AI/BI Dashboards，并映射到指定 catalog 与 schema。该功能已正式可用（GA），使用前需在账户和工作区层级启用合作伙伴驱动的 AI 功能。文章按准备、迁移等阶段给出端到端操作手册，面向已有存量报表、希望从逐份迁移转为可重复的按文件夹迁移的团队。",
-   "category": "bi",
-   "source": "Databricks Blog",
-   "source_family": "databricks",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/bulk-migrate-your-dashboards-aibi-genie-code",
-   "published": "2026-11-20T00:00:00+08:00",
-   "heat": 45,
-   "importance": 73,
-   "vendors": [
-    "Databricks",
-    "Tableau",
-    "Power BI"
-   ],
-   "topics": [
-    "BI变局"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W47"
-  },
-  {
-   "event_id": "50f1e28b5867",
-   "title": "Databricks Genie 接入微软 Teams、Excel 与 Copilot",
-   "summary": "Databricks 发布 Genie 在微软生态的更新：Genie Ontology 将团队定义的业务语义与日常工作中学习到的上下文结合，解决 AI 助手无法判断哪张收入表经过认证、财务如何定义净留存等问题。Unity Catalog 负责按用户执行数据权限，Unity Gateway 提供轨迹、MCP 策略与预算控制。Genie 应用已在 Microsoft Teams 正式可用，用户可在频道或群聊中 @Databricks Genie 获得受治理的回答，同时通过插件接入 Copilot、Copilot Cowork、Excel 与 Copilot Studio。",
-   "category": "agent",
-   "source": "Databricks Blog",
-   "source_family": "databricks",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/whats-new-genie-microsoft-copilot-cowork-and-chat-microsoft-teams-and-excel",
-   "published": "2026-11-19T00:00:00+08:00",
-   "heat": 38,
-   "importance": 65,
-   "vendors": [
-    "Databricks",
-    "Microsoft"
-   ],
-   "topics": [
-    "Data Agent",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W47"
-  },
-  {
-   "event_id": "9073b083d299",
-   "title": "高德 Data Agent 实践：从业务问题到可信数据（上篇）",
-   "summary": "高德 Data Agent 实践系列上篇，标题关注从业务问题到可信数据。按读者提供的标题与原文链接收录，正文尚未核验。",
-   "category": "agent",
-   "source": "微信原文（读者推荐）",
-   "source_family": "微信原文",
-   "source_type": "other",
-   "source_count": 1,
-   "source_url": "https://mp.weixin.qq.com/s/FAGAjEXd-dggWfBR-A0LLg",
-   "published": "2026-11-20T07:00:00+00:00",
-   "heat": 51,
-   "importance": 80,
-   "vendors": [
-    "高德"
-   ],
-   "topics": [
-    "Data Agent"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W47"
-  },
-  {
-   "event_id": "7f753283bbd1",
-   "title": "高德 Data Agent 实践：从数字到业务决策（下篇）",
-   "summary": "高德 Data Agent 实践系列下篇，标题关注从数字到业务决策。按读者提供的标题与原文链接收录，正文尚未核验。",
-   "category": "agent",
-   "source": "微信原文（读者推荐）",
-   "source_family": "微信原文",
-   "source_type": "other",
-   "source_count": 1,
-   "source_url": "https://mp.weixin.qq.com/s/VEqScV_gXl5ZoOczul6nwA",
-   "published": "2026-11-20T07:00:00+00:00",
-   "heat": 51,
-   "importance": 80,
-   "vendors": [
-    "高德"
-   ],
-   "topics": [
-    "Data Agent"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W47"
+   "week_id": "2026-W48"
   }
  ]
 }

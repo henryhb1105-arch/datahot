@@ -112,7 +112,7 @@
   }
   function preferenceKey(state) {return JSON.stringify([state.tasks,state.topics,state.vendors,state.products]);}
   function snapshotGroups(grouped) {
-    var result={};["must","feed","work","discovery","ranked"].forEach(function(key){result[key]=grouped[key].map(function(e){return e.event_id;});});return result;
+    var result={};["must","feed","work","discovery","ranked"].forEach(function(key){result[key]=(key!=="ranked" && grouped.queues ? grouped.queues[key] : grouped[key]).map(function(e){return e.event_id;});});return result;
   }
   function restoreGroups(snapshot, events, state) {
     var byId=new Map(events.map(function(e){return [e.event_id,e];})), result={};
@@ -176,7 +176,20 @@
       else if(work.length) work=rotateLead(work,state,now);
       else discovery=rotateLead(discovery,state,now);
     }
-    return {must: must, updates: updates, feed:feed, work: work, discovery: discovery, ranked: ranked};
+    // Seed every visible group before allocating reserves, so a hidden group
+    // or a future priority pick cannot steal a card already shown elsewhere.
+    var queues={must:must.slice(),feed:feed.slice(),work:personalized?work.slice():[],discovery:discovery.slice()};
+    var assigned=new Set([].concat(queues.must,queues.feed,queues.work,queues.discovery).map(function(e){return e.event_id;}));
+    allRanked.forEach(function(event) {
+      if(assigned.has(event.event_id) || isRead(event,state)) return;
+      var target="";
+      if(personalized && !relevant(event,state)) {if(eventTime(event)>=cutoff) target="discovery";}
+      else if(completeIntroduction(event) && (eventTime(event)>=cutoff || inferred(event,state).length)) target="must";
+      else if(!personalized || (baseline ? isNewSince(event,baseline) : eventTime(event,"first_seen")>=cutoff)) target="feed";
+      else if((event.focus||{}).practical || event.shelf==="reference" || taskReasons(event,state).length) target="work";
+      if(target) {queues[target].push(event);assigned.add(event.event_id);}
+    });
+    return {must: must, updates: updates, feed:feed, work: work, discovery: discovery, ranked: ranked,queues:queues};
   }
 
   function uniqueStrings(values, maximum) {
@@ -417,7 +430,7 @@
     var now = Date.now(), storedRound = loadJson(session, ROUND_KEY, null);
     var navigation = win.performance && win.performance.getEntriesByType("navigation")[0];
     var historyReturn = navigation && navigation.type === "back_forward";
-    var keepRound = storedRound && storedRound.visit && storedRound.groups &&
+    var keepRound = storedRound && storedRound.version===2 && storedRound.visit && storedRound.groups &&
       (historyReturn || (storedRound.visit.day === localDay(now) && now - storedRound.lastActive < VISIT_GAP));
     var round = keepRound ? storedRound : makeRound(visitState(loadJson(storage, VISIT_KEY, {}), now, false));
     var storedExposure=loadJson(storage,EXPOSURE_KEY,{});
@@ -430,7 +443,7 @@
     if(!sharedVisit.id || sharedVisit.id<=round.visit.id) saveJson(storage, VISIT_KEY, round.visit);
     saveRound();
 
-    function makeRound(visit) {return {visit:visit,time:Date.now(),lastActive:Date.now(),groups:null,preferences:preferenceKey(state),personalized:false};}
+    function makeRound(visit) {return {version:2,visit:visit,time:Date.now(),lastActive:Date.now(),groups:null,preferences:preferenceKey(state),personalized:false};}
     function saveRound() {saveJson(session, ROUND_KEY, round);}
     function touchRound() {
       if(!round) return;

@@ -39,7 +39,7 @@ async function main() {
   const base = production ? process.env.DATAHOT_TEST_BASE : await localServer();
   const proxy = production && (process.env.HTTPS_PROXY || process.env.HTTP_PROXY);
   browser = await chromium.launch({headless:true,
-    ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {}),
+    ...(process.env.CHROME_PATH ? {executablePath:process.env.CHROME_PATH} : {channel:"chromium"}),
     ...(proxy ? {proxy:{server:proxy}} : {})});
   summary.browser = browser.version();
   summary.base = base;

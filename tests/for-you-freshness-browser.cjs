@@ -183,7 +183,7 @@ async function nativeHistory(browserType,base,out,width) {
   // path explicitly, without request interception or a mocked performance API.
   const proxy=base.startsWith('https:')&&(process.env.HTTPS_PROXY||process.env.HTTP_PROXY);
   const browser=await browserType.launch({headless:true,ignoreDefaultArgs:['--disable-back-forward-cache'],
-    ...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),
+    ...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:"chromium"}),
     ...(proxy?{proxy:{server:proxy}}:{})});
   try {
     const context=await browser.newContext({viewport:{width,height:900},extraHTTPHeaders:{DNT:'1'}});

@@ -49,8 +49,8 @@ async function assertPriorityState(page, events) {
     const state=forMe.normalizeState(snapshot.state);state.reading=reading.normalize(snapshot.reading,snapshot.now);
     const byId=new Map(events.map(event=>[event.event_id,event]));
     const retained=ids=>ids.filter(id=>byId.has(id)&&!forMe.isRead(byId.get(id),state)&&!state.dismissed.includes(id));
-    expected.mustIds=retained(snapshot.round.groups.must);
-    expected.feed=retained(snapshot.round.groups.feed).length;
+    expected.mustIds=retained(snapshot.round.groups.must).slice(0,3);
+    expected.feed=Math.min(12,retained(snapshot.round.groups.feed).length);
     for(const id of actual) {
       const event=byId.get(id);
       assert(event && event.enrichment_status!=='pending' && event.enrichment_status!=='rejected' && !event.promotion_suppressed && !event.body_review_required && String(event.zh_summary||'').trim(), 'Frozen priority picks retain all content-quality gates');

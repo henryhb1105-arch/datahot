@@ -878,8 +878,8 @@ body:has(#fmSettings[open]){overflow:hidden}
 
 def sidebar(active, gen=None, prefix=""):
     """桌面端左侧菜单栏（≥1200px 显示，窄屏由底部 Tab 承担导航）"""
-    menu_active = "home" if active == "hot" else active
-    items = [("热榜", "flame", "index.html", "home"),
+    menu_active = active
+    items = [("最新", "clock", "index.html", "home"),
              ("为你", "radar", "for-me.html", "for-me"),
              ("案例", "image", "cases.html", "cases")]
     if weekly_brief_enabled():
@@ -896,7 +896,8 @@ def sidebar(active, gen=None, prefix=""):
         f'<a class="mi{" on" if active == "agent" else ""}" href="{prefix}agent.html">'
         f'{ic("sparkle",16)}接入 Agent</a></nav>'
     )
-    foot = f'更新 {gen.strftime("%m-%d %H:%M")}<br>' if gen else ""
+    foot = (f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 更新</time>'
+            f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span><br>') if gen else ""
     logo_label = ' aria-label="刷新 DataHot 首页" title="刷新首页"' if active == "home" else ""
     return ('<aside class="sidebar">'
             f'<div class="slogo"><a href="{prefix}index.html" data-smart-home-return{logo_label} style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
@@ -909,7 +910,7 @@ def render_home_brand_update(gen):
     """首页品牌刷新入口与可交互的更新机制说明。"""
     return f'''<a class="logo home-logo" href="index.html" data-home-refresh aria-label="刷新 DataHot 首页" title="刷新首页">Data<em>Hot</em><span class="tag">每 6 小时更新</span></a>
   <details class="update-info" data-update-info>
-    <summary class="upd-time" aria-describedby="updateMechanism">{ic("clock",12)} {gen.strftime("%m-%d %H:%M")} 更新<span id="contentFreshness" data-generated-at="{esc(gen.isoformat())}" style="color:#e4b96e" hidden></span></summary>
+    <summary class="upd-time" aria-describedby="updateMechanism">{ic("clock",12)} {gen.strftime("%m-%d %H:%M")} 更新<span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></summary>
     <div class="update-popover" id="updateMechanism" role="tooltip"><b>页面如何更新</b>{esc(UPDATE_MECHANISM)}</div>
   </details>'''
 
@@ -994,7 +995,7 @@ def weekly_brief_enabled():
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 def tabbar(active, prefix=""):
-    items = [("热榜", ic("flame",20), "index.html", "home"),
+    items = [("最新", ic("clock",20), "index.html", "home"),
              ("为你", ic("radar",20), "for-me.html", "for-me"),
              ("案例", ic("image",20), "cases.html", "cases"),
              ("收藏", ic("star",20), "favorites.html", "favorites")]
@@ -1012,10 +1013,11 @@ def tabbar(active, prefix=""):
         ("接入 Agent", "sparkle", "agent.html", "agent"),
         ("隐私说明", "file", "privacy.html", "privacy"),
     ]
-    more_keys = {item[3] for item in more_items if item[3] != "hot"}
+    more_keys = {item[3] for item in more_items}
     more_on = active in more_keys
     more_links = "".join(
-        f'<a class="more-link{" on" if key == active else ""}" href="{prefix}{url}">'
+        f'<a class="more-link{" on" if key == active else ""}" href="{prefix}{url}"'
+        f'{" aria-current=page" if key == active else ""}>'
         f'<span class="more-icon">{ic(icon,18)}</span><span>{name}</span></a>'
         for name, icon, url, key in more_items)
     return f'''<nav class="tabbar" aria-label="移动端主导航">
@@ -1044,6 +1046,7 @@ def tabbar(active, prefix=""):
       var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
       if(!sourceIsHome||window.history.length<=1) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();
     }}catch(error){{}}
   }});
@@ -1851,7 +1854,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     )
     brief_reason = "" if pending else clean_reason(e.get("reason", ""))
     brief_reason_label = "原收录理由（待核验）：" if review_required else "为什么值得关注："
-    brief_html = f'''<details class="article-brief" open>
+    brief_html = f'''<details class="article-brief">
   <summary>{"来源摘要" if pending else "DataHot 速览"}</summary>
   <div class="article-brief-body"><p>{esc(e["zh_summary"])}</p>
   {f'<p class="brief-why"><b>{brief_reason_label}</b>{esc(brief_reason)}</p>' if brief_reason else ''}</div>
@@ -1912,7 +1915,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 {analytics_head("../")}
 {favorites_head("../")}
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js"></script>
+<script defer src="../detail.js?v={hashlib.sha256(DETAIL_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="../reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script type="application/ld+json">{jsonld}</script>
 <style>{css}
@@ -2075,7 +2078,6 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   <main class="article-content">
   <h1>{esc(e["zh_title"])}</h1>
   <div class="meta">
-    <span class="srcbadge">{src_badge(main_src_name)}</span>
     {main_source_meta}
     <span class="meta-content-mode">{esc(meta_mode_label)}</span>
     {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
@@ -2085,11 +2087,12 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   {pending_note}
   {review_note}
 {("  " + tts_player) if tts_player else ""}
-  <p class="reading-local-note" style="font-size:12px;color:var(--sub);margin:12px 0">有效阅读仅保存在当前浏览器，用于「为你」推荐；<a href="../for-me.html#reading-settings">暂停或清除记录</a>。</p>
+  {f'<a class="jump-to-body" href="#articleBodyTitle">直接阅读{content_title} <span aria-hidden="true">↓</span></a>' if full_paras else ''}
   {case_breakdown_html}
   {brief_html}
   {toc_mobile_html}
   {full_block}
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   {topic_html}
 {supplement_sources}
   {feedback_html}
@@ -2950,30 +2953,27 @@ def render_sources_page(events, payload, css):
                       tabbar("sources"), prefix="", active="sources", canonical_path="sources.html")
 
 def render_hot_page(events, css, reference_time=None):
-    """完整榜单：热度 TOP 9"""
+    """热度排序沿用主阅读流的文章语法，完整显示标题与阅读价值。"""
     top = rank_hot_events(
         events, limit=9, source_cap=2, reference_time=reference_time,
     )
     row_parts = []
     for i, event in enumerate(top, 1):
-        source = src_display(event["items"][0]["source"])
-        extra = f' · 另有{len(event["items"]) - 1}家' if len(event["items"]) > 1 else ""
         top_class = " is-top" if i <= 3 else ""
-        row_parts.append(f'''<a class="rank-row" href="{detail_url(event)}">
+        row_parts.append(f'''<article class="rank-entry">
   <span class="rank-no{top_class}">{i}</span>
-  <span class="rank-title">{esc(event["zh_title"])}</span>
-  <span class="rank-meta"><span class="rank-source">{esc(source)}{extra}</span><span class="rank-heat">{ic("flame",12)} {event["heat"]}</span></span>
-</a>''')
+  <div class="rank-story">{render_card(event)}</div>
+</article>''')
     rows = "".join(row_parts)
     body = f"""
 <main class="wrap rank-page">
-  <header class="rank-head"><h1>{ic("flame",20)} 完整榜单</h1><p>近 7 天 · TOP 9 · 同源最多 2 条</p></header>
+  <header class="rank-head"><div><p class="reading-eyebrow">值得关注的变化</p><h1>本周热榜</h1><p>近 7 天，按内容质量与趋势排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
   <div class="rank-list">{rows}</div>
   <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。</p></details>
 </main>"""
     return page_shell(
         "完整榜单 · DataHot", "数据领域近 7 天热度 TOP 9", css, body,
-        tabbar("home"), prefix="", active="hot", canonical_path="hot.html",
+        tabbar("hot"), prefix="", active="hot", canonical_path="hot.html",
     )
 
 def write_research_pages(events, product_cases, studies, css):
@@ -3058,7 +3058,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
     <p class="fm-privacy">工作选择、关注、已读和默认首页设置保存在当前浏览器，不需要登录；换设备不会自动同步。</p>
   </section>
 
-  <div class="fm-home-choice"><label><input type="checkbox" id="fmDefaultHome"> 将「为你」设为默认首页</label><p id="fmDefaultStatus" role="status">默认打开热榜；勾选后访问网站首页将进入为你。</p></div>
+  <div class="fm-home-choice"><label><input type="checkbox" id="fmDefaultHome"> 将「为你」设为默认首页</label><p id="fmDefaultStatus" role="status">默认打开最新资讯；勾选后访问网站首页将进入为你。</p></div>
   <details class="fm-home-choice" id="reading-settings"><summary>浏览行为推荐 · 仅保存在当前浏览器</summary><label><input type="checkbox" id="fmBehaviorEnabled" checked> 用浏览行为改善推荐</label><p id="fmBehaviorStatus" role="status">正在读取本地阅读记录…</p><p>依据有效阅读文章的标题与内容介绍匹配具体问题，收藏与反馈权重更高；不上传阅读历史。最多保留 200 篇、90 天，旧兴趣逐渐减弱。</p><button type="button" class="fm-action" id="fmClearReading">清除阅读记录</button></details>
     <nav class="fm-settings-links" aria-label="更多发现"><a href="products.html">产品雷达 →</a><a href="paths.html">实施参考 →</a></nav>
   </dialog>
@@ -3071,7 +3071,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
       <div class="fm-section-head"><h2 id="fmMustTitle">今天优先看</h2><p>近 7 天 · 最多 3 条</p></div>
       <div class="fm-must-list" id="fmMustList"></div>
     </section>
-    <div class="fm-empty" id="fmEmpty" hidden>近期没有更多与你相关的未读重点。可以查看工作参考、调整兴趣，或浏览热榜。</div>
+    <div class="fm-empty" id="fmEmpty" hidden>近期没有更多与你相关的未读重点。可以查看工作参考、调整兴趣，或浏览最新资讯。</div>
 
     <section class="fm-section" id="fmFeed" aria-labelledby="fmFeedTitle">
       <div class="fm-section-head"><h2 id="fmFeedTitle">你关注的新收录</h2><p><span id="fmVisit">近 7 天</span> · <span id="fmNewCount">—</span> 条未读</p></div>
@@ -3094,7 +3094,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
       <a class="fm-weekly" href="{weekly_href}"><span><b>每周回顾</b><span id="fmWeeklyCount">查看最新已发布周报</span> · {weekly_label}</span><span class="fm-weekly-arrow" aria-hidden="true">→</span></a>
     </section>
   </div>
-  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续使用热榜、主题和周报。</div></noscript>
+  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯、主题和周报。</div></noscript>
 </main>
 <script defer src="content-affinity.js?v={hashlib.sha256(AFFINITY_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
@@ -3583,19 +3583,6 @@ def main():
         )
         timeline += "</div>"
 
-    # ── 厂商热榜 ──
-    vendor_count = defaultdict(int)
-    for e in hot_window_events:
-        for v in e.get("vendors", []):
-            vendor_count[v] += 1
-    vrows = "".join(
-        f'<a class="vendor-row" href="index.html?q={quote(v, safe="")}" '
-        f'aria-label="查看 {esc(v)} 的相关事件"><span class="n">{n}</span>'
-        f'<span>{esc(v)}</span><span class="count">{c} 条</span></a>'
-        for n, (v, c) in enumerate(sorted(vendor_count.items(), key=lambda x: -x[1])[:8], 1))
-    if not vrows:
-        vrows = '<div style="font-size:12.5px;color:var(--sub)">暂无数据</div>'
-
     # 首页筛选顺序保持稳定；短名称只用于显示，底层筛选值继续兼容旧 URL。
     topic_fchips = render_home_filter_chips(timeline_events)
     weekly_teaser = render_weekly_brief_teaser(
@@ -3621,10 +3608,10 @@ def main():
     page = f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>DataHot · 数据领域 AI 热榜</title>
-<meta name="description" content="监控 Data Agent、AI 数据平台、BI、数据产品、AI分析五个领域的资讯热榜，多信源聚簇 + AI 中文摘要与推荐理由，每 6 小时更新。">
-<meta property="og:title" content="DataHot · 数据领域 AI 热榜">
-<meta property="og:description" content="Data Agent / AI 数据平台 / BI / 数据产品 / AI分析的热点，每 6 小时自动更新。">
+<title>DataHot · AI 与数据的新变化</title>
+<meta name="description" content="发现 Data Agent、AI 数据平台、BI、数据产品与 AI 分析的新变化，阅读中文摘要、价值说明及可追溯来源。">
+<meta property="og:title" content="DataHot · AI 与数据的新变化">
+<meta property="og:description" content="从 AI 与数据的新进展到真实实践，帮你判断什么值得关注。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="{SITE_BASE}/">
 <meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
@@ -3658,19 +3645,20 @@ def main():
 </div></header>
 
 <div class="wrap"><div class="layout"><main>
-  {render_today_hot(top_events)}
-  {weekly_teaser}
+  <section class="home-intro" aria-labelledby="homeTitle">
+    <p class="reading-eyebrow">AI × 数据 · 值得读的变化</p>
+    <h1 id="homeTitle">发现变化，读懂价值。</h1>
+    <p class="home-promise">从新进展到真实实践，帮你判断什么值得关注。</p>
+    <a class="reading-view-link" href="hot.html">看本周热榜 <span aria-hidden="true">↗</span></a>
+  </section>
   <section class="timeline-panel" aria-label="资讯时间轴">
   {render_timeline_toolbar(len(timeline_events))}
   {topic_fchips}
   {timeline_html}
   {load_more}
   </section>
+  <div class="home-secondary">{weekly_teaser}<a class="reading-view-link" href="sources.html">全部信源 →</a></div>
 </main>
-
-<aside>
-  <div class="card vendor-rank-card"><h4 class="vendor-card-head"><span class="vendor-card-title">{ic("building")} 厂商榜 <span style="font-size:11px;color:var(--sub);font-weight:400">近7天</span></span><a class="vendor-card-link" href="sources.html">全部信源 →</a></h4>{vrows}</div>
-</aside>
 </div></div>
 
 <footer>DataHot，数据领域AI资讯分享 · <a href="privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>

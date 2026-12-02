@@ -76,7 +76,7 @@ module.exports = async function(context, base, out, width) {
   await page.locator('#fmCloseSettings').click();
   await page.goto(base, {waitUntil:'networkidle'});
   await page.waitForURL('**/for-me.html');
-  const hot = page.locator('a[href="index.html"]:visible').filter({hasText:'热榜'}).first();
+  const hot = page.locator('a[href="index.html"]:visible').filter({hasText:'最新'}).first();
   await hot.click();
   await page.waitForURL('**/index.html');
   await page.goto(base+'?q=Snowflake', {waitUntil:'networkidle'});

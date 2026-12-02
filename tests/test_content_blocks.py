@@ -955,7 +955,10 @@ class ContentBlockRenderingTests(unittest.TestCase):
         self.assertIn(" 原文</h2>", page)
         self.assertIn('class="content-section"', page)
         self.assertNotIn('class="card content-card"', page)
-        self.assertIn('<details class="article-brief" open>', page)
+        self.assertIn('<details class="article-brief">', page)
+        self.assertNotIn('<details class="article-brief" open>', page)
+        self.assertIn('href="#articleBodyTitle"', page)
+        self.assertLess(page.index('class="fulltext"'), page.index('class="reading-local-note"'))
         self.assertIn('<summary>DataHot 速览</summary>', page)
         self.assertIn("max-width:700px", page)
         self.assertIn("font-size:16px;line-height:1.86", page)
@@ -965,7 +968,7 @@ class ContentBlockRenderingTests(unittest.TestCase):
         self.assertIn('data-smart-back aria-label="返回"', page)
         self.assertIn('<span class="back-label">返回</span>', page)
         self.assertIn('href="../index.html" data-smart-back', page)
-        self.assertIn('src="../detail.js"', page)
+        self.assertRegex(page, r'src="../detail\.js\?v=[a-f0-9]{12}"')
         self.assertNotIn("返回热榜", page)
         self.assertNotIn("全文编译", page)
 
@@ -994,7 +997,8 @@ class ContentBlockRenderingTests(unittest.TestCase):
         self.assertIn('id="article-section-1" data-article-heading', page)
         self.assertIn('data-toc-target="article-section-6"', page)
         self.assertIn('data-reading-progress', page)
-        self.assertIn('<details class="article-brief" open>', page)
+        self.assertIn('<details class="article-brief">', page)
+        self.assertIn('href="#articleBodyTitle"', page)
 
         short = dict(article)
         short["content_blocks"] = article["content_blocks"][:10]

@@ -38,7 +38,8 @@ class HotPageTests(unittest.TestCase):
 
         self.assertIn('<main class="wrap rank-page">', page)
         self.assertIn('<div class="rank-list">', page)
-        self.assertEqual(page.count('class="rank-row"'), 4)
+        self.assertEqual(page.count('class="rank-entry"'), 4)
+        self.assertEqual(page.count('class="rank-story"'), 4)
         self.assertEqual(page.count('class="rank-no is-top"'), 3)
         self.assertNotIn('<a class="hrow"', page)
         self.assertIn("数据领域近 7 天热度 TOP 9", page)
@@ -48,21 +49,24 @@ class HotPageTests(unittest.TestCase):
             hot_event(1, source="主编收录", extra_source=True),
         ], "")
 
-        self.assertIn('<span class="rank-source">DataHot 精选 · 另有1家</span>', page)
-        self.assertIn('<span class="rank-heat">', page)
+        self.assertIn('<span class="card-source-name">DataHot 精选</span>', page)
+        self.assertIn('另有 <b>1 家信源</b>报道：Second source', page)
+        self.assertIn('<span class="heatnum"', page)
+        self.assertIn('<details class="why" open>', page)
+        self.assertIn('用于验证完整榜单移动端布局的中文摘要。', page)
+        self.assertIn('<p>值得关注</p>', page)
+        self.assertIn('class="card-time"', page)
         self.assertIn("&lt;测试&gt;", page)
         self.assertNotIn("<测试>", page)
 
-    def test_mobile_ranking_has_two_line_title_touch_height_and_collapsed_note(self):
-        css = build_site.SHARED_CSS
+    def test_mobile_ranking_keeps_full_titles_and_collapsed_ranking_explanation(self):
+        css = build_site.THEME_ASSET.read_text()
         page = build_site.render_hot_page([hot_event(1)], "")
 
-        self.assertIn("@media(max-width:600px){\n  .rank-page{padding:18px 14px", css)
-        self.assertIn(".rank-row{grid-template-columns:30px minmax(0,1fr);", css)
-        self.assertIn("min-height:76px", css)
-        self.assertIn("-webkit-line-clamp:2", css)
-        self.assertIn(".rank-source{flex:1}", css)
-        self.assertIn(".rank-row:focus-visible", css)
+        self.assertIn(".rank-entry { grid-template-columns: 18px minmax(0,1fr);", css)
+        self.assertIn(".rank-story .item h3", css)
+        self.assertIn("-webkit-line-clamp: unset; overflow: visible; white-space: normal", css)
+        self.assertIn('<h3><a href="e/event-1.html">', page)
         self.assertIn('<details class="rank-note"><summary>热度如何计算</summary>', page)
         self.assertNotIn('<details class="rank-note" open', page)
 
@@ -72,6 +76,15 @@ class HotPageTests(unittest.TestCase):
         self.assertIn("内容质量45%", page)
         self.assertIn("趋势55%（48小时半衰新鲜度、社区信号与多信源印证）", page)
         self.assertIn("按热度降序，同一信源最多 2 条", page)
+
+    def test_hot_page_has_its_own_navigation_state(self):
+        page = build_site.render_hot_page([hot_event(1)], "")
+        self.assertIn('data-nav-active="hot"', page)
+        self.assertIn('href="index.html" class="" data-home-top', page)
+        self.assertNotIn('href="index.html" class="on"', page)
+        self.assertNotIn('class="mi on" href="index.html"', page)
+        self.assertIn('class="tabbar-more on"', page)
+        self.assertIn('class="more-link on" href="hot.html" aria-current=page', page)
 
 
 if __name__ == "__main__":

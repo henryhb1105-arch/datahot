@@ -87,3 +87,39 @@ class SourceSecretQuarantineTests(unittest.TestCase):
             result = json.loads(path.read_text())
             self.assertEqual(list(result["entries"]),["good"])
             self.assertEqual(result["runs"],[{"calls":3}])
+
+
+@unittest.skipUnless(SCANNER, "Gitleaks binary is required for integration checks")
+class PublicReferenceQuarantineTests(unittest.TestCase):
+    def test_public_baseline_survives_while_new_token_is_quarantined(self):
+        fixture = json.loads((ROOT / 'tests/fixtures/public-sourcegraph-values.json').read_text())
+        public = fixture['groups'][0]['values'][0]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                subprocess.run(['git', *args], cwd=root, check=True, capture_output=True)
+            git('init'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid')
+            shutil.copyfile(ROOT / '.gitleaks.toml', root / '.gitleaks.toml')
+            path = root / 'site/data/latest.json'; path.parent.mkdir(parents=True)
+            baseline = {'events': [{'event_id': 'a'*12, 'body': 'sourcegraph public object ' + public}]}
+            path.write_text(json.dumps(baseline)); git('add', '.'); git('-c', 'commit.gpgsign=false', 'commit', '-m', 'reviewed baseline')
+            canary = 'sgp_' + uuid.uuid4().hex + uuid.uuid4().hex[:8]
+            candidate = {'events': baseline['events'] + [{'event_id': 'b'*12, 'body': 'sourcegraph ' + canary}, {'event_id': 'c'*12, 'body': 'safe new article'}]}
+            path.write_text(json.dumps(candidate)); git('add', '.')
+            findings = scan_staged(root, SCANNER)
+            self.assertEqual(len(findings), 1, 'Only the unreviewed new token should reach quarantine')
+            changes, paths = quarantine(root, findings, baseline)
+            self.assertEqual([row['event_id'] for row in json.loads(path.read_text())['events']], ['a'*12, 'c'*12])
+            self.assertNotIn(canary, json.dumps(changes))
+            git('add', '--', *paths)
+            self.assertEqual(len(scan_staged(root, SCANNER)), 0)
+            # A token already present in an untrusted baseline still cannot be
+            # silently restored by the same quarantine function.
+            unsafe_baseline = {'events': [{'event_id': 'd'*12, 'body': 'sourcegraph ' + canary}]}
+            path.write_text(json.dumps(unsafe_baseline)); git('add', '.')
+            unsafe_findings = scan_staged(root, SCANNER)
+            self.assertGreater(len(unsafe_findings), 0)
+            unchanged = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, 'baseline is not a safe replacement'):
+                quarantine(root, unsafe_findings, unsafe_baseline)
+            self.assertEqual(path.read_bytes(), unchanged)

@@ -103,6 +103,7 @@ async function main() {
     try { summary.readiness=await require('./browser-readiness-browser.cjs')(fixture,base); } finally { await fixture.close(); }
   }
 
+  summary.article_reading_layout = await require('./article-reading-layout-browser.cjs')(browser,base,out);
   for (const width of [390, 1440]) {
     const context = await browser.newContext({viewport:{width,height:900}, extraHTTPHeaders:{DNT:'1'}, reducedMotion:'reduce'});
     context.on('page', readiness.watchPage);

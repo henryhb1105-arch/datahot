@@ -261,3 +261,79 @@ test("pending originals stay labeled discovery items and rejected records disapp
   assert.deepEqual(result.ranked.map(e=>e.event_id),[pending.event_id]);
   assert.match(forMe.readerContext(pending,null,now).reason,/原文待处理/);
 });
+
+test('state deltas preserve another tab and propagate cancellation without resurrecting stale values', () => {
+  const original=forMe.normalizeState({topics:['Data Agent'],read:{a:'old'},dismissed:['b']});
+  const latest=forMe.normalizeState({topics:[],read:{c:'new'},dismissed:[]});
+  const after=forMe.normalizeState({...original,dismissed:['b','d']});
+  assert.deepEqual(forMe.mergeStateChange(original,after,latest),forMe.normalizeState({topics:[],read:{c:'new'},dismissed:['d']}));
+  const beforeUndo=forMe.normalizeState({read:{a:'one',b:'two'},dismissed:['a','b'],topics:['Data Agent','语义层']});
+  const undo=forMe.normalizeState({read:{b:'two'},dismissed:['b'],topics:['语义层']});
+  const other=forMe.normalizeState({read:{a:'one',b:'two',c:'three'},dismissed:['a','b','c'],topics:['Data Agent','语义层','ChatBI']});
+  assert.deepEqual(forMe.mergeStateChange(beforeUndo,undo,other),forMe.normalizeState({read:{b:'two',c:'three'},dismissed:['b','c'],topics:['语义层','ChatBI']}));
+});
+
+test('visits deduplicate reloads, cross-tab entry and history return but separate inactivity and local days', () => {
+  const now=new Date(2026,10,2,12).getTime();
+  const first=forMe.visitState({},now,false);
+  assert.equal(forMe.visitState(first,now+29*60000,false).id,first.id);
+  const second=forMe.visitState(first,now+30*60000,false);
+  assert.notEqual(second.id,first.id);assert.deepEqual(second.previous,[first.id]);
+  const third=forMe.visitState(second,now+61*60000,false);
+  assert.deepEqual(third.previous,[first.id,second.id]);
+  assert.equal(forMe.visitState(first,now+86400000,true).id,first.id,'History return preserves the reading round');
+  const midnight=new Date(2026,10,2,23,59).getTime();
+  assert.notEqual(forMe.visitState(forMe.visitState({},midnight,false),midnight+120000,false).id,midnight);
+});
+
+test('exposure needs uninterrupted half-visible foreground dwell and is private, deduplicated and bounded', () => {
+  const eligible={visible:true,focused:true,ratio:.5,elapsed:.25};
+  let seconds=0;for(let i=0;i<11;i++) seconds=forMe.exposureSeconds(seconds,eligible);
+  assert(seconds<3);assert.equal(forMe.exposureSeconds(seconds,eligible),3);
+  for(const change of [{ratio:.49},{visible:false},{focused:false}]) assert.equal(forMe.exposureSeconds(2.9,{...eligible,...change}),0);
+  assert.equal(forMe.exposureSeconds(0,{...eligible,elapsed:100}),1,'A suspended timer cannot invent three seconds');
+  const now=Date.now();let exposure=forMe.recordExposure({},'a',now,true,now);
+  exposure=forMe.recordExposure(exposure,'a',now,true,now);
+  assert.deepEqual(exposure.entries.a,{seen:[now],lead:[now]});
+  for(let i=0;i<220;i++) exposure=forMe.recordExposure(exposure,'a'+i,now,false,now);
+  assert.equal(Object.keys(exposure.entries).length,200);
+  assert.equal(Object.keys(forMe.normalizeExposure(exposure,now+15*86400000).entries).length,0);
+  assert.deepEqual(Object.keys(exposure).sort(),['entries','version']);
+});
+
+test('two qualified prior lead exposures rotate only a close relevant reviewed alternative, including old inventory', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z');
+  const a=event('a',{topics:['Data Agent'],published:'2026-12-02',importance:85});
+  const b=event('b',{topics:['Data Agent'],published:'2026-12-02',importance:80});
+  const state=forMe.normalizeState({topics:['Data Agent']});state.visit={id:now,previous:[now-7200000,now-3600000]};
+  state.exposure={entries:{a:{seen:state.visit.previous,lead:state.visit.previous}}};
+  assert.deepEqual(forMe.rotateLead([a,b],state,now).map(e=>e.event_id),['b','a']);
+  for(const alternate of [{...b,topics:[]},{...b,quality_score:50},{...b,enrichment_status:'pending'},{...b,body_review_required:true},{...b,zh_summary:''}]) {
+    assert.equal(forMe.rotateLead([a,alternate],state,now)[0].event_id,'a');
+  }
+  state.reading={enabled:false,entries:{}};assert.equal(forMe.rotateLead([a,b],state,now)[0].event_id,'a');
+  delete state.reading;state.exposure.entries.a.lead=[state.visit.previous[1]];
+  assert.equal(forMe.rotateLead([a,b],state,now)[0].event_id,'a','One prior lead visit is insufficient');
+  state.exposure.entries.a.lead=state.visit.previous;
+  const old=[a,b].map(e=>({...e,published:'2026-01-01',first_seen:'2026-01-01'}));
+  const generic={...state,topics:[]};const groups=forMe.sections(old,generic,now,null);
+  assert.equal(groups.must.length,0);assert.equal(groups.feed[0].event_id,'b');
+});
+
+test('a fixed editorial direction is bounded and cannot outrank every stronger fresh article', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z');
+  const old={...event('old',{published:'2026-10-01',importance:75}),focus:{priority:0,practical:true}};
+  const fresh={...event('fresh',{published:'2026-12-03',importance:90}),focus:{priority:5}};
+  assert.equal(forMe.rankEvents([old,fresh],forMe.normalizeState({}),now,false)[0].event_id,'fresh');
+});
+
+test('stable snapshots remove only acted-on cards, retain relative order and restore undo in place', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z'),state=forMe.normalizeState({});
+  const events=['a','b','c','d'].map(id=>event(id,{published:'2026-12-02'}));
+  const snapshot=forMe.snapshotGroups(forMe.sections(events,state,now,null));
+  const original=snapshot.must.slice();state.read[original[0]]='manual';state.dismissed=[original[1]];
+  const result=forMe.restoreGroups(snapshot,[...events,event('new',{importance:100})],state);
+  assert.deepEqual(result.must.map(e=>e.event_id),original.slice(2));
+  state.dismissed=[];
+  assert.deepEqual(forMe.restoreGroups(snapshot,events,state).must.map(e=>e.event_id),original.slice(1));
+});

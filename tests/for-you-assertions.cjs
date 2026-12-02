@@ -40,11 +40,23 @@ async function assertPriorityState(page, events) {
       feedback:read('dh_content_feedback_v1'), favorites:window.DataHotFavorites
         ? window.DataHotFavorites.readRecords(localStorage).map(record => record.event_id)
         : read('dh_favs') || [],
-      baseline:sessionStorage.getItem('dh_for_me_session_baseline_v1')};
+      baseline:sessionStorage.getItem('dh_for_me_session_baseline_v1'),
+      round:JSON.parse(sessionStorage.getItem('dh_for_me_round_v1')||'null')};
   });
   const expected = priorityExpectation(events, snapshot);
   const actual = await page.locator('#fmMustList .fm-signal').evaluateAll(nodes => nodes.map(node => node.dataset.eventId));
-  assert.deepEqual(actual, expected.mustIds, 'Priority cards must match eligible unread reviewed candidates');
+  if(snapshot.round?.groups) {
+    const state=forMe.normalizeState(snapshot.state);state.reading=reading.normalize(snapshot.reading,snapshot.now);
+    const byId=new Map(events.map(event=>[event.event_id,event]));
+    const retained=ids=>ids.filter(id=>byId.has(id)&&!forMe.isRead(byId.get(id),state)&&!state.dismissed.includes(id));
+    expected.mustIds=retained(snapshot.round.groups.must);
+    expected.feed=retained(snapshot.round.groups.feed).length;
+    for(const id of actual) {
+      const event=byId.get(id);
+      assert(event && event.enrichment_status!=='pending' && event.enrichment_status!=='rejected' && !event.promotion_suppressed && !event.body_review_required && String(event.zh_summary||'').trim(), 'Frozen priority picks retain all content-quality gates');
+    }
+  }
+  assert.deepEqual(actual, expected.mustIds, 'Priority cards retain round order after explicit removals');
   assert.equal(await page.locator('#fmMust').isVisible(), expected.mustIds.length > 0,
     'No reviewed candidates means an honestly hidden priority section');
   return expected;

@@ -10,12 +10,14 @@ module.exports = async function(context, base, out, width) {
   const readIds = data.events.filter(event => (event.vendors || []).includes('Cube')).map(event => event.event_id);
   assert(readIds.length > 0 && readIds.length < 500, 'Need a bounded real followed collection');
   async function setState(options) {
+    // Leave the old round before replacing this independent comparison fixture.
+    await page.goto(base + 'about.html', {waitUntil:'domcontentloaded'});
     await page.evaluate(options => {
       for (const key of ['dh_reading_v1','dh_for_me_v1','dh_favs','dh_favs_v2','dh_content_feedback_v1','dh_default_home_v1']) localStorage.removeItem(key);
       localStorage.setItem('dh_for_me_v1', JSON.stringify({setupDone:true,...options}));
       sessionStorage.clear();
     }, options);
-    await page.reload({waitUntil:'networkidle'});
+    await page.goto(base + 'for-me.html', {waitUntil:'networkidle'});
     await page.locator('#fmContent').waitFor();
   }
   await setState({vendors:['Cube'],read:Object.fromEntries(readIds.map(id => [id,new Date().toISOString()]))});

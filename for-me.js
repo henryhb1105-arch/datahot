@@ -386,9 +386,9 @@
       var date = element(contextInfo.date ? "time" : "span", "fm-date", contextInfo.dateLabel);
       if (contextInfo.date) date.dateTime = contextInfo.date;
       top.appendChild(date);
-      article.appendChild(top);
       var sourceText = (event.items || []).length > 1 ? (event.items.length + " 个来源") : (primarySource(event) || "DataHot");
-      article.appendChild(element("div", "fm-source", sourceText));
+      var source = element("span", "fm-source", primarySource(event) || sourceText);
+      top.insertBefore(source, top.firstChild);
 
       var link = element("a", "fm-signal-title", String(event.zh_title || "未命名变化"));
       link.href = "e/" + encodeURIComponent(id) + ".html";
@@ -404,13 +404,14 @@
       var whyNode = element("div", "fm-why");
       whyNode.appendChild(element("span", "fm-why-label", event.enrichment_status === "pending" ? "原文待处理" : event.body_review_required === true ? "待核验线索" : (context === "discovery" ? "发现新方向" : "为你推荐")));
       whyNode.appendChild(element("span", "", why));
-      article.appendChild(whyNode);
       if (event.reason) {
         var impact = element("p", "fm-impact");
         impact.appendChild(element("b", "", event.body_review_required === true ? "原收录理由（待核验）：" : "为什么重要："));
         impact.appendChild(doc.createTextNode(String(event.reason)));
         article.appendChild(impact);
       }
+      article.appendChild(top);
+      article.appendChild(whyNode);
 
       var actions = element("div", "fm-actions");
       var read = element("button", "fm-action", isRead(event, state) ? "已读" : "标记已读");
@@ -616,9 +617,9 @@
     doc.getElementById("fmReset").onclick = function() {state.tasks=[];state.topics=[];state.vendors=[];state.products=[];state.setupDone=false;setupOpen=true;setupStep=1;saveState();render();};
     var defaultHome = doc.getElementById("fmDefaultHome"), defaultStatus = doc.getElementById("fmDefaultStatus");
     try {defaultHome.checked = storage && storage.getItem(DEFAULT_HOME_KEY) === "for-you";} catch (_error) {}
-    if (defaultHome.checked) defaultStatus.textContent = "已设为默认首页，仍可从导航查看热榜。";
+    if (defaultHome.checked) defaultStatus.textContent = "已设为默认首页，仍可从导航查看最新资讯。";
     defaultHome.onchange = function() {
-      try {if (!storage) throw new Error("storage unavailable");storage.setItem(DEFAULT_HOME_KEY, defaultHome.checked ? "for-you" : "all");defaultStatus.textContent = defaultHome.checked ? "下次打开网站首页时进入为你，仍可从导航查看热榜。" : "已恢复默认打开热榜。";}
+      try {if (!storage) throw new Error("storage unavailable");storage.setItem(DEFAULT_HOME_KEY, defaultHome.checked ? "for-you" : "all");defaultStatus.textContent = defaultHome.checked ? "下次打开网站首页时进入为你，仍可从导航查看最新资讯。" : "已恢复默认打开最新资讯。";}
       catch (_error) {defaultHome.checked=false;defaultStatus.textContent="浏览器未允许保存设置，请通过导航进入为你。";}
     };
 

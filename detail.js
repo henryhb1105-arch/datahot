@@ -7,19 +7,29 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  function shouldUseHistoryBack(referrer, currentHref, historyLength) {
-    if (!referrer || Number(historyLength) <= 1) return false;
+  function readingReturnUrl(referrer, currentHref, homeOnly) {
+    if (!referrer) return "";
     try {
       var current = new URL(currentHref);
-      var source = new URL(referrer, current);
-      if (source.origin !== current.origin) return false;
-      var match = current.pathname.match(/^(.*\/)e\/[^/]+\.html$/);
-      if (!match) return false;
+      var source = new URL(referrer);
+      if (source.origin !== current.origin || source.username || source.password) return "";
+      var match = current.pathname.match(/^(.*\/)e\/[A-Za-z0-9_-]{1,64}\.html$/);
+      if (!match) return "";
       var siteRoot = match[1];
-      return source.pathname === siteRoot || source.pathname === siteRoot + "index.html";
+      if (!source.pathname.startsWith(siteRoot)) return "";
+      var relative = source.pathname.slice(siteRoot.length);
+      if (relative === "" || relative === "index.html") return source.href;
+      if (homeOnly) return "";
+      var pages = ["hot.html", "for-me.html", "favorites.html", "topics.html", "weekly.html", "cases.html", "products.html", "paths.html"];
+      var nested = /^(?:topics|cases)\/[a-z0-9-]+\.html$/.test(relative) || /^weekly\/\d{4}-W\d{2}\.html$/.test(relative);
+      return pages.indexOf(relative) >= 0 || nested ? source.href : "";
     } catch (error) {
-      return false;
+      return "";
     }
+  }
+
+  function shouldUseHistoryBack(referrer, currentHref, historyLength, homeOnly) {
+    return Number(historyLength) > 1 && Boolean(readingReturnUrl(referrer, currentHref, homeOnly));
   }
 
   function readingProgress(scrollY, sectionTop, sectionHeight, viewportHeight) {
@@ -105,13 +115,42 @@
   }
 
   function boot(win) {
-    var links = Array.from(win.document.querySelectorAll("[data-smart-back],[data-smart-home-return]"));
+    var returning = false, returnUrl = "", fallbackTimer = null;
+    var articlePath = new URL(win.location.href).pathname;
+    function clearFallback() {
+      if (fallbackTimer !== null && win.clearTimeout) win.clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    function traverseBack() {
+      clearFallback();
+      // A new tab can have fragment history but no earlier document. A verified
+      // reading URL remains a safe destination when traversal cannot leave it.
+      if (win.setTimeout) fallbackTimer = win.setTimeout(function () {
+        if (returning && win.location.pathname === articlePath) win.location.assign(returnUrl);
+      }, 1200);
+      win.history.back();
+    }
+    if (win.addEventListener) {
+      win.addEventListener("popstate", function () {
+        // popstate reaches this document only for its own history entries.
+        // Traverse one at a time; never infer a distance from history.length.
+        if (returning && win.location.pathname === articlePath) traverseBack();
+      });
+      win.addEventListener("pagehide", clearFallback);
+      win.addEventListener("pageshow", function () { returning = false; clearFallback(); });
+    }
+    var links = Array.from(win.document.querySelectorAll("[data-smart-back],[data-smart-home-return],[data-home-top]"));
     links.forEach(function (link) {
+      var homeOnly = !(link.hasAttribute && link.hasAttribute("data-smart-back"));
+      var destination = readingReturnUrl(win.document.referrer, win.location.href, homeOnly);
+      if (destination) link.href = destination;
       link.addEventListener("click", function (event) {
         if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (!shouldUseHistoryBack(win.document.referrer, win.location.href, win.history.length)) return;
+        if (!destination || !shouldUseHistoryBack(win.document.referrer, win.location.href, win.history.length, homeOnly)) return;
         event.preventDefault();
-        win.history.back();
+        if (returning) return;
+        returning = true; returnUrl = destination;
+        traverseBack();
       });
     });
     setupReadingNavigation(win);
@@ -119,6 +158,7 @@
   }
 
   return {
+    readingReturnUrl: readingReturnUrl,
     shouldUseHistoryBack: shouldUseHistoryBack,
     readingProgress: readingProgress,
     tableScrollState: tableScrollState,

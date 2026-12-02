@@ -27,6 +27,8 @@ module.exports=async function(context,base,out,width){
   readIds.push(e.event_id);if(readIds.length===2)break;
  }
  assert.equal(readIds.length,2);
+ // Start an independent comparison round after the real dwell trial.
+ await page.evaluate(()=>sessionStorage.removeItem('dh_for_me_round_v1'));
  await feedNavigation(page, () => page.goto(base+'for-me.html', {waitUntil:'domcontentloaded'}));
  assert(!(await page.locator('#fmSetup').isVisible()),'Learned preferences bypass mandatory setup');
  await assertPriorityState(page,data.events);
@@ -51,8 +53,9 @@ module.exports=async function(context,base,out,width){
  await page.screenshot({path:path.join(out,`${width}-reading-recommendations.png`)});
  // Counterfactual history is local to this disposable browser, not production activity.
  const actualHistory=await page.evaluate(()=>localStorage.getItem('dh_reading_v1'));
- await page.evaluate(()=>localStorage.setItem('dh_reading_v1',JSON.stringify({enabled:true,entries:{a5e85b0e5b72:[Date.now()],f2cae75df487:[Date.now()]}})));
- await feedNavigation(page, () => page.reload({waitUntil:'domcontentloaded'}));
+ await page.goto(base+'about.html',{waitUntil:'domcontentloaded'});
+ await page.evaluate(()=>{localStorage.setItem('dh_reading_v1',JSON.stringify({enabled:true,entries:{a5e85b0e5b72:[Date.now()],f2cae75df487:[Date.now()]}}));sessionStorage.removeItem('dh_for_me_round_v1');});
+ await feedNavigation(page, () => page.goto(base+'for-me.html',{waitUntil:'domcontentloaded'}));
  await assertPriorityState(page,data.events);
  const metricIds=await page.locator('#fmMustList .fm-signal').evaluateAll(nodes=>nodes.map(n=>n.dataset.eventId));
  const metricReasons=await page.locator('#fmMustList .fm-why').allTextContents();
@@ -60,8 +63,9 @@ module.exports=async function(context,base,out,width){
  assert(metricIds.every(id=>!data.events.find(e=>e.event_id===id)?.body_review_required),'Unverified references must not enter priority recommendations');
  assert(!metricIds.includes('40c2caf96019'));assert.notDeepEqual(metricIds,evaluationIds);
  await page.screenshot({path:path.join(out,`${width}-reading-metrics.png`)});
- await page.evaluate(history=>localStorage.setItem('dh_reading_v1',history),actualHistory);
- await feedNavigation(page, () => page.reload({waitUntil:'domcontentloaded'}));
+ await page.goto(base+'about.html',{waitUntil:'domcontentloaded'});
+ await page.evaluate(history=>{localStorage.setItem('dh_reading_v1',history);sessionStorage.removeItem('dh_for_me_round_v1');},actualHistory);
+ await feedNavigation(page, () => page.goto(base+'for-me.html',{waitUntil:'domcontentloaded'}));
  const reduce=page.locator('[data-action="reduce"]').first();await reduce.click();
  assert((await page.evaluate(()=>JSON.parse(localStorage.getItem('dh_reading_v1')).muted.length))>0);
  await page.locator('#fmNotice button').click();

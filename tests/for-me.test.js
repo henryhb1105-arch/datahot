@@ -261,3 +261,119 @@ test("pending originals stay labeled discovery items and rejected records disapp
   assert.deepEqual(result.ranked.map(e=>e.event_id),[pending.event_id]);
   assert.match(forMe.readerContext(pending,null,now).reason,/原文待处理/);
 });
+
+test('state deltas preserve another tab and propagate cancellation without resurrecting stale values', () => {
+  const original=forMe.normalizeState({topics:['Data Agent'],read:{a:'old'},dismissed:['b']});
+  const latest=forMe.normalizeState({topics:[],read:{c:'new'},dismissed:[]});
+  const after=forMe.normalizeState({...original,dismissed:['b','d']});
+  assert.deepEqual(forMe.mergeStateChange(original,after,latest),forMe.normalizeState({topics:[],read:{c:'new'},dismissed:['d']}));
+  const beforeUndo=forMe.normalizeState({read:{a:'one',b:'two'},dismissed:['a','b'],topics:['Data Agent','语义层']});
+  const undo=forMe.normalizeState({read:{b:'two'},dismissed:['b'],topics:['语义层']});
+  const other=forMe.normalizeState({read:{a:'one',b:'two',c:'three'},dismissed:['a','b','c'],topics:['Data Agent','语义层','ChatBI']});
+  assert.deepEqual(forMe.mergeStateChange(beforeUndo,undo,other),forMe.normalizeState({read:{b:'two',c:'three'},dismissed:['b','c'],topics:['语义层','ChatBI']}));
+});
+
+test('visits deduplicate reloads, cross-tab entry and history return but separate inactivity and local days', () => {
+  const now=new Date(2026,10,2,12).getTime();
+  const first=forMe.visitState({},now,false);
+  assert.equal(forMe.visitState(first,now+29*60000,false).id,first.id);
+  const second=forMe.visitState(first,now+30*60000,false);
+  assert.notEqual(second.id,first.id);assert.deepEqual(second.previous,[first.id]);
+  const third=forMe.visitState(second,now+61*60000,false);
+  assert.deepEqual(third.previous,[first.id,second.id]);
+  assert.equal(forMe.visitState(first,now+86400000,true).id,first.id,'History return preserves the reading round');
+  const midnight=new Date(2026,10,2,23,59).getTime();
+  assert.notEqual(forMe.visitState(forMe.visitState({},midnight,false),midnight+120000,false).id,midnight);
+});
+
+test('exposure needs uninterrupted half-visible foreground dwell and is private, deduplicated and bounded', () => {
+  const eligible={visible:true,focused:true,ratio:.5,elapsed:.25};
+  let seconds=0;for(let i=0;i<11;i++) seconds=forMe.exposureSeconds(seconds,eligible);
+  assert(seconds<3);assert.equal(forMe.exposureSeconds(seconds,eligible),3);
+  for(const change of [{ratio:.49},{visible:false},{focused:false}]) assert.equal(forMe.exposureSeconds(2.9,{...eligible,...change}),0);
+  assert.equal(forMe.exposureSeconds(0,{...eligible,elapsed:100}),1,'A suspended timer cannot invent three seconds');
+  const now=Date.now();let exposure=forMe.recordExposure({},'a',now,true,now);
+  exposure=forMe.recordExposure(exposure,'a',now,true,now);
+  assert.deepEqual(exposure.entries.a,{seen:[now],lead:[now]});
+  for(let i=0;i<220;i++) exposure=forMe.recordExposure(exposure,'a'+i,now,false,now);
+  assert.equal(Object.keys(exposure.entries).length,200);
+  assert.equal(Object.keys(forMe.normalizeExposure(exposure,now+15*86400000).entries).length,0);
+  assert.deepEqual(Object.keys(exposure).sort(),['entries','version']);
+});
+
+test('two qualified prior lead exposures rotate only a close relevant reviewed alternative, including old inventory', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z');
+  const a=event('a',{topics:['Data Agent'],published:'2026-12-02',importance:85});
+  const b=event('b',{topics:['Data Agent'],published:'2026-12-02',importance:80});
+  const state=forMe.normalizeState({topics:['Data Agent']});state.visit={id:now,previous:[now-7200000,now-3600000]};
+  state.exposure={entries:{a:{seen:state.visit.previous,lead:state.visit.previous}}};
+  assert.deepEqual(forMe.rotateLead([a,b],state,now).map(e=>e.event_id),['b','a']);
+  for(const alternate of [{...b,topics:[]},{...b,quality_score:50},{...b,enrichment_status:'pending'},{...b,body_review_required:true},{...b,zh_summary:''}]) {
+    assert.equal(forMe.rotateLead([a,alternate],state,now)[0].event_id,'a');
+  }
+  state.reading={enabled:false,entries:{}};assert.equal(forMe.rotateLead([a,b],state,now)[0].event_id,'a');
+  delete state.reading;state.exposure.entries.a.lead=[state.visit.previous[1]];
+  assert.equal(forMe.rotateLead([a,b],state,now)[0].event_id,'a','One prior lead visit is insufficient');
+  state.exposure.entries.a.lead=state.visit.previous;
+  const old=[a,b].map(e=>({...e,published:'2026-01-01',first_seen:'2026-01-01'}));
+  const generic={...state,topics:[]};const groups=forMe.sections(old,generic,now,null);
+  assert.equal(groups.must.length,0);assert.equal(groups.feed[0].event_id,'b');
+});
+
+test('a fixed editorial direction is bounded and cannot outrank every stronger fresh article', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z');
+  const old={...event('old',{published:'2026-10-01',importance:75}),focus:{priority:0,practical:true}};
+  const fresh={...event('fresh',{published:'2026-12-03',importance:90}),focus:{priority:5}};
+  assert.equal(forMe.rankEvents([old,fresh],forMe.normalizeState({}),now,false)[0].event_id,'fresh');
+});
+
+test('stable snapshots remove only acted-on cards, retain relative order and restore undo in place', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z'),state=forMe.normalizeState({});
+  const events=['a','b','c','d'].map(id=>event(id,{published:'2026-12-02'}));
+  const snapshot=forMe.snapshotGroups(forMe.sections(events,state,now,null));
+  const original=snapshot.must.slice();state.read[original[0]]='manual';state.dismissed=[original[1]];
+  const result=forMe.restoreGroups(snapshot,[...events,event('new',{importance:100})],state);
+  assert.deepEqual(result.must.map(e=>e.event_id),original.slice(2));
+  state.dismissed=[];
+  assert.deepEqual(forMe.restoreGroups(snapshot,events,state).must.map(e=>e.event_id),original.slice(1));
+});
+
+test('frozen full queues replenish beyond fifteen actions without moving survivors or taking new data', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z'),state=forMe.normalizeState({});
+  const events=Array.from({length:38},(_,i)=>({...event('queue_'+i,{published:'2026-12-02',firstSeen:'2026-12-02',importance:95-i}),focus:{practical:true}}));
+  const grouped=forMe.sections(events,state,now,null),snapshot=forMe.snapshotGroups(grouped);
+  assert.equal(snapshot.work.length,0,'A hidden generic work group cannot reserve candidates');
+  assert.deepEqual(snapshot.feed.slice(0,12),grouped.feed.map(e=>e.event_id),'Must reserves cannot steal the initial feed');
+  const assigned=['must','feed','work','discovery'].flatMap(key=>snapshot[key]);
+  assert.equal(assigned.length,events.length);assert.equal(new Set(assigned).size,events.length);
+  const catalog=events.concat(event('new_after_snapshot',{published:'2026-12-03',importance:100}));
+  const visible=()=>{const g=forMe.restoreGroups(snapshot,catalog,state);return [...g.must.slice(0,3),...g.feed.slice(0,12),...g.work.slice(0,6),...g.discovery.slice(0,2)].map(e=>e.event_id);};
+  let seen=new Set();
+  for(let i=0;i<events.length;i++) {
+    const before=visible();assert(before.length>0,'No false empty state while an eligible frozen candidate remains');
+    assert(!before.includes('new_after_snapshot'));
+    const removed=before[0];seen.add(removed);
+    if(i%2) state.dismissed.push(removed);else state.read[removed]='manual';
+    const after=visible();
+    assert.deepEqual(after.filter(id=>before.includes(id)),before.filter(id=>id!==removed),'Survivors keep their relative order across groups');
+    if(i===15) assert(after.length>0,'The seventeenth operation remains possible');
+  }
+  assert.equal(seen.size,events.length);assert.deepEqual(visible(),[],'Actual exhaustion has no invented fallback');
+});
+
+test('personal reserve queues keep original relevance, age and review gates without duplicates', () => {
+  const now=Date.parse('2026-12-03T12:00:00Z'),state=forMe.normalizeState({topics:['Data Agent']});
+  const events=Array.from({length:30},(_,i)=>event('match_'+i,{topics:['Data Agent'],published:'2026-12-02',firstSeen:'2026-12-02',importance:90-i}));
+  events.push({...events[0],event_id:'pending_reserve',enrichment_status:'pending',importance:20},
+    {...events[0],event_id:'review_reserve',body_review_required:true,importance:19},
+    {...events[0],event_id:'incomplete_reserve',zh_summary:'',importance:18},
+    {...events[0],event_id:'unrelated',topics:['湖仓'],importance:95},
+    {...events[0],event_id:'old_ineligible',published:'2020-01-01',first_seen:'2020-01-01',importance:5});
+  const g=forMe.sections(events,state,now,null),q=g.queues;
+  assert(q.must.every(e=>e.topics.includes('Data Agent')&&!e.body_review_required&&e.enrichment_status!=='pending'&&e.zh_summary));
+  assert(q.feed.every(e=>e.topics.includes('Data Agent')&&Date.parse(e.first_seen)>=now-7*86400000));
+  assert(q.discovery.every(e=>!e.topics.includes('Data Agent')&&Date.parse(e.published)>=now-7*86400000));
+  const all=['must','feed','work','discovery'].flatMap(key=>q[key].map(e=>e.event_id));
+  assert.equal(all.length,new Set(all).size);assert(!all.includes('old_ineligible'));
+  assert(all.includes('pending_reserve')&&all.includes('review_reserve')&&all.includes('incomplete_reserve'),'Incomplete material remains discoverable outside the curated picks');
+});

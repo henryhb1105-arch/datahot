@@ -115,7 +115,10 @@ module.exports = async function(context, base, out, width) {
   await lastPick.locator('.fm-signal-title').click();
   await feedNavigation(page, () => page.goBack({waitUntil:'domcontentloaded'}));
   assert(!(await page.locator('#fmSettings').isVisible()), 'Consumed privacy hash must not reopen settings on return');
-  assert.equal(await page.locator(`#fmMustList [data-event-id="${readId}"], #fmFeedList [data-event-id="${readId}"], #fmWorkList [data-event-id="${readId}"]`).count(), 0, 'Read article leaves unread recommendations');
+  const returnedCard=page.locator(`#fmMustList [data-event-id="${readId}"], #fmFeedList [data-event-id="${readId}"], #fmWorkList [data-event-id="${readId}"]`).first();
+  assert(await returnedCard.isVisible(), 'A short title visit is not an effective read');
+  await returnedCard.locator('[data-action="read"]').click();
+  assert.equal(await page.locator(UNREAD_CARDS).evaluateAll((nodes,id)=>nodes.filter(node=>node.dataset.eventId===id).length,readId),0,'Manual read leaves unread recommendations');
   // Reading the last eligible pick may exhaust this section as live data ages.
   // Verify the reading destination instead of requiring another first-screen pick.
   await assertPriorityState(page, data.events);

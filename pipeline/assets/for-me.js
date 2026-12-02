@@ -38,6 +38,91 @@
   var SESSION_BASELINE_KEY = "dh_for_me_session_baseline_v1";
   var FAVORITES_KEY = "dh_favs";
   var FEEDBACK_KEY = "dh_content_feedback_v1";
+  var EXPOSURE_KEY = "dh_for_me_exposure_v1", VISIT_KEY = "dh_for_me_visit_v1", ROUND_KEY = "dh_for_me_round_v1";
+  var DAY = 86400000, VISIT_GAP = 30 * 60000, REVALIDATE_GAP = 5 * 60000;
+
+  // Apply only the user's changes to the latest stored value. An unchanged
+  // stale field must neither overwrite another tab nor resurrect a deletion.
+  function mergeStateChange(before, after, latest) {
+    before = normalizeState(before); after = normalizeState(after); latest = normalizeState(latest);
+    ["tasks", "topics", "vendors", "products", "dismissed"].forEach(function(key) {
+      var removed = before[key].filter(function(id) {return after[key].indexOf(id)<0;});
+      var added = after[key].filter(function(id) {return before[key].indexOf(id)<0;});
+      latest[key] = uniqueStrings(latest[key].filter(function(id) {return removed.indexOf(id)<0;}).concat(added), key==="dismissed"?200:50);
+    });
+    new Set(Object.keys(before.read).concat(Object.keys(after.read))).forEach(function(id) {
+      if (before.read[id] === after.read[id]) return;
+      if (after.read[id]) latest.read[id] = after.read[id]; else delete latest.read[id];
+    });
+    ["setupDone", "lastVisit"].forEach(function(key) {if(before[key]!==after[key]) latest[key]=after[key];});
+    return normalizeState(latest);
+  }
+  function localDay(now) {var d=new Date(now);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join("-");}
+  function visitState(raw, now, preserve) {
+    raw = raw && typeof raw==="object" ? raw : {};
+    var valid = Number.isFinite(raw.id) && raw.id>0 && raw.id<=now;
+    var previous = (Array.isArray(raw.previous)?raw.previous:[]).filter(function(t){return Number.isFinite(t)&&t>now-14*DAY&&t<now;}).slice(-2);
+    if (valid && (preserve || (raw.day===localDay(now) && now-Number(raw.lastActive)<VISIT_GAP))) {
+      return {id:raw.id,day:raw.day,lastActive:now,previous:previous};
+    }
+    if (valid && raw.id>now-14*DAY && previous.indexOf(raw.id)<0) previous.push(raw.id);
+    return {id:now,day:localDay(now),lastActive:now,previous:previous.slice(-2)};
+  }
+  function normalizeExposure(raw, now) {
+    var entries = {}, source = raw && raw.entries || {};
+    Object.keys(source).filter(function(id){return /^[A-Za-z0-9_-]{1,64}$/.test(id);}).map(function(id) {
+      var row=source[id]||{};
+      function times(values) {return Array.from(new Set((Array.isArray(values)?values:[]).filter(function(t){return Number.isFinite(t)&&t>now-14*DAY&&t<=now;}))).sort(function(a,b){return a-b;}).slice(-4);}
+      return {id:id,seen:times(row.seen),lead:times(row.lead)};
+    }).filter(function(row){return row.seen.length;}).sort(function(a,b){return b.seen[b.seen.length-1]-a.seen[a.seen.length-1];}).slice(0,200).forEach(function(row) {entries[row.id]={seen:row.seen,lead:row.lead};});
+    return {version:1,entries:entries};
+  }
+  function recordExposure(raw, id, visit, lead, now) {
+    var clean=normalizeExposure(raw,now);
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return clean;
+    var row=clean.entries[id]||{seen:[],lead:[]};
+    if(row.seen.indexOf(visit)<0) row.seen.push(visit);
+    if(lead&&row.lead.indexOf(visit)<0) row.lead.push(visit);
+    clean.entries[id]=row;return normalizeExposure(clean,now);
+  }
+  function exposureSeconds(previous, input) {
+    return input.visible && input.focused && input.ratio>=0.5
+      ? Math.min(3,previous+Math.max(0,Math.min(1,input.elapsed||0))) : 0;
+  }
+  function fatigue(event, state) {
+    var prior=state.visit && state.visit.previous || [], row=state.exposure && state.exposure.entries[event.event_id];
+    if (state.reading && state.reading.enabled===false || prior.length<2 || !row) return 0;
+    return prior.every(function(id){return row.lead.indexOf(id)>=0;}) ? 8 : 0;
+  }
+  function completeIntroduction(event) {
+    return event.enrichment_status!=="pending" && event.body_review_required!==true && String(event.zh_summary||"").trim().length>0;
+  }
+  // A repeated lead can yield only to a close, qualified alternative. Keep
+  // every other item's relative order and retain the original article.
+  function rotateLead(list, state, now) {
+    if(list.length<2 || !completeIntroduction(list[0]) || !fatigue(list[0],state)) return list;
+    var first=list[0], firstScore=scoreEvent(first,state,now), firstQuality=Number(first.quality_score)||Number(first.importance)||50;
+    var next=list.findIndex(function(event,index) {
+      var quality=Number(event.quality_score)||Number(event.importance)||50;
+      return index>0 && completeIntroduction(event) && !isRead(event,state) && !fatigue(event,state) &&
+        (!personal(state)||relevant(event,state)) && quality>=firstQuality-10 &&
+        Math.abs(scoreEvent(event,state,now)-firstScore)<=8;
+    });
+    return next<0 ? list : [list[next]].concat(list.slice(0,next),list.slice(next+1));
+  }
+  function preferenceKey(state) {return JSON.stringify([state.tasks,state.topics,state.vendors,state.products]);}
+  function snapshotGroups(grouped) {
+    var result={};["must","feed","work","discovery","ranked"].forEach(function(key){result[key]=(key!=="ranked" && grouped.queues ? grouped.queues[key] : grouped[key]).map(function(e){return e.event_id;});});return result;
+  }
+  function restoreGroups(snapshot, events, state) {
+    var byId=new Map(events.map(function(e){return [e.event_id,e];})), result={};
+    ["must","feed","work","discovery","ranked"].forEach(function(key){
+      result[key]=uniqueStrings(snapshot[key],1000).map(function(id){return byId.get(id);}).filter(function(e){
+        return e && state.dismissed.indexOf(e.event_id)<0 && e.promotion_suppressed!==true && e.enrichment_status!=="rejected" &&
+          (key==="ranked" || (!isRead(e,state) && !(state.reading && state.reading.muted||[]).includes("article:"+e.event_id)));
+      });
+    });return result;
+  }
   var TOPIC_PRIORITY = [
     "Data Agent", "平台AI化", "语义层", "ChatBI", "BI变局", "实时分析", "湖仓",
     "数据人", "组织人才", "财务经营", "销售增长", "风险管理"
@@ -73,7 +158,7 @@
         String(event.zh_summary || "").trim().length > 0 &&
         (eventTime(event) >= cutoff || inferred(event,state).length);
     });
-    var must = picks.slice(0, 3), used = new Set(must.map(function (event) {return event.event_id;}));
+    var must = rotateLead(picks, state, now).slice(0, 3), used = new Set(must.map(function (event) {return event.event_id;}));
     var updates = unread.filter(function (event) {
       return !used.has(event.event_id) && (baseline ? isNewSince(event, baseline) : eventTime(event, "first_seen") >= cutoff);
     }).slice(0, 12);
@@ -85,7 +170,26 @@
     var discovery = personalized ? allRanked.filter(function (event) {
       return !isRead(event, state) && !used.has(event.event_id) && !relevant(event, state) && eventTime(event) >= cutoff;
     }).slice(0, 2) : [];
-    return {must: must, updates: updates, work: work, discovery: discovery, ranked: ranked};
+    var feed = personalized ? updates : unread.filter(function(event){return !must.some(function(item){return item.event_id===event.event_id;});}).slice(0,12);
+    if(!must.length) {
+      if(feed.length) feed=rotateLead(feed,state,now);
+      else if(work.length) work=rotateLead(work,state,now);
+      else discovery=rotateLead(discovery,state,now);
+    }
+    // Seed every visible group before allocating reserves, so a hidden group
+    // or a future priority pick cannot steal a card already shown elsewhere.
+    var queues={must:must.slice(),feed:feed.slice(),work:personalized?work.slice():[],discovery:discovery.slice()};
+    var assigned=new Set([].concat(queues.must,queues.feed,queues.work,queues.discovery).map(function(e){return e.event_id;}));
+    allRanked.forEach(function(event) {
+      if(assigned.has(event.event_id) || isRead(event,state)) return;
+      var target="";
+      if(personalized && !relevant(event,state)) {if(eventTime(event)>=cutoff) target="discovery";}
+      else if(completeIntroduction(event) && (eventTime(event)>=cutoff || inferred(event,state).length)) target="must";
+      else if(!personalized || (baseline ? isNewSince(event,baseline) : eventTime(event,"first_seen")>=cutoff)) target="feed";
+      else if((event.focus||{}).practical || event.shelf==="reference" || taskReasons(event,state).length) target="work";
+      if(target) {queues[target].push(event);assigned.add(event.event_id);}
+    });
+    return {must: must, updates: updates, feed:feed, work: work, discovery: discovery, ranked: ranked,queues:queues};
   }
 
   function uniqueStrings(values, maximum) {
@@ -195,12 +299,13 @@
     var fit = fitScore(event, state, state.feedback);
     var sourceBonus = Math.min(12, Math.max(0, ((event.items || []).length - 1) * 4));
     var favoriteBonus = state.favorites && state.favorites.indexOf(String(event.event_id || "")) >= 0 ? 10 : 0;
-    return quality * 0.4 + trend * (state.affinity && state.affinity.positive ? 0.1 : 0.25) + fit + freshness + sourceBonus + favoriteBonus + (affinity ? affinity.score(event, state.affinity) : 0);
+    var direction = !personal(state) && event.focus && Number.isInteger(event.focus.priority) && event.focus.priority>=0 && event.focus.priority<=5
+      ? Math.max(0, 5-event.focus.priority)*0.6 + (event.focus.practical?1:0) : 0;
+    return quality * 0.4 + trend * (state.affinity && state.affinity.positive ? 0.1 : 0.25) + fit + freshness + sourceBonus + favoriteBonus + direction + (affinity ? affinity.score(event, state.affinity) : 0);
   }
 
   function rankEvents(events, state, now, requireMatch) {
     var dismissed = new Set(state.dismissed || []);
-    var personalized = personal(state);
     return (Array.isArray(events) ? events : []).filter(function (event) {
       var id = String(event.event_id || "");
       if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || dismissed.has(id) || event.promotion_suppressed === true || event.enrichment_status === "rejected") return false;
@@ -209,14 +314,7 @@
       return { event: event, score: scoreEvent(event, state, now), time: eventTime(event) };
     }).sort(function (left, right) {
       var a = left.event, b = right.event;
-      var aFocus = a.focus || {}, bFocus = b.focus || {};
-      var aPriority = Number.isInteger(aFocus.priority) && aFocus.priority >= 0 && aFocus.priority <= 5 ? aFocus.priority : 5;
-      var bPriority = Number.isInteger(bFocus.priority) && bFocus.priority >= 0 && bFocus.priority <= 5 ? bFocus.priority : 5;
       if (isRead(a, state) !== isRead(b, state)) return isRead(a, state) ? 1 : -1;
-      if (!personalized) {
-        if (aPriority !== bPriority) return aPriority - bPriority;
-        if (Boolean(aFocus.practical) !== Boolean(bFocus.practical)) return aFocus.practical ? -1 : 1;
-      }
       var score = right.score - left.score;
       if (score) return score;
       return right.time - left.time || String(a.event_id).localeCompare(String(b.event_id));
@@ -277,8 +375,8 @@
       try { return JSON.parse(store.getItem(key) || "null") || fallback; } catch (_error) { return fallback; }
     }
     function saveJson(store, key, value) {
-      if (!store) return;
-      try { store.setItem(key, JSON.stringify(value)); } catch (_error) {}
+      if (!store) return false;
+      try { store.setItem(key, JSON.stringify(value)); return true; } catch (_error) { return false; }
     }
     function setSession(key, value) {
       if (!session) return;
@@ -290,6 +388,7 @@
     }
 
     var state = normalizeState(loadJson(storage, STORAGE_KEY, {}));
+    var savedState = normalizeState(state);
     state.favorites = uniqueStrings(loadJson(storage, FAVORITES_KEY, []), 500);
     state.feedback = normalizeFeedbackStore(loadJson(storage, FEEDBACK_KEY, {}));
     var baseline = getSession(SESSION_BASELINE_KEY);
@@ -328,14 +427,135 @@
     var setupOpen = false;
     var settingsDialog = doc.getElementById("fmSettings");
     var setupStep = 1;
+    var now = Date.now(), storedRound = loadJson(session, ROUND_KEY, null);
+    var navigation = win.performance && win.performance.getEntriesByType("navigation")[0];
+    var historyReturn = navigation && navigation.type === "back_forward";
+    var keepRound = storedRound && storedRound.version===2 && storedRound.visit && storedRound.groups &&
+      (historyReturn || (storedRound.visit.day === localDay(now) && now - storedRound.lastActive < VISIT_GAP));
+    var round = keepRound ? storedRound : makeRound(visitState(loadJson(storage, VISIT_KEY, {}), now, false));
+    var storedExposure=loadJson(storage,EXPOSURE_KEY,{});
+    var exposureMemory = normalizeExposure(storedExposure, now);
+    if(storedExposure.entries && JSON.stringify(storedExposure)!==JSON.stringify(exposureMemory)) saveJson(storage,EXPOSURE_KEY,exposureMemory);
+    var exposureObserver = null, exposureTimer = null, exposureCards = [], lastTick = 0;
+    var lastFetch = 0, lastFetchFailed = false, fetching = null, etag = "", ready = false, localSignature = "", lastTouch = 0, departed = false;
+    round.lastActive = now;
+    var sharedVisit=loadJson(storage,VISIT_KEY,{});
+    if(!sharedVisit.id || sharedVisit.id<=round.visit.id) saveJson(storage, VISIT_KEY, round.visit);
+    saveRound();
+
+    function makeRound(visit) {return {version:2,visit:visit,time:Date.now(),lastActive:Date.now(),groups:null,preferences:preferenceKey(state),personalized:false};}
+    function saveRound() {saveJson(session, ROUND_KEY, round);}
+    function touchRound() {
+      if(!round) return;
+      var time=Date.now();round.lastActive=time;
+      // An older tab must not replace a newer visit started by another tab.
+      var shared=loadJson(storage,VISIT_KEY,round.visit);
+      if(shared.id===round.visit.id) {shared.lastActive=time;saveJson(storage,VISIT_KEY,shared);}
+      saveRound();lastTouch=time;
+    }
+    function stopExposure() {
+      if(exposureObserver) exposureObserver.disconnect();
+      if(exposureTimer) win.clearInterval(exposureTimer);
+      exposureObserver=null;exposureTimer=null;exposureCards=[];
+    }
+    function observeExposure() {
+      stopExposure();
+      if(!win.IntersectionObserver || !ready || !state.reading || !state.reading.enabled) return;
+      var lead="";
+      [refs.must,refs.feed,refs.work,refs.discovery].forEach(function(section) {
+        if(section.hidden) return;
+        section.querySelectorAll(".fm-signal").forEach(function(node) {
+          if(!lead) lead=node.dataset.eventId;
+          exposureCards.push({node:node,id:node.dataset.eventId,ratio:0,seconds:0,done:false});
+        });
+      });
+      exposureObserver=new win.IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {var card=exposureCards.find(function(row){return row.node===entry.target;});if(card) {card.ratio=entry.isIntersecting?entry.intersectionRatio:0;if(card.ratio<0.5) card.seconds=0;}});
+      },{threshold:[0,0.5,1]});
+      exposureCards.forEach(function(card){exposureObserver.observe(card.node);});
+      lastTick=win.performance.now();
+      exposureTimer=win.setInterval(function() {
+        var tick=win.performance.now(), elapsed=(tick-lastTick)/1000;lastTick=tick;
+        var allowed=doc.visibilityState==="visible" && doc.hasFocus() && !settingsDialog.open;
+        exposureCards.forEach(function(card) {
+          if(card.done) return;
+          card.seconds=exposureSeconds(card.seconds,{visible:allowed,focused:allowed,ratio:card.ratio,elapsed:elapsed});
+          if(card.seconds<3) return;
+          card.done=true;
+          // Read the latest store at the moment of writing, not an old tab snapshot.
+          var current=loadJson(storage,EXPOSURE_KEY,exposureMemory);
+          exposureMemory=recordExposure(current,card.id,round.visit.id,card.id===lead,Date.now());
+          saveJson(storage,EXPOSURE_KEY,exposureMemory);
+        });
+      },250);
+    }
+    function localStateSignature() {
+      return JSON.stringify([normalizeState(state),state.feedback,state.favorites,state.reading]);
+    }
+    function refreshLocal() {
+      var latest=normalizeState(loadJson(storage,STORAGE_KEY,savedState));
+      Object.assign(state,latest);savedState=normalizeState(latest);
+      state.feedback=normalizeFeedbackStore(loadJson(storage,FEEDBACK_KEY,{}));
+      state.favorites=win.DataHotFavorites?win.DataHotFavorites.readRecords(storage).map(function(r){return r.event_id;}):uniqueStrings(loadJson(storage,FAVORITES_KEY,[]),500);
+      if(reading) {
+        var previousReading=state.reading;state.reading=reading.load(storage);
+        if(previousReading && (previousReading.enabled!==state.reading.enabled ||
+          (Object.keys(previousReading.entries).length && !Object.keys(state.reading.entries).length))) round.groups=null;
+      }
+      if(ready && localStateSignature()!==localSignature) render();
+    }
+    function resume(preserve) {
+      refreshLocal();
+      if(!ready) return;
+      var time=Date.now();
+      if(!preserve && (round.visit.day!==localDay(time) || time-round.lastActive>=VISIT_GAP)) {
+        startRound();
+      } else touchRound();
+    }
+    function startRound() {
+      if(fetching) return fetching;
+      var proposed=visitState(loadJson(storage,VISIT_KEY,round.visit),Date.now(),false);
+      return loadData(true).then(function() {
+        baseline=state.lastVisit;setSession(SESSION_BASELINE_KEY,baseline||"first");
+        state.lastVisit=new Date().toISOString();saveState();
+        round=makeRound(proposed);exposureMemory=normalizeExposure(loadJson(storage,EXPOSURE_KEY,exposureMemory),Date.now());
+        saveJson(storage,VISIT_KEY,proposed);render();touchRound();
+      }).catch(function() { /* Keep the current readable snapshot on network failure. */ });
+    }
+    function loadData(revalidate) {
+      if(fetching) return fetching;
+      if(revalidate && Date.now()-lastFetch<REVALIDATE_GAP) return lastFetchFailed ? Promise.reject(new Error("Revalidation cooling down")) : Promise.resolve();
+      var url=new URL(config.dataset.liteUrl||"data/latest-lite.json",win.location.href);
+      if(url.origin!==win.location.origin) return Promise.reject(new Error("Expected same-origin catalog"));
+      if(revalidate) url.searchParams.delete("v");
+      var options={credentials:"same-origin"};
+      if(revalidate) {options.cache="no-cache";if(etag) options.headers={"If-None-Match":etag};}
+      lastFetch=Date.now();
+      fetching=win.fetch(url.href,options).then(function(response) {
+        if(response.status===304 && ready) {lastFetchFailed=false;return null;}
+        if(!response.ok) throw new Error("HTTP "+response.status);
+        etag=response.headers.get("ETag")||etag;
+        return response.json();
+      }).then(function(payload) {
+        if(!payload) return;
+        payload=decode(payload);
+        var nextEvents=Array.isArray(payload.events)?payload.events:[];
+        if(!nextEvents.length && events.length) throw new Error("Empty replacement catalog");
+        events=nextEvents;lastFetchFailed=false;
+        products=(Array.isArray(payload.products)?payload.products:[]).filter(function(p){return p&&/^[a-z][a-z0-9-]{1,63}$/.test(p.id)&&typeof p.name==="string";});
+        productNames={};products.forEach(function(p){productNames[p.id]=p.name;});
+      }).catch(function(error){lastFetchFailed=true;throw error;}).finally(function(){fetching=null;});
+      return fetching;
+    }
+
 
     function kindLabel(kind) { return kind === "product" ? "产品" : (kind === "topic" ? "主题" : "厂商"); }
     function followLabel(follow) { if (follow.kind === "task") return TASKS.find(function(t) {return t.id === follow.value;}).label; return follow.kind === "product" ? (productNames[follow.value] || follow.value) : follow.value; }
     function followList(kind) { return kind === "product" ? state.products : (kind === "topic" ? state.topics : state.vendors); }
 
     function saveState() {
-      var clean = normalizeState(state);
-      clean.lastVisit = state.lastVisit;
+      var clean = mergeStateChange(savedState, state, loadJson(storage, STORAGE_KEY, savedState));
+      Object.assign(state, clean);savedState=normalizeState(clean);
       saveJson(storage, STORAGE_KEY, clean);
     }
     function isFollowing(kind, value) {
@@ -392,7 +612,6 @@
 
       var link = element("a", "fm-signal-title", String(event.zh_title || "未命名变化"));
       link.href = "e/" + encodeURIComponent(id) + ".html";
-      link.addEventListener("click", function () { state.read[id] = new Date().toISOString(); saveState(); });
       article.appendChild(link);
       if (event.zh_summary) article.appendChild(element("p", "fm-signal-summary", String(event.zh_summary)));
 
@@ -509,11 +728,19 @@
       });
     }
     function render() {
+      if(!ready) return;
       var followed = follows(state);
       if (reading) {state.reading = reading.load(storage);state.affinity = affinity.profile(events, state, Date.now());}
-      var personalized = personal(state);
       var now = Date.now();
-      var grouped = sections(events, state, now, baseline);
+      state.visit=round.visit;state.exposure=exposureMemory;
+      if(round.preferences!==preferenceKey(state)) {round.groups=null;round.preferences=preferenceKey(state);}
+      if(!round.groups) {
+        round.personalized=personal(state);
+        round.groups=snapshotGroups(sections(events,state,round.time,baseline));
+      }
+      var personalized=round.personalized;
+      var grouped=restoreGroups(round.groups,events,state);
+      saveRound();
       var ranked = grouped.ranked;
       var newCount = personalized ? ranked.filter(function (event) { return (baseline ? isNewSince(event, baseline) : eventTime(event, "first_seen") >= now - 7 * 86400000) && !isRead(event, state); }).length : 0;
       refs.visit.textContent = relativeVisit(baseline);
@@ -529,12 +756,15 @@
       if (reading) {
         doc.getElementById("fmBehaviorEnabled").checked = state.reading.enabled;
         var count = Object.keys(state.reading.entries).length;
-        doc.getElementById("fmBehaviorStatus").textContent = !state.reading.enabled ? "已暂停记录与行为推荐；主动关注仍有效。" : count ? "已在当前浏览器记录 " + count + " 篇有效阅读；按文章具体内容匹配相近问题，而非只看分类标签。" : "尚无有效阅读记录。认真阅读后按内容学习，也参考收藏与有用反馈；单次点击不计。";
+        doc.getElementById("fmBehaviorStatus").textContent = !state.reading.enabled
+          ? "已暂停阅读、曝光记录与行为推荐；主动关注仍有效。"
+          : (count ? "已记录 " + count + " 篇有效阅读，按文章的具体问题匹配。" : "认真阅读后按内容学习，短点不算已读。") +
+            "多次看见同一首篇后，有质量相近且相关的内容时会适度轮换；仅保存在此浏览器。";
       }
       renderSuggestions();
 
       var must = grouped.must;
-      var feed = personalized ? grouped.updates : grouped.ranked.filter(function(event) {return !isRead(event,state) && !must.some(function(item) {return item.event_id===event.event_id;});}).slice(0,12);
+      var feed = grouped.feed;
       refs.must.querySelector("h2").textContent = personalized ? "为你挑选" : "近期精选";
       refs.must.querySelector("p").textContent = personalized ? "相关内容优先 · 保留原文日期" : "先读内容，逐渐了解你";
       renderCards(refs.mustList, must, 3, personalized);
@@ -569,6 +799,8 @@
       refs.weeklyCount.textContent = personalized
         ? "近 7 天 " + ranked.filter(function (event) { return eventTime(event) >= weekAgo; }).length + " 条关注变化"
         : "查看最新已发布周报";
+      localSignature=localStateSignature();
+      observeExposure();
     }
 
     function showNotice(message, undo) {
@@ -580,22 +812,37 @@
       doc.getElementById("fmBehaviorEnabled").onchange=function(){
         var local=reading.load(storage);local.enabled=this.checked;
         if (!reading.save(storage,local)) showNotice("浏览器未允许保存，设置没有改变。");
+        else round.groups=null;
         render();
       };
       doc.getElementById("fmClearReading").onclick=function(){
         var local=reading.load(storage);local.entries={};local.muted=[];
-        if (reading.save(storage,local)) {render();showNotice("已清除阅读记录；收藏、反馈和主动关注仍保留。");}
+        if (reading.save(storage,local)) {
+          exposureMemory=normalizeExposure({},Date.now());
+          var exposureCleared=saveJson(storage,EXPOSURE_KEY,exposureMemory);round.groups=null;
+          render();showNotice(exposureCleared
+            ? "已清除阅读与曝光记录；收藏、反馈和主动关注仍保留。"
+            : "阅读记录已清除，但浏览器未允许清除曝光记录。请重试。");
+        }
         else showNotice("浏览器未允许清除，记录没有改变。");
       };
-      function refreshLocal(){
-        state.feedback=normalizeFeedbackStore(loadJson(storage,FEEDBACK_KEY,{}));
-        state.favorites=win.DataHotFavorites?win.DataHotFavorites.readRecords(storage).map(function(r){return r.event_id;}):uniqueStrings(loadJson(storage,FAVORITES_KEY,[]),500);
-        if(events.length) render();
-      }
-      win.addEventListener("storage",refreshLocal);
-      win.addEventListener("pageshow",refreshLocal);
-      win.addEventListener("focus",refreshLocal);
     }
+    win.addEventListener("storage",function(event) {
+      if(event.key===null || [STORAGE_KEY,FAVORITES_KEY,FEEDBACK_KEY,"dh_reading_v1"].indexOf(event.key)>=0) refreshLocal();
+      if(event.key===EXPOSURE_KEY) exposureMemory=normalizeExposure(loadJson(storage,EXPOSURE_KEY,{}),Date.now());
+    });
+    // A restored BFCache document can receive focus/visibility before pageshow.
+    // Let pageshow preserve its reading round before ordinary focus may refresh it.
+    win.addEventListener("pageshow",function(event){departed=false;resume(Boolean(event.persisted)||historyReturn);if(ready) observeExposure();});
+    win.addEventListener("focus",function(){if(!departed) resume(false);});
+    win.addEventListener("pagehide",function(){departed=true;touchRound();stopExposure();});
+    win.addEventListener("blur",function(){touchRound();exposureCards.forEach(function(card){card.seconds=0;});});
+    doc.addEventListener("visibilitychange",function(){
+      if(doc.visibilityState==="hidden") {touchRound();exposureCards.forEach(function(card){card.seconds=0;});}
+      else if(!departed) resume(false);
+    });
+    ["pointerdown","keydown","scroll"].forEach(function(name){doc.addEventListener(name,function(){if(Date.now()-lastTouch>10000) touchRound();},{passive:true});});
+
     function renderSetup() {
       doc.getElementById("fmTaskStep").hidden = setupStep !== 1;
       doc.getElementById("fmFollowStep").hidden = setupStep !== 2;
@@ -647,26 +894,18 @@
       state.favorites = win.DataHotFavorites ? win.DataHotFavorites.readRecords(storage).map(function (r) { return r.event_id; }) : uniqueStrings(loadJson(storage, FAVORITES_KEY, []), 500);
       render();
     });
-    win.fetch(config.dataset.liteUrl || "data/latest-lite.json", { credentials: "same-origin" }).then(function (response) {
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      return response.json();
-    }).then(function (payload) {
-      payload = decode(payload);
-      events = Array.isArray(payload.events) ? payload.events : [];
-      products = (Array.isArray(payload.products) ? payload.products : []).filter(function (p) {
-        return p && /^[a-z][a-z0-9-]{1,63}$/.test(p.id) && typeof p.name === "string";
-      });
-      products.forEach(function (p) { productNames[p.id] = p.name; });
-      refs.loading.hidden = true; refs.content.hidden = false; render();
+    loadData(false).then(function() {
+      ready=true;refs.loading.hidden=true;refs.content.hidden=false;render();
       openReadingSettings();
-    }).catch(function () {
-      refs.loading.hidden = true; refs.error.hidden = false;
-    });
+    }).catch(function() {refs.loading.hidden=true;refs.error.hidden=false;});
   }
 
   return {
     decodePayload: decode,
-    STORAGE_KEY: STORAGE_KEY,
+    STORAGE_KEY: STORAGE_KEY, EXPOSURE_KEY: EXPOSURE_KEY, VISIT_KEY: VISIT_KEY, ROUND_KEY: ROUND_KEY,
+    mergeStateChange:mergeStateChange, visitState:visitState, normalizeExposure:normalizeExposure,
+    recordExposure:recordExposure, exposureSeconds:exposureSeconds, rotateLead:rotateLead,
+    snapshotGroups:snapshotGroups, restoreGroups:restoreGroups,
     TASKS: TASKS, sections: sections, taskReasons: taskReasons, isRead: isRead,
     normalizeState: normalizeState,
     matchReasons: matchReasons,

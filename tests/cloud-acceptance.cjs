@@ -144,21 +144,20 @@ async function main() {
     if (width < 600) {
       const density = await page.evaluate(() => ({
         firstTitleY: document.querySelector('#timeline .item h3').getBoundingClientRect().top,
-        hotPresent: !!document.querySelector('.today-hot'),
-        hotHeight: document.querySelector('.today-hot')?.getBoundingClientRect().height || 0,
-        rows: [...document.querySelectorAll('.today-hot-row')].map(el => el.getBoundingClientRect().height),
-        headlineSize: document.querySelector('.today-hot-title') ? parseFloat(getComputedStyle(document.querySelector('.today-hot-title')).fontSize) : null,
+        firstTitleBottom: document.querySelector('#timeline .item h3').getBoundingClientRect().bottom,
+        firstReasonBottom: document.querySelector('#timeline .item .why')?.getBoundingClientRect().bottom,
+        availableBottom: document.querySelector('.tabbar').getBoundingClientRect().top,
+        headlineSize: parseFloat(getComputedStyle(document.querySelector('#timeline .item h3')).fontSize),
+        hotLink: !!document.querySelector('.home-intro a[href="hot.html"]'),
+        duplicatedPreview: !!document.querySelector('.today-hot'),
+        vendorCounts: !!document.querySelector('.vendor-rank-card'),
       }));
       assert(density.firstTitleY < 600, 'Phone timeline must start in the first screen');
-      assert(density.hotHeight < 300, 'Phone hot list must stay compact');
-      assert(density.rows.every(height => height >= 44), 'Hot headline targets remain touchable');
-      if (density.hotPresent) {
-        assert(density.rows.length > 0, 'Present hot list must contain headlines');
-        assert(density.headlineSize >= 16, 'Density must not rely on tiny headlines');
-      } else {
-        assert.deepEqual(latest.top, [], 'Absent hot list must match empty published hot IDs');
-        assert.equal(density.rows.length, 0);
-      }
+      assert(density.firstTitleBottom < density.availableBottom, 'First complete headline fits above navigation');
+      assert(density.firstReasonBottom < density.availableBottom, 'First article value is readable above navigation');
+      assert(density.headlineSize >= 18, 'Density must not rely on tiny headlines');
+      assert(density.hotLink, 'Full ranking remains discoverable');
+      assert(!density.duplicatedPreview && !density.vendorCounts, 'Home has one primary reading stream');
       summary.checks.push({phone_density: density});
     }
     await shot('home');
@@ -333,6 +332,8 @@ async function main() {
     summary.viewports[summary.viewports.length - 1].screenshots += 2;
     summary.viewports[summary.viewports.length - 1].continuation = await require("./for-you-continuation-browser.cjs")(context,base,out,width);
     summary.viewports[summary.viewports.length - 1].information_value = await require("./information-value-browser.cjs")(context,base,out,width);
+    summary.viewports[summary.viewports.length - 1].reading_return = await require("./detail-return-browser.cjs")(context,base,out,width);
+    summary.viewports[summary.viewports.length - 1].screenshots += 1;
     summary.viewports[summary.viewports.length - 1].screenshots += 1;
     await context.close();
   }

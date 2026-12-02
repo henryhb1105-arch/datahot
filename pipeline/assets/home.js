@@ -23,10 +23,10 @@
   }
 
   function syncFreshness(doc) {
-    var node = doc.getElementById("contentFreshness");
-    if (!node) return;
-    node.textContent = freshnessLabel(node.dataset.generatedAt);
-    node.hidden = !node.textContent;
+    doc.querySelectorAll("[data-content-freshness]").forEach(function (node) {
+      node.textContent = freshnessLabel(node.dataset.generatedAt);
+      node.hidden = !node.textContent;
+    });
   }
 
   function normalizedPage(value) {

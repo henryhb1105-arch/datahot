@@ -125,7 +125,7 @@ class BuildPathRegressionTests(unittest.TestCase):
         primary = markup.split("</nav>", 1)[0]
         self.assertEqual(primary.count("<a "), 4)
         self.assertEqual(primary.count("<button "), 1)
-        self.assertIn("<span>热榜</span>", primary)
+        self.assertIn("<span>最新</span>", primary)
         self.assertIn("<span>为你</span>", primary)
         self.assertIn("<span>案例</span>", primary)
         self.assertIn("<span>收藏</span>", primary)
@@ -159,7 +159,7 @@ class BuildPathRegressionTests(unittest.TestCase):
         primary = sidebar.split('<nav class="sidebar-nav" aria-label="主导航">', 1)[1].split("</nav>", 1)[0]
         tools = sidebar.split('<nav class="sidebar-tools" aria-label="工具">', 1)[1].split("</nav>", 1)[0]
 
-        labels = ("热榜", "为你", "案例", "周报", "主题", "收藏", "信源")
+        labels = ("最新", "为你", "案例", "周报", "主题", "收藏", "信源")
         self.assertEqual(primary.count('<a class="mi'), len(labels))
         positions = [primary.index(f">{label}</a>") for label in labels]
         self.assertEqual(positions, sorted(positions))
@@ -167,7 +167,7 @@ class BuildPathRegressionTests(unittest.TestCase):
             self.assertNotIn(old_label, primary)
         self.assertNotIn("classics.html", primary)
 
-        self.assertIn('class="mi on" href="index.html"', primary)
+        self.assertNotIn('class="mi on" href="index.html"', primary)
         self.assertIn('href="agent.html"', tools)
         self.assertIn("接入 Agent", tools)
         self.assertIn(".sidebar .sidebar-tools{margin-top:auto", build_site.SHARED_CSS)

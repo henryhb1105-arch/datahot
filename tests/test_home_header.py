@@ -330,6 +330,14 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertIn("datahotForceHomeTop", markup)
         self.assertIn("window.history.back()", markup)
 
+    def test_latest_navigation_describes_the_chronological_home(self):
+        self.assertIn('<span>最新</span>', build_site.tabbar("home"))
+        self.assertNotIn('<span>热榜</span>', build_site.tabbar("home"))
+        sidebar = build_site.sidebar("home")
+        self.assertIn('href="index.html" data-smart-home-return', sidebar)
+        self.assertIn('</svg>最新</a>', sidebar)
+        self.assertIn('class="mi on" href="index.html"', sidebar)
+
     def test_card_feedback_uses_hover_only_for_fine_pointers(self):
         css = build_site.load_css()
         self.assertIn("@media(hover:hover) and (pointer:fine){", css)

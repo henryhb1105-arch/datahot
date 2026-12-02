@@ -188,16 +188,78 @@ test("reload discards stale detail-return position while back-forward restores i
   assert.deepEqual(back.scrollCalls, [[0, 1480]]);
 });
 
-test("detail return uses history only for a same-tab visit from the DataHot home page", () => {
+test("detail return accepts same-site reading entries and keeps home intent separate", () => {
   const current = "https://example.com/datahot/e/89e262591ce7.html";
   assert.equal(detail.shouldUseHistoryBack(
     "https://example.com/datahot/index.html?topic=Data+Agent&page=3", current, 4
   ), true);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/", current, 2), true);
-  assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/hot.html", current, 4), false);
+  for (const page of ["hot.html", "for-me.html", "favorites.html", "topics/data-agent.html", "weekly/2026-W48.html"]) {
+    assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4), true);
+    assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4, true), false);
+  }
   assert.equal(detail.shouldUseHistoryBack("https://outside.example/article", current, 4), false);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/index.html", current, 1), false);
   assert.equal(detail.shouldUseHistoryBack("", current, 4), false);
+  for (const source of ["https://example.com/other/hot.html", "https://example.com/datahot/e/other.html", "https://example.com/datahot/redirect.html?url=https://outside.example", "https://user:password@example.com/datahot/hot.html", "javascript:alert(1)", "/datahot/hot.html"]) {
+    assert.equal(detail.readingReturnUrl(source, current), "");
+  }
+  assert.equal(detail.readingReturnUrl("https://example.com/datahot/index.html?q=SchemaAdvisor&category=agent", current), "https://example.com/datahot/index.html?q=SchemaAdvisor&category=agent");
+});
+
+function detailReturnWindow(referrer, historyLength = 4) {
+  const listeners = {}, clickHandlers = {}, timers = new Map();
+  let backCalls = 0, timerId = 0;
+  const links = ["back", "home"].map(kind => ({
+    href: "https://example.com/datahot/index.html",
+    hasAttribute: name => kind === "back" && name === "data-smart-back",
+    addEventListener: (name, callback) => { if (name === "click") clickHandlers[kind] = callback; }
+  }));
+  const win = {
+    document: { referrer, querySelectorAll: () => links },
+    location: { href: "https://example.com/datahot/e/abc123.html#articleBodyTitle", pathname: "/datahot/e/abc123.html", assign(url) { this.assigned = url; } },
+    history: { length: historyLength, back() { backCalls++; } },
+    addEventListener: (name, handler) => { listeners[name] = handler; },
+    setTimeout: callback => { timers.set(++timerId, callback); return timerId; },
+    clearTimeout: id => timers.delete(id)
+  };
+  detail.boot(win);
+  return { win, links, listeners, clickHandlers, timers, backCalls: () => backCalls };
+}
+
+test("top return traverses article hash entries one at a time and latest stays a home link", () => {
+  const context = detailReturnWindow("https://example.com/datahot/hot.html");
+  assert.equal(context.links[0].href, "https://example.com/datahot/hot.html");
+  assert.equal(context.links[1].href, "https://example.com/datahot/index.html");
+  context.clickHandlers.home({ preventDefault() { assert.fail("latest must remain a home link"); } });
+  assert.equal(context.backCalls(), 0);
+  context.clickHandlers.back({ preventDefault() {} });
+  assert.equal(context.backCalls(), 1);
+  context.listeners.popstate();
+  assert.equal(context.backCalls(), 2);
+  context.listeners.popstate();
+  assert.equal(context.backCalls(), 3);
+  context.listeners.pagehide();
+  assert.equal(context.timers.size, 0);
+  context.listeners.pageshow();
+  context.listeners.popstate();
+  assert.equal(context.backCalls(), 3, "restored detail must not keep traversing");
+});
+
+test("detail new-tab and exhausted fragment history use a validated source without storage", () => {
+  const source = "https://example.com/datahot/favorites.html?q=agent";
+  const newTab = detailReturnWindow(source, 1);
+  assert.equal(newTab.links[0].href, source);
+  newTab.clickHandlers.back({ preventDefault() { assert.fail("new tab uses its safe href"); } });
+  assert.equal(newTab.backCalls(), 0);
+  const fragmentsOnly = detailReturnWindow(source, 3);
+  fragmentsOnly.clickHandlers.back({ preventDefault() {} });
+  [...fragmentsOnly.timers.values()][0]();
+  assert.equal(fragmentsOnly.win.location.assigned, source);
+  const external = detailReturnWindow("https://outside.example/article");
+  assert.equal(external.links[0].href, "https://example.com/datahot/index.html");
+  external.clickHandlers.back({ preventDefault() { assert.fail("external source retains static fallback"); } });
+  assert.equal(external.backCalls(), 0);
 });
 
 test("detail reading progress is clamped to the article body", () => {

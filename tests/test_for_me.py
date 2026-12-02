@@ -12,7 +12,7 @@ import build_site  # noqa: E402
 class ForMeBuildTests(unittest.TestCase):
     def test_for_me_is_second_desktop_and_mobile_entry(self):
         sidebar = build_site.sidebar("for-me")
-        self.assertLess(sidebar.index(">热榜</a>"), sidebar.index(">为你</a>"))
+        self.assertLess(sidebar.index(">最新</a>"), sidebar.index(">为你</a>"))
         self.assertLess(sidebar.index(">为你</a>"), sidebar.index(">案例</a>"))
         self.assertLess(sidebar.index(">案例</a>"), sidebar.index(">周报</a>"))
         self.assertIn('class="mi on" href="for-me.html"', sidebar)
@@ -20,7 +20,7 @@ class ForMeBuildTests(unittest.TestCase):
         primary = build_site.tabbar("for-me").split("</nav>", 1)[0]
         self.assertEqual(primary.count("<a "), 4)
         self.assertEqual(primary.count("<button "), 1)
-        self.assertLess(primary.index("<span>热榜</span>"), primary.index("<span>为你</span>"))
+        self.assertLess(primary.index("<span>最新</span>"), primary.index("<span>为你</span>"))
         self.assertLess(primary.index("<span>为你</span>"), primary.index("<span>案例</span>"))
         self.assertIn('href="for-me.html" class="on"', primary)
 
@@ -49,7 +49,7 @@ class ForMeBuildTests(unittest.TestCase):
     def test_mobile_navigation_uses_five_slots_without_overflow_prone_labels(self):
         self.assertIn("grid-template-columns:repeat(5,minmax(0,1fr))", build_site.SHARED_CSS)
         primary = build_site.tabbar("home").split("</nav>", 1)[0]
-        for label in ("热榜", "为你", "案例", "收藏", "更多"):
+        for label in ("最新", "为你", "案例", "收藏", "更多"):
             self.assertIn(f"<span>{label}</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
         self.assertIn('href="topics.html"', build_site.tabbar("home").split("</nav>", 1)[1])

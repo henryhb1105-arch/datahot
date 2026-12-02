@@ -71,7 +71,7 @@ class ProductCasesPageTests(unittest.TestCase):
 
         mobile = build_site.tabbar("cases")
         primary, more = mobile.split("</nav>", 1)
-        for label in ("热榜", "为你", "案例", "收藏", "更多"):
+        for label in ("最新", "为你", "案例", "收藏", "更多"):
             self.assertIn(f"<span>{label}</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
         self.assertIn('href="topics.html"', more)

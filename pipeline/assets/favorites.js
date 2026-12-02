@@ -358,7 +358,7 @@
   function renderEmpty(filtered) {
     var title = filtered ? "没有匹配的收藏" : "还没有收藏";
     var copy = filtered ? "换个关键词或主题再试试。" : "遇到想稍后阅读的内容，点一下书签即可保存在这里。";
-    var action = filtered ? "" : '<a class="favorites-empty-cta" href="index.html">去看今日热榜</a>';
+    var action = filtered ? "" : '<a class="favorites-empty-cta" href="index.html">浏览最新资讯</a>';
     return '<div class="favorites-empty"><div class="favorites-empty-inner"><div class="favorites-empty-icon">' +
       BOOKMARK_ICON + '</div><h2>' + title + '</h2><p>' + copy + '</p>' + action + '</div></div>';
   }

@@ -90,7 +90,9 @@ class TTSTextTests(unittest.TestCase):
         self.assertEqual(plan.spoken_normalizations, [])
         for original in ['在线服务的指标按 24/7×60 计算。',
                          '计费公式采用 24/7*60。',
-                         '在线服务里，24/7 的结果约为3.43。']:
+                         '在线服务里，24/7 的结果约为3.43。',
+                         '在线服务按 24/7 − 1 计费。',
+                         '运行成本按 24/7 减 1 计算。']:
             original = '以下是需要保留原样的算术说明。' + original
             event['content_blocks'][0]['children'][0]['text'] = original
             plan = build_narration_plan(event)

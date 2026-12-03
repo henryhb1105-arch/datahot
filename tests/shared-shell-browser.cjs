@@ -13,7 +13,7 @@ module.exports = async function(browser, base, out) {
     {width:844,height:390},{width:1440,height:900},{width:1440,height:390}];
   const origin = new URL(base).origin;
   for (const colorScheme of ['light','dark']) for (const viewport of views) {
-    const context = await browser.newContext({viewport,colorScheme,reducedMotion:'reduce',extraHTTPHeaders:{DNT:'1','Sec-GPC':'1'}});
+    const context = await browser.newContext({viewport,colorScheme,extraHTTPHeaders:{DNT:'1','Sec-GPC':'1'}});
     await context.addInitScript(() => localStorage.setItem('dh_analytics_optout_v1','1'));
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     const page = await context.newPage();
@@ -49,6 +49,27 @@ module.exports = async function(browser, base, out) {
       await page.waitForURL(/sources\.html#updates$/);
       assert(await page.locator('#updates').isVisible());
       assert((await page.locator('#updates').innerText()).includes('可能延迟或失败'));
+      // A box inside the viewport can still be hidden under a sticky header.
+      // Wait for native anchor scrolling, then hit-test every rendered text line
+      // in the heading, timestamp and complete update explanation.
+      await page.waitForTimeout(1200);
+      const readable = await page.locator('#updates').evaluate(section => {
+        const walker=document.createTreeWalker(section,NodeFilter.SHOW_TEXT), lines=[];
+        while(walker.nextNode()) {
+          const node=walker.currentNode;if(!node.textContent.trim())continue;
+          const range=document.createRange();range.selectNodeContents(node);
+          for(const r of range.getClientRects()) {
+            if(r.width<1||r.height<1)continue;
+            const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2;
+            const hit=document.elementFromPoint(x,y);
+            lines.push({top:r.top,bottom:r.bottom,readable:!!hit&&section.contains(hit)});
+          }
+        }
+        return lines;
+      });
+      assert(readable.length>=3&&readable.every(line=>line.readable),
+        `Update heading, date and explanation must be unobscured: ${JSON.stringify(readable)}`);
+      await page.screenshot({path:path.join(out,`${viewport.width}x${viewport.height}-${colorScheme}-updates.png`)});
       result.interactions.push({check:'content time opens truthful update information by keyboard',...viewport,colorScheme});
 
       if (viewport.width===1440 && viewport.height===390) {

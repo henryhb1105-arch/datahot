@@ -249,7 +249,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 }
 .scard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:14px}
 .source-page{padding:30px 20px 60px;max-width:820px}
-.source-intro{margin-bottom:30px}
+.source-intro{position:static;margin-bottom:30px}
 .source-intro h1{font-size:27px;line-height:1.35;margin:0 0 10px}
 .source-intro p{font-size:14px;line-height:1.8;color:var(--txt2);margin:0;max-width:720px}
 .source-alert{margin-top:14px;padding:10px 12px;border-left:3px solid var(--amber);background:var(--soft);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.7;color:var(--txt2)}

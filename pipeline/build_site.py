@@ -7,6 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from urllib.parse import quote, urlparse
+from audio_home import catalog as audio_catalog, body as audio_body
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
 from content_blocks import (
@@ -879,7 +880,8 @@ body:has(#fmSettings[open]){overflow:hidden}
 def sidebar(active, gen=None, prefix=""):
     """桌面端左侧菜单栏（≥1200px 显示，窄屏由底部 Tab 承担导航）"""
     menu_active = active
-    items = [("最新", "clock", "index.html", "home"),
+    items = [("音频", "headphones", "audio.html", "audio"),
+             ("最新", "clock", "index.html", "home"),
              ("为你", "radar", "for-me.html", "for-me"),
              ("案例", "image", "cases.html", "cases")]
     if weekly_brief_enabled():
@@ -901,14 +903,14 @@ def sidebar(active, gen=None, prefix=""):
             f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></div>') if gen else ""
     logo_label = ' aria-label="刷新 DataHot 首页" title="刷新首页"' if active == "home" else ""
     return ('<aside class="sidebar">'
-            f'<div class="slogo"><a href="{prefix}index.html" data-smart-home-return{logo_label} style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
+            f'<div class="slogo"><a href="{prefix}audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
             + menu +
             tools + foot + '</aside>')
 
 
 def render_home_brand_update(gen):
     """首页保留实际内容时间，更新机制在信源页集中说明。"""
-    return f'''<a class="logo home-logo" href="index.html" data-home-refresh aria-label="刷新 DataHot 首页" title="刷新首页">Data<em>Hot</em></a>
+    return f'''<a class="logo home-logo" href="audio.html" aria-label="DataHot 音频首页">Data<em>Hot</em></a>
   <a class="upd-time content-updated" href="sources.html#updates" aria-label="查看内容更新时间与更新说明">{ic("clock",12)} <time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time><span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></a>'''
 
 
@@ -973,15 +975,15 @@ def weekly_brief_enabled():
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 def tabbar(active, prefix=""):
-    items = [("最新", ic("clock",20), "index.html", "home"),
+    items = [("音频", ic("headphones",20), "audio.html", "audio"),
+             ("最新", ic("clock",20), "index.html", "home"),
              ("为你", ic("radar",20), "for-me.html", "for-me"),
-             ("案例", ic("image",20), "cases.html", "cases"),
              ("收藏", ic("star",20), "favorites.html", "favorites")]
     primary = "".join(
         f'<a href="{prefix}{u}" class="{"on" if k == active else ""}"'
         f'{" data-home-top" if k == "home" else ""}{" aria-current=page" if k == active else ""}><span class="ico">{i}</span><span>{n}</span></a>'
         for n, i, u, k in items)
-    more_items = []
+    more_items = [("案例", "image", "cases.html", "cases")]
     if weekly_brief_enabled():
         more_items.append(("每周简报", "calendar", "weekly.html", "weekly"))
     more_items += [
@@ -1115,9 +1117,11 @@ def apply_site_theme(document):
 
 DEFAULT_HOME_REDIRECT = r"""<script>
 try {
-  if (/\/$/.test(location.pathname) && !location.search && !location.hash &&
-      localStorage.getItem('dh_default_home_v1') === 'for-you') {
-    location.replace('for-me.html');
+  var readingParams = ['q', 'topic', 'category', 'view', 'page'];
+  var params = new URLSearchParams(location.search);
+  if (/\/$/.test(location.pathname) && !location.hash &&
+      !readingParams.some(function (key) { return params.has(key); })) {
+    location.replace('audio.html' + location.search);
   }
 } catch (_) {}
 </script>"""
@@ -1129,7 +1133,7 @@ def optimize_loading(document):
     if not icon:
         return document
     prefix = icon.group(1)
-    # Decide the saved landing page before CSS, deferred scripts or body bytes.
+    # Default to listening before CSS, deferred scripts or body bytes.
     # Explicit index.html and query/hash links must remain on the public feed.
     if re.search(r'<script defer src="home\.js\?v=', document):
         document = document.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">' + DEFAULT_HOME_REDIRECT, 1)
@@ -2042,7 +2046,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 </style></head><body class="has-sb mobile-detail" data-page="detail" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{main_src}">
 {sidebar("cases" if product_case else "home", prefix="../")}
 <header class="detail-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="../index.html" data-smart-home-return>Data<em>Hot</em></a></div>
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
 </div></header>
 <div class="article">
   <div class="topbar detail-context">
@@ -2638,7 +2642,7 @@ def page_shell(
 </style></head><body class="has-sb mobile-section" data-nav-active="{esc(active)}">
 {sidebar(active, prefix=prefix)}
 <header class="section-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="{prefix}index.html" style="text-decoration:none">Data<em>Hot</em></a></div>
+  <div class="logo"><a href="{prefix}audio.html" style="text-decoration:none">Data<em>Hot</em></a></div>
 </div></header>
 {body}
 {site_footer(prefix)}
@@ -3042,10 +3046,10 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
     <div id="fmTaskStep"><h3>1 · 你正在做什么？</h3><p>可多选，先选当前最重要的工作。</p><div class="fm-suggestions" id="fmTasks"></div><button type="button" class="fm-customize" id="fmNext">下一步：选择关注对象 →</button></div>
     <div id="fmFollowStep" hidden><h3>2 · 你关心哪些产品和主题？</h3><div class="fm-suggestions" id="fmSuggestions" aria-label="可关注的产品、主题与厂商"></div><div class="fm-setup-actions"><button type="button" class="fm-action" id="fmBack">上一步</button><button type="button" class="fm-customize" id="fmDone">查看为你推荐</button></div></div>
     <div class="fm-setup-actions"><button type="button" class="fm-action" id="fmSkip">返回阅读</button><button type="button" class="fm-action" id="fmReset">重置工作与关注</button></div>
-    <p class="fm-privacy">工作选择、关注、已读和默认首页设置保存在当前浏览器，不需要登录；换设备不会自动同步。</p>
+    <p class="fm-privacy">工作选择、关注和已读保存在当前浏览器，不需要登录；换设备不会自动同步。</p>
   </section>
 
-  <div class="fm-home-choice"><label><input type="checkbox" id="fmDefaultHome"> 将「为你」设为默认首页</label><p id="fmDefaultStatus" role="status">默认打开最新资讯；勾选后访问网站首页将进入为你。</p></div>
+
   <details class="fm-home-choice" id="reading-settings"><summary>浏览行为推荐 · 仅保存在当前浏览器</summary><label><input type="checkbox" id="fmBehaviorEnabled" checked> 用浏览行为改善推荐</label><p id="fmBehaviorStatus" role="status">正在读取本地阅读记录…</p><p>依据有效阅读文章的标题与内容介绍匹配具体问题，收藏与反馈权重更高；不上传阅读历史。最多保留 200 篇、90 天，旧兴趣逐渐减弱。</p><button type="button" class="fm-action" id="fmClearReading">清除阅读记录</button></details>
     <nav class="fm-settings-links" aria-label="更多发现"><a href="products.html">产品雷达 →</a><a href="paths.html">实施参考 →</a></nav>
   </dialog>
@@ -3431,6 +3435,7 @@ def main():
     shutil.copyfile(ROOT / "pipeline/assets/design-studies.js", SITE / "design-studies.js")
     shutil.copytree(ROOT / "pipeline/assets/case-media", SITE / "case-media", dirs_exist_ok=True)
     shutil.copyfile(TTS_ASSET, SITE / "tts-player.js")
+    shutil.copyfile(ROOT / "pipeline/assets/audio-home.js", SITE / "audio-home.js")
     payload = load_build_catalog(SITE / "data" / "latest.json")
     all_events = payload["events"]
     if repair_content_metadata(all_events):
@@ -3600,10 +3605,10 @@ def main():
 <meta property="og:title" content="DataHot · AI 与数据的新变化">
 <meta property="og:description" content="从 AI 与数据的新进展到真实实践，帮你判断什么值得关注。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="{SITE_BASE}/">
+<meta property="og:url" content="{SITE_BASE}/index.html">
 <meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
 <meta name="twitter:card" content="summary">
-<link rel="canonical" href="{SITE_BASE}/">
+<link rel="canonical" href="{SITE_BASE}/index.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3744,6 +3749,15 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
 </body></html>'''
 
     page = finalize_html_security(page)
+    audio_records = audio_catalog(all_events, load_tts_manifest(), SITE)
+    audio_version = hashlib.sha256((ROOT / "pipeline/assets/audio-home.js").read_bytes()).hexdigest()[:12]
+    audio_page = page_shell(
+        "音频 · DataHot", "用听的理解 AI 与数据的新变化。已发布的原文选读、正文朗读和摘要，点开就听。",
+        css + (ROOT / "pipeline/assets/audio-home.css").read_text(encoding="utf-8"),
+        audio_body(audio_records, audio_version), tabbar("audio"), active="audio", canonical_path="audio.html",
+    )
+    (SITE / "audio.html").write_text(audio_page, encoding="utf-8")
+    print(f"[audio] 可播放音频 {len(audio_records)} 篇")
     (SITE / "sources.html").write_text(render_sources_page(timeline_events, payload, css), encoding="utf-8")
     (SITE / "cases.html").write_text(render_cases_page(product_cases, all_events, css, design_studies, site_root=SITE), encoding="utf-8")
     study_css = css + (ROOT / "pipeline/assets/design-studies.css").read_text(encoding="utf-8")
@@ -3826,7 +3840,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         valid_ids, valid_topic_slugs, valid_weekly_pages,
         weekly_enabled=weekly_enabled,
     )
-    sitemap_paths = (*sitemap_paths, *research_paths, *(study_path(study) for study in design_studies),
+    sitemap_paths = (*sitemap_paths, "audio.html", *research_paths, *(study_path(study) for study in design_studies),
                      *(reading_path(case) for case in reference_cases), "cases/compare.html")
     sitemap_day = gen.astimezone(TZ).date().isoformat()
     sitemap_lastmod = {path: sitemap_day for path in sitemap_paths}

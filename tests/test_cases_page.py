@@ -63,7 +63,7 @@ def product_case():
 
 
 class ProductCasesPageTests(unittest.TestCase):
-    def test_navigation_promotes_cases_and_moves_topics_into_more(self):
+    def test_navigation_keeps_cases_in_desktop_and_mobile_more(self):
         desktop = build_site.sidebar("cases")
         self.assertLess(desktop.index(">为你</a>"), desktop.index(">案例</a>"))
         self.assertLess(desktop.index(">案例</a>"), desktop.index(">周报</a>"))
@@ -71,11 +71,11 @@ class ProductCasesPageTests(unittest.TestCase):
 
         mobile = build_site.tabbar("cases")
         primary, more = mobile.split("</nav>", 1)
-        for label in ("最新", "为你", "案例", "收藏", "更多"):
+        for label in ("音频", "最新", "为你", "收藏", "更多"):
             self.assertIn(f"<span>{label}</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
         self.assertIn('href="topics.html"', more)
-        self.assertIn('href="cases.html" class="on"', primary)
+        self.assertIn('class="more-link on" href="cases.html"', more)
 
     def test_cases_page_leads_with_design_questions_and_supports_comparison(self):
         page = build_site.render_cases_page(
@@ -118,7 +118,7 @@ class ProductCasesPageTests(unittest.TestCase):
         self.assertIn('class="sbtn ghost favbtn"', page)
         self.assertIn("查看原文", page)
         self.assertIn('data-content-feedback', page)
-        self.assertIn('href="../cases.html" class="on"', page)
+        self.assertIn('class="more-link on" href="../cases.html"', page)
 
     def test_detail_writer_enriches_only_manifest_selected_events(self):
         event = case_event()

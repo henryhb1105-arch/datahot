@@ -1,0 +1,60 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+module.exports = async function (context, base, out, width) {
+  const page = await context.newPage(), media = [];
+  page.on('request', request => { if (/\.mp3(?:\?|$)/.test(request.url())) media.push(request.url()); });
+  await page.goto(base + 'audio.html', {waitUntil:'networkidle'});
+  await page.evaluate(() => { localStorage.removeItem('dh_audio_resume_v1'); localStorage.setItem('dh_default_home_v1', 'for-you'); });
+  await page.goto(base + '?qa=1', {waitUntil:'networkidle'});
+  assert.equal(new URL(page.url()).pathname.endsWith('/audio.html'), true, 'Root now lands in audio even with retired home preference');
+  await page.locator('#audioList .audio-row').first().waitFor();
+  assert.equal(media.length, 0, 'Browsing the library must not preload MP3 assets');
+  const catalog = await page.locator('#audioCatalog').textContent().then(JSON.parse);
+  assert(catalog.length > 0);
+  assert.equal(await page.locator('#audioCount').innerText(), `${catalog.length} 篇`);
+  assert.equal(await page.locator('audio').count(), 1, 'One shared player');
+  assert.equal(await page.locator('#audioDock').isVisible(), false, 'No empty player chrome');
+  const layout = await page.evaluate(() => {
+    const row = document.querySelector('.audio-row'), nav = document.querySelector('.tabbar');
+    return {firstTitleBottom:row.querySelector('h2').getBoundingClientRect().bottom,firstMetaBottom:row.querySelector('.audio-row-meta').getBoundingClientRect().bottom,
+      navTop:nav.getBoundingClientRect().height ? nav.getBoundingClientRect().top : innerHeight,overflow:document.documentElement.scrollWidth > innerWidth + 1};
+  });
+  assert(!layout.overflow);
+  assert(layout.firstTitleBottom < layout.navTop && layout.firstMetaBottom < layout.navTop, 'First complete title and useful metadata visible');
+  await page.screenshot({path:path.join(out, `${width}-audio-library.png`)});
+  await page.locator('[data-audio-play]').first().click();
+  await page.waitForFunction(() => { const audio=document.querySelector('#audioElement'); return !audio.paused && audio.currentTime > .1; });
+  const id = await page.locator('.audio-row.is-current').getAttribute('data-audio-id');
+  await page.locator('[data-audio-filter="summary"]').click();
+  assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false, 'Changing list filter does not interrupt playback');
+  await page.locator('#audioSearch').fill('no-match-audio-123');
+  assert.equal(await page.locator('#audioEmpty').isVisible(), true);
+  assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false);
+  await page.locator('#audioToggle').click();
+  assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), true);
+  await page.locator('#audioProgress').fill('30');
+  await page.locator('#audioRate').selectOption('1.5');
+  assert.equal(await page.locator('#audioElement').evaluate(audio => audio.playbackRate), 1.5);
+  await page.reload({waitUntil:'networkidle'});
+  assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), true, 'Reload does not autoplay');
+  assert.equal(await page.locator('#audioElapsed').innerText(), '0:30', 'Resume checkpoint survives reload');
+  await page.locator('#audioToggle').click();
+  await page.waitForFunction(() => document.querySelector('#audioElement').currentTime >= 30 && !document.querySelector('#audioElement').paused);
+  await page.locator('#audioToggle').click();
+  const overlap = await page.evaluate(() => {
+    const dock=document.querySelector('#audioDock').getBoundingClientRect(),nav=document.querySelector('.tabbar').getBoundingClientRect();
+    return {overflow:document.documentElement.scrollWidth > innerWidth+1,overlap:nav.height > 0 && dock.bottom > nav.top+1};
+  });
+  assert(!overlap.overflow && !overlap.overlap, 'Player must fit above mobile navigation');
+  await page.screenshot({path:path.join(out, `${width}-audio-player.png`)});
+  await page.locator('#audioNext').click();
+  await page.waitForFunction(old => JSON.parse(localStorage.getItem('dh_audio_resume_v1')).id !== old, id);
+  await page.locator('#audioToggle').click();
+  for (const suffix of ['index.html','?q=Snowflake','#timeline']) {
+    await page.goto(base+suffix, {waitUntil:'networkidle'});
+    assert(!page.url().includes('audio.html'), 'Existing explicit reading route remains readable');
+    await page.locator('#timeline .item').first().waitFor();
+  }
+  await page.close();
+};

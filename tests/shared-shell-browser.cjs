@@ -3,6 +3,74 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
+
+async function checkFavoriteEditing(browser, base, out, viewport, colorScheme) {
+  const context=await browser.newContext({viewport,colorScheme,acceptDownloads:true});
+  await context.addInitScript(()=>localStorage.setItem('dh_analytics_optout_v1','1'));
+  const origin=new URL(base).origin;
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const page=await context.newPage();
+  const id='aaaaaaaaaaaa',other='bbbbbbbbbbbb';
+  try {
+    await page.goto(new URL('favorites.html',base).href,{waitUntil:'domcontentloaded'});
+    await page.evaluate(({id,other})=>{
+      DataHotFavorites.writeRecords(localStorage,[id,other].map((event_id,index)=>({
+        event_id,title:index?'另一篇资料':'核心论据资料',summary:'收藏编辑连续性',source:'测试信源',
+        original_url:'https://example.com/article/'+event_id,category:'agent',topics:['Data Agent'],
+        published:'2026-12-01T00:00:00Z',saved_at:'2026-12-02T00:00:00Z'
+      })));
+      DataHotFavorites.writeLibrary(localStorage,{projects:[{id:'p_project1',name:'项目一'},{id:'p_project2',name:'项目二'}],entries:{}});
+    },{id,other});
+    await page.reload({waitUntil:'domcontentloaded'});
+    const select=page.locator(`[data-project-for="${id}"]`);
+    const note=page.locator(`[data-project-note="${id}"]`);
+    const editor=page.locator('.project-editor').filter({has:select});
+    await editor.locator('summary').click();
+    await select.focus();await select.selectOption('p_project1');
+    assert(await editor.evaluate(el=>el.open),'Choosing a project keeps the current editor open');
+    assert(await select.evaluate(el=>document.activeElement===el),'Choosing a project retains keyboard focus');
+    await page.keyboard.press('Tab');
+    assert(await note.evaluate(el=>document.activeElement===el),'Tab continues directly to the note');
+    const text='保留关键论据\n下一步验证';await note.fill(text);
+    await page.screenshot({path:path.join(out,`favorites-${viewport.width}-${colorScheme}-editing.png`)});
+    await page.locator('#favoritesSearch').fill('核心论据');
+    await editor.locator('summary').click();
+    await select.focus();await select.selectOption('');
+    assert.equal(await page.locator('#favoritesSearch').inputValue(),'核心论据','Reclassification keeps the active search');
+    assert(await editor.evaluate(el=>el.open),'Unassigning in all favorites keeps the editor open');
+    assert.equal(await note.inputValue(),text,'Unassigning preserves the personal note');
+    await select.selectOption('p_project1');
+    await page.locator('#favoritesSearch').fill('');
+    await page.locator('#projectFilter').selectOption('p_project1');
+    await editor.locator('summary').click();
+    await select.focus();await select.selectOption('p_project2');
+    assert.equal(await select.count(),0,'An item moved out of the current project leaves the filtered list');
+    assert(await page.locator('#projectFilter').evaluate(el=>document.activeElement===el),'Focus returns to the filter when the edited card leaves');
+    await page.locator('#projectFilter').selectOption('');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await editor.locator('summary').click();
+    assert.equal(await select.inputValue(),'p_project2','Project selection persists after reload');
+    assert.equal(await note.inputValue(),text,'Note persists after reload');
+    const downloadPromise=page.waitForEvent('download');await page.locator('#projectExport').click();
+    const download=await downloadPromise;
+    const filename=path.join(out,`favorites-${viewport.width}-${colorScheme}.md`);
+    await download.saveAs(filename);const exported=await fs.readFile(filename,'utf8');
+    assert(exported.includes('项目：项目二')&&exported.includes('保留关键论据')&&exported.includes('下一步验证'),'Actual downloaded Markdown contains the saved project and note');
+    assert(exported.includes(`https://example.com/article/${id}`),'Actual export preserves the original source URL');
+    await select.selectOption('');
+    await page.locator('#projectFilter').selectOption('unassigned');
+    await editor.locator('summary').click();await select.focus();await select.selectOption('p_project1');
+    assert.equal(await select.count(),0,'Assigning from unassigned removes only that filtered card');
+    assert.equal(await page.locator(`[data-project-for="${other}"]`).count(),1,'Other unassigned content remains');
+    assert(await page.locator('#projectFilter').evaluate(el=>document.activeElement===el));
+    const saved=await page.evaluate(id=>({records:DataHotFavorites.readRecords(localStorage),entry:DataHotFavorites.readLibrary(localStorage).entries[id]}),id);
+    assert.equal(saved.records.length,2);assert.equal(saved.entry.project_id,'p_project1');assert.equal(saved.entry.note,text);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.screenshot({path:path.join(out,`favorites-${viewport.width}-${colorScheme}.png`)});
+    return {check:'favorite project edit keeps focus, notes, filters and real Markdown export',...viewport,colorScheme,status:'PASS'};
+  } finally { await context.close(); }
+}
+
 // Shared-shell checks are separate from the suites exercising each module's
 // actual reading, search, recommendation and saved-state journeys.
 module.exports = async function(browser, base, out) {
@@ -114,7 +182,12 @@ module.exports = async function(browser, base, out) {
       assert.deepEqual(errors,[],'No browser runtime errors in shared-shell checks');
     } finally { await context.close(); }
   }
+  for (const colorScheme of ['light','dark']) for (const viewport of [{width:320,height:720},{width:390,height:844},{width:1440,height:900}]) {
+    result.interactions.push(await checkFavoriteEditing(browser,base,out,viewport,colorScheme));
+  }
   result.status='PASS';
   await fs.writeFile(path.join(out,'shared-shell.json'),JSON.stringify(result,null,2));
   return result;
 };
+
+module.exports.checkFavoriteEditing=checkFavoriteEditing;

@@ -57,12 +57,23 @@ module.exports=async function(browser,base,out){
         await page.waitForFunction(()=>!document.querySelector('[data-tts-audio]').paused);
         await page.locator('[data-tts-toggle]').click();
         if(viewport.width===390){
-          await audio.evaluate(a=>{a.dataset.originalSrc=a.src;a.src='/__missing_narration_acceptance.mp3';a.load();});
-          await page.waitForFunction(()=>document.querySelector('[data-tts-status]').textContent.includes('失败'));
-          await audio.evaluate(a=>{a.src=a.dataset.originalSrc;a.load();});
+          let failedRequests=0,recoveredRequests=0;
+          await page.route(new URL(item.audio_path,base).href,route=>{
+            if(!failedRequests){failedRequests++;return route.fulfill({status:503,contentType:'text/plain',body:'Temporary service failure'});}
+            recoveredRequests++;return route.continue();
+          });
+          await page.reload({waitUntil:'domcontentloaded'});
           await page.locator('[data-tts-open]').click();
-          await page.waitForFunction(()=>!document.querySelector('[data-tts-audio]').paused);
+          await page.waitForFunction(()=>!!document.querySelector('[data-tts-audio]').error);
+          await page.waitForTimeout(500);
+          assert.equal(await page.locator('[data-tts-toggle]').innerText(),'重试','A late pause event must not erase the visible network failure');
+          // Network is now healthy. Only a reader click is allowed to recover:
+          // never set src/load/play from the test to repair the product.
+          await page.locator('[data-tts-open]').click();
+          await page.waitForFunction(()=>{const a=document.querySelector('[data-tts-audio]');return !a.error&&!a.paused&&a.currentTime>.05;},null,{timeout:15000});
+          assert.equal(failedRequests,1);assert(recoveredRequests>=1,'Reader retry sends a fresh request after the initial 503');
           await page.locator('[data-tts-toggle]').click();
+          result.checks.push({id,check:'one 503 then healthy network; reader-only retry',failed_requests:failedRequests,recovered_requests:recoveredRequests,status:'PASS'});
         }
         const ranged=await request.request.get(new URL(item.audio_path,base).href,{headers:{Range:'bytes=0-1023'}});
         assert.equal(ranged.status(),206,'Actual audio endpoint supports byte ranges');

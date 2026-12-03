@@ -35,6 +35,10 @@
     var rate = player.querySelector("[data-tts-rate]");
     var openLabel = openButton.querySelector("[data-tts-open-label]");
     if (!audio || !toggle || !progress || !time || !status || !rate) return null;
+    var failed = false;
+    var loading = false;
+    var retryAt = 0;
+    var playAttempt = 0;
 
     function readStoredRate() {
       try { return safeRate(win.localStorage.getItem(RATE_KEY)); }
@@ -63,19 +67,38 @@
       player.hidden = false;
       openButton.setAttribute("aria-expanded", "true");
     }
+    function showFailure(message) {
+      failed = true;
+      loading = false;
+      updateState("重试", message);
+    }
     function play() {
       showPlayer();
-      updateState("暂停", "正在加载…");
+      var attempt = ++playAttempt;
+      loading = true;
       var result;
-      try { result = audio.play(); }
-      catch (_error) { updateState("重试", "音频暂时无法播放"); return; }
+      try {
+        if (failed || audio.error) {
+          retryAt = Math.max(0, Number(audio.currentTime || 0));
+          audio.load();
+          audio.playbackRate = safeRate(rate.value);
+        }
+        failed = false;
+        updateState("暂停", "正在加载…");
+        result = audio.play();
+      }
+      catch (_error) { showFailure("音频暂时无法播放"); return; }
       if (result && typeof result.catch === "function") {
-        result.catch(function () { updateState("重试", "音频暂时无法播放"); });
+        result.catch(function (error) {
+          if (attempt !== playAttempt) return;
+          if (error && error.name === "AbortError" && audio.paused && !audio.error) return;
+          showFailure("音频暂时无法播放");
+        });
       }
     }
     function togglePlayback() {
-      if (audio.paused || audio.ended) play();
-      else audio.pause();
+      if (failed || audio.error || audio.paused || audio.ended) play();
+      else { ++playAttempt; loading = false; audio.pause(); }
     }
 
     var initialRate = readStoredRate();
@@ -94,19 +117,27 @@
       rate.value = String(value);
       storeRate(value);
     });
-    audio.addEventListener("loadedmetadata", updateTime);
+    audio.addEventListener("loadedmetadata", function () {
+      if (retryAt > 0 && Number.isFinite(audio.duration)) {
+        audio.currentTime = Math.min(retryAt, Math.max(0, audio.duration - 0.1));
+        retryAt = 0;
+      }
+      updateTime();
+    });
     audio.addEventListener("durationchange", updateTime);
     audio.addEventListener("timeupdate", updateTime);
-    audio.addEventListener("playing", function () { updateState("暂停", "DataHot 主播正在朗读"); });
+    audio.addEventListener("playing", function () { failed = false; loading = false; updateState("暂停", "DataHot 主播正在朗读"); });
     audio.addEventListener("pause", function () {
-      if (!audio.ended) updateState("继续", "已暂停");
+      if (audio.paused && !audio.ended && !failed && !audio.error && !loading) updateState("继续", "已暂停");
     });
     audio.addEventListener("ended", function () {
+      failed = false;
+      loading = false;
       audio.currentTime = 0;
       updateTime();
       updateState("播放", "播放完成");
     });
-    audio.addEventListener("error", function () { updateState("重试", "音频加载失败"); });
+    audio.addEventListener("error", function () { showFailure("音频加载失败"); });
     return { audio: audio, play: play, toggle: togglePlayback, updateTime: updateTime };
   }
 

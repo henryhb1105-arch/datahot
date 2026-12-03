@@ -184,7 +184,8 @@ def select_jobs(
     if limit == 0:
         return []
     candidates = [event for event in events if is_list_eligible(event)
-                  and (profile != 'source-v2' or (not promotion_review_required(event) and not is_pending_original(event)))]
+                  and (profile != 'source-v2' or (event.get('translation_status') != 'failed'
+                       and not promotion_review_required(event) and not is_pending_original(event)))]
     candidates.sort(key=_event_date, reverse=True)
     if pending_ids:
         rank={event_id:index for index,event_id in enumerate(pending_ids)}
@@ -202,6 +203,8 @@ def select_jobs(
         if profile == 'source-v2' and not event_ids and event_id not in pending_ids and isinstance(old, dict) and old.get('status') == 'ready' and old.get('text_version',TEXT_VERSION)!=SOURCE_TEXT_VERSION and _safe_audio_file(site_root,str(old.get('audio_path') or '')) and (site_root / old['audio_path']).is_file():
             continue  # No surprise historical backfill when the profile changes.
         plan = build_narration_plan(event, target=maximum) if profile == 'source-v2' else None
+        if plan and plan.mode == 'summary':
+            continue  # An unavailable Chinese body must never downgrade ready narration.
         text = plan.text if plan else build_tts_script(event, maximum=maximum)
         if len(text) < 80:
             continue

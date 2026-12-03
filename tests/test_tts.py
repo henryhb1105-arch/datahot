@@ -167,6 +167,20 @@ class TTSTextTests(unittest.TestCase):
 
 
 class TTSManifestTests(unittest.TestCase):
+    def test_failed_translation_does_not_replace_v2_body_with_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);event=event_fixture();event['translation_status']='failed'
+            event['content_blocks']=[{'type':'paragraph','children':[{'type':'text','text':'Since the launch of this product, students and institutions have changed the way they work with data.'}]}]
+            relative='audio/2026/08/0123456789ab-aaaaaaaaaaaa.mp3';audio=root/relative;audio.parent.mkdir(parents=True);audio.write_bytes(b'existing-playable-asset')
+            manifest=empty_manifest('v1');ready={'status':'ready','text_version':'tts-source-v2','narration_mode':'full','content_hash':'existing-full','audio_path':relative}
+            manifest['items'][event['event_id']]=dict(ready)
+            for translation in ('failed',None):
+                event['translation_status']=translation
+                self.assertEqual(select_jobs([event],manifest,root,'v1',3000,profile='source-v2'),[])
+                self.assertEqual(select_jobs([event],manifest,root,'v1',3000,profile='source-v2',event_ids=(event['event_id'],)),[])
+            self.assertEqual(manifest['items'][event['event_id']],ready)
+            self.assertEqual(audio.read_bytes(),b'existing-playable-asset')
+
     def test_unverified_rss_body_cannot_become_a_new_deep_narration(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);event=event_fixture()

@@ -6,12 +6,15 @@ from __future__ import annotations
 import hashlib
 import html
 import re
+from dataclasses import asdict, dataclass
 from typing import Iterable
 
 from content_blocks import sanitize_blocks
 
 
 TEXT_VERSION = "tts-text-v1"
+SOURCE_TEXT_VERSION = "tts-source-v2"
+SOURCE_TARGET_CHARACTERS = 3000
 DEFAULT_MAX_CHARACTERS = 350
 MIN_SEGMENT_CHARACTERS = 18
 
@@ -154,3 +157,340 @@ def build_tts_script(event: dict, maximum: int = DEFAULT_MAX_CHARACTERS) -> str:
 def narration_hash(text: str, voice_version: str, text_version: str = TEXT_VERSION) -> str:
     payload = "\0".join((text_version, voice_version, text)).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+@dataclass(frozen=True)
+class NarrationPlan:
+    """An auditable extraction, not an invented synopsis of the article."""
+
+    text: str
+    mode: str
+    source_hash: str
+    source_characters: int
+    selected_characters: int
+    sections: list[dict]
+    selected: list[dict]
+    omitted: list[dict]
+    text_version: str = SOURCE_TEXT_VERSION
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+_END_RE = re.compile(r'[。！？!?](?:[”’」』）)\"]*)$|(?<!\d)\.(?:[”’\"]*)$')
+_NOISE_RE = re.compile(
+    r'^(?:查看[中英]文原文|阅读原文|原文链接|版权声明|免责声明|关注我们|订阅|'
+    r'本文字数|阅读[需时]|下载报告|Download the report)|'
+    r'图片来源|图[片表]来自|阅读完需'
+)
+_SUMMARY_LABEL_RE = re.compile(r'^AI\s*摘要[:：]?$', re.I)
+_PUBLICATION_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2})?\s*[\u4e00-\u9fff]{0,5}[。；]?$', re.I)
+_ARGUMENT_RE = re.compile(r'首先|其次|还有.{0,6}问题|例如|比如|举例|如果|但是|但|然而|因此|所以|因为|取决于|不意味着|并不|不能|需要|必须|前提|条件|限制|只有|否则')
+
+
+def complete_sentences(value: str) -> list[str]:
+    """Only complete source sentences; never turn a clipped clause into a claim."""
+    value = clean_tts_text(value)
+    # A period inside 1.7, a hostname, or an abbreviation is not a boundary.
+    parts = re.findall(r'.+?(?:[。！？!?][”’」』）)\"]*|(?<!\d)\.(?=\s|$))', value)
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _source_records(event: dict) -> tuple[list[dict], list[dict]]:
+    """Retain block identities and order, excluding explicit publishing chrome."""
+    items = event.get('items') or []
+    base = str(items[0].get('link') or '') if items else ''
+    blocks = sanitize_blocks(event.get('content_blocks', []), base)
+    if not blocks:
+        blocks = [{'type': 'paragraph', 'children': [{'type': 'text', 'text': text}]} for text in _legacy_candidates(event)]
+    records, omitted = [], []
+    summary_end = -1
+    # Publisher-inserted AI summaries precede the formal article. End at the
+    # next visual/section boundary, rather than fingerprinting away real prose.
+    for index, block in enumerate(blocks):
+        kind = block.get('type')
+        text = _nodes_text(block.get('children'))
+        if kind == 'list':
+            parts = [_nodes_text(item.get('children')) for item in block.get('items', [])]
+            text = '；'.join(part.rstrip('；;') for part in parts if part)
+            if text and not _END_RE.search(text):
+                text += '。'  # A source list is complete even without terminal punctuation.
+        reason = None
+        if kind == 'list' and index < 3 and len(parts) == 1 and len(parts[0]) < 12 and not _END_RE.search(parts[0]) and index + 1 < len(blocks):
+            following = blocks[index+1]
+            following_text = _nodes_text(following.get('children')) + ' '.join(_nodes_text(item.get('children')) for item in following.get('items', []))
+            if re.search(r'\d{4}-\d{2}-\d{2}|本文字数|阅读完需', following_text):
+                reason = 'publication_byline'
+        if _SUMMARY_LABEL_RE.fullmatch(text):
+            # Only an explicitly labelled short publisher AI panel followed by
+            # a nearby visual delimiter is removed. A normal heading such as
+            # "核心观点" or "摘要" can be the article itself and is preserved.
+            for end in range(index + 1, min(len(blocks), index + 7)):
+                if blocks[end].get('type') == 'figure':
+                    if sum(len(_nodes_text(b.get('children'))) for b in blocks[index+1:end]) <= 600:
+                        summary_end = end
+                    break
+                if blocks[end].get('type') == 'heading':
+                    break
+            reason = 'publisher_summary'
+        elif index < summary_end:
+            reason = 'publisher_summary'
+        if kind not in {'heading', 'paragraph', 'blockquote', 'list'}:
+            reason = reason or 'non_narrative_' + str(kind)
+        if not text:
+            reason = reason or 'empty'
+        elif _NOISE_RE.search(text) or _PUBLICATION_DATE_RE.fullmatch(text):
+            reason = reason or 'publishing_metadata'
+        elif kind != 'heading' and len(text) < 12 and not _END_RE.search(text):
+            reason = reason or 'byline_or_label'
+        # A bare noun followed by an illustrative fragment has no main clause.
+        # Preserve the source as-is in the article, but don't invent a missing
+        # clause in audio. Record the omission and label narration as an excerpt.
+        lead = re.match(r'^([^，。！？：]{1,12})[，,]\s*(?:比如|例如)', text)
+        if kind == 'paragraph' and lead and not re.search(r'是|有|可|会|能|需|要|让|在|将|不|为|支持|运行|提供|使用|决定|发现|执行', lead[1]):
+            reason = reason or 'incomplete_example_lead'
+        if reason:
+            omitted.append({'block': index, 'id': block.get('id'), 'reason': reason})
+            continue
+        # Do not repair unfinished source prose with fabricated punctuation.
+        # Headings/list items are structural labels, not truncated sentences.
+        leads_to_block = text.endswith(('：', ':')) and index + 1 < len(blocks) and blocks[index+1].get('type') in {'list', 'blockquote', 'heading'}
+        if kind not in {'heading', 'list'} and not _END_RE.search(text) and not leads_to_block:
+            sentences = complete_sentences(text)
+            complete = ' '.join(sentences)
+            if not complete:
+                omitted.append({'block': index, 'id': block.get('id'), 'reason': 'unfinished_source'})
+                continue
+            omitted.append({'block': index, 'id': block.get('id'), 'reason': 'unfinished_source_tail'})
+            text = complete
+        records.append({'block': index, 'id': block.get('id'), 'kind': kind,
+                        'level': block.get('level', 2), 'text': text})
+    return records, omitted
+
+
+def _balanced_extract(records: list[dict], target: int) -> tuple[list[dict], list[dict]]:
+    """Keep section context and concrete arguments, then fill each section fairly.
+
+    The target is an editing guide, not a head truncation limit. A 70% floor
+    preserves interconnected explanations; required section/list context may
+    exceed it. The generator's file/time/storage admission remains the hard cap.
+    """
+    sections: list[dict] = []
+    for record in records:
+        if not sections or record['kind'] == 'heading':
+            sections.append({'title': record['text'] if record['kind'] == 'heading' else '导言', 'records': []})
+        sections[-1]['records'].append(record)
+    total = sum(len(record['text']) for record in records)
+    budget = max(target, round(total * .70))
+    selected: set[int] = set()
+    section_map = []
+    for section in sections:
+        rows = section['records']
+        prose = [r for r in rows if r['kind'] != 'heading']
+        if not prose:
+            continue
+        section_budget = max(160, round(budget * sum(len(r['text']) for r in rows) / max(1, total)))
+        chosen = {prose[0]['block'], prose[-1]['block']}
+        # Lists carry parallel steps/conditions; keep the complete list and its
+        # introducing paragraph so dropping a later item cannot change meaning.
+        for i, row in enumerate(rows):
+            if row['kind'] == 'list':
+                chosen.add(row['block'])
+                if i and rows[i-1]['kind'] != 'heading':
+                    chosen.add(rows[i-1]['block'])
+        def score(row: dict) -> tuple:
+            text = row['text']
+            evidence = len(re.findall(r'\d|[一二三四五六七八九十百千万]+(?:元|年|秒|倍)', text)) > 0
+            argument = min(3, len(_ARGUMENT_RE.findall(text)))
+            return (int(evidence)*3 + argument*2 + int(row['kind']=='blockquote')*3,
+                    min(len(text), 120), -row['block'])
+        used = sum(len(r['text']) for r in rows if r['block'] in chosen)
+        for row in sorted(prose, key=score, reverse=True):
+            if row['block'] in chosen:
+                continue
+            if used >= section_budget:
+                break
+            chosen.add(row['block']); used += len(row['text'])
+        # Preserve short connective/speaker paragraphs adjacent to an extract.
+        # This keeps e.g. an interview speaker's answer and a three-part example
+        # from turning into disembodied assertions or missing a middle step.
+        for i, row in enumerate(rows):
+            if row['block'] not in chosen or not i:
+                continue
+            previous = rows[i-1]
+            if previous['kind'] != 'heading' and re.match(r'^(?:这|那|它|其|现在|职责|因此|所以)', row['text']):
+                chosen.add(previous['block'])
+        for row in rows:
+            if row['kind'] == 'heading':
+                chosen.add(row['block'])
+        selected.update(chosen)
+        section_map.append({'title': section['title'], 'source_blocks': [r['block'] for r in rows],
+                            'selected_blocks': [r['block'] for r in rows if r['block'] in chosen]})
+    return [row for row in records if row['block'] in selected], section_map
+
+
+_INTERVIEW_QUESTION = re.compile(r'^[^：:]{1,16}[:：].*[？?]$')
+
+
+def _interview_extract(records: list[dict], target: int) -> tuple[list[dict], list[dict]] | None:
+    """Interview questions and their answers are indivisible editorial units."""
+    questions = [r for r in records if _INTERVIEW_QUESTION.match(r['text'])]
+    if len(questions) < 3:
+        return None
+    speakers = {}
+    for row in questions:
+        speaker = re.split(r'[:：]', row['text'], maxsplit=1)[0]
+        speakers[speaker] = speakers.get(speaker, 0) + 1
+    interviewers = {speaker for speaker,count in speakers.items() if count >= 3}
+    if not interviewers:
+        return None
+    def is_question(row: dict) -> bool:
+        return bool(_INTERVIEW_QUESTION.match(row['text']) and re.split(r'[:：]',row['text'],maxsplit=1)[0] in interviewers)
+    chapters, intro = [], []
+    pending_heading = None
+    for row in records:
+        if row['kind'] == 'heading':
+            pending_heading = row
+        elif is_question(row):
+            if not chapters or pending_heading is not None:
+                chapters.append({'heading': pending_heading, 'units': []})
+            chapters[-1]['units'].append([row])
+            pending_heading = None
+        elif chapters:
+            chapters[-1]['units'][-1].append(row)
+        else:
+            intro.append(row)
+    total = sum(len(row['text']) for chapter in chapters for unit in chapter['units'] for row in unit)
+    budget = max(target, round(total * .60))
+    # Preserve the source's own introductory attribution, not its duplicated
+    # opening summary. The last introductory paragraph normally introduces the
+    # interview; only use one explicitly mentioning the conversation/interview.
+    selected = [row for row in intro if row['kind']=='paragraph' and re.search(r'采访|访谈|交流|对话', row['text'])][-1:]
+    mappings = []
+    for chapter in chapters:
+        units = chapter['units']
+        sizes = [sum(len(row['text']) for row in unit) for unit in units]
+        # A short chapter is a single connected explanation. Saving a few
+        # paragraphs here is not worth removing its middle question/condition.
+        chosen = set(range(len(units))) if len(units) <= 3 else {0, len(units)-1}
+        # Conditions and objections are not optional marketing detail. Keep
+        # whole answers to questions explicitly asking about adoption friction,
+        # risks, limits, or ongoing costs even if this exceeds the guide budget.
+        chosen.update(i for i,unit in enumerate(units) if re.search(r'容易|压力|风险|局限|限制|代价|成本|避免|难点',unit[0]['text']))
+        chosen.update(i for i,unit in enumerate(units) if any(
+            re.search(r'比如|例如|举例',row['text']) and re.search(r'\d|[一二三四五六七八九十百千万]+(?:元|秒|倍)',row['text'])
+            for row in unit))
+        quota = round(budget * sum(sizes) / max(1,total))
+        used = sum(sizes[index] for index in chosen)
+        def rank(index: int) -> tuple:
+            text = ''.join(row['text'] for row in units[index])
+            examples = len(re.findall(r'比如|例如|举例|首先|其次', text))
+            numbers = len(re.findall(r'\d+|[一二三四五六七八九十百千万]+(?:元|秒|倍)',text))
+            return (examples*5+min(numbers,4)*2+min(len(_ARGUMENT_RE.findall(text)),6), -index)
+        for index in sorted(range(len(units)),key=rank,reverse=True):
+            if index in chosen or used >= quota:
+                continue
+            chosen.add(index);used += sizes[index]
+        context = set()
+        for i in chosen:
+            question = re.split(r'[:：]',units[i][0]['text'],maxsplit=1)[-1]
+            if i and i-1 not in chosen and re.match(r'^(?:这个|这些|这种|这样的|上述|那)',question):
+                context.update(row['block'] for row in units[i-1][-2:])
+        rows = ([chapter['heading']] if chapter['heading'] else []) + [r for i,unit in enumerate(units) for r in unit if i in chosen or r['block'] in context]
+        selected.extend(rows)
+        mappings.append({'title': chapter['heading']['text'] if chapter['heading'] else '访谈',
+                         'source_blocks': [r['block'] for unit in units for r in unit],
+                         'selected_blocks': [r['block'] for r in rows], 'unit': 'whole_question_and_answer'})
+    return sorted(selected,key=lambda r:r['block']), mappings
+
+
+def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS) -> NarrationPlan:
+    """Select whole source passages with explicit full/excerpt/summary identity."""
+    records, omitted = _source_records(event)
+    canonical = {'title': event.get('zh_title'), 'summary': event.get('zh_summary'),
+                 'translation_status': event.get('translation_status'), 'records': records,
+                 'sources': [{k:item.get(k) for k in ('source','link')} for item in event.get('items',[]) if isinstance(item,dict)]}
+    import json
+    source_hash = hashlib.sha256(json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    body = '\n'.join(row['text'] for row in records)
+    chinese = len(re.findall(r'[\u4e00-\u9fff]', body))
+    latin = len(re.findall(r'[A-Za-z]', body))
+    title = clean_tts_text(event.get('zh_title'))
+    source = clean_tts_text((event.get('items') or [{}])[0].get('source'))
+    attribution = f'本文来源：{source}。' if source else ''
+    # A failed/missing translation is not permission to invent a Chinese body.
+    if chinese < 12 or (event.get('translation_status') != 'complete' and latin > chinese * 2):
+        summary = ' '.join(complete_sentences(str(event.get('zh_summary') or '')))
+        text = '\n'.join(filter(None, [title, attribution, '以下为中文摘要。', summary]))
+        return NarrationPlan(text, 'summary', source_hash, len(body), len(summary), [],
+                             [{'field': 'zh_summary', 'text': summary}], omitted)
+    total = sum(len(row['text']) for row in records)
+    target = max(1200, min(6000, int(target)))
+    if total <= target:
+        selected = records
+        sections = [{'title': '正文', 'source_blocks': [r['block'] for r in records],
+                     'selected_blocks': [r['block'] for r in records]}]
+    else:
+        selected, sections = _interview_extract(records, target) or _balanced_extract(records, target)
+        # Tiny cuts create more discontinuity than useful listening-time savings.
+        if sum(len(row['text']) for row in selected) >= total * .90:
+            selected = records
+            for section in sections:
+                section['selected_blocks'] = section['source_blocks'][:]
+    kept = {row['block'] for row in selected}
+    omitted += [{'block': row['block'], 'id': row['id'], 'reason': 'editorial_excerpt'}
+                for row in records if row['block'] not in kept]
+    mode = 'excerpt' if len(selected) < len(records) else 'full'
+    # Figures/tables/code are inherently not a complete spoken representation.
+    if mode == 'full' and any(row['reason'] in {'non_narrative_table', 'non_narrative_code', 'unfinished_source', 'unfinished_source_tail', 'incomplete_example_lead'} for row in omitted):
+        mode = 'excerpt'
+    identity = '以下为原文选读，图表请查看文章。' if mode == 'excerpt' else '以下朗读文字正文，图表请查看文章。'
+    segments = [title, attribution, identity] + [row['text'] for row in selected if _fingerprint(row['text']) != _fingerprint(title)]
+    return NarrationPlan('\n'.join(filter(None, segments)), mode, source_hash, total,
+                         sum(len(row['text']) for row in selected), sections, selected, omitted)
+
+
+def safe_narration_cuts(text: str) -> list[int]:
+    """Punctuation/space boundaries that do not split numbers or their units."""
+    cuts=[]
+    for match in re.finditer(r'[。！？!?；;，,：:]|\.(?=\s)|\s+',text):
+        start,end=match.span()
+        before=text[start-1] if start else ''
+        after=text[end] if end<len(text) else ''
+        if before.isdigit() and after.isdigit():continue  # 1,000; 12:30
+        if match.group().isspace() and before.isdigit() and (after.isalnum() or after in '%％'):continue
+        cuts.append(end)
+    return cuts
+
+
+def narration_chunks(text: str, maximum: int = 100) -> list[str]:
+    """Split at punctuation/word boundaries without deleting or completing prose.
+
+    Short chunks keep the existing host memory guard from hard-slicing words.
+    Oversized uninterrupted tokens are rejected rather than silently damaged.
+    """
+    maximum = max(32, min(108, int(maximum)))
+    chunks = []
+    for paragraph in text.splitlines():
+        remaining = paragraph.strip()
+        while remaining:
+            if len(remaining) <= maximum:
+                chunks.append(remaining)
+                break
+            window = remaining[:maximum+1]
+            boundaries = [cut for cut in safe_narration_cuts(window) if cut <= maximum]
+            # A clause boundary is safe even when it produces a short chunk.
+            cut = max(boundaries, default=0)
+            if not cut:
+                # A missing clause/word boundary is a source quality problem;
+                # defer this article rather than cutting a term in half.
+                raise ValueError('narration passage has no safe chunk boundary')
+            chunks.append(remaining[:cut].strip())
+            remaining = remaining[cut:].lstrip()
+    packed: list[str] = []
+    for chunk in filter(None, chunks):
+        if packed and len(packed[-1]) + 1 + len(chunk) <= maximum:
+            packed[-1] += '\n' + chunk
+        else:
+            packed.append(chunk)
+    return packed

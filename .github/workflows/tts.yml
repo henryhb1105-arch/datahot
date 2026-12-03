@@ -5,6 +5,12 @@ on:
     workflows: ["DataHot 定时更新"]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      event_ids:
+        description: 'Optional: up to four comma-separated article IDs; blank uses the normal batch'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -17,6 +23,7 @@ jobs:
   generate:
     if: >-
       vars.TTS_RUNNER_ENABLED == 'true' &&
+      (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
       (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: [self-hosted, macOS, ARM64, datahot-tts]
     timeout-minutes: 60
@@ -43,7 +50,7 @@ jobs:
           test -f "$TTS_REFERENCE_AUDIO"
           test -f "$TTS_REFERENCE_TEXT_FILE"
 
-      - name: 本地生成精华朗读
+      - name: 本地生成正文朗读
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "1"
           TOKENIZERS_PARALLELISM: "false"
@@ -53,12 +60,16 @@ jobs:
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
           TTS_VOICE_VERSION: ${{ vars.TTS_VOICE_VERSION || 'datahot-anchor-v1' }}
           TTS_MAX_EVENTS_PER_RUN: ${{ vars.TTS_MAX_EVENTS_PER_RUN || '1' }}
-          TTS_MAX_CHARACTERS: ${{ vars.TTS_MAX_CHARACTERS || '350' }}
+          # Reviewed source profile intentionally supersedes the legacy 350-char
+          # repository variable; it is an editing target, not a truncation cap.
+          TTS_PROFILE: source-v2
+          TTS_MAX_CHARACTERS: '3000'
+          TTS_EVENT_IDS: ${{ inputs.event_ids || '' }}
           TTS_RETENTION_DAYS: ${{ vars.TTS_RETENTION_DAYS || '30' }}
           TTS_AUDIO_BITRATE: ${{ vars.TTS_AUDIO_BITRATE || '64k' }}
         run: >-
           "${{ vars.TTS_PYTHON }}" pipeline/tts_generate.py
-          --device mps
+          --device mps --max-runtime-seconds 2400
 
       - name: 提交音频与 manifest
         id: commit

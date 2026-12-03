@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Bounded local MLX worker; no global library patch and no fallback voice."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import select
+import signal
+import subprocess
+import sys
+import time
+
+MAX_SESSION_CHUNKS = 4
+MEMORY_LIMIT = 6 * 1024**3
+CACHE_LIMIT = 512 * 1024**2
+APPROVED_MODEL_SHA256 = '821bb5ce6ca77c326d8c6e12d9fc22d98aaf9d4ccb40a2a23cb617d9c0ab9dc9'
+
+
+def source_hash() -> str:
+    return hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+
+
+def model_config(path: str) -> dict:
+    value = json.loads((Path(path) / 'config.json').read_text())
+    quantization = value.get('quantization', {})
+    if (value.get('tts_model_type') != 'base' or value.get('tts_model_size') != '0b6'
+            or quantization.get('bits') != 4 or quantization.get('group_size') != 64):
+        raise ValueError('MLX narration requires the reviewed 0.6B Base 4bit model')
+    return value
+
+
+def explicit_lengths(codes, upsample: int) -> list[int]:
+    """This worker supplies one complete sequence, never a padded batch.
+
+    Code zero is a real codec entry, not padding. Reject padded/invalid inputs
+    instead of guessing their lengths or trimming generated speech.
+    """
+    if len(codes.shape) != 3 or codes.shape[0] != 1 or codes.shape[1] <= 0 or codes.shape[2] != 16:
+        raise ValueError('expected a nonempty unpadded codec sequence')
+    if upsample != 1920 or bool((codes < 0).any()):
+        raise ValueError('invalid codec padding or sample expansion')
+    return [int(codes.shape[1]) * upsample]
+
+
+def reference_cut(total_frames: int, generated_frames: int, decoded_samples: int) -> int:
+    """Cut at a codec-frame boundary, never a floating-point duration ratio."""
+    if (not 0 < generated_frames < total_frames or decoded_samples != total_frames * 1920):
+        raise ValueError('invalid reference or complete decoded length')
+    return (total_frames - generated_frames) * 1920
+
+
+class MlxSession:
+    """One child, at most four sequential chunks; all exits reap its process group."""
+    def __init__(self, worker: Path, expected_hash: str, runtime: Path):
+        self.worker = worker
+        self.expected_hash = expected_hash
+        self.runtime = runtime
+        self.process = None
+        self.log = None
+        self.buffer = b''
+        self.count = 0
+
+    def close(self) -> None:
+        process, self.process = self.process, None
+        if process is not None:
+            if process.stdin:
+                process.stdin.close()
+            if process.poll() is None:
+                try:
+                    process.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    process.wait(timeout=10)
+            if process.stdout:
+                process.stdout.close()
+        if self.log:
+            self.log.close()
+        self.log = None
+        self.buffer = b''
+        self.count = 0
+
+    def synthesize(self, request: dict, output: Path, timeout: float) -> tuple[int, dict]:
+        started = time.monotonic()
+        try:
+            if self.process is None:
+                self.runtime.mkdir(parents=True, exist_ok=True, mode=0o700)
+                self.log = (self.runtime / 'mlx-worker.log').open('ab')
+                env = {**os.environ, 'HF_HUB_OFFLINE': '1', 'DATAHOT_TTS_MEMORY_GUARD_WORKER': '1'}
+                self.process = subprocess.Popen(
+                    [sys.executable, str(self.worker), '--serve', self.expected_hash],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log,
+                    env=env, start_new_session=True, bufsize=0,
+                )
+            self.process.stdin.write((json.dumps({**request, 'output': str(output)}) + '\n').encode())
+            self.process.stdin.flush()
+            while b'\n' not in self.buffer:
+                remaining = timeout - (time.monotonic() - started)
+                if remaining <= 0 or not select.select([self.process.stdout], [], [], remaining)[0]:
+                    self.close()
+                    return 124, {}
+                chunk = os.read(self.process.stdout.fileno(), 65536)
+                if not chunk:
+                    self.close()
+                    return 1, {}
+                self.buffer += chunk
+                if len(self.buffer) > 65536:
+                    raise ValueError('oversized MLX worker response')
+            line, self.buffer = self.buffer.split(b'\n', 1)
+            result = json.loads(line)
+            self.count += 1
+            code = int(result.get('exit_code', 1))
+            if code or self.count >= MAX_SESSION_CHUNKS:
+                self.close()
+            return code, result
+        except BaseException:
+            self.close()
+            raise
+
+
+def serve(expected_hash: str) -> int:
+    if expected_hash != source_hash():
+        return 76
+    model = None
+    settings = None
+    for ordinal, line in enumerate(sys.stdin):
+        if ordinal >= MAX_SESSION_CHUNKS:
+            return 0
+        started = time.monotonic()
+        decoded = {}
+        try:
+            request = json.loads(line)
+            current = (request['model_source'], request['reference_audio'], request['reference_text_file'])
+            if settings is not None and settings != current:
+                raise ValueError('worker configuration changed during session')
+            with contextlib.redirect_stdout(sys.stderr):
+                import mlx.core as mx
+                import numpy as np
+                import soundfile as sf
+                from mlx_audio.tts.utils import load_model
+                mx.set_memory_limit(MEMORY_LIMIT)
+                mx.set_cache_limit(CACHE_LIMIT)
+                if model is None:
+                    model_config(request['model_source'])
+                    model = load_model(request['model_source'])
+                    settings = current
+                    original_decode = model.speech_tokenizer.decode
+
+                    def decode_complete(audio_codes):
+                        codes = np.array(audio_codes)
+                        lengths = explicit_lengths(codes, model.speech_tokenizer.decode_upsample_rate)
+                        waveform, prior = original_decode(audio_codes)
+                        if waveform.shape[-1] != lengths[0]:
+                            raise ValueError('codec output length does not match complete frames')
+                        decoded.update(total_frames=codes.shape[1],full_samples=lengths[0],
+                                       first_codes=codes[0,:,0],waveform=waveform)
+                        return waveform, mx.array(lengths, dtype=prior.dtype)
+
+                    model.speech_tokenizer.decode = decode_complete
+                seed = request['seed']
+                if not isinstance(seed, int) or not 0 <= seed < 2**32:
+                    raise ValueError('invalid synthesis seed')
+                text = request['text']
+                if not isinstance(text, str) or not text.strip():
+                    raise ValueError('empty narration segment')
+                mx.random.seed(seed)
+                cap = max(384, len(text) * 6)
+                parts = []
+                tokens = 0
+                for result in model.generate(
+                    text=text, ref_audio=request['reference_audio'],
+                    ref_text=Path(request['reference_text_file']).read_text().strip(),
+                    lang_code='chinese', temperature=.22, top_k=18, top_p=.88,
+                    repetition_penalty=1.5, max_tokens=cap, stream=False, verbose=False,
+                ):
+                    parts.append(np.array(result.audio))
+                    tokens += result.token_count
+                if len(parts) != 1 or tokens >= cap or tokens <= 0:
+                    raise ValueError('incomplete or token-limited MLX narration')
+                reference_frames = decoded['total_frames'] - tokens
+                cut = reference_cut(decoded['total_frames'], tokens, decoded['full_samples'])
+                # The upstream ICL proportional cut can round down one sample.
+                # Use the unchanged complete decoder output and an exact frame cut.
+                full_waveform = np.array(decoded['waveform'])
+                if full_waveform.shape != (1, decoded['full_samples']):
+                    raise ValueError('unexpected complete waveform shape')
+                data = full_waveform[0, cut:]
+                if len(data) != tokens * 1920:
+                    raise ValueError('reference cut or generated audio length is invalid')
+                if model.sample_rate != 24000 or not np.isfinite(data).all() or np.max(np.abs(data)) >= 1:
+                    raise ValueError('invalid or clipped MLX waveform')
+                sf.write(request['output'], data, model.sample_rate, subtype='PCM_16')
+                metrics = {'status': 'ready', 'exit_code': 0, 'characters': len(text),
+                           'duration_seconds': len(data) / model.sample_rate, 'seed': seed,
+                           'generated_tokens': tokens, 'token_limit': cap,
+                           'total_code_frames': decoded['total_frames'], 'reference_code_frames': reference_frames,
+                           'full_decoded_samples': decoded['full_samples'], 'reference_cut_samples': cut,
+                           'output_samples': len(data), 'zero_codes_total': int(np.sum(decoded['first_codes']==0)),
+                           'zero_codes_generated': int(np.sum(decoded['first_codes'][reference_frames:]==0)),
+                           'mlx_peak_bytes': mx.get_peak_memory(), 'worker_pid': os.getpid(),
+                           'session_chunk': ordinal + 1, 'elapsed_seconds': time.monotonic() - started}
+                parts = []; data = None; full_waveform = None; decoded.clear()
+                mx.clear_cache()
+            print(json.dumps(metrics), flush=True)
+        except Exception as error:
+            message = str(error).lower()
+            code = 75 if 'out of memory' in message or 'memory limit' in message else 1
+            print(json.dumps({'status': 'error', 'exit_code': code, 'error_type': type(error).__name__}), flush=True)
+            return code
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(serve(sys.argv[2]) if len(sys.argv) == 3 and sys.argv[1] == '--serve' else 2)

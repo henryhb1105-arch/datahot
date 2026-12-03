@@ -30,6 +30,7 @@ from information_value import promotion_review_required
 from pending_original import is_pending_original
 from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
                       build_tts_script, build_narration_plan, narration_chunks, safe_narration_cuts, narration_hash)
+import tts_mlx_worker
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -200,6 +201,12 @@ def select_jobs(
             continue
         if not event_ids and event_id in deferred_ids:continue
         old = items.get(event_id, {})
+        if (profile == 'source-v2' and not event_ids and event_id not in pending_ids
+                and isinstance(old, dict) and old.get('status') == 'ready'
+                and old.get('voice_version', manifest.get('voice_version')) != voice_version
+                and _safe_audio_file(site_root,str(old.get('audio_path') or ''))
+                and (site_root / old['audio_path']).is_file()):
+            continue  # Voice adoption never silently re-records existing articles.
         if profile == 'source-v2' and not event_ids and event_id not in pending_ids and isinstance(old, dict) and old.get('status') == 'ready' and old.get('text_version',TEXT_VERSION)!=SOURCE_TEXT_VERSION and _safe_audio_file(site_root,str(old.get('audio_path') or '')) and (site_root / old['audio_path']).is_file():
             continue  # No surprise historical backfill when the profile changes.
         plan = build_narration_plan(event, target=maximum) if profile == 'source-v2' else None
@@ -408,21 +415,23 @@ def synthesis_identity(args: argparse.Namespace) -> dict:
     """Fingerprint inputs that affect audio, never copy private voice material."""
     from importlib.metadata import version, PackageNotFoundError
     model = Path(args.model_source)
-    model_files = [path for path in sorted(model.rglob('*')) if path.is_file() and path.suffix in {'.json','.safetensors','.bin'}]
+    mlx = getattr(args,'backend','qwen') == 'mlx'
+    suffixes = {'.json','.safetensors','.bin','.txt','.model'} if mlx else {'.json','.safetensors','.bin'}
+    model_files = [path for path in sorted(model.rglob('*')) if path.is_file() and path.suffix in suffixes]
     if not model_files:
         raise ValueError('local model has no fingerprintable weights/configuration')
     model_hash = hashlib.sha256()
     for path in model_files:
         model_hash.update(str(path.relative_to(model)).encode());model_hash.update(file_hash(path).encode())
     packages = {}
-    for name in ['torch','qwen-tts','soundfile','transformers']:
+    for name in (['mlx','mlx-audio','soundfile','transformers'] if mlx else ['torch','qwen-tts','soundfile','transformers']):
         try: packages[name] = version(name)
         except PackageNotFoundError: packages[name] = 'unavailable'
     ffmpeg = subprocess.run(['ffmpeg','-version'],capture_output=True,text=True,check=True).stdout.splitlines()[0]
     chunk_source=Path(__file__).with_name('tts_text.py').read_text()
     chunk_nodes=[ast.dump(node,include_attributes=False) for node in ast.parse(chunk_source).body
                  if isinstance(node,ast.FunctionDef) and node.name in {'narration_chunks','safe_narration_cuts'}]
-    return {'version':SYNTHESIS_VERSION, 'model_sha256':model_hash.hexdigest(),
+    identity = {'version':SYNTHESIS_VERSION, 'model_sha256':model_hash.hexdigest(),
             'worker_code_sha256':worker_code_hash(),
             'chunker_code_sha256':identity_hash({'functions':chunk_nodes}),
             'reference_audio_sha256':file_hash(args.reference_audio),
@@ -435,6 +444,25 @@ def synthesis_identity(args: argparse.Namespace) -> dict:
             'guard':'repository-owned-isolated-worker-v2',
             'mps_high_watermark':os.getenv('PYTORCH_MPS_HIGH_WATERMARK_RATIO','.65'),
             'mps_low_watermark':os.getenv('PYTORCH_MPS_LOW_WATERMARK_RATIO','.50')}
+    if mlx:
+        from importlib.metadata import distribution
+        tts_mlx_worker.model_config(args.model_source)
+        if packages.get('mlx-audio') != '0.5.5' or packages.get('mlx') == 'unavailable':
+            raise ValueError('reviewed MLX runtime unavailable; no fallback voice')
+        if model_hash.hexdigest() != tts_mlx_worker.APPROVED_MODEL_SHA256:
+            raise ValueError('MLX model fingerprint differs from reviewed voice')
+        identity.update(version='qwen-06b-mlx-explicit-length-v1',backend='mlx',
+            worker_code_sha256=tts_mlx_worker.source_hash(),dtype='4bit-group64-affine',
+            attention='mlx',language='chinese',seed='42+article-chunk-index; retries inherit parent seed',
+            do_sample=True,temperature=.22,top_k=18,top_p=.88,repetition_penalty=1.5,
+            max_tokens='max(384,characters*6)',guard='repository-mlx-worker-four-chunks-v1',
+            memory_limit=tts_mlx_worker.MEMORY_LIMIT,cache_limit=tts_mlx_worker.CACHE_LIMIT,
+            decoder_length='explicit unpadded frames; zero is valid',
+            max_session_chunks=tts_mlx_worker.MAX_SESSION_CHUNKS)
+        library=distribution('mlx-audio')
+        identity['mlx_synthesis_sources']={name:file_hash(Path(library.locate_file('mlx_audio/tts/models/qwen3_tts/'+name)))
+            for name in ('qwen3_tts.py','speech_tokenizer.py')}
+    return identity
 
 
 def identity_hash(identity: dict) -> str:
@@ -489,6 +517,8 @@ class CachedChunkBackend:
     """One bounded child per chunk; cache survives checkout cleanup and retries."""
     def __init__(self, args: argparse.Namespace, identity: dict, deadline: float):
         self.args=args;self.identity=identity;self.deadline=deadline
+        self.mlx = identity.get('backend') == 'mlx'
+        self.session = None
         self.signature=identity_hash(identity);self.cache_dir=args.cache_dir.expanduser()
         self.cache_dir.mkdir(parents=True,exist_ok=True,mode=0o700)
         self.cache_dir.chmod(0o700)
@@ -503,14 +533,16 @@ class CachedChunkBackend:
                 if path.stem!=self.signature and identity_hash(prior)==path.stem and {key:value for key,value in prior.items() if key!='chunker_code_sha256'}==generation:
                     self.compatible_signatures.append(path.stem)
             except (OSError,ValueError):continue
-        self.worker_hash=worker_code_hash()
+        self.worker_hash=tts_mlx_worker.source_hash() if self.mlx else worker_code_hash()
         if identity.get('worker_code_sha256',self.worker_hash)!=self.worker_hash:
             raise ValueError('worker changed after synthesis identity was computed')
         runtime=self.cache_dir/'runtime';runtime.mkdir(exist_ok=True,mode=0o700)
-        source=worker_snapshot_source()
+        source=Path(tts_mlx_worker.__file__).read_text() if self.mlx else worker_snapshot_source()
         self.worker_path=runtime/(hashlib.sha256(source.encode()).hexdigest()+'.py')
         if not self.worker_path.exists():
             temporary=self.worker_path.with_suffix('.tmp');temporary.write_text(source);temporary.chmod(0o600);temporary.replace(self.worker_path)
+        if self.mlx:
+            self.session=tts_mlx_worker.MlxSession(self.worker_path,self.worker_hash,runtime)
 
     def mark_pending(self,job: NarrationJob) -> None:
         path=self.cache_dir/'pending'/f'{job.event_id}.json'
@@ -534,14 +566,17 @@ class CachedChunkBackend:
         pending=self.cache_dir/'pending'/f'{job.event_id}.json'
         if pending.is_file():pending.unlink()
 
-    def _cache_paths(self, text: str) -> tuple[Path,Path,dict]:
+    def _cache_paths(self, text: str, seed: int | None=None) -> tuple[Path,Path,dict]:
         expected={'synthesis_signature':self.signature,'text_sha256':hashlib.sha256(text.encode()).hexdigest()}
+        if self.mlx:
+            if seed is None:raise ValueError('MLX cache requires the effective seed')
+            expected['seed']=seed
         key=identity_hash(expected);directory=self.cache_dir/'segments'/key[:2]
         directory.mkdir(parents=True,exist_ok=True,mode=0o700)
         return directory/(key+'.wav'),directory/(key+'.json'),expected
 
-    def _part(self,text: str,depth: int=0) -> Path:
-        output,meta,expected=self._cache_paths(text)
+    def _part(self,text: str,depth: int=0,seed: int | None=None) -> Path:
+        output,meta,expected=self._cache_paths(text,seed)
         if not output.is_file():
             for signature in self.compatible_signatures:
                 prior_expected={**expected,'synthesis_signature':signature};key=identity_hash(prior_expected)
@@ -571,9 +606,10 @@ class CachedChunkBackend:
         if remaining < 150:raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
         with tempfile.TemporaryDirectory(prefix='render-',dir=self.cache_dir) as raw:
             directory=Path(raw);request=directory/'request.json';wav=directory/'chunk.wav';log=directory/'worker.log'
-            request.write_text(json.dumps({'text':text,'model_source':self.args.model_source,
+            payload={'text':text,'model_source':self.args.model_source,
                 'reference_audio':str(self.args.reference_audio),'reference_text_file':str(self.args.reference_text_file),
-                'device':self.args.device,'expected_worker_sha256':self.worker_hash}));request.chmod(0o600)
+                'device':self.args.device,'expected_worker_sha256':self.worker_hash,'seed':seed}
+            request.write_text(json.dumps(payload));request.chmod(0o600)
             env=os.environ.copy()
             # Suppress only the child's hidden monkeypatch: its OOM fallback
             # bisects words. Keep the same host MPS memory ceilings instead.
@@ -581,38 +617,43 @@ class CachedChunkBackend:
             env['PYTORCH_MPS_HIGH_WATERMARK_RATIO']=self.identity['mps_high_watermark']
             env['PYTORCH_MPS_LOW_WATERMARK_RATIO']=self.identity['mps_low_watermark']
             started=time.monotonic()
-            with log.open('wb') as stream:
-                process=subprocess.Popen([sys.executable,str(self.worker_path),'--chunk-worker',str(request),'--chunk-output',str(wav)],
-                    stdout=stream,stderr=subprocess.STDOUT,env=env,start_new_session=True)
-                try:
-                    try:code=process.wait(timeout=min(300,remaining-130))
-                    except subprocess.TimeoutExpired:code=124
-                finally:
-                    if process.poll() is None:
-                        try:os.killpg(process.pid,signal.SIGKILL)
-                        except ProcessLookupError:pass
-                        process.wait(timeout=10)
+            metrics={}
+            if self.mlx:
+                code,metrics=self.session.synthesize(payload,wav,min(300,remaining-130))
+                log.write_text(json.dumps(metrics)+'\n')
+            else:
+                with log.open('wb') as stream:
+                    process=subprocess.Popen([sys.executable,str(self.worker_path),'--chunk-worker',str(request),'--chunk-output',str(wav)],
+                        stdout=stream,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+                    try:
+                        try:code=process.wait(timeout=min(300,remaining-130))
+                        except subprocess.TimeoutExpired:code=124
+                    finally:
+                        if process.poll() is None:
+                            try:os.killpg(process.pid,signal.SIGKILL)
+                            except ProcessLookupError:pass
+                            process.wait(timeout=10)
             if code in {75,124} and depth < 2:
                 # Retry only at an existing clause/word boundary. Completed
                 # halves are independently cached if another run must resume.
                 cuts=[cut for cut in safe_narration_cuts(text) if 16<=cut<=len(text)-16]
                 if cuts:
                     cut=min(cuts,key=lambda value:abs(value-len(text)/2))
-                    left=self._part(text[:cut].strip(),depth+1);right=self._part(text[cut:].strip(),depth+1)
+                    left=self._part(text[:cut].strip(),depth+1,seed);right=self._part(text[cut:].strip(),depth+1,seed)
                     _join_wavs([left,right],wav)
+                    metrics={}
                     code=0
             if code:raise RuntimeError(f'isolated synthesis failed (exit {code}); existing narration retained')
-            metrics={}
             for line in log.read_text(errors='replace').splitlines():
                 if line.startswith('{'):
                     try:
                         candidate=json.loads(line)
-                        if candidate.get('status')=='ready':metrics={key:candidate[key] for key in ('characters','duration_seconds','mps_peak_bytes') if key in candidate}
+                        if candidate.get('status')=='ready':metrics={key:candidate[key] for key in ('characters','duration_seconds','mps_peak_bytes','mlx_peak_bytes','seed','generated_tokens','token_limit','worker_pid','session_chunk','elapsed_seconds','total_code_frames','reference_code_frames','full_decoded_samples','reference_cut_samples','output_samples','zero_codes_total','zero_codes_generated') if key in candidate}
                     except ValueError:pass
             info=audio_info(wav)
             if info['sample_rate']!=24000:raise ValueError('unexpected narration sample rate')
             # Never cache a generation that likely stopped at the token ceiling.
-            token_limit=max(192,min(768,len(text)*6))
+            token_limit=max(384,len(text)*6) if self.mlx else max(192,min(768,len(text)*6))
             if info['duration_seconds']>=token_limit/12.5*.98:raise ValueError('possible token-limited narration ending')
             temporary=output.with_suffix('.tmp.wav');shutil.copyfile(wav,temporary);temporary.replace(output)
             write_manifest(meta,{**expected,'audio_sha256':info['sha256'],'duration_seconds':info['duration_seconds'],
@@ -627,14 +668,15 @@ class CachedChunkBackend:
         raw_bitrate=str(getattr(self.args,'bitrate','64k'))
         bits=int(raw_bitrate[:-1])*1000 if raw_bitrate.lower().endswith('k') else int(raw_bitrate)
         if bits<=0:raise ValueError('audio bitrate must be positive')
-        for chunk in narration_chunks(text):
-            part=self._part(chunk);paths.append(part)
+        for index,chunk in enumerate(narration_chunks(text)):
+            part=self._part(chunk,seed=42+index if self.mlx else None);paths.append(part)
             with wave.open(str(part),'rb') as source:seconds+=source.getnframes()/source.getframerate()+.14
             if seconds*bits/8 > MAX_ITEM_BYTES-64_000:
                 raise ItemCapacityExceeded('complete narration would exceed per-article capacity')
         return _join_wavs(paths,output_wav)
 
     def close(self) -> None:
+        if self.session:self.session.close()
         print(f'[tts] cache_hits={self.hits} ready_cache_parts={self.generated}',flush=True)
 
 
@@ -818,6 +860,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-cleanup", action="store_true")
     parser.add_argument('--profile',choices=['legacy','source-v2'],default=os.getenv('TTS_PROFILE','legacy'))
+    parser.add_argument('--backend',choices=['qwen','mlx'],default=os.getenv('TTS_BACKEND','qwen'))
     parser.add_argument('--event-ids',default=os.getenv('TTS_EVENT_IDS',''))
     parser.add_argument('--cache-dir',type=Path,default=Path(os.getenv('TTS_CACHE_DIR',str(DEFAULT_CACHE_DIR))))
     parser.add_argument('--max-runtime-seconds',type=int,default=2400)
@@ -835,6 +878,8 @@ def main() -> int:
         return chunk_worker(args.chunk_worker,args.chunk_output)
     args = parse_args()
     profile=getattr(args,'profile','legacy')
+    if getattr(args,'backend','qwen')=='mlx' and profile!='source-v2':
+        raise SystemExit('MLX requires the reviewed source-v2 narration profile')
     raw_ids=getattr(args,'event_ids','')
     if raw_ids and not re.fullmatch(r'[a-f0-9]{12}(?:,[a-f0-9]{12}){0,3}',raw_ids):
         raise SystemExit('--event-ids requires one to four comma-separated 12-hex event IDs')

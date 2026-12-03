@@ -127,7 +127,8 @@ class BuildPathRegressionTests(unittest.TestCase):
         self.assertEqual(primary.count("<button "), 1)
         self.assertIn("<span>最新</span>", primary)
         self.assertIn("<span>为你</span>", primary)
-        self.assertIn("<span>案例</span>", primary)
+        self.assertIn("<span>音频</span>", primary)
+        self.assertIn('class="more-link" href="cases.html"', markup)
         self.assertIn("<span>收藏</span>", primary)
         self.assertIn("<span>更多</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
@@ -159,7 +160,7 @@ class BuildPathRegressionTests(unittest.TestCase):
         primary = sidebar.split('<nav class="sidebar-nav" aria-label="主导航">', 1)[1].split("</nav>", 1)[0]
         tools = sidebar.split('<nav class="sidebar-tools" aria-label="工具">', 1)[1].split("</nav>", 1)[0]
 
-        labels = ("最新", "为你", "案例", "周报", "主题", "收藏", "信源")
+        labels = ("音频", "最新", "为你", "案例", "周报", "主题", "收藏", "信源")
         self.assertEqual(primary.count('<a class="mi'), len(labels))
         positions = [primary.index(f">{label}</a>") for label in labels]
         self.assertEqual(positions, sorted(positions))
@@ -207,7 +208,8 @@ class BuildPathRegressionTests(unittest.TestCase):
         self.assertEqual(detail.count('<aside class="sidebar">'), 1)
         self.assertIn('class="mi on" href="../index.html"', detail)
         self.assertIn('class="mi" href="../topics.html"', detail)
-        self.assertGreaterEqual(detail.count("data-smart-home-return"), 3)
+        self.assertEqual(detail.count("data-smart-home-return"), 1)
+        self.assertGreaterEqual(detail.count('href="../audio.html"'), 3)
         self.assertIn('href="../index.html" class="on" data-home-top', detail)
         self.assertIn('data-poster-qr-src="../qr/detail-event.png"', detail)
         self.assertNotIn("api.qrserver.com", detail)
@@ -241,7 +243,7 @@ class BuildPathRegressionTests(unittest.TestCase):
             "Topic", "Desc", "", "<main></main>",
             build_site.tabbar("topics", "../"), prefix="../", active="topics",
         )
-        self.assertIn('class="slogo"><a href="../index.html"', page)
+        self.assertIn('class="slogo"><a href="../audio.html"', page)
         self.assertNotIn("classics.html", page)
         self.assertNotIn("典藏", page)
         self.assertIn('class="mi on" href="../topics.html"', page)

@@ -1,0 +1,92 @@
+"""A listen-first catalog over already published, locally verified narration assets."""
+import html
+import json
+import math
+import re
+from datetime import datetime
+from pathlib import Path
+
+AUDIO_PATH = re.compile(r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$")
+MODE_LABELS = {"full": "正文朗读", "excerpt": "原文选读", "summary": "摘要朗读"}
+PAGE_SIZE = 20
+
+
+def catalog(events, manifest, site_root):
+    records = []
+    for event in events:
+        event_id = str(event.get("event_id") or "")
+        item = manifest.get("items", {}).get(event_id)
+        if not isinstance(item, dict) or item.get("status") != "ready":
+            continue
+        path = str(item.get("audio_path") or "")
+        if not AUDIO_PATH.fullmatch(path) or not (Path(site_root) / path).is_file():
+            continue
+        try:
+            duration = float(item.get("duration_seconds") or 0)
+        except (TypeError, ValueError):
+            continue
+        if not math.isfinite(duration) or duration <= 0:
+            continue
+        title = str(event.get("zh_title") or event.get("title") or "").strip()
+        if not title or not re.fullmatch(r"[a-f0-9]{12}", event_id):
+            continue
+        items = event.get("items") or []
+        primary = next((entry for entry in items if entry.get("id") == event.get("primary_item_id")), None) or (items[0] if items else {})
+        date = event.get("published") or primary.get("published") or event.get("first_seen") or ""
+        date_label = ""
+        try:
+            date_label = datetime.fromisoformat(date.replace("Z", "+00:00")).strftime("%Y-%m-%d")
+        except (ValueError, TypeError):
+            pass
+        mode = item.get("narration_mode")
+        mode = mode if mode in MODE_LABELS else "summary"
+        records.append({
+            "id": event_id, "title": title,
+            "summary": str(event.get("zh_summary") or event.get("reason") or "").strip(),
+            "source": str(primary.get("source") or "DataHot"),
+            "date": date_label, "dateLabel": "原文 " + date_label if (event.get("published") or primary.get("published")) else "收录 " + date_label,
+            "duration": round(duration), "mode": mode, "modeLabel": MODE_LABELS[mode],
+            "audio": path, "href": "e/" + event_id + ".html",
+            "generated": str(item.get("generated_at") or ""),
+        })
+    return sorted(records, key=lambda item: (item["generated"], item["date"], item["id"]), reverse=True)
+
+
+def time_label(duration):
+    seconds = max(0, int(duration))
+    return f"{seconds // 60}:{seconds % 60:02d}"
+
+
+def row(item):
+    e = html.escape
+    return f'''<li class="audio-row" data-audio-id="{e(item['id'])}">
+  <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
+  <div class="audio-row-copy"><h2><a href="{e(item['href'])}">{e(item['title'])}</a></h2>
+    <p class="audio-description">{e(item['summary'])}</p>
+    <div class="audio-row-meta"><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span><span>{e(item['source'])}</span><span>{e(item['dateLabel'])}</span><a href="{e(item['href'])}" class="audio-read">阅读</a></div>
+  </div>
+</li>'''
+
+
+def body(records, asset_version):
+    e = html.escape
+    data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    listing = "".join(row(item) for item in records[:PAGE_SIZE])
+    return f'''<main class="audio-home wrap" id="audioHome">
+  <header class="audio-heading"><p class="reading-eyebrow">AI × 数据</p><h1>值得读的，也值得听。</h1><p>挑一篇，开始听。<a href="index.html">浏览文字资讯</a></p></header>
+  <section class="audio-library" aria-label="音频列表">
+    <div class="audio-library-head"><div class="audio-filters" aria-label="朗读类型"><button type="button" data-audio-filter="all" aria-pressed="true">全部</button><button type="button" data-audio-filter="source" aria-pressed="false">原文朗读</button><button type="button" data-audio-filter="summary" aria-pressed="false">摘要朗读</button></div><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span></div>
+    <div class="audio-search"><label for="audioSearch">搜索音频</label><input id="audioSearch" type="search" placeholder="搜索标题、内容或信源" autocomplete="off" enterkeyhint="search" aria-controls="audioList"></div>
+    <ul class="audio-list" id="audioList">{listing}</ul>
+    <p class="audio-empty" id="audioEmpty" {'hidden' if records else ''}>暂时没有可播放的音频。<a href="index.html">先读最新资讯</a></p>
+    <button class="audio-more" id="audioMore" type="button" {'hidden' if len(records) <= PAGE_SIZE else ''}>加载更多</button>
+    <noscript><p>启用 JavaScript 后可在这里播放、搜索和连续收听。你也可以打开文章，使用详情页的朗读入口。</p></noscript>
+  </section>
+</main>
+<section class="audio-dock" id="audioDock" aria-label="当前播放" hidden>
+  <div class="audio-dock-inner"><div class="audio-now"><a id="audioNowTitle" href="index.html"></a><p id="audioStatus" role="status" aria-live="polite"></p></div>
+  <div class="audio-controls"><button type="button" id="audioBack" aria-label="后退15秒">−15<span aria-hidden="true">秒</span></button><button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button><button type="button" id="audioNext" aria-label="播放下一篇">下一篇</button><label class="audio-rate"><span class="audio-sr">播放速度</span><select id="audioRate" aria-label="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
+  <div class="audio-timeline"><span id="audioElapsed">0:00</span><input id="audioProgress" type="range" min="0" max="1" value="0" step="1" aria-label="播放进度"><span id="audioDuration">0:00</span></div>
+  <audio id="audioElement" preload="none"></audio></div>
+</section>
+<script type="application/json" id="audioCatalog">{data}</script><script defer src="audio-home.js?v={e(asset_version)}"></script>'''

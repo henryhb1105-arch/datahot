@@ -60,8 +60,8 @@ class LandingPageLoadingTests(unittest.TestCase):
             '<style>body{color:black}</style></head><body>'
             '<script defer src="home.js?v=abc"></script></body></html>'
         )
-        self.assertLess(document.index("dh_default_home_v1"), document.index('<style>'))
-        self.assertLess(document.index("dh_default_home_v1"), document.index('src="home.js'))
+        self.assertLess(document.index("location.replace('audio.html'"), document.index('<style>'))
+        self.assertLess(document.index("location.replace('audio.html'"), document.index('src="home.js'))
         self.assertLess(document.index('Content-Security-Policy'), document.index('<script>'))
         self.assertNotIn(build_site.DEFAULT_HOME_REDIRECT, build_site.render_for_me_page(''))
 

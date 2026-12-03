@@ -148,7 +148,8 @@ async function main() {
     };
     let screenshotCount = 0;
     const shot = async name => { await page.screenshot({path:path.join(out, `${width}-${name}.png`)}); screenshotCount++; };
-    await page.goto(base, {waitUntil:'networkidle'});
+    await require('./audio-home-browser.cjs')(context, base, out, width);
+    await page.goto(base + 'index.html', {waitUntil:'networkidle'});
     await page.locator('#timeline .item').first().waitFor();
     await noOverflow();
     if (width < 600) {
@@ -303,7 +304,7 @@ async function main() {
     const recovery = await context.newPage();
     let offline = true;
     await recovery.route('**/data/latest-lite.json*', route => offline ? route.abort() : route.continue());
-    await recovery.goto(base, {waitUntil:'networkidle'});
+    await recovery.goto(base + 'index.html', {waitUntil:'networkidle'});
     const existingIds = await recovery.locator('#timeline .item').evaluateAll(nodes => nodes.map(n => n.dataset.eventId));
     const loadMore = recovery.locator('#loadMore');
     await loadMore.click();

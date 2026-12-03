@@ -71,11 +71,11 @@ module.exports = async function(context, base, out, width) {
   await page.locator('#fmNotice button').click();
   assert(await page.locator(UNREAD_CARDS).evaluateAll((nodes,id)=>nodes.some(node=>node.dataset.eventId===id),dismissId), 'Undo restores the dismissed item');
   await assertPriorityState(page, data.events);
-  await page.locator('#fmCustomize').click();
-  await page.locator('#fmDefaultHome').check();
-  await page.locator('#fmCloseSettings').click();
+  // The new listen-first default supersedes the old opt-in, preserving stored work choices.
+  await page.evaluate(() => localStorage.setItem('dh_default_home_v1', 'for-you'));
   await page.goto(base, {waitUntil:'networkidle'});
-  await page.waitForURL('**/for-me.html');
+  await page.waitForURL('**/audio.html');
+  assert(await page.locator('#audioList .audio-row').count() > 0);
   const hot = page.locator('a[href="index.html"]:visible').filter({hasText:'最新'}).first();
   await hot.click();
   await page.waitForURL('**/index.html');
@@ -83,7 +83,6 @@ module.exports = async function(context, base, out, width) {
   assert(new URL(page.url()).searchParams.has('q'), 'Explicit searches must not redirect');
   await feedNavigation(page, () => page.goto(base+'for-me.html', {waitUntil:'domcontentloaded'}));
   await page.locator('#fmCustomize').click();
-  await page.locator('#fmDefaultHome').uncheck();
   await page.locator('#fmReset').click();
   await page.locator('[data-task="platform"]').click();
   await page.locator('#fmNext').click();

@@ -51,12 +51,12 @@ class HomeHeaderTests(unittest.TestCase):
             self.assertEqual(path, Path(directory) / ".well-known" / "atproto-did")
             self.assertEqual(path.read_bytes(), build_site.BLUESKY_DID.encode("utf-8"))
 
-    def test_brand_is_a_refresh_link_and_update_explanation_is_accessible(self):
+    def test_brand_returns_to_audio_and_update_explanation_is_accessible(self):
         generated = datetime(2026, 8, 12, 8, 20, tzinfo=timezone.utc)
         header = build_site.render_home_brand_update(generated)
-        self.assertIn('href="index.html"', header)
-        self.assertIn("data-home-refresh", header)
-        self.assertIn('aria-label="刷新 DataHot 首页"', header)
+        self.assertIn('href="audio.html"', header)
+        self.assertNotIn("data-home-refresh", header)
+        self.assertIn('aria-label="DataHot 音频首页"', header)
         self.assertIn('href="sources.html#updates"', header)
         self.assertIn('datetime="2026-08-12T08:20:00+00:00"', header)
         self.assertIn("08-12 08:20 内容更新", header)

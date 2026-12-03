@@ -1,0 +1,26 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const api = require('../pipeline/assets/audio-home.js');
+const items = [
+  {id:'a',audio:'audio/a.mp3',title:'Lakebase 读副本',summary:'共享存储',source:'Databricks',mode:'excerpt',duration:1026},
+  {id:'b',audio:'audio/b.mp3',title:'Agent 实践',summary:'延迟与目录',source:'InfoQ',mode:'full',duration:225},
+  {id:'c',audio:'audio/c.mp3',title:'AI 数据摘要',summary:'本周变化',source:'DataHot',mode:'summary',duration:45},
+];
+test('audio search intersects words with truthful narration modes', () => {
+  assert.deepEqual(api.filtered(items,'databricks 存储','source').map(x=>x.id),['a']);
+  assert.deepEqual(api.filtered(items,'','source').map(x=>x.id),['a','b']);
+  assert.deepEqual(api.filtered(items,'','summary').map(x=>x.id),['c']);
+  assert.deepEqual(api.filtered(items,'不存在','all'),[]);
+});
+test('resume binds position to exact published media and bounds untrusted state', () => {
+  assert.equal(api.restored('{',items),null);
+  assert.equal(api.restored(JSON.stringify({id:'a',audio:'audio/old.mp3'}),items),null);
+  assert.deepEqual(api.restored(JSON.stringify({id:'a',audio:'audio/a.mp3',position:99999,rate:1.5}),items),{item:items[0],position:1025,rate:1.5});
+  assert.equal(api.restored(JSON.stringify({id:'b',audio:'audio/b.mp3',position:-20,rate:9}),items).rate,1);
+});
+test('time and row remain readable and injection safe', () => {
+  assert.equal(api.time(1363.7),'22:43');
+  assert.equal(api.time(0),'0:00');
+  assert(!api.row({...items[0],title:'<script>x</script>',href:'e/a.html',modeLabel:'原文选读',dateLabel:'原文 2026-12-01'}).includes('<script>'));
+});

@@ -40,25 +40,32 @@ jobs:
 
       - name: 检查本地语音环境
         env:
-          TTS_PYTHON: ${{ vars.TTS_PYTHON }}
-          TTS_MODEL_PATH: ${{ vars.TTS_MODEL_PATH }}
+          TTS_MLX_PYTHON: ${{ vars.TTS_MLX_PYTHON }}
+          TTS_MLX_MODEL_PATH: ${{ vars.TTS_MLX_MODEL_PATH }}
           TTS_REFERENCE_AUDIO: ${{ vars.TTS_REFERENCE_AUDIO }}
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
         run: |
-          test -x "$TTS_PYTHON"
-          test -d "$TTS_MODEL_PATH"
+          # Explicit reviewed B runtime. Never fall back to legacy A variables.
+          runtime_python="${TTS_MLX_PYTHON:-$HOME/.datahot-tts/experiments/fulltext-20260924/mlx-venv/bin/python}"
+          runtime_model="${TTS_MLX_MODEL_PATH:-$HOME/.cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-0.6B-Base-4bit/snapshots/0d6bb6fe33f92d47a507e23b9148940e8366ab5b}"
+          test -x "$runtime_python"
+          test -d "$runtime_model"
           test -f "$TTS_REFERENCE_AUDIO"
           test -f "$TTS_REFERENCE_TEXT_FILE"
+          "$runtime_python" -c 'import importlib.metadata as m; import mlx.core; import PIL; assert m.version("mlx-audio") == "0.5.5"; assert m.version("Pillow") == "12.3.0"'
+          "$runtime_python" -c 'import sys; sys.path.insert(0,"pipeline"); import tts_generate'
+          echo "TTS_RUNTIME_PYTHON=$runtime_python" >> "$GITHUB_ENV"
+          echo "TTS_MODEL_PATH=$runtime_model" >> "$GITHUB_ENV"
 
       - name: 本地生成正文朗读
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "1"
           TOKENIZERS_PARALLELISM: "false"
           HF_HUB_OFFLINE: "1"
-          TTS_MODEL_PATH: ${{ vars.TTS_MODEL_PATH }}
           TTS_REFERENCE_AUDIO: ${{ vars.TTS_REFERENCE_AUDIO }}
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
-          TTS_VOICE_VERSION: ${{ vars.TTS_VOICE_VERSION || 'datahot-anchor-v1' }}
+          TTS_VOICE_VERSION: datahot-anchor-v1-mlx06b-v1
+          TTS_BACKEND: mlx
           TTS_MAX_EVENTS_PER_RUN: ${{ vars.TTS_MAX_EVENTS_PER_RUN || '1' }}
           # Reviewed source profile intentionally supersedes the legacy 350-char
           # repository variable; it is an editing target, not a truncation cap.
@@ -68,7 +75,7 @@ jobs:
           TTS_RETENTION_DAYS: ${{ vars.TTS_RETENTION_DAYS || '30' }}
           TTS_AUDIO_BITRATE: ${{ vars.TTS_AUDIO_BITRATE || '64k' }}
         run: >-
-          "${{ vars.TTS_PYTHON }}" pipeline/tts_generate.py
+          "$TTS_RUNTIME_PYTHON" pipeline/tts_generate.py
           --device mps --max-runtime-seconds 2400
 
       - name: 提交音频与 manifest

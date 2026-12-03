@@ -479,7 +479,7 @@ def _spoken_source_text(text: str, postgres_context: bool) -> tuple[str, list[di
             end = min((pos for pos in ends if pos >= 0), default=len(text))
             sentence = text[start:end]
             if (re.search(r'运行|在线|可用|付费|计费|服务|运转', sentence)
-                    and not re.search(r'=|等于|分数|除以|计算结果', sentence)):
+                    and not re.search(r'[=+*×÷<>^]|等于|分数|除以|计算结果|公式|算式|运算|的结果|的值', sentence)):
                 spoken = '全天候'
         if spoken is None:
             return original

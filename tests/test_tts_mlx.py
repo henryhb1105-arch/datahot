@@ -4,6 +4,8 @@ import sys
 import tempfile
 import time
 import unittest
+import hashlib
+import wave
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -49,6 +51,37 @@ class MlxNarrationTests(unittest.TestCase):
             self.assertEqual(mlx_worker.reference_cut(total, total-100, total*1920),192000)
         for total, generated, samples in ((100,0,192000),(100,100,192000),(100,101,192000),(100,50,191999)):
             with self.assertRaises(ValueError):mlx_worker.reference_cut(total,generated,samples)
+
+    def test_token_limit_retries_safe_parts_and_keeps_diagnostic(self):
+        text='先保留原始记录并核查数据来源，再检查重复发生在哪一步。最后使用同一组完整样本重新验证统计结果。'
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw)
+            args=SimpleNamespace(cache_dir=root,model_source='model',reference_audio=root/'private.wav',reference_text_file=root/'private.txt',device='mps')
+            identity={'backend':'mlx','mps_high_watermark':'.65','mps_low_watermark':'.50'}
+            backend=tts_generate.CachedChunkBackend(args,identity,time.monotonic()+600)
+            calls=[]
+            def synthesize(request,output,timeout):
+                calls.append(request)
+                if request['text']==text:return 77,{'reason':'token_limit','details':{'generated_tokens':384,'token_limit':384}}
+                with wave.open(str(output),'wb') as f:
+                    f.setnchannels(1);f.setsampwidth(2);f.setframerate(24000);f.writeframes(b'\0\0'*2400)
+                return 0,{'status':'ready'}
+            def info(path):
+                with wave.open(str(path),'rb') as f:seconds=f.getnframes()/f.getframerate()
+                return {'sample_rate':24000,'duration_seconds':seconds,'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest()}
+            backend.session=SimpleNamespace(synthesize=synthesize,close=lambda:None)
+            try:
+                with patch.object(tts_generate,'audio_info',side_effect=info):
+                    output=backend._part(text,seed=72)
+                    self.assertTrue(output.is_file())
+                    self.assertEqual(''.join(x['text'] for x in calls[1:]),text)
+                    self.assertEqual([x['seed'] for x in calls],[72,72,72])
+                    before=len(calls);backend._part(text,seed=72);self.assertEqual(len(calls),before)
+                failures=list((root/'failures').glob('*.json'));self.assertEqual(len(failures),1)
+                failure=json.loads(failures[0].read_text())
+                self.assertEqual(failure['reason'],'token_limit');self.assertEqual(failure['details']['token_limit'],384)
+                self.assertNotIn(text,failures[0].read_text());self.assertNotIn('private.txt',failures[0].read_text())
+            finally:backend.close()
 
     def test_session_recycles_after_four_and_reaps_timeout(self):
         with tempfile.TemporaryDirectory() as raw:

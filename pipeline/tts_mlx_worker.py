@@ -209,8 +209,29 @@ def serve(expected_hash: str) -> int:
             print(json.dumps(metrics), flush=True)
         except Exception as error:
             message = str(error).lower()
-            code = 75 if 'out of memory' in message or 'memory limit' in message else 1
-            print(json.dumps({'status': 'error', 'exit_code': code, 'error_type': type(error).__name__}), flush=True)
+            reason = 'synthesis_error'
+            details = {}
+            if message == 'incomplete or token-limited mlx narration':
+                reason = 'token_limit' if tokens >= cap else 'incomplete_output'
+                details = {'generated_tokens': tokens, 'token_limit': cap}
+            elif message == 'invalid or clipped mlx waveform':
+                reason = 'invalid_waveform'
+                finite = bool(np.isfinite(data).all())
+                details = {'sample_rate': model.sample_rate, 'finite': finite,
+                           'wave_peak': float(np.max(np.abs(data))) if finite else None}
+            elif message in {'codec output length does not match complete frames',
+                             'unexpected complete waveform shape',
+                             'invalid reference or complete decoded length',
+                             'reference cut or generated audio length is invalid'}:
+                reason = 'invalid_audio_length'
+                details = {key: int(decoded[key]) for key in ('total_frames','full_samples') if key in decoded}
+            elif 'out of memory' in message or 'memory limit' in message:
+                reason = 'memory_limit'
+            code = 77 if reason == 'token_limit' else (75 if reason == 'memory_limit' else 1)
+            # Only stable categories and numeric guards cross the process boundary;
+            # never include a model exception's text or the private voice prompt.
+            print(json.dumps({'status': 'error', 'exit_code': code, 'error_type': type(error).__name__,
+                              'reason': reason, 'details': details}), flush=True)
             return code
     return 0
 

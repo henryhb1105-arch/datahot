@@ -633,9 +633,18 @@ class CachedChunkBackend:
                             try:os.killpg(process.pid,signal.SIGKILL)
                             except ProcessLookupError:pass
                             process.wait(timeout=10)
-            if code in {75,124} and depth < 2:
+            if self.mlx and code:
+                failures=self.cache_dir/'failures';failures.mkdir(exist_ok=True,mode=0o700)
+                details=metrics.get('details',{})
+                reason=metrics.get('reason','worker_timeout' if code==124 else 'worker_exit')
+                record={**expected,'exit_code':code,'reason':reason,'retry_depth':depth,
+                        'characters':len(text),'details':details,'at':utc_now().isoformat()}
+                write_manifest(failures/f'{output.stem}-{time.time_ns()}.json',record)
+                print(f'[tts] segment rejected reason={reason} details={json.dumps(details,sort_keys=True)} retry_depth={depth}',flush=True)
+            if code in {75,77,124} and depth < 2:
                 # Retry only at an existing clause/word boundary. Completed
                 # halves are independently cached if another run must resume.
+                # A token ceiling is never accepted as a complete sentence.
                 cuts=[cut for cut in safe_narration_cuts(text) if 16<=cut<=len(text)-16]
                 if cuts:
                     cut=min(cuts,key=lambda value:abs(value-len(text)/2))

@@ -862,13 +862,6 @@
     doc.getElementById("fmDone").onclick = finishSetup;
     doc.getElementById("fmSkip").onclick = finishSetup;
     doc.getElementById("fmReset").onclick = function() {state.tasks=[];state.topics=[];state.vendors=[];state.products=[];state.setupDone=false;setupOpen=true;setupStep=1;saveState();render();};
-    var defaultHome = doc.getElementById("fmDefaultHome"), defaultStatus = doc.getElementById("fmDefaultStatus");
-    try {defaultHome.checked = storage && storage.getItem(DEFAULT_HOME_KEY) === "for-you";} catch (_error) {}
-    if (defaultHome.checked) defaultStatus.textContent = "已设为默认首页，仍可从导航查看最新资讯。";
-    defaultHome.onchange = function() {
-      try {if (!storage) throw new Error("storage unavailable");storage.setItem(DEFAULT_HOME_KEY, defaultHome.checked ? "for-you" : "all");defaultStatus.textContent = defaultHome.checked ? "下次打开网站首页时进入为你，仍可从导航查看最新资讯。" : "已恢复默认打开最新资讯。";}
-      catch (_error) {defaultHome.checked=false;defaultStatus.textContent="浏览器未允许保存设置，请通过导航进入为你。";}
-    };
 
     refs.customize.addEventListener("click", function () { setupOpen = true; render(); settingsDialog.scrollTop=0; });
     doc.getElementById("fmCloseSettings").onclick = finishSetup;

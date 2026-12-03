@@ -13,6 +13,7 @@ from release_guard import (  # noqa: E402
     PROTECTED_EVENT_IDS,
     ReleaseGuardError,
     assess_release,
+    assess_site_capacity,
     quarantine_new_stored_chrome,
 )
 from quarantine_content import main as quarantine_main  # noqa: E402
@@ -47,6 +48,18 @@ def protected_events():
 
 
 class ReleaseGuardTests(unittest.TestCase):
+    def test_capacity_uses_actual_files_and_counts_unknown_audio(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'audio').mkdir();(root/'media').mkdir()
+            (root/'audio'/'unknown-orphan.mp3').write_bytes(b'a'*70)
+            (root/'media'/'image.bin').write_bytes(b'b'*50)
+            with self.assertRaises(ReleaseGuardError):assess_site_capacity(root,site_limit=100,audio_limit=100,item_limit=100)
+            with self.assertRaises(ReleaseGuardError):assess_site_capacity(root,site_limit=200,audio_limit=60,item_limit=100)
+            with self.assertRaises(ReleaseGuardError):assess_site_capacity(root,site_limit=200,audio_limit=100,item_limit=60)
+            receipt=assess_site_capacity(root,site_limit=200,audio_limit=100,item_limit=100)
+            self.assertEqual(receipt['site_bytes'],120)
+            self.assertTrue((root/'audio'/'unknown-orphan.mp3').exists())
+
     def setUp(self):
         self.protected = protected_events()
         self.recent = event("recent-a")

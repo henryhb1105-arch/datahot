@@ -21,6 +21,20 @@ class ReleaseGuardError(ValueError):
     pass
 
 
+def assess_site_capacity(site_root, *, site_limit=850_000_000, audio_limit=300_000_000, item_limit=12_000_000):
+    """Check the actual deploy tree, including unreferenced audio and media."""
+    root=Path(site_root);total=audio=0;oversized=[]
+    for path in root.rglob('*'):
+        if not path.is_file():continue
+        size=path.stat().st_size;total+=size
+        if path.relative_to(root).parts[0]=='audio':
+            audio+=size
+            if size>item_limit:oversized.append(path.relative_to(root).as_posix())
+    if total>site_limit or audio>audio_limit or oversized:
+        raise ReleaseGuardError(f'published tree capacity exceeded: site={total}/{site_limit}, audio={audio}/{audio_limit}, oversized_audio={len(oversized)}')
+    return {'site_bytes':total,'audio_bytes':audio,'site_limit_bytes':site_limit,'audio_limit_bytes':audio_limit,'audio_item_limit_bytes':item_limit}
+
+
 def load_payload(path):
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(payload, dict) or not isinstance(payload.get("events"), list):
@@ -335,6 +349,7 @@ def main(argv=None):
             allow_shrink=args.allow_shrink,
             recent_days=args.recent_days,
         )
+        manifest['capacity']=assess_site_capacity(candidate_site)
     except (OSError, json.JSONDecodeError, ReleaseGuardError) as error:
         print(f"release guard blocked: {error}", file=sys.stderr)
         return 1

@@ -1,6 +1,9 @@
 import json
 import sys
 import tempfile
+import time
+import subprocess
+import wave
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -25,7 +28,7 @@ from tts_generate import (  # noqa: E402
     tts_process_lock,
     write_manifest,
 )
-from tts_text import build_tts_script, narration_hash  # noqa: E402
+from tts_text import build_tts_script, narration_hash, build_narration_plan, narration_chunks, safe_narration_cuts  # noqa: E402
 
 
 def event_fixture():
@@ -35,6 +38,7 @@ def event_fixture():
         "zh_summary": "企业开始让数据智能体理解业务语义、分析指标变化，并给出可以验证的决策建议。",
         "reason": "推荐理由：这代表数据平台从查询工具走向可执行的业务系统。",
         "full_zh": "## 关键进展\n\n团队开始建立评测和审计机制。\n\n```sql\nSELECT secret FROM users\n```\n\n详情 https://example.com/private",
+        "content_parse": {"status":"ready","quality_status":"pass","strategy":"semantic_container"},
         "content_blocks": [
             {"type": "heading", "children": [{"type": "text", "text": "关键进展"}]},
             {"type": "paragraph", "children": [{"type": "text", "text": "团队开始建立评测和审计机制。"}]},
@@ -59,6 +63,82 @@ def event_fixture():
 
 
 class TTSTextTests(unittest.TestCase):
+    def test_source_plan_keeps_dates_and_normal_summary_headings(self):
+        event = event_fixture()
+        event['content_blocks'] = [
+            {'type':'heading','level':2,'children':[{'type':'text','text':'核心观点'}]},
+            {'type':'paragraph','children':[{'type':'text','text':'服务在 2026-12-01 发布，支持两个隔离的计算节点，前提是使用同一个存储层。'}]},
+            {'type':'heading','level':2,'children':[{'type':'text','text':'摘要'}]},
+            {'type':'paragraph','children':[{'type':'text','text':'这是论文正式内容，读请求仍然受一致性限制，不能随意转移刚完成写入的查询。'}]},
+        ]
+        plan = build_narration_plan(event)
+        self.assertIn('2026-12-01', plan.text)
+        self.assertIn('论文正式内容', plan.text)
+        self.assertNotIn('推荐理由', plan.text)
+        self.assertEqual(plan.mode, 'full')
+
+    def test_ai_summary_without_clear_boundary_does_not_swallow_body(self):
+        event = event_fixture()
+        event['content_blocks'] = [
+            {'type':'paragraph','children':[{'type':'text','text':'AI摘要'}]},
+            {'type':'paragraph','children':[{'type':'text','text':'这里没有可靠的摘要结束标记，因此必须保守保留正文，不能把接下来的内容全部删除。'}]},
+        ]
+        self.assertIn('必须保守保留正文', build_narration_plan(event).text)
+
+    def test_failed_english_uses_chinese_summary_and_complete_end(self):
+        event = event_fixture(); event['translation_status'] = 'failed'
+        event['content_blocks'] = [{'type':'paragraph','children':[{'type':'text','text':'Since the launch of ChatGPT, employers, students, and institutions navigated a changed market.'}]}]
+        plan = build_narration_plan(event)
+        self.assertEqual(plan.mode, 'summary')
+        self.assertNotIn('Since', plan.text)
+        self.assertTrue(plan.text.endswith('。'))
+
+    def test_section_balancing_preserves_late_conclusion_and_source_order(self):
+        event = event_fixture(); rows=[]
+        for section in range(8):
+            rows.append({'type':'heading','level':2,'children':[{'type':'text','text':f'第{section}节'}]})
+            for paragraph in range(12):
+                text=f'第{section}节第{paragraph}段。'+('实验说明这些结论需要在具体条件下验证，读写隔离不能解决所有一致性要求。'*2)
+                rows.append({'type':'paragraph','children':[{'type':'text','text':text}]})
+        event['content_blocks']=rows
+        plan=build_narration_plan(event,1200)
+        self.assertEqual(plan.mode,'excerpt')
+        self.assertIn('第7节第11段',plan.text)
+        ids=[r['block'] for r in plan.selected]
+        self.assertEqual(ids,sorted(ids))
+        self.assertTrue(all(section['selected_blocks'] for section in plan.sections))
+        self.assertEqual(plan.source_hash,build_narration_plan(event,2000).source_hash)
+
+    def test_chunks_preserve_all_words_numbers_and_punctuation(self):
+        text=('计算层运行 Postgres，使用 Safekeeper 接收 WAL；1 TB 主库加 3 个副本仍共享持久存储。'*7)+'\n'+('abcdefghij '*30)+'完成。'
+        chunks=narration_chunks(text,60)
+        self.assertTrue(all(len(chunk)<=60 for chunk in chunks))
+        self.assertEqual(''.join(text.split()),''.join(''.join(chunks).split()))
+        self.assertTrue(all('abcdefghij' not in chunk or not chunk.endswith('abc') for chunk in chunks))
+        with self.assertRaises(ValueError):narration_chunks('a'*140,60)
+        text='记录 1,000 个请求，在 12:30 结束，存储使用 1 TB。'
+        for cut in safe_narration_cuts(text):
+            self.assertFalse(text[cut-1:cut+1] in {',0',':3',' T'})
+
+    def test_interview_keeps_whole_answers_conditions_and_pronoun_context(self):
+        event=event_fixture();rows=[]
+        for chapter in range(3):
+            rows.append({'type':'heading','level':2,'children':[{'type':'text','text':f'章节{chapter}'}]})
+            for unit in range(6):
+                question=['这个框架如何验证？','有哪些技术选择？','预算体制容易接受吗？','如何采集信息？','如何整理信息？','这个框架会不会限制自己？'][unit]
+                rows.append({'type':'paragraph','children':[{'type':'text','text':f'记者：{question}'}]})
+                rows.append({'type':'paragraph','children':[{'type':'text','text':f'受访者：章节{chapter}答复{unit}的开头。'}]})
+                rows.append({'type':'paragraph','children':[{'type':'text','text':f'章节{chapter}答复{unit}的证据。'+('需要把条件和前提解释清楚，才能进行实际验证。'*12)}]})
+                rows.append({'type':'paragraph','children':[{'type':'text','text':f'章节{chapter}答复{unit}的框架定义。'}]})
+        event['content_blocks']=rows
+        plan=build_narration_plan(event,1200)
+        selected={row['block'] for row in plan.selected}
+        for index,row in enumerate(rows):
+            text=row['children'][0]['text']
+            if text.startswith('记者：') and index in selected:self.assertIn(index+1,selected)
+            if '预算体制容易接受吗' in text:self.assertIn(index,selected)
+        self.assertIn('答复4的框架定义',plan.text)
+
     def test_script_is_bounded_deterministic_and_excludes_non_narrative_blocks(self):
         event = event_fixture()
         first = build_tts_script(event, maximum=220)
@@ -87,6 +167,46 @@ class TTSTextTests(unittest.TestCase):
 
 
 class TTSManifestTests(unittest.TestCase):
+    def test_unverified_rss_body_cannot_become_a_new_deep_narration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);event=event_fixture()
+            event['content_parse']['strategy']='rss_document_fallback'
+            manifest=empty_manifest('v1');legacy={'status':'ready','content_hash':'legacy','audio_path':'legacy.mp3'}
+            manifest['items'][event['event_id']]=dict(legacy)
+            self.assertEqual(select_jobs([event],manifest,root,'v1',profile='source-v2',event_ids=(event['event_id'],)),[])
+            self.assertEqual(manifest['items'][event['event_id']],legacy)
+
+    def test_version_migration_retains_legacy_ready_but_refreshes_changed_v2(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);path=root/'manifest.json';event=event_fixture()
+            event['content_blocks'][1]['children'][0]['text'] *= 8
+            job=select_jobs([event],empty_manifest('v1'),root,'v1')[0]
+            audio=root/job.audio_path;audio.parent.mkdir(parents=True);audio.write_bytes(b'old')
+            manifest=empty_manifest('v1');manifest['items'][job.event_id]={'status':'ready','audio_path':job.audio_path,'content_hash':job.content_hash}
+            write_manifest(path,manifest);loaded=load_manifest(path,'v1')
+            self.assertEqual(loaded['items'][job.event_id]['narration_mode'],'legacy-summary')
+            self.assertEqual(select_jobs([event],loaded,root,'v1',profile='source-v2'),[])
+            new=select_jobs([event],loaded,root,'v1',profile='source-v2',event_ids=(job.event_id,),synthesis_signature='model-v2')[0]
+            new_audio=root/new.audio_path;new_audio.parent.mkdir(parents=True,exist_ok=True);new_audio.write_bytes(b'new')
+            loaded['items'][job.event_id].update(content_hash=new.content_hash,audio_path=new.audio_path,text_version=new.text_version)
+            self.assertEqual(select_jobs([event],loaded,root,'v1',profile='source-v2',synthesis_signature='model-v2'),[])
+            self.assertEqual(len(select_jobs([event],loaded,root,'v1',profile='source-v2',synthesis_signature='model-v3')),1)
+            event['zh_title']+='新数据'
+            self.assertEqual(len(select_jobs([event],loaded,root,'v1',profile='source-v2',synthesis_signature='model-v2')),1)
+
+    def test_resume_queue_prioritizes_valid_old_job_and_rejects_changed_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);cache=root/'cache';cache.mkdir()
+            old=event_fixture();new=event_fixture();new['event_id']='bbbbbbbbbbbb';new['published']='2026-12-02T00:00:00+00:00'
+            for event in (old,new):event['content_blocks'][1]['children'][0]['text'] *= 8
+            manifest=empty_manifest('v1');jobs=select_jobs([old],manifest,root,'v1',3000,1,profile='source-v2',synthesis_signature='sig')
+            job=jobs[0];write_manifest(cache/'pending'/f'{job.event_id}.json',{'event_id':job.event_id,'source_hash':job.source_hash,'content_hash':job.content_hash,'synthesis_signature':'sig','started_at':'2026-12-01'})
+            pending=tts_generate.resumable_job_ids(cache,[old,new],manifest,root,'v1',3000,'sig')
+            self.assertEqual(pending,(old['event_id'],))
+            self.assertEqual(select_jobs([old,new],manifest,root,'v1',3000,1,profile='source-v2',synthesis_signature='sig',pending_ids=pending)[0].event_id,old['event_id'])
+            old['zh_title']+='变化'
+            self.assertEqual(tts_generate.resumable_job_ids(cache,[old,new],manifest,root,'v1',3000,'sig'),())
+            self.assertEqual(tts_generate.resumable_job_ids(cache,[new],manifest,root,'v1',3000,'sig'),())
     def test_manifest_round_trip_and_cache_hit(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -143,6 +263,120 @@ class TTSManifestTests(unittest.TestCase):
 
 
 class TTSMemoryGuardTests(unittest.TestCase):
+    def test_identical_segment_reuses_cache_after_chunker_change_but_not_voice_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=SimpleNamespace(cache_dir=Path(directory),model_source='local',reference_audio=Path('voice.wav'),reference_text_file=Path('voice.txt'),device='mps')
+            identity={'worker_code_sha256':tts_generate.worker_code_hash(),'voice':'same','chunker_code_sha256':'old','mps_high_watermark':'.65','mps_low_watermark':'.50'}
+            first=tts_generate.CachedChunkBackend(args,identity,time.monotonic()+300)
+            text='这段完整文字没有变化，已经完成的音频应当复用。'
+            wav,meta,expected=first._cache_paths(text)
+            with wave.open(str(wav),'wb') as output:output.setparams((1,2,24000,2400,'NONE','not compressed'));output.writeframes(b'\0'*4800)
+            digest=tts_generate.file_hash(wav);write_manifest(meta,{**expected,'audio_sha256':digest,'worker_metrics':{'characters':len(text)}})
+            second=tts_generate.CachedChunkBackend(args,{**identity,'chunker_code_sha256':'new'},time.monotonic()+300)
+            with patch.object(tts_generate,'audio_info',return_value={'duration_seconds':.1}),patch.object(tts_generate.subprocess,'Popen',side_effect=AssertionError('must not repeat GPU')):
+                reused=second._part(text)
+            self.assertEqual(tts_generate.file_hash(reused),digest);self.assertEqual(second.hits,1);self.assertEqual(second.generated,0)
+            changed=tts_generate.CachedChunkBackend(args,{**identity,'voice':'changed'},time.monotonic()+300)
+            with patch.object(tts_generate.subprocess,'Popen',side_effect=RuntimeError('generation required')):
+                with self.assertRaisesRegex(RuntimeError,'generation required'):changed._part(text)
+
+    def test_oversized_article_does_not_poison_the_resume_queue(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);backend=tts_generate.CachedChunkBackend(SimpleNamespace(cache_dir=root/'cache'),{},time.monotonic()+300)
+            event=event_fixture();manifest=empty_manifest('v1');job=select_jobs([event],manifest,root,'v1')[0]
+            manifest['items'][job.event_id]={'status':'ready','content_hash':'legacy','audio_path':'old'}
+            with patch.object(backend,'synthesize',side_effect=tts_generate.ItemCapacityExceeded()):
+                self.assertEqual(tts_generate.process_jobs([job],manifest,root,backend,'v1'),(0,0))
+            self.assertFalse((backend.cache_dir/'pending'/f'{job.event_id}.json').exists())
+            self.assertTrue((backend.cache_dir/'deferred'/f'{job.event_id}.json').exists())
+            self.assertEqual(select_jobs([event],manifest,root,'v1',deferred_ids=(job.event_id,)),[])
+            self.assertEqual(manifest['items'][job.event_id]['content_hash'],'legacy')
+
+    def test_oom_fallback_never_bisects_a_formatted_number(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=SimpleNamespace(cache_dir=Path(directory),model_source='local',reference_audio=Path('voice.wav'),reference_text_file=Path('voice.txt'),device='mps')
+            backend=tts_generate.CachedChunkBackend(args,{'mps_high_watermark':'.65','mps_low_watermark':'.50'},time.monotonic()+300)
+            process=SimpleNamespace(pid=54321,wait=lambda timeout:75,poll=lambda:75)
+            text='说明'*10+'1,000'+'结果'*10+'。'
+            with patch.object(tts_generate.subprocess,'Popen',return_value=process),patch.object(backend,'_part') as retry:
+                with self.assertRaises(RuntimeError):tts_generate.CachedChunkBackend._part(backend,text)
+                retry.assert_not_called()
+            self.assertFalse(tts_generate._legacy_retry_boundaries_match(text))
+
+    def test_wall_clock_limit_covers_work_outside_model_subprocess(self):
+        with self.assertRaises(tts_generate.GenerationDeadline):
+            with tts_generate.generation_time_limit(.02):time.sleep(.1)
+
+    def test_frozen_worker_is_standalone_and_rejects_wrong_identity_before_model_load(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);backend=tts_generate.CachedChunkBackend(SimpleNamespace(cache_dir=root),{},time.monotonic()+300)
+            source=backend.worker_path.read_text()
+            self.assertNotIn('from tts_text import',source)
+            self.assertNotIn('from lite_data import',source)
+            request=root/'request.json';request.write_text(json.dumps({'expected_worker_sha256':'wrong'}))
+            result=subprocess.run([sys.executable,str(backend.worker_path),'--chunk-worker',str(request),'--chunk-output',str(root/'out.wav')],capture_output=True,timeout=10)
+            self.assertEqual(result.returncode,76)
+            self.assertFalse((root/'out.wav').exists())
+
+    def test_corrupt_final_cache_is_rebuilt_from_segments(self):
+        for broken in ('not-json',json.dumps({'source_hash':'wrong','audio_sha256':'wrong'})):
+            with self.subTest(broken=broken),tempfile.TemporaryDirectory() as directory:
+                root=Path(directory);args=SimpleNamespace(cache_dir=root/'cache')
+                backend=tts_generate.CachedChunkBackend(args,{},time.monotonic()+300)
+                job=select_jobs([event_fixture()],empty_manifest('v1'),root,'v1')[0]
+                final=backend.cache_dir/'final'/f'{job.content_hash}.mp3';final.parent.mkdir();final.write_bytes(b'broken')
+                final.with_suffix('.json').write_text(broken)
+                def encode(_input,output,**_kwargs):output.write_bytes(b'valid mp3 fixture')
+                info={'duration_seconds':45,'bytes':17,'sha256':'validated-fixture'}
+                manifest=empty_manifest('v1')
+                with patch.object(backend,'synthesize',return_value=45) as synthesize,patch.object(tts_generate,'encode_mp3',side_effect=encode),patch.object(tts_generate,'audio_info',return_value=info):
+                    self.assertEqual(tts_generate.process_jobs([job],manifest,root,backend,'v1'),(1,0))
+                    synthesize.assert_called_once()
+                self.assertEqual(manifest['items'][job.event_id]['status'],'ready')
+                self.assertEqual((root/job.audio_path).read_bytes(),b'valid mp3 fixture')
+
+    def test_published_capacity_uses_published_baseline_not_partial_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'audio').mkdir();(root/'audio'/'new.mp3').write_bytes(b'new')
+            listing='100644 blob abc 400\tdata/latest.json\n100644 blob def 900\tmedia/full.png\n100644 blob ghi 200\taudio/orphan.mp3\n'
+            with patch.object(tts_generate.subprocess,'run',return_value=SimpleNamespace(stdout=listing)):
+                capacity=tts_generate.published_capacity(root,'origin/gh-pages')
+            self.assertEqual(capacity['site_bytes'],1503)
+            self.assertEqual(capacity['audio_bytes'],203)
+
+    def test_capacity_defers_without_removing_existing_ready_or_calling_backend(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);event=event_fixture();manifest=empty_manifest('v1')
+            job=select_jobs([event],manifest,root,'v1')[0]
+            manifest['items'][job.event_id]={'status':'ready','content_hash':'legacy','audio_path':'old'}
+            backend=SimpleNamespace(synthesize=lambda *_:self.fail('must not generate past capacity'))
+            result=tts_generate.process_jobs([job],manifest,root,backend,'v1',capacity={'audio_bytes':tts_generate.MAX_AUDIO_BYTES,'site_bytes':1,'files':{}})
+            self.assertEqual(result,(0,0));self.assertEqual(manifest['items'][job.event_id]['content_hash'],'legacy')
+
+    def test_failed_replacement_preserves_playable_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);manifest=empty_manifest('v1');job=select_jobs([event_fixture()],manifest,root,'v1')[0]
+            legacy={'status':'ready','content_hash':'old','audio_path':'old.mp3'};manifest['items'][job.event_id]=dict(legacy)
+            def fail(*_):raise RuntimeError('synthesis stopped')
+            result=tts_generate.process_jobs([job],manifest,root,SimpleNamespace(synthesize=fail),'v1')
+            self.assertEqual(result,(0,1));self.assertEqual(manifest['items'][job.event_id],legacy)
+
+    def test_interrupted_worker_is_killed_before_lock_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            args=SimpleNamespace(cache_dir=Path(directory),model_source='local',reference_audio=Path('voice.wav'),reference_text_file=Path('voice.txt'),device='mps')
+            backend=tts_generate.CachedChunkBackend(args,{'mps_high_watermark':'.65','mps_low_watermark':'.50'},time.monotonic()+300)
+            class Process:
+                pid=54321
+                calls=0
+                def wait(self,timeout):
+                    self.calls+=1
+                    if self.calls==1:raise KeyboardInterrupt()
+                    return -9
+                def poll(self):return None
+            with patch.object(tts_generate.subprocess,'Popen',return_value=Process()),patch.object(tts_generate.os,'killpg') as kill:
+                with self.assertRaises(KeyboardInterrupt):backend._part('这是一段需要安全取消的完整测试句子。')
+                kill.assert_called_once_with(54321,tts_generate.signal.SIGKILL)
+
     def test_default_batch_is_one_event(self):
         self.assertEqual(DEFAULT_MAX_EVENTS_PER_RUN, 1)
         events = []
@@ -270,6 +504,15 @@ class TTSMemoryGuardTests(unittest.TestCase):
 
 
 class TTSDetailRenderingTests(unittest.TestCase):
+    def test_content_identity_is_explicit_and_audio_remains_lazy(self):
+        for mode,label in [('full','正文朗读'),('excerpt','原文选读'),('summary','摘要朗读'),('legacy-summary','摘要朗读')]:
+            with self.subTest(mode=mode):
+                _,player,_=build_site.render_tts_ui({'status':'ready','audio_path':'audio/2026/08/0123456789ab-aaaaaaaaaaaa.mp3','duration_seconds':900,'narration_mode':mode})
+                self.assertIn(f'<b>{label}</b>',player)
+                self.assertIn('preload="none"',player)
+                self.assertIn('约 15 分钟',player)
+                self.assertNotIn('精华朗读',player)
+
     def test_ready_audio_renders_accessible_player(self):
         item = {
             "status": "ready",
@@ -281,9 +524,9 @@ class TTSDetailRenderingTests(unittest.TestCase):
         self.assertIn("data-tts-player", page)
         self.assertIn("../audio/2026/08/0123456789ab-aaaaaaaaaaaa.mp3", page)
         self.assertIn('src="../tts-player.js"', page)
-        self.assertIn("aria-label=\"文章精华朗读\"", page)
-        self.assertIn('aria-label="速听" title="速听"', page)
-        self.assertIn('class="sbtn-label" data-tts-open-label>速听</span>', page)
+        self.assertIn("aria-label=\"摘要朗读\"", page)
+        self.assertIn('aria-label="朗读" title="朗读"', page)
+        self.assertIn('class="sbtn-label" data-tts-open-label>朗读</span>', page)
         self.assertNotIn("听这篇", page)
 
     def test_missing_or_unsafe_audio_hides_player(self):

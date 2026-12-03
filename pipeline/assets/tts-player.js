@@ -53,7 +53,7 @@
     function updateState(label, message) {
       toggle.textContent = label;
       toggle.setAttribute("aria-label", label + "朗读");
-      var actionLabel = label === "播放" ? "速听" : label;
+      var actionLabel = label === "播放" ? "朗读" : label;
       if (openLabel) openLabel.textContent = actionLabel;
       openButton.setAttribute("aria-label", actionLabel);
       openButton.setAttribute("title", actionLabel);

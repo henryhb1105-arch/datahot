@@ -99,6 +99,6 @@ test("button reveals player, plays, pauses and updates the selected rate", async
   assert.equal(storage.get("datahot_tts_rate_v1"), "1.5");
   audio.ended = true;
   audio.listeners.ended();
-  assert.equal(openLabel.textContent, "速听");
-  assert.equal(open.attributes["aria-label"], "速听");
+  assert.equal(openLabel.textContent, "朗读");
+  assert.equal(open.attributes["aria-label"], "朗读");
 });

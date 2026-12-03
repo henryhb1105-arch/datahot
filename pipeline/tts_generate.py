@@ -4,14 +4,21 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import fcntl
 import gc
+import hashlib
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import time
+import threading
+import wave
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -19,7 +26,10 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from lite_data import is_list_eligible
-from tts_text import DEFAULT_MAX_CHARACTERS, TEXT_VERSION, build_tts_script, narration_hash
+from information_value import promotion_review_required
+from pending_original import is_pending_original
+from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
+                      build_tts_script, build_narration_plan, narration_chunks, safe_narration_cuts, narration_hash)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +39,11 @@ DEFAULT_VOICE_VERSION = "datahot-anchor-v1"
 DEFAULT_MAX_EVENTS_PER_RUN = 1
 DEFAULT_LOCK_FILE = Path(tempfile.gettempdir()) / "datahot-tts.lock"
 MANIFEST_VERSION = 1
+SYNTHESIS_VERSION = 'qwen-1.7b-safe-clauses-v2'
+DEFAULT_CACHE_DIR = Path.home() / '.datahot-tts' / 'cache' / 'source-v2'
+MAX_AUDIO_BYTES = 300_000_000
+MAX_SITE_BYTES = 850_000_000
+MAX_ITEM_BYTES = 12_000_000
 AUDIO_PATH_RE = re.compile(
     r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$"
 )
@@ -41,6 +56,10 @@ class NarrationJob:
     content_hash: str
     audio_path: str
     published: str
+    source_hash: str = ''
+    mode: str = 'summary'
+    text_version: str = TEXT_VERSION
+    plan: dict | None = None
 
 
 class TTSAlreadyRunningError(RuntimeError):
@@ -52,6 +71,7 @@ def tts_process_lock(path: Path) -> Iterator[None]:
     """Keep model loading single-instance across workflow and manual runs."""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle = path.open("a+", encoding="utf-8")
+    previous_term = None
     try:
         try:
             fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -63,8 +83,14 @@ def tts_process_lock(path: Path) -> Iterator[None]:
         handle.truncate()
         handle.write(f"pid={os.getpid()}\n")
         handle.flush()
+        if threading.current_thread() is threading.main_thread():
+            previous_term=signal.getsignal(signal.SIGTERM)
+            def terminate(_signum,_frame):
+                raise KeyboardInterrupt('TTS termination requested')
+            signal.signal(signal.SIGTERM,terminate)
         yield
     finally:
+        if previous_term is not None:signal.signal(signal.SIGTERM,previous_term)
         try:
             fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
         finally:
@@ -94,8 +120,14 @@ def load_manifest(path: Path, voice_version: str) -> dict:
         return empty_manifest(voice_version)
     if not isinstance(payload, dict) or not isinstance(payload.get("items"), dict):
         return empty_manifest(voice_version)
-    if payload.get("voice_version") != voice_version or payload.get("text_version") != TEXT_VERSION:
-        return empty_manifest(voice_version)
+    # Top-level versions describe the writer, not every existing asset. Keep
+    # previously playable entries until a complete replacement is committed.
+    for entry in payload['items'].values():
+        if isinstance(entry, dict):
+            entry.setdefault('voice_version', payload.get('voice_version', voice_version))
+            entry.setdefault('text_version', payload.get('text_version', TEXT_VERSION))
+            entry.setdefault('narration_mode', 'legacy-summary')
+    payload['voice_version'] = voice_version
     payload["version"] = MANIFEST_VERSION
     return payload
 
@@ -142,22 +174,39 @@ def select_jobs(
     voice_version: str,
     maximum: int = DEFAULT_MAX_CHARACTERS,
     max_events: int = DEFAULT_MAX_EVENTS_PER_RUN,
+    profile: str = 'legacy',
+    event_ids: tuple[str, ...] = (),
+    synthesis_signature: str = '',
+    pending_ids: tuple[str, ...] = (),
+    deferred_ids: tuple[str, ...] = (),
 ) -> list[NarrationJob]:
     limit = max(0, max_events)
     if limit == 0:
         return []
-    candidates = [event for event in events if is_list_eligible(event)]
+    candidates = [event for event in events if is_list_eligible(event)
+                  and (profile != 'source-v2' or (not promotion_review_required(event) and not is_pending_original(event)))]
     candidates.sort(key=_event_date, reverse=True)
+    if pending_ids:
+        rank={event_id:index for index,event_id in enumerate(pending_ids)}
+        candidates.sort(key=lambda event:rank.get(str(event.get('event_id')),len(rank)))
     jobs = []
     items = manifest.get("items", {})
     for event in candidates:
         event_id = str(event.get("event_id") or "")
         if not re.fullmatch(r"[a-f0-9]{12}", event_id):
             continue
-        text = build_tts_script(event, maximum=maximum)
+        if event_ids and event_id not in event_ids:
+            continue
+        if not event_ids and event_id in deferred_ids:continue
+        old = items.get(event_id, {})
+        if profile == 'source-v2' and not event_ids and event_id not in pending_ids and isinstance(old, dict) and old.get('status') == 'ready' and old.get('text_version',TEXT_VERSION)!=SOURCE_TEXT_VERSION and _safe_audio_file(site_root,str(old.get('audio_path') or '')) and (site_root / old['audio_path']).is_file():
+            continue  # No surprise historical backfill when the profile changes.
+        plan = build_narration_plan(event, target=maximum) if profile == 'source-v2' else None
+        text = plan.text if plan else build_tts_script(event, maximum=maximum)
         if len(text) < 80:
             continue
-        content_hash = narration_hash(text, voice_version)
+        version = SOURCE_TEXT_VERSION if plan else TEXT_VERSION
+        content_hash = narration_hash(text, voice_version, version + synthesis_signature + (plan.source_hash if plan else ''))
         if _ready_entry_matches(items.get(event_id), content_hash, site_root):
             continue
         jobs.append(NarrationJob(
@@ -166,6 +215,8 @@ def select_jobs(
             content_hash=content_hash,
             audio_path=_audio_relative_path(event, content_hash),
             published=str(event.get("published") or event.get("first_seen") or ""),
+            source_hash=plan.source_hash if plan else '', mode=plan.mode if plan else 'summary',
+            text_version=version, plan=plan.to_dict() if plan else None,
         ))
         if len(jobs) >= limit:
             break
@@ -300,7 +351,354 @@ def encode_mp3(input_wav: Path, output_mp3: Path, bitrate: str = "64k") -> None:
         "ffmpeg", "-y", "-v", "error", "-i", str(input_wav),
         "-af", "loudnorm=I=-16:LRA=11:TP=-1.5",
         "-ac", "1", "-ar", "24000", "-b:a", bitrate, str(output_mp3),
-    ], check=True)
+    ], check=True, timeout=120)
+
+
+class GenerationDeadline(RuntimeError):
+    pass
+
+
+class ItemCapacityExceeded(ValueError):
+    pass
+
+
+@contextmanager
+def generation_time_limit(seconds: float) -> Iterator[None]:
+    """Bound model work, cache validation and encoding by one wall-clock timer."""
+    if threading.current_thread() is not threading.main_thread():
+        yield;return
+    previous=signal.getsignal(signal.SIGALRM)
+    def expired(_signum,_frame):raise GenerationDeadline('generation wall-clock budget reached')
+    signal.signal(signal.SIGALRM,expired)
+    prior_timer=signal.setitimer(signal.ITIMER_REAL,seconds)
+    try:yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL,*prior_timer)
+        signal.signal(signal.SIGALRM,previous)
+
+
+def file_hash(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open('rb') as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def audio_info(path: Path, *, decode: bool = True) -> dict:
+    result = subprocess.run(['ffprobe','-v','error','-show_entries',
+        'format=duration:stream=sample_rate,channels','-of','json',str(path)],
+        check=True, capture_output=True, text=True, timeout=30)
+    data = json.loads(result.stdout)
+    duration = float(data['format']['duration'])
+    streams = data.get('streams') or []
+    if duration <= 0 or len(streams) != 1 or int(streams[0]['channels']) != 1:
+        raise ValueError('invalid narration audio stream')
+    if decode:
+        subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(path),'-f','null','-'],
+                       check=True, capture_output=True, timeout=60)
+    return {'duration_seconds': duration, 'sample_rate': int(streams[0]['sample_rate']),
+            'bytes': path.stat().st_size, 'sha256': file_hash(path)}
+
+
+def synthesis_identity(args: argparse.Namespace) -> dict:
+    """Fingerprint inputs that affect audio, never copy private voice material."""
+    from importlib.metadata import version, PackageNotFoundError
+    model = Path(args.model_source)
+    model_files = [path for path in sorted(model.rglob('*')) if path.is_file() and path.suffix in {'.json','.safetensors','.bin'}]
+    if not model_files:
+        raise ValueError('local model has no fingerprintable weights/configuration')
+    model_hash = hashlib.sha256()
+    for path in model_files:
+        model_hash.update(str(path.relative_to(model)).encode());model_hash.update(file_hash(path).encode())
+    packages = {}
+    for name in ['torch','qwen-tts','soundfile','transformers']:
+        try: packages[name] = version(name)
+        except PackageNotFoundError: packages[name] = 'unavailable'
+    ffmpeg = subprocess.run(['ffmpeg','-version'],capture_output=True,text=True,check=True).stdout.splitlines()[0]
+    chunk_source=Path(__file__).with_name('tts_text.py').read_text()
+    chunk_nodes=[ast.dump(node,include_attributes=False) for node in ast.parse(chunk_source).body
+                 if isinstance(node,ast.FunctionDef) and node.name in {'narration_chunks','safe_narration_cuts'}]
+    return {'version':SYNTHESIS_VERSION, 'model_sha256':model_hash.hexdigest(),
+            'worker_code_sha256':worker_code_hash(),
+            'chunker_code_sha256':identity_hash({'functions':chunk_nodes}),
+            'reference_audio_sha256':file_hash(args.reference_audio),
+            'reference_text_sha256':file_hash(args.reference_text_file),
+            'voice_version':args.voice_version,'device':args.device,'dtype':'float16' if args.device!='cpu' else 'float32',
+            'attention':'sdpa','language':'Chinese','non_streaming_mode':False,
+            'seed':'sha256-text-first-32-bits','do_sample':True,'max_tokens':'max(192,min(768,characters*6))',
+            'chunk_characters':100,'pause_seconds':.14,'bitrate':args.bitrate,
+            'encode':'mono-24000-loudnorm-I-16-LRA11-TP-1.5','ffmpeg':ffmpeg,'packages':packages,
+            'guard':'repository-owned-isolated-worker-v2',
+            'mps_high_watermark':os.getenv('PYTORCH_MPS_HIGH_WATERMARK_RATIO','.65'),
+            'mps_low_watermark':os.getenv('PYTORCH_MPS_LOW_WATERMARK_RATIO','.50')}
+
+
+def identity_hash(identity: dict) -> str:
+    return hashlib.sha256(json.dumps(identity,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+
+def worker_code_hash() -> str:
+    selected={node.name:ast.dump(node,include_attributes=False) for node in ast.parse(Path(__file__).read_text()).body
+              if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name in {'QwenVoiceCloneBackend','chunk_worker','_release_accelerator_memory'}}
+    return identity_hash(selected)
+
+
+def worker_snapshot_source() -> str:
+    """Self-contained worker: no imports from a mutable checkout during a run."""
+    source=Path(__file__).read_text();tree=ast.parse(source)
+    names={'identity_hash','worker_code_hash','QwenVoiceCloneBackend','chunk_worker','_release_accelerator_memory'}
+    pieces=[ast.get_source_segment(source,node) for node in tree.body
+            if isinstance(node,(ast.FunctionDef,ast.ClassDef)) and node.name in names]
+    header='from __future__ import annotations\nimport argparse, ast, gc, hashlib, json\nfrom pathlib import Path\n'
+    entry='''
+if __name__ == '__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--chunk-worker',type=Path,required=True)
+    parser.add_argument('--chunk-output',type=Path,required=True)
+    args=parser.parse_args()
+    request=json.loads(args.chunk_worker.read_text())
+    if request.get('expected_worker_sha256') != worker_code_hash():
+        raise SystemExit(76)
+    raise SystemExit(chunk_worker(args.chunk_worker,args.chunk_output))
+'''
+    return header+'\n\n'.join(pieces)+'\n'+entry
+
+
+def _join_wavs(paths: list[Path], output: Path, pause_seconds: float = .14) -> float:
+    with wave.open(str(paths[0]),'rb') as first:
+        parameters=first.getparams()
+    frames=0
+    with wave.open(str(output),'wb') as target:
+        target.setparams(parameters)
+        silence=b'\x00' * (round(parameters.framerate*pause_seconds)*parameters.sampwidth*parameters.nchannels)
+        for index,path in enumerate(paths):
+            with wave.open(str(path),'rb') as source:
+                actual=source.getparams()
+                if (actual.nchannels,actual.sampwidth,actual.framerate)!=(parameters.nchannels,parameters.sampwidth,parameters.framerate):
+                    raise ValueError('inconsistent cached chunk audio format')
+                if index:target.writeframes(silence);frames+=len(silence)//parameters.sampwidth//parameters.nchannels
+                target.writeframes(source.readframes(source.getnframes()));frames+=source.getnframes()
+    return frames / parameters.framerate
+
+
+class CachedChunkBackend:
+    """One bounded child per chunk; cache survives checkout cleanup and retries."""
+    def __init__(self, args: argparse.Namespace, identity: dict, deadline: float):
+        self.args=args;self.identity=identity;self.deadline=deadline
+        self.signature=identity_hash(identity);self.cache_dir=args.cache_dir.expanduser()
+        self.cache_dir.mkdir(parents=True,exist_ok=True,mode=0o700)
+        self.cache_dir.chmod(0o700)
+        self.hits=0;self.generated=0
+        identities=self.cache_dir/'identities';identities.mkdir(exist_ok=True,mode=0o700)
+        write_manifest(identities/(self.signature+'.json'),identity)
+        self.compatible_signatures=[]
+        generation={key:value for key,value in identity.items() if key!='chunker_code_sha256'}
+        for path in identities.glob('*.json'):
+            try:
+                prior=json.loads(path.read_text())
+                if path.stem!=self.signature and identity_hash(prior)==path.stem and {key:value for key,value in prior.items() if key!='chunker_code_sha256'}==generation:
+                    self.compatible_signatures.append(path.stem)
+            except (OSError,ValueError):continue
+        self.worker_hash=worker_code_hash()
+        if identity.get('worker_code_sha256',self.worker_hash)!=self.worker_hash:
+            raise ValueError('worker changed after synthesis identity was computed')
+        runtime=self.cache_dir/'runtime';runtime.mkdir(exist_ok=True,mode=0o700)
+        source=worker_snapshot_source()
+        self.worker_path=runtime/(hashlib.sha256(source.encode()).hexdigest()+'.py')
+        if not self.worker_path.exists():
+            temporary=self.worker_path.with_suffix('.tmp');temporary.write_text(source);temporary.chmod(0o600);temporary.replace(self.worker_path)
+
+    def mark_pending(self,job: NarrationJob) -> None:
+        path=self.cache_dir/'pending'/f'{job.event_id}.json'
+        previous={}
+        try:previous=json.loads(path.read_text())
+        except (OSError,ValueError):pass
+        same=previous.get('content_hash')==job.content_hash
+        write_manifest(path,{'event_id':job.event_id,'content_hash':job.content_hash,
+            'source_hash':job.source_hash,'synthesis_signature':self.signature,
+            'started_at':previous.get('started_at') if same else utc_now().isoformat()})
+
+    def mark_complete(self,job: NarrationJob) -> None:
+        for state in ('pending','deferred'):
+            path=self.cache_dir/state/f'{job.event_id}.json'
+            if path.is_file():path.unlink()
+
+    def mark_deferred(self,job: NarrationJob) -> None:
+        write_manifest(self.cache_dir/'deferred'/f'{job.event_id}.json',{
+            'event_id':job.event_id,'content_hash':job.content_hash,'source_hash':job.source_hash,
+            'synthesis_signature':self.signature,'reason':'per_article_capacity','started_at':utc_now().isoformat()})
+        pending=self.cache_dir/'pending'/f'{job.event_id}.json'
+        if pending.is_file():pending.unlink()
+
+    def _cache_paths(self, text: str) -> tuple[Path,Path,dict]:
+        expected={'synthesis_signature':self.signature,'text_sha256':hashlib.sha256(text.encode()).hexdigest()}
+        key=identity_hash(expected);directory=self.cache_dir/'segments'/key[:2]
+        directory.mkdir(parents=True,exist_ok=True,mode=0o700)
+        return directory/(key+'.wav'),directory/(key+'.json'),expected
+
+    def _part(self,text: str,depth: int=0) -> Path:
+        output,meta,expected=self._cache_paths(text)
+        if not output.is_file():
+            for signature in self.compatible_signatures:
+                prior_expected={**expected,'synthesis_signature':signature};key=identity_hash(prior_expected)
+                prior=self.cache_dir/'segments'/key[:2]/(key+'.wav')
+                try:
+                    record=json.loads(prior.with_suffix('.json').read_text())
+                    if not all(record.get(k)==v for k,v in prior_expected.items()) or record.get('audio_sha256')!=file_hash(prior):continue
+                    # Direct synthesis of identical text is independent of the
+                    # article chunker. A legacy OOM join can only be reused when
+                    # all possible retry boundaries remain identical and safe.
+                    if not record.get('worker_metrics') and not record.get('verified_worker_code_sha256'):
+                        if record.get('retry_boundary_sha256'):
+                            if record['retry_boundary_sha256']!=self.identity.get('chunker_code_sha256'):continue
+                        elif not _legacy_retry_boundaries_match(text):continue
+                    audio_info(prior)
+                    temporary=output.with_suffix('.tmp.wav');shutil.copyfile(prior,temporary);temporary.replace(output)
+                    write_manifest(meta,{**record,**expected,'provenance_signature':signature})
+                    break
+                except (OSError,ValueError,subprocess.SubprocessError):continue
+        if output.is_file() and meta.is_file():
+            try:
+                record=json.loads(meta.read_text())
+                if all(record.get(k)==v for k,v in expected.items()) and record.get('audio_sha256')==file_hash(output):
+                    audio_info(output);self.hits+=1;return output
+            except (OSError,ValueError,subprocess.SubprocessError):pass
+        remaining=self.deadline-time.monotonic()
+        if remaining < 150:raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
+        with tempfile.TemporaryDirectory(prefix='render-',dir=self.cache_dir) as raw:
+            directory=Path(raw);request=directory/'request.json';wav=directory/'chunk.wav';log=directory/'worker.log'
+            request.write_text(json.dumps({'text':text,'model_source':self.args.model_source,
+                'reference_audio':str(self.args.reference_audio),'reference_text_file':str(self.args.reference_text_file),
+                'device':self.args.device,'expected_worker_sha256':self.worker_hash}));request.chmod(0o600)
+            env=os.environ.copy()
+            # Suppress only the child's hidden monkeypatch: its OOM fallback
+            # bisects words. Keep the same host MPS memory ceilings instead.
+            env['DATAHOT_TTS_MEMORY_GUARD_WORKER']='1'
+            env['PYTORCH_MPS_HIGH_WATERMARK_RATIO']=self.identity['mps_high_watermark']
+            env['PYTORCH_MPS_LOW_WATERMARK_RATIO']=self.identity['mps_low_watermark']
+            started=time.monotonic()
+            with log.open('wb') as stream:
+                process=subprocess.Popen([sys.executable,str(self.worker_path),'--chunk-worker',str(request),'--chunk-output',str(wav)],
+                    stdout=stream,stderr=subprocess.STDOUT,env=env,start_new_session=True)
+                try:
+                    try:code=process.wait(timeout=min(300,remaining-130))
+                    except subprocess.TimeoutExpired:code=124
+                finally:
+                    if process.poll() is None:
+                        try:os.killpg(process.pid,signal.SIGKILL)
+                        except ProcessLookupError:pass
+                        process.wait(timeout=10)
+            if code in {75,124} and depth < 2:
+                # Retry only at an existing clause/word boundary. Completed
+                # halves are independently cached if another run must resume.
+                cuts=[cut for cut in safe_narration_cuts(text) if 16<=cut<=len(text)-16]
+                if cuts:
+                    cut=min(cuts,key=lambda value:abs(value-len(text)/2))
+                    left=self._part(text[:cut].strip(),depth+1);right=self._part(text[cut:].strip(),depth+1)
+                    _join_wavs([left,right],wav)
+                    code=0
+            if code:raise RuntimeError(f'isolated synthesis failed (exit {code}); existing narration retained')
+            metrics={}
+            for line in log.read_text(errors='replace').splitlines():
+                if line.startswith('{'):
+                    try:
+                        candidate=json.loads(line)
+                        if candidate.get('status')=='ready':metrics={key:candidate[key] for key in ('characters','duration_seconds','mps_peak_bytes') if key in candidate}
+                    except ValueError:pass
+            info=audio_info(wav)
+            if info['sample_rate']!=24000:raise ValueError('unexpected narration sample rate')
+            # Never cache a generation that likely stopped at the token ceiling.
+            token_limit=max(192,min(768,len(text)*6))
+            if info['duration_seconds']>=token_limit/12.5*.98:raise ValueError('possible token-limited narration ending')
+            temporary=output.with_suffix('.tmp.wav');shutil.copyfile(wav,temporary);temporary.replace(output)
+            write_manifest(meta,{**expected,'audio_sha256':info['sha256'],'duration_seconds':info['duration_seconds'],
+                'worker_metrics':metrics,'retry_boundary_sha256':self.identity.get('chunker_code_sha256'),
+                'elapsed_seconds':round(time.monotonic()-started,2)})
+            self.generated+=1
+            print(f'[tts] chunk ready characters={len(text)} seconds={info["duration_seconds"]:.1f} elapsed={time.monotonic()-started:.1f}',flush=True)
+            return output
+
+    def synthesize(self,text: str,output_wav: Path) -> float:
+        paths=[];seconds=0
+        raw_bitrate=str(getattr(self.args,'bitrate','64k'))
+        bits=int(raw_bitrate[:-1])*1000 if raw_bitrate.lower().endswith('k') else int(raw_bitrate)
+        if bits<=0:raise ValueError('audio bitrate must be positive')
+        for chunk in narration_chunks(text):
+            part=self._part(chunk);paths.append(part)
+            with wave.open(str(part),'rb') as source:seconds+=source.getnframes()/source.getframerate()+.14
+            if seconds*bits/8 > MAX_ITEM_BYTES-64_000:
+                raise ItemCapacityExceeded('complete narration would exceed per-article capacity')
+        return _join_wavs(paths,output_wav)
+
+    def close(self) -> None:
+        print(f'[tts] cache_hits={self.hits} ready_cache_parts={self.generated}',flush=True)
+
+
+def _legacy_retry_boundaries_match(text: str,depth: int=0) -> bool:
+    old=[m.end() for m in re.finditer(r'[。！？!?；;，,：:]|\s+',text) if 16<=m.end()<=len(text)-16]
+    new=[cut for cut in safe_narration_cuts(text) if 16<=cut<=len(text)-16]
+    if not old:return not new
+    if not new:return False
+    before=min(old,key=lambda value:abs(value-len(text)/2));after=min(new,key=lambda value:abs(value-len(text)/2))
+    if before!=after:return False
+    return depth>=2 or (_legacy_retry_boundaries_match(text[:after].strip(),depth+1) and _legacy_retry_boundaries_match(text[after:].strip(),depth+1))
+
+
+def chunk_worker(request_path: Path,output: Path) -> int:
+    request=json.loads(request_path.read_text())
+    import torch
+    torch.manual_seed(int(hashlib.sha256(request['text'].encode()).hexdigest()[:8],16))
+    backend=None
+    try:
+        backend=QwenVoiceCloneBackend(request['model_source'],Path(request['reference_audio']),
+            Path(request['reference_text_file']).read_text().strip(),device=request['device'])
+        wavs,rate=backend.model.generate_voice_clone(text=request['text'],language='Chinese',
+            voice_clone_prompt=backend.prompt,non_streaming_mode=False,
+            max_new_tokens=max(192,min(768,len(request['text'])*6)),do_sample=True)
+        backend._sf.write(output,wavs[0],rate,subtype='PCM_16')
+        print(json.dumps({'status':'ready','characters':len(request['text']),
+            'duration_seconds':len(wavs[0])/rate,
+            'mps_peak_bytes':torch.mps.driver_allocated_memory() if request['device'].startswith('mps') else 0}),flush=True)
+        return 0
+    except RuntimeError as error:
+        if 'out of memory' in str(error).lower():return 75
+        return 1  # Do not leak reference material via third-party exceptions.
+    finally:
+        if backend:backend.close()
+
+
+def published_capacity(site_root: Path, published_ref: str) -> dict:
+    """Union actual published files and local files; no sparse-checkout fiction."""
+    result=subprocess.run(['git','ls-tree','-r','-l',published_ref],cwd=ROOT,
+                          capture_output=True,text=True,check=True)
+    files={}
+    for line in result.stdout.splitlines():
+        metadata,name=line.split('\t',1);parts=metadata.split()
+        if parts[1]=='blob':files[name]=int(parts[3])
+    if not files or 'data/latest.json' not in files:raise ValueError('published tree capacity baseline unavailable')
+    for path in site_root.rglob('*'):
+        if path.is_file():
+            relative=path.relative_to(site_root).as_posix()
+            files[relative]=max(files.get(relative,0),path.stat().st_size)
+    return {'site_bytes':sum(files.values()),'audio_bytes':sum(size for name,size in files.items() if name.startswith('audio/')),
+            'published_ref':published_ref,'files':files}
+
+
+def resumable_job_ids(cache_dir: Path,events: list[dict],manifest: dict,site_root: Path,
+                      voice_version: str,maximum: int,signature: str,record_dir: str='pending') -> tuple[str,...]:
+    """FIFO unfinished work only when current source and synthesis still match."""
+    records=[]
+    for path in (cache_dir.expanduser()/record_dir).glob('*.json'):
+        try:
+            record=json.loads(path.read_text());event_id=record.get('event_id','')
+            if not re.fullmatch(r'[a-f0-9]{12}',event_id) or record.get('synthesis_signature')!=signature:continue
+            jobs=select_jobs(events,manifest,site_root,voice_version,maximum,1,
+                profile='source-v2',event_ids=(event_id,),synthesis_signature=signature)
+            if jobs and jobs[0].content_hash==record.get('content_hash') and jobs[0].source_hash==record.get('source_hash'):
+                records.append((record.get('started_at') or '',event_id))
+        except (OSError,ValueError,TypeError):continue
+    return tuple(event_id for _,event_id in sorted(records))
 
 
 def process_jobs(
@@ -311,6 +709,8 @@ def process_jobs(
     voice_version: str,
     bitrate: str = "64k",
     now: Callable[[], datetime] = utc_now,
+    capacity: dict | None = None,
+    manifest_path: Path | None = None,
 ) -> tuple[int, int]:
     completed = failed = 0
     for job in jobs:
@@ -318,13 +718,42 @@ def process_jobs(
         if target is None:
             raise ValueError(f"unsafe audio path: {job.audio_path}")
         try:
+            if capacity and (capacity['audio_bytes']+MAX_ITEM_BYTES>MAX_AUDIO_BYTES or capacity['site_bytes']+MAX_ITEM_BYTES>MAX_SITE_BYTES):
+                print(f'[tts] deferred {job.event_id}: published tree plus reserved audio exceeds capacity; existing assets retained')
+                continue
+            if isinstance(backend,CachedChunkBackend):backend.mark_pending(job)
             with tempfile.TemporaryDirectory(prefix="datahot-tts-") as directory:
                 wav_path = Path(directory) / "speech.wav"
                 mp3_path = Path(directory) / "speech.mp3"
-                duration = backend.synthesize(job.text, wav_path)
-                encode_mp3(wav_path, mp3_path, bitrate=bitrate)
+                final_cache = final_meta = None
+                cached = False
+                if isinstance(backend,CachedChunkBackend):
+                    final_cache=backend.cache_dir/'final'/f'{job.content_hash}.mp3'
+                    final_meta=final_cache.with_suffix('.json')
+                    if final_cache.is_file() and final_meta.is_file():
+                        try:
+                            record=json.loads(final_meta.read_text())
+                            if record.get('source_hash')==job.source_hash and record.get('synthesis_signature')==backend.signature and record.get('audio_sha256')==file_hash(final_cache):
+                                info=audio_info(final_cache);shutil.copyfile(final_cache,mp3_path);cached=True
+                        except (OSError,ValueError,subprocess.SubprocessError):
+                            cached=False
+                if not cached:
+                    backend.synthesize(job.text, wav_path)
+                    encode_mp3(wav_path, mp3_path, bitrate=bitrate)
+                    info=audio_info(mp3_path)
+                duration=info['duration_seconds']
+                if info['bytes']>MAX_ITEM_BYTES:raise ItemCapacityExceeded('narration exceeds per-article byte budget')
+                if capacity and (capacity['audio_bytes']+info['bytes']>MAX_AUDIO_BYTES or capacity['site_bytes']+info['bytes']>MAX_SITE_BYTES):
+                    raise ValueError('narration exceeds published site capacity')
+                if final_cache and not cached:
+                    final_cache.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+                    temporary=final_cache.with_suffix('.tmp.mp3');shutil.copyfile(mp3_path,temporary);temporary.replace(final_cache)
+                    write_manifest(final_meta,{'source_hash':job.source_hash,'synthesis_signature':backend.signature,
+                        'script_sha256':hashlib.sha256(job.text.encode()).hexdigest(),'audio_sha256':info['sha256'],
+                        'bytes':info['bytes'],'duration_seconds':duration,'narration_mode':job.mode})
                 target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(mp3_path), target)
+                # Same directory atomic rename; readers never see a partial MP3.
+                temporary=target.with_suffix('.tmp.mp3');shutil.copyfile(mp3_path,temporary);temporary.replace(target)
             manifest["items"][job.event_id] = {
                 "status": "ready",
                 "content_hash": job.content_hash,
@@ -333,13 +762,32 @@ def process_jobs(
                 "characters": len(job.text),
                 "generated_at": now().isoformat(),
                 "voice_version": voice_version,
-                "text_version": TEXT_VERSION,
+                "text_version": job.text_version,
+                "narration_mode": job.mode,
+                "source_hash": job.source_hash,
+                "audio_sha256": info['sha256'],
+                "bytes": info['bytes'],
             }
+            if capacity:
+                increment=max(0,info['bytes']-capacity['files'].get(job.audio_path,0))
+                capacity['audio_bytes']+=increment;capacity['site_bytes']+=increment
+                capacity['files'][job.audio_path]=info['bytes']
+            # Checkpoint each fully playable asset. A later deadline/failure
+            # cannot discard earlier completed articles or legacy entries.
+            if manifest_path:
+                manifest['updated_at']=now().isoformat();write_manifest(manifest_path,manifest)
+            if isinstance(backend,CachedChunkBackend):backend.mark_complete(job)
             completed += 1
             print(f"[tts] ready {job.event_id}: {duration:.1f}s -> {job.audio_path}")
+        except GenerationDeadline:
+            print('[tts] generation deadline reached; complete chunks kept for the next run',flush=True)
+            break
+        except ItemCapacityExceeded:
+            if isinstance(backend,CachedChunkBackend):backend.mark_deferred(job)
+            print(f'[tts] deferred {job.event_id}: per-article capacity; retain existing audio and review a shorter complete selection')
         except Exception as error:  # individual failures must not block other articles
             failed += 1
-            print(f"[tts] failed {job.event_id}: {type(error).__name__}: {error}")
+            print(f"[tts] failed {job.event_id}: {type(error).__name__}; existing narration retained")
     return completed, failed
 
 
@@ -366,60 +814,74 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-cleanup", action="store_true")
+    parser.add_argument('--profile',choices=['legacy','source-v2'],default=os.getenv('TTS_PROFILE','legacy'))
+    parser.add_argument('--event-ids',default=os.getenv('TTS_EVENT_IDS',''))
+    parser.add_argument('--cache-dir',type=Path,default=Path(os.getenv('TTS_CACHE_DIR',str(DEFAULT_CACHE_DIR))))
+    parser.add_argument('--max-runtime-seconds',type=int,default=2400)
+    parser.add_argument('--published-ref',default='origin/gh-pages')
+    parser.add_argument('--approved-plans',type=Path)
     return parser.parse_args()
 
 
 def main() -> int:
+    if len(sys.argv)>1 and sys.argv[1]=='--chunk-worker':
+        worker=argparse.ArgumentParser();worker.add_argument('--chunk-worker',type=Path,required=True);worker.add_argument('--chunk-output',type=Path,required=True)
+        args=worker.parse_args()
+        request=json.loads(args.chunk_worker.read_text())
+        if request.get('expected_worker_sha256')!=worker_code_hash():return 76
+        return chunk_worker(args.chunk_worker,args.chunk_output)
     args = parse_args()
-    payload = json.loads(args.data.read_text(encoding="utf-8"))
-    manifest = load_manifest(args.manifest, args.voice_version)
-    jobs = select_jobs(
-        payload.get("events", []), manifest, args.site_root, args.voice_version,
-        maximum=args.max_characters, max_events=args.max_events,
-    )
-    if args.dry_run:
-        print(json.dumps({
-            "voice_version": args.voice_version,
-            "jobs": [job.__dict__ for job in jobs],
-        }, ensure_ascii=False, indent=2))
-        return 0
-
-    if not jobs:
-        removed = [] if args.no_cleanup else prune_expired(
-            manifest, args.site_root, args.retention_days,
-        )
-        manifest["updated_at"] = utc_now().isoformat()
-        write_manifest(args.manifest, manifest)
-        print(f"[tts] completed=0 failed=0 pruned={len(removed)}")
-        return 0
-
-    if not args.model_source:
-        raise SystemExit("--model-source or TTS_MODEL_PATH is required")
-    if not args.reference_audio.is_file() or not args.reference_text_file.is_file():
-        raise SystemExit("reference audio and transcript files are required")
-    reference_text = args.reference_text_file.read_text(encoding="utf-8").strip()
-    if not reference_text:
-        raise SystemExit("reference transcript is empty")
-
+    profile=getattr(args,'profile','legacy')
+    raw_ids=getattr(args,'event_ids','')
+    if raw_ids and not re.fullmatch(r'[a-f0-9]{12}(?:,[a-f0-9]{12}){0,3}',raw_ids):
+        raise SystemExit('--event-ids requires one to four comma-separated 12-hex event IDs')
+    event_ids=tuple(dict.fromkeys(raw_ids.split(','))) if raw_ids else ()
+    deadline=time.monotonic()+min(2400,max(30,getattr(args,'max_runtime_seconds',2400)))
     try:
-        with tts_process_lock(args.lock_file):
-            backend = QwenVoiceCloneBackend(
-                args.model_source, args.reference_audio, reference_text, device=args.device,
+        with tts_process_lock(args.lock_file), generation_time_limit(max(1,deadline-time.monotonic())):
+            payload=json.loads(args.data.read_text(encoding='utf-8'))
+            manifest=load_manifest(args.manifest,args.voice_version)
+            if event_ids and not set(event_ids).issubset({str(event.get('event_id')) for event in payload.get('events',[]) if is_list_eligible(event)}):
+                raise SystemExit('target event unavailable or ineligible; no audio changed')
+            identity=synthesis_identity(args) if profile=='source-v2' else None
+            signature=identity_hash(identity) if identity else ''
+            pending=resumable_job_ids(args.cache_dir,payload.get('events',[]),manifest,args.site_root,
+                args.voice_version,args.max_characters,signature) if identity and not event_ids else ()
+            deferred=resumable_job_ids(args.cache_dir,payload.get('events',[]),manifest,args.site_root,
+                args.voice_version,args.max_characters,signature,'deferred') if identity and not event_ids else ()
+            jobs=select_jobs(payload.get('events',[]),manifest,args.site_root,args.voice_version,
+                maximum=args.max_characters,max_events=len(event_ids) if event_ids else args.max_events,
+                profile=profile,event_ids=event_ids,synthesis_signature=signature,pending_ids=pending,deferred_ids=deferred,
             )
-            try:
-                completed, failed = process_jobs(
-                    jobs, manifest, args.site_root, backend, args.voice_version,
-                    bitrate=args.bitrate,
-                )
-            finally:
-                backend.close()
-            removed = [] if args.no_cleanup else prune_expired(
-                manifest, args.site_root, args.retention_days,
-            )
-            manifest["updated_at"] = utc_now().isoformat()
-            write_manifest(args.manifest, manifest)
+            approved=getattr(args,'approved_plans',None)
+            if approved:
+                for job in jobs:
+                    record=json.loads((approved/f'{job.event_id}.json').read_text())
+                    if record['source_hash']!=job.source_hash or record['text']!=job.text:
+                        raise SystemExit('source or narration differs from approved plan; review again before generation')
+            if args.dry_run:
+                print(json.dumps({'voice_version':args.voice_version,'jobs':[job.__dict__ for job in jobs]},ensure_ascii=False,indent=2));return 0
+            completed=failed=0
+            if jobs:
+                if not args.model_source or not args.reference_audio.is_file() or not args.reference_text_file.is_file():
+                    raise SystemExit('local model, reference audio and transcript files are required')
+                reference_text=args.reference_text_file.read_text().strip()
+                if not reference_text:raise SystemExit('reference transcript is empty')
+                capacity=published_capacity(args.site_root,args.published_ref) if identity else None
+                backend=CachedChunkBackend(args,identity,deadline) if identity else QwenVoiceCloneBackend(args.model_source,args.reference_audio,reference_text,device=args.device)
+                try:
+                    completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
+                        bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest)
+                finally:backend.close()
+            removed=[] if args.no_cleanup else prune_expired(manifest,args.site_root,args.retention_days)
+            if completed or removed:manifest['updated_at']=utc_now().isoformat()
+            if identity:manifest['text_version']=SOURCE_TEXT_VERSION
+            write_manifest(args.manifest,manifest)
     except TTSAlreadyRunningError as error:
         raise SystemExit(f"[tts] refused concurrent run: {error}") from error
+    except GenerationDeadline:
+        print('[tts] wall-clock budget reached; previous playable manifest and completed cache retained')
+        return 0
     print(f"[tts] completed={completed} failed={failed} pruned={len(removed)}")
     return 1 if failed and not completed else 0
 

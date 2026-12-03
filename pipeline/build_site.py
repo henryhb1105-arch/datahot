@@ -1510,14 +1510,17 @@ def render_tts_ui(item):
         duration = max(0, int(round(float(item.get("duration_seconds") or 0))))
     except (TypeError, ValueError):
         duration = 0
+    mode = item.get('narration_mode', 'legacy-summary')
+    label = {'full': '正文朗读', 'excerpt': '原文选读', 'summary': '摘要朗读'}.get(mode, '摘要朗读')
+    note = ' · 图表请查看原文' if mode in {'full', 'excerpt'} else ''
     button = (
         '<button class="sbtn ghost tts-open" type="button" data-tts-open '
-        'aria-expanded="false" aria-controls="ttsPlayer" aria-label="速听" title="速听">'
-        f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>速听</span></button>'
+        'aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读">'
+        f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>朗读</span></button>'
     )
-    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-duration="{duration}" hidden aria-label="文章精华朗读">
+    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-duration="{duration}" hidden aria-label="{label}">
   <audio data-tts-audio preload="none" src="../{esc(audio_path)}"></audio>
-  <div class="tts-copy"><b>DataHot 主播</b><span data-tts-status>约 {max(1, round(duration / 60))} 分钟精华朗读</span></div>
+  <div class="tts-copy"><b>{label}</b><span data-tts-status>约 {max(1, round(duration / 60))} 分钟{note}</span></div>
   <button class="tts-toggle" type="button" data-tts-toggle aria-label="播放朗读">播放</button>
   <input class="tts-progress" type="range" data-tts-progress min="0" max="{duration}" value="0" step="0.1" aria-label="朗读进度">
   <span class="tts-time" data-tts-time>0:00 / {duration // 60}:{duration % 60:02d}</span>

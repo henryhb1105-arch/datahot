@@ -25,7 +25,16 @@ async function localServer() {
       const file = path.resolve(site, '.' + (pathname === '/' ? '/index.html' : pathname));
       if (!file.startsWith(site + path.sep)) { res.writeHead(403); return res.end(); }
       const bytes = await fs.readFile(file);
-      const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};
+      const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+      if (req.headers.range) {
+        const match=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range);
+        const start=match?Number(match[1]):bytes.length;
+        const end=match&&match[2]?Math.min(Number(match[2]),bytes.length-1):bytes.length-1;
+        if(start>end||start>=bytes.length){res.writeHead(416,{'Content-Range':`bytes */${bytes.length}`});return res.end();}
+        res.writeHead(206,{'Content-Type':mime[path.extname(file)]||'application/octet-stream',
+          'Accept-Ranges':'bytes','Content-Range':`bytes ${start}-${end}/${bytes.length}`,'Content-Length':end-start+1});
+        return res.end(bytes.subarray(start,end+1));
+      }
       res.writeHead(200, {'Content-Type':mime[path.extname(file)] || 'application/octet-stream'});
       res.end(bytes);
     } catch { res.writeHead(404); res.end('Not found'); }
@@ -340,6 +349,7 @@ async function main() {
     await context.close();
   }
   summary.shared_shell = await require('./shared-shell-browser.cjs')(browser,base,out);
+  summary.narration = await require('./tts-browser.cjs')(browser,base,out);
   if (production) {
     const verify = await browser.newContext();
     const after = await (await verify.request.get(base + 'data/release.json')).json();

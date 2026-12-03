@@ -28,17 +28,21 @@ class HomeHeaderTests(unittest.TestCase):
         item["items"] = [{"source": "Primary"}] * 41
         self.assertNotIn('class="also"', build_site.render_card(item))
 
-    def test_existing_footer_social_area_promotes_bluesky_without_a_nav_item(self):
-        source = (ROOT / "pipeline" / "build_site.py").read_text(encoding="utf-8")
+    def test_secondary_links_remain_in_footer_without_crowding_sidebar(self):
         sidebar = build_site.sidebar("home")
+        footer = build_site.site_footer("../")
         self.assertEqual(
             build_site.BLUESKY_PROFILE_URL,
             "https://bsky.app/profile/datahot.xiahongbin.com",
         )
         self.assertIn('data-analytics="outbound"', build_site.BLUESKY_FOOTER_LINK)
         self.assertIn('data-source="Bluesky"', build_site.BLUESKY_FOOTER_LINK)
-        self.assertIn(build_site.BLUESKY_FOOTER_LINK, sidebar)
-        self.assertEqual(source.count("{BLUESKY_FOOTER_LINK}"), 4)
+        self.assertIn(build_site.BLUESKY_FOOTER_LINK, footer)
+        self.assertIn('href="../privacy.html"', footer)
+        self.assertIn('href="../sources.html"', footer)
+        self.assertNotIn("GitHub", sidebar)
+        self.assertNotIn("Bluesky", sidebar)
+        self.assertNotIn("每 6 小时", sidebar)
         self.assertNotIn('class="mi" href="https://bsky.app/', sidebar)
 
     def test_domain_handle_verification_contains_only_the_account_did(self):
@@ -53,19 +57,29 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertIn('href="index.html"', header)
         self.assertIn("data-home-refresh", header)
         self.assertIn('aria-label="刷新 DataHot 首页"', header)
-        self.assertIn("data-update-info", header)
-        self.assertIn('aria-describedby="updateMechanism"', header)
-        self.assertIn("02:17、08:17、14:17、20:17", header)
-        self.assertIn("筛选去重、AI 整理和静态发布", header)
+        self.assertIn('href="sources.html#updates"', header)
+        self.assertIn('datetime="2026-08-12T08:20:00+00:00"', header)
+        self.assertIn("08-12 08:20 内容更新", header)
+        self.assertIn("data-content-freshness", header)
+        self.assertNotIn("每 6 小时", header)
+        self.assertNotIn(build_site.UPDATE_MECHANISM, header)
 
-    def test_update_explanation_supports_hover_focus_click_outside_and_escape(self):
-        css = build_site.load_css()
-        script = build_site.home_update_info_script()
-        self.assertIn(".update-info:not(.is-dismissed):hover .update-popover", css)
-        self.assertIn(".update-info:not(.is-dismissed):focus-within .update-popover", css)
-        self.assertIn("info.removeAttribute('open')", script)
-        self.assertIn("event.key!=='Escape'", script)
-        self.assertIn("info.contains(event.target)", script)
+    def test_sources_explain_schedule_without_promising_completion(self):
+        page = build_site.render_sources_page([], {"generated_at": "2026-08-12T08:20:00+08:00"}, "")
+        self.assertIn('id="updates"', page)
+        self.assertEqual(page.count(build_site.UPDATE_MECHANISM), 1)
+        self.assertIn("02:17、08:17、14:17、20:17", page)
+        self.assertIn("可能延迟或失败", page)
+        self.assertEqual(page.count('<main '), 1)
+        self.assertEqual(page.count('</main>'), 1)
+
+    def test_privacy_and_empty_weekly_have_one_main_and_headline(self):
+        for page in [build_site.render_privacy_page(""), build_site.render_weekly_brief_page(None, [], ""),
+                     build_site.render_weekly_brief_page({"title": "已发布的空主题周报", "week_id": "2026-W49"}, [], "")]:
+            with self.subTest(title=page.split('<title>')[1].split('</title>')[0]):
+                self.assertEqual(page.count('<main '), 1)
+                self.assertEqual(page.count('</main>'), 1)
+                self.assertEqual(page.count('<h1>'), 1)
 
     def test_home_build_uses_compact_timeline_copy_and_insight_chip(self):
         source = (ROOT / "pipeline" / "build_site.py").read_text(encoding="utf-8")

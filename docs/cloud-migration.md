@@ -1,7 +1,7 @@
 # DataHot 独立云端每日优化
 
 任务账本：[Issue #243](https://github.com/henryhb1105-arch/datahot/issues/243)。
-执行前先读远端最新 `AGENTS.md` 和本 Issue 的最新评论。本文是持久任务说明，不表示调度已启用。
+执行前先读远端最新 `AGENTS.md`、[`product-loop.md`](product-loop.md) 和本 Issue 的最新评论。所有产品变更与日常优化默认由产品经理、独立研发、独立 QA 和独立产品验收四个角色完成；研发是唯一产品代码写者。本文是持久任务说明，不表示调度已启用，也不因引用该协议修改调度。
 
 ## 运行目标和授权
 
@@ -14,7 +14,7 @@
 1. 按 Asia/Shanghai 当天日期检查 Issue 和发布，避免同日重复。搜索重叠 Issue；先在唯一任务 Issue 声明 STATUS、scope、paths、base_sha、publish_required、dependencies、lease_until（不超过 2 小时，持续工作及时续期）。协调未过期冲突租约。
 2. 从最新 origin/main 创建 `codex/issue-<number>-<slug>` 和独立 worktree。不清理别人文件；提交前 fetch 同步主线，重建并重测。
 3. 简单克制、移动优先兼顾桌面。筛选按钮轻量、时间轴风格协调、底部导航反馈明确、关注切换快、推荐理由默认展开。详情保留清洗后的原文和图表，只在需要时忠实翻译，不以 AI 摘要替代已有原文。性能改动记录可比前后证据，验收排除流量统计。
-4. 执行 Python/Node 回归、构建、链接和数据完整性检查。site/data、site/e 只能从最新主线生成；用最新线上/主线基线比较，允许规则明确的过期下架，不使用固定历史数量作为目标。
+4. 按 `product-loop.md` 冻结读者任务、通过条件和候选版本，执行与改动相称的 Python/Node 回归、构建、链接和数据完整性检查。独立 QA 与产品验收必须对同一候选通过，研发不能自行签署验收。site/data、site/e 只能从最新主线生成；用最新线上/主线基线比较，允许规则明确的过期下架，不使用固定历史数量作为目标。小改只检查受影响流程及必要回归；纯只读、无需变更的审查留存独立证据后结束，不为日常任务制造提交或发布。
 5. 合入后标记 READY_FOR_RELEASE。检查所有 Actions 的 `datahot-publish` 使用者（deploy.yml 及调用它的 update/tts），已有 queued/in_progress 就协调等待，不重复 dispatch。只有统一发布工作流可以写 Pages。发布失败诊断并重跑原失败 job/run，不绕过质量检查。
 6. 标记 PUBLISHING，核对 `data/release.json` 的 source SHA、run ID、数据和资源字节版本；运行手机与桌面真实交互测试、审阅截图。只在合入、正式发布、线上版本及功能都通过后 LIVE_VERIFIED 并关闭 Issue。记录日期、证据、选择理由、修改、测试、PR/commit、运行链接、截图和结果。
 

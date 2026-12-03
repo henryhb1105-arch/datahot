@@ -339,6 +339,7 @@ async function main() {
     summary.viewports[summary.viewports.length - 1].screenshots += 1;
     await context.close();
   }
+  summary.shared_shell = await require('./shared-shell-browser.cjs')(browser,base,out);
   if (production) {
     const verify = await browser.newContext();
     const after = await (await verify.request.get(base + 'data/release.json')).json();

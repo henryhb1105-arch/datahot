@@ -77,9 +77,9 @@ CAT_LABEL = CATEGORY_LABELS
 WEEK_CN = "一二三四五六日"
 HEAT_FORMULA = "内容质量45% + 趋势55%（48小时半衰新鲜度、社区信号与多信源印证）"
 UPDATE_MECHANISM = (
-    "DataHot 通常在北京时间 02:17、08:17、14:17、20:17 自动启动更新。"
-    "完成信源采集、筛选去重、AI 整理和静态发布后，页面时间才会变化，"
-    "因此可能比计划时间晚几分钟。"
+    "DataHot 计划在北京时间 02:17、08:17、14:17、20:17 启动内容更新。"
+    "信源采集、筛选去重、内容整理和发布需要时间，也可能延迟或失败；"
+    "内容是否已更新，以页面显示的实际内容时间为准。"
 )
 
 ICONS = {
@@ -441,7 +441,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 @media(min-width:1200px){
   body.has-sb{padding-left:224px}
   body.has-sb>header{display:none}
-  .sidebar{display:flex;position:fixed;left:0;top:0;bottom:0;width:224px;flex-direction:column;background:var(--card);border-right:1px solid var(--line);padding:22px 16px;z-index:40}
+  .sidebar{display:flex;position:fixed;left:0;top:0;bottom:0;width:224px;flex-direction:column;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:22px 16px;z-index:40}
   .sidebar .slogo{font-size:20px;font-weight:800;margin-bottom:26px}
   .sidebar .slogo em{font-style:normal;color:var(--accent)}
   .sidebar .sidebar-nav{display:grid}
@@ -896,23 +896,24 @@ def sidebar(active, gen=None, prefix=""):
         f'<a class="mi{" on" if active == "agent" else ""}" href="{prefix}agent.html">'
         f'{ic("sparkle",16)}接入 Agent</a></nav>'
     )
-    foot = (f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 更新</time>'
-            f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span><br>') if gen else ""
+    foot = (f'<div class="sfoot"><a href="{prefix}sources.html#updates" class="content-updated">'
+            f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time></a>'
+            f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></div>') if gen else ""
     logo_label = ' aria-label="刷新 DataHot 首页" title="刷新首页"' if active == "home" else ""
     return ('<aside class="sidebar">'
             f'<div class="slogo"><a href="{prefix}index.html" data-smart-home-return{logo_label} style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
             + menu +
-            tools +
-            f'<div class="sfoot">{foot}每 6 小时自动更新 · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub)">GitHub</a> · {BLUESKY_FOOTER_LINK}<br>数据领域 AI 资讯分享</div></aside>')
+            tools + foot + '</aside>')
 
 
 def render_home_brand_update(gen):
-    """首页品牌刷新入口与可交互的更新机制说明。"""
-    return f'''<a class="logo home-logo" href="index.html" data-home-refresh aria-label="刷新 DataHot 首页" title="刷新首页">Data<em>Hot</em><span class="tag">每 6 小时更新</span></a>
-  <details class="update-info" data-update-info>
-    <summary class="upd-time" aria-describedby="updateMechanism">{ic("clock",12)} {gen.strftime("%m-%d %H:%M")} 更新<span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></summary>
-    <div class="update-popover" id="updateMechanism" role="tooltip"><b>页面如何更新</b>{esc(UPDATE_MECHANISM)}</div>
-  </details>'''
+    """首页保留实际内容时间，更新机制在信源页集中说明。"""
+    return f'''<a class="logo home-logo" href="index.html" data-home-refresh aria-label="刷新 DataHot 首页" title="刷新首页">Data<em>Hot</em></a>
+  <a class="upd-time content-updated" href="sources.html#updates" aria-label="查看内容更新时间与更新说明">{ic("clock",12)} <time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time><span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></a>'''
+
+
+def site_footer(prefix=""):
+    return f'''<footer class="site-footer" aria-label="网站信息"><a href="{prefix}sources.html">信源与更新</a><a href="{prefix}privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a>{BLUESKY_FOOTER_LINK}</footer>'''
 
 
 def render_timeline_toolbar(total_count):
@@ -926,29 +927,6 @@ def render_timeline_toolbar(total_count):
     <button id="qClear" class="timeline-clear" type="button" style="display:none" aria-label="清除搜索" title="清除搜索">✕</button>
   </div>
 </div>'''
-
-
-def home_update_info_script():
-    return '''<script>
-(function(){
-  var info=document.querySelector('[data-update-info]');
-  if(!info) return;
-  var summary=info.querySelector('summary');
-  document.addEventListener('click',function(event){
-    if(!info.contains(event.target)) info.removeAttribute('open');
-  });
-  document.addEventListener('keydown',function(event){
-    if(event.key!=='Escape') return;
-    info.removeAttribute('open');
-    info.classList.add('is-dismissed');
-  });
-  info.addEventListener('pointerleave',function(){info.classList.remove('is-dismissed')});
-  if(summary){
-    summary.addEventListener('click',function(){info.classList.remove('is-dismissed')});
-    summary.addEventListener('blur',function(){info.classList.remove('is-dismissed')});
-  }
-})();
-</script>'''
 
 
 def analytics_head(prefix=""):
@@ -2061,7 +2039,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 </style></head><body class="has-sb mobile-detail" data-page="detail" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{main_src}">
 {sidebar("cases" if product_case else "home", prefix="../")}
 <header class="detail-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="../index.html" data-smart-home-return>Data<em>Hot</em></a><span class="tag">每 6 小时更新</span></div>
+  <div class="logo"><a href="../index.html" data-smart-home-return>Data<em>Hot</em></a></div>
 </div></header>
 <div class="article">
   <div class="topbar detail-context">
@@ -2101,7 +2079,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   {toc_rail_html}
   </div>
 </div>
-<footer>DataHot，数据领域AI资讯分享 · <a href="../privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
+{site_footer("../")}
 {tabbar("cases" if product_case else "home", "../")}
 {tts_script}
 </body></html>'''
@@ -2605,7 +2583,7 @@ document.addEventListener('DOMContentLoaded',function(){
     <h1>{esc(t["name"])}</h1>
     <p class="topic-hero-desc">{esc(t["desc"])}</p>
     <a class="topic-follow" href="../for-me.html?follow=topic:{quote(t['name'], safe='')}">＋ 关注此主题，在为你查看</a>
-    <div class="topic-counts"><span class="recent">近 7 天新增 {len(recent)}</span><span class="total">累计 {len(topic_events)} · 每 6 小时更新</span></div>
+    <div class="topic-counts"><span class="recent">近 7 天新增 {len(recent)}</span><span class="total">累计 {len(topic_events)}</span></div>
     {parent_html}
   </header>
   <section class="topic-section" aria-labelledby="recentProgress">
@@ -2657,10 +2635,10 @@ def page_shell(
 </style></head><body class="has-sb mobile-section" data-nav-active="{esc(active)}">
 {sidebar(active, prefix=prefix)}
 <header class="section-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="{prefix}index.html" style="text-decoration:none">Data<em>Hot</em></a><span class="tag">每 6 小时更新</span></div>
+  <div class="logo"><a href="{prefix}index.html" style="text-decoration:none">Data<em>Hot</em></a></div>
 </div></header>
 {body}
-<footer>DataHot，数据领域AI资讯分享 · <a href="{prefix}privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
+{site_footer(prefix)}
 {tabbar_html}
 </body></html>''')
 
@@ -2928,12 +2906,18 @@ def render_sources_page(events, payload, css):
 </details>'''
 
     body = f'''
-<div class="wrap source-page">
+<main class="wrap source-page">
   <header class="source-intro">
     <h1>信源</h1>
-    <p>DataHot 当前监控 {len(enabled_sources)} 个信源，覆盖 Data Agent、AI 数据平台、BI、数据产品和 AI分析，每 6 小时更新。最后更新 {gen.strftime("%m-%d %H:%M")}。</p>
+    <p>DataHot 当前监控 {len(enabled_sources)} 个信源，覆盖 Data Agent、AI 数据平台、BI、数据产品和 AI 分析。</p>
     {alert_html}
   </header>
+
+  <section class="source-update" id="updates" aria-labelledby="sourceUpdateTitle">
+    <h2 id="sourceUpdateTitle">内容更新</h2>
+    <p><time datetime="{esc(gen.isoformat())}">{gen.strftime("%Y-%m-%d %H:%M")} 内容更新</time></p>
+    <p>{esc(UPDATE_MECHANISM)}</p>
+  </section>
 
   {''.join(group_html)}
   {disabled_html}
@@ -2947,7 +2931,7 @@ def render_sources_page(events, payload, css):
   </section>
 
   <p class="source-principle">DataHot 优先收录官方发布、工程实践和有明确数据行业价值的内容；提供摘要、可用的原文或译文及来源链接，正文状态以文章页说明为准。</p>
-</div>
+</main>
 '''
     return page_shell("信源 · DataHot", "DataHot 正在监控的公开信源与选源原则", css, body,
                       tabbar("sources"), prefix="", active="sources", canonical_path="sources.html")
@@ -3175,10 +3159,10 @@ def render_weekly_brief_page(
             latest_published = True
     if not brief:
         body = '''
-<div class="wrap" style="padding:28px 20px 60px;max-width:860px">
-  <div class="section-title"><h2>每周简报</h2><span>每周一发布</span></div>
+<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
+  <div class="section-title"><h1>每周简报</h1><span>每周一发布</span></div>
   <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">第一期周报正在整理。你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
-</div>'''
+</main>'''
         return page_shell(
             "每周简报 · DataHot", "DataHot 每周数据 AI 高价值事件简报", css, body,
             tabbar("weekly", prefix), prefix=prefix, active="weekly",
@@ -3264,7 +3248,7 @@ def render_weekly_brief_page(
         if latest_published else ""
     )
     body = f'''
-<div class="wrap" style="padding:28px 20px 60px;max-width:860px">
+<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
   <div class="section-title"><h2>{ic("calendar",18)} 每周情报</h2><span>{esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))} · 每周一次</span></div>
   {publication_note}
   {archive_nav}
@@ -3283,7 +3267,7 @@ def render_weekly_brief_page(
     <div class="scard"><b>下周验证问题</b>{esc(brief.get("next_week_question"))}</div>
   </div>
   {f'<div class="section-title"><h2>证据</h2><span>标题仅在索引中出现</span></div>{evidence_section}' if evidence_section else ''}
-</div>'''
+</main>'''
     return page_shell(
         f"{brief.get('week_id')} 每周情报 · DataHot", brief.get("bottom_line") or "DataHot 每周情报",
         css, body, tabbar("weekly", prefix), prefix=prefix, active="weekly",
@@ -3303,8 +3287,8 @@ def render_legacy_daily_redirect():
 
 def render_privacy_page(css):
     body = f'''
-<div class="wrap" style="padding:28px 20px 60px;max-width:760px">
-  <div class="section-title"><h2>{ic("file",18)} 隐私与匿名统计</h2><span>最小化 · 可关闭 · 不跨站</span></div>
+<main class="wrap privacy-page" style="padding:28px 20px 60px;max-width:760px">
+  <div class="section-title"><h1>{ic("file",18)} 隐私与匿名统计</h1><span>最小化 · 可关闭 · 不跨站</span></div>
   <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.85">
     <p>DataHot 的匿名行为统计默认关闭，只有站点配置了 HTTPS 第一方接收端后才会启用。启用时仅记录页面类型、事件 ID、分类、来源、匿名会话与 30 天轮换的随机设备 ID。</p>
     <p style="margin-top:10px"><b>不会采集：</b>正文内容、完整搜索词、Cookie、姓名/邮箱、API Key、浏览器指纹、精确位置或跨站行为。浏览器的 Global Privacy Control / Do Not Track 会被自动尊重。</p>
@@ -3317,7 +3301,7 @@ def render_privacy_page(css):
     <button class="privacy-btn" data-analytics-opt-out>关闭匿名统计并删除本机随机 ID</button>
     <button class="privacy-btn ghost" data-analytics-opt-in>恢复匿名统计</button>
   </div>
-</div>'''
+</main>'''
     return page_shell(
         "隐私与匿名统计 · DataHot", "DataHot 的隐私友好匿名统计说明与关闭开关",
         css, body, tabbar("privacy"), prefix="", active="privacy", canonical_path="privacy.html",
@@ -3661,7 +3645,7 @@ def main():
 </main>
 </div></div>
 
-<footer>DataHot，数据领域AI资讯分享 · <a href="privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
+{site_footer()}
 <button id="backToTop" class="back-to-top" type="button" aria-label="回到顶部" title="回到顶部" aria-hidden="true" tabindex="-1"><span aria-hidden="true">↑</span></button>
 {tabbar("home")}
 
@@ -3754,7 +3738,6 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
   }},{{passive:true}});
 }})();
 </script>
-{home_update_info_script()}
 </body></html>'''
 
     page = finalize_html_security(page)

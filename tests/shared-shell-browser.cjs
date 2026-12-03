@@ -1,0 +1,99 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+
+// Shared-shell checks are separate from the suites exercising each module's
+// actual reading, search, recommendation and saved-state journeys.
+module.exports = async function(browser, base, out) {
+  const result = {status:'RUNNING', loads:[], interactions:[]};
+  const routes = ['index.html','hot.html','for-me.html','cases.html','weekly.html',
+    'topics.html','favorites.html','sources.html','agent.html','privacy.html'];
+  const views = [{width:320,height:720},{width:390,height:844},
+    {width:844,height:390},{width:1440,height:900},{width:1440,height:390}];
+  const origin = new URL(base).origin;
+  for (const colorScheme of ['light','dark']) for (const viewport of views) {
+    const context = await browser.newContext({viewport,colorScheme,reducedMotion:'reduce',extraHTTPHeaders:{DNT:'1','Sec-GPC':'1'}});
+    await context.addInitScript(() => localStorage.setItem('dh_analytics_optout_v1','1'));
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror',error=>errors.push(error.message));
+    try {
+      for (const route of routes) {
+        const response = await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});
+        assert.equal(response.status(),200,route);
+        const state = await page.evaluate(() => ({
+          overflow:document.documentElement.scrollWidth>innerWidth+1,
+          chrome:[...document.querySelectorAll('.sidebar,.logo,.topic-counts')].map(n=>n.textContent).join('\n'),
+          sidebar:document.querySelector('.sfoot')?.textContent||'',
+          main:document.querySelectorAll('main').length,
+          h1:document.querySelectorAll('h1').length,
+          footer:[...document.querySelectorAll('.site-footer a')].map(n=>n.getAttribute('href'))
+        }));
+        assert(!state.overflow,`${route} ${viewport.width}x${viewport.height} ${colorScheme}: horizontal overflow`);
+        assert(!/每\s*6\s*小时/.test(state.chrome),`${route}: schedule promise in reading chrome`);
+        assert(!/GitHub|Bluesky|资讯分享/.test(state.sidebar),`${route}: operational footer in fixed navigation`);
+        assert(state.footer.includes('sources.html')&&state.footer.includes('privacy.html'),`${route}: public secondary routes remain discoverable`);
+        if (['weekly.html','sources.html','privacy.html'].includes(route)) {
+          assert.equal(state.main,1,`${route}: one main landmark`);
+          assert.equal(state.h1,1,`${route}: one page headline`);
+        }
+        result.loads.push({route,...viewport,colorScheme,status:'PASS'});
+      }
+      await page.goto(new URL('index.html',base).href,{waitUntil:'networkidle'});
+      const updated = page.locator('.content-updated').filter({visible:true});
+      assert.equal(await updated.count(),1,'One visible content timestamp per viewport');
+      await updated.focus();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(/sources\.html#updates$/);
+      assert(await page.locator('#updates').isVisible());
+      assert((await page.locator('#updates').innerText()).includes('可能延迟或失败'));
+      result.interactions.push({check:'content time opens truthful update information by keyboard',...viewport,colorScheme});
+
+      if (viewport.width===1440 && viewport.height===390) {
+        await page.goto(new URL('index.html',base).href,{waitUntil:'networkidle'});
+        const sidebar = page.locator('.sidebar');
+        await page.locator('.slogo a').focus();
+        const links = await sidebar.locator('a.mi').count();
+        for (let index=0;index<links;index++) {
+          await page.keyboard.press('Tab');
+          const focus = await page.evaluate(() => {
+            const el=document.activeElement,r=el.getBoundingClientRect();
+            return {inSidebar:!!el.closest('.sidebar'),top:r.top,bottom:r.bottom,
+              hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('a')===el};
+          });
+          assert(focus.inSidebar&&focus.top>=0&&focus.bottom<=viewport.height&&focus.hit,
+            'Every sidebar link stays visible and hit-testable during keyboard navigation');
+        }
+        assert((await sidebar.evaluate(el=>el.scrollTop))>0,'Keyboard focus scrolls short sidebar');
+        await page.screenshot({path:path.join(out,`1440x390-${colorScheme}-sidebar-focus.png`)});
+        await sidebar.evaluate(el=>{el.scrollTop=0;});
+        const bodyBefore=await page.evaluate(()=>scrollY);
+        await page.mouse.move(100,200);await page.mouse.wheel(0,400);
+        await page.waitForFunction(()=>document.querySelector('.sidebar').scrollTop>0);
+        assert.equal(await page.evaluate(()=>scrollY),bodyBefore,'Sidebar scroll does not move the reading surface');
+        const sidebarBefore=await sidebar.evaluate(el=>el.scrollTop);
+        await page.mouse.move(700,200);await page.mouse.wheel(0,400);
+        await page.waitForFunction(y=>scrollY>y,bodyBefore);
+        assert.equal(await sidebar.evaluate(el=>el.scrollTop),sidebarBefore,'Reading surface scroll does not move sidebar');
+        result.interactions.push({check:'short desktop sidebar keyboard and independent native scrolling',colorScheme});
+      }
+      if (viewport.width===320) {
+        // Advance wall-clock age only; keep native animation/navigation clocks.
+        await context.addInitScript(()=>{const now=Date.now;Date.now=()=>now()+3*86400000;});
+        await page.goto(new URL('index.html',base).href,{waitUntil:'networkidle'});
+        const warning=page.locator('[data-content-freshness]').filter({visible:true});
+        assert.equal(await warning.count(),1,'Stale-content warning remains visible');
+        assert((await warning.innerText()).includes('天未更新'));
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Stale date must fit the narrow header');
+        await page.screenshot({path:path.join(out,`320-${colorScheme}-stale-update.png`)});
+        result.interactions.push({check:'stale-content warning remains readable at 320px',colorScheme});
+      }
+      assert.deepEqual(errors,[],'No browser runtime errors in shared-shell checks');
+    } finally { await context.close(); }
+  }
+  result.status='PASS';
+  await fs.writeFile(path.join(out,'shared-shell.json'),JSON.stringify(result,null,2));
+  return result;
+};

@@ -529,7 +529,13 @@
         if (!validEventId(id)) return;
         var entry = library.entries[id] || { project_id:"", note:"" };
         entry.project_id = event.target.value; library.entries[id] = entry;
-        saveLibrary("归类已保存"); render();
+        saveLibrary("归类已保存");
+        // Keep the live editor (and its native focus/Tab order) while this
+        // record still belongs to the active results. Replacing the list here
+        // would close <details> in the middle of writing a personal note.
+        if (currentRecords().some(function (record) { return record.event_id === id; })) return;
+        render();
+        projectSelect.focus();
       });
       list.addEventListener("input", function (event) {
         var id = event.target.getAttribute("data-project-note");

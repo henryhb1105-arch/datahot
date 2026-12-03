@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 import html
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Iterable
 
 from content_blocks import sanitize_blocks
@@ -172,6 +172,7 @@ class NarrationPlan:
     selected: list[dict]
     omitted: list[dict]
     text_version: str = SOURCE_TEXT_VERSION
+    spoken_normalizations: list[dict] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -445,9 +446,47 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS) ->
     if mode == 'full' and any(row['reason'] in {'non_narrative_table', 'non_narrative_code', 'unfinished_source', 'unfinished_source_tail', 'incomplete_example_lead'} for row in omitted):
         mode = 'excerpt'
     identity = '以下为原文选读，图表请查看文章。' if mode == 'excerpt' else '以下朗读文字正文，图表请查看文章。'
-    segments = [title, attribution, identity] + [row['text'] for row in selected if _fingerprint(row['text']) != _fingerprint(title)]
+    segments = [title, attribution, identity]
+    normalizations = []
+    postgres_context = bool(re.search(r'\bPostgres(?:ql)?\b|write[- ]ahead log|预写日志', body, re.I))
+    for row in selected:
+        if _fingerprint(row['text']) == _fingerprint(title):
+            continue
+        spoken, changes = _spoken_source_text(row['text'], postgres_context)
+        segments.append(spoken)
+        normalizations.extend(dict(change, block=row['block'], id=row['id']) for change in changes)
     return NarrationPlan('\n'.join(filter(None, segments)), mode, source_hash, total,
-                         sum(len(row['text']) for row in selected), sections, selected, omitted)
+                         sum(len(row['text']) for row in selected), sections, selected, omitted,
+                         spoken_normalizations=normalizations)
+
+
+def _spoken_source_text(text: str, postgres_context: bool) -> tuple[str, list[dict]]:
+    """Expand known speech ambiguities without rewriting the source mapping.
+
+    Offsets refer to the unchanged selected block, not the expanded speech.
+    Identifiers, paths and arithmetic expressions are not pronunciation aliases.
+    """
+    changes = []
+    token = re.compile(r'(?<![A-Za-z0-9_./-])(?:WAL|24/7)(?![A-Za-z0-9_./-])')
+    def replace(match: re.Match) -> str:
+        original = match.group()
+        spoken = None
+        if original == 'WAL' and postgres_context:
+            spoken = '预写日志'
+        elif original == '24/7':
+            start = max(text.rfind(mark, 0, match.start()) for mark in '。！？；;') + 1
+            ends = [text.find(mark, match.end()) for mark in '。！？；;']
+            end = min((pos for pos in ends if pos >= 0), default=len(text))
+            sentence = text[start:end]
+            if (re.search(r'运行|在线|可用|付费|计费|服务|运转', sentence)
+                    and not re.search(r'=|等于|分数|除以|计算结果', sentence)):
+                spoken = '全天候'
+        if spoken is None:
+            return original
+        changes.append({'source_start': match.start(), 'source_end': match.end(),
+                        'original': original, 'spoken': spoken})
+        return spoken
+    return token.sub(replace, text), changes
 
 
 def safe_narration_cuts(text: str) -> list[int]:

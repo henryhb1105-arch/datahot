@@ -8,6 +8,8 @@
 
 `build_narration_plan` 输出正文身份、来源 hash、逐章节/逐块来源映射、选入文字及省略原因。源文残句不猜补；可疑片段省略后标为选读。正文缺少可用中文时，计划只标示现有中文摘要；深度生成跳过翻译失败、正文待核和摘要计划，保留既有音轨，不用短摘要替换已有正文音频。生成前可用 `--approved-plans <目录>` 对照冻结的 `event_id.json`；原文身份或稿件改变即拒绝生成，先重新审稿。代表稿与实际音轨分别验收，文本通过不等于音频通过。
 
+为减少口语歧义，朗读稿把运行、在线或计费语境中的独立 `24/7` 读作「全天候」，在明确 Postgres / write-ahead log 语境中把独立 `WAL` 读作「预写日志」。这只改变合成输入，不修改原文、译文、选段或来源 hash；`spoken_normalizations` 记录来源块、原文偏移、原词与口语形式。文件路径、标识符和算式不套用这些规则。含义可核对 [Databricks 原文](https://www.databricks.com/blog/rethinking-read-replicas-lakebase-architecture)、其链接的 [Neon 架构说明](https://neon.com/blog/wal-s3-lakebase-storage-for-the-era-of-agents) 和 [PostgreSQL WAL 文档](https://www.postgresql.org/docs/current/wal-intro.html)。稿件改变时按实际新分段映射复验，只有文本与合成身份完全相同的缓存段可以继承。
+
 ## 同音色、可恢复生成
 
 保持既有 `datahot-anchor-v1` 和本地 Qwen3-TTS 1.7B；不切换供应商、模型精度或参考音色。仓库生成独立的 worker 副本，合成请求校验其代码身份，运行中不从开发工作树读取合成实现。仅 worker 进程跳过宿主的隐式切片补丁，继续保留 MPS 高/低水位限制；不会改宿主脚本或持久环境。

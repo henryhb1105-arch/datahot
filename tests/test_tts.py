@@ -63,6 +63,37 @@ def event_fixture():
 
 
 class TTSTextTests(unittest.TestCase):
+    def test_spoken_terms_keep_exact_source_and_auditable_offsets(self):
+        event = event_fixture()
+        original = 'Postgres 的 WAL 记录写入操作。副本 24/7 运行，你 24/7 为计算和存储付费。'
+        event['content_blocks'] = [{'type':'paragraph','children':[{'type':'text','text':original}]}]
+        plan = build_narration_plan(event)
+        self.assertIn('Postgres 的 预写日志 记录写入操作。副本 全天候 运行，你 全天候 为计算和存储付费。', plan.text)
+        self.assertEqual(plan.selected[0]['text'], original)
+        self.assertEqual(len(plan.spoken_normalizations), 3)
+        rebuilt = original
+        for change in reversed(plan.spoken_normalizations):
+            self.assertEqual(original[change['source_start']:change['source_end']], change['original'])
+            self.assertEqual(change['id'], plan.selected[0]['id'])
+            self.assertEqual(change['block'], plan.selected[0]['block'])
+            rebuilt = rebuilt[:change['source_start']] + change['spoken'] + rebuilt[change['source_end']:]
+        self.assertTrue(plan.text.endswith(rebuilt))
+        self.assertEqual(plan.source_hash, build_narration_plan(event).source_hash)
+
+    def test_spoken_terms_do_not_rewrite_identifiers_paths_or_arithmetic(self):
+        event = event_fixture()
+        event['translation_status'] = 'complete'
+        original = 'Postgres 测试 WALLET、WALTER、WAL2、WAL_LOG、/WAL/file 与 data/24/7。在线服务计算 24/7 = 3.428；另外 12/7 是分数。'
+        event['content_blocks'] = [{'type':'paragraph','children':[{'type':'text','text':original}]}]
+        plan = build_narration_plan(event)
+        self.assertTrue(plan.text.endswith(original))
+        self.assertEqual(plan.spoken_normalizations, [])
+        original = '市场报告提到 WAL，但这里没有确认它是数据库日志，不能自行展开。'
+        event['content_blocks'][0]['children'][0]['text'] = original
+        plan = build_narration_plan(event)
+        self.assertTrue(plan.text.endswith(original))
+        self.assertEqual(plan.spoken_normalizations, [])
+
     def test_source_plan_keeps_dates_and_normal_summary_headings(self):
         event = event_fixture()
         event['content_blocks'] = [

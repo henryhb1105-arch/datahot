@@ -1,8 +1,8 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-05T07:56:56.958765+00:00
+- 生成时间：2026-12-06T07:42:21.914332+00:00
 - 本轮原始发现：13
-- 未收录文章候选：45
+- 未收录文章候选：43
 - 新信源候选：105
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
@@ -21,7 +21,6 @@
 - **www.imf.org** · PROBATION · 1 篇 · accepted_link_graph
 - **cdn.sanity.io** · PROBATION · 1 篇 · accepted_link_graph
 - **4906807.fs1.hubspotusercontent-na1.net** · PROBATION · 1 篇 · accepted_link_graph
-- **www.interdb.jp** · PROBATION · 1 篇 · hn
 - **michael.bacarella.com** · PROBATION · 1 篇 · hn
 - **www.deloitte.com** · PROBATION · 1 篇 · accepted_link_graph
 - **www.reuters.com** · PROBATION · 1 篇 · hn
@@ -30,10 +29,11 @@
 - **betterdatacenterproject.com** · PROBATION · 1 篇 · hn
 - **openrouter.ai** · PROBATION · 1 篇 · hn
 - **progrium.github.io** · PROBATION · 1 篇 · hn
+- **fosscomics.com** · PROBATION · 1 篇 · hn
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 108 次
+- **Visier Blog** · DEGRADED · 连续失败 110 次
 
 ## 优先检查的文章
 
@@ -46,8 +46,6 @@
 - [ATProto's private data protocol is now in beta](https://atproto.com/blog/the-spaces-public-beta-is-now-live) · hn
 - [Italy fines Meta $887M over Android users' data access](https://www.reuters.com/world/italy-fines-meta-887-million-over-android-users-data-access-2026-11-14) · hn
 - [PostgreSQL 19](https://www.postgresql.org/docs/release/19.0) · hn
-- [The Internals of PostgreSQL](https://www.interdb.jp/pg/index.html) · hn
-- [US voters roundly reject data centers in ballot measures](https://www.semafor.com/article/11/04/2026/us-voters-roundly-reject-data-centers-in-ballot-measures) · hn
 - [Nearly 2B credentials exposed in a publicly accessible database](https://www.expressvpn.com/research/2billion-credentials-exposed) · hn
 - [Minipg: PostgreSQL as a Single Executable](https://progrium.github.io/minipg) · hn
 - [Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers) · hn
@@ -57,3 +55,5 @@
 - [Pete warden on local AI, open models, voice interfaces, the future of hardware](https://thedataexchange.media/pete-warden-moonshine) · hn
 - [Claude Whiteboards, Claude Sheets, and Claude Data](https://claude.com/resources/articles/sheets-whiteboards-data) · hn
 - [F-22 Next-Generation micro–Data Transfer Cartridge (mDTC)](https://sam.gov/workspace/contract/opp/8948e8601e964c6aba9c801eee16b1be/view) · hn
+- [Show HN: Fast deterministic natural language search for OpenStreetMap data](https://hippomaps.ch/?q=cafes+by+the+Limmat+100+m+from+the+lake+in+zurich) · hn
+- [Predicting LoRA size for any dataset](https://engram.com/blog/lora-size) · hn

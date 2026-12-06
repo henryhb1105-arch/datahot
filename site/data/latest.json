@@ -1,6 +1,744 @@
 {
-  "generated_at": "2026-12-06T04:39:37.070211+08:00",
+  "generated_at": "2026-12-06T15:42:24.012251+08:00",
   "events": [
+    {
+      "event_id": "f952603f4cd4",
+      "zh_title": "Snowflake 10.41版本发布：应用包文件上限提升至150GiB",
+      "zh_summary": "Snowflake发布10.41版本说明，主要更新Native App Framework。在AWS和Azure上，应用包版本中单文件大小上限从5GB提升至150GiB，版本stage上限从5GiB提升至150GiB。Google Cloud部署仍维持原有5GB/5GiB限制，跨云复制超大版本可能变慢或间歇失败。",
+      "reason": "Snowflake原生应用框架的容量上限提升直接影响数据应用分发与跨云部署的可行性，是数据平台从业者需要了解的平台能力变化。",
+      "full_zh": "10.41 发行说明：2026年11月08日 - 2026年11月12日¶\n\n注意\n\n此版本已发布完成。有关这些发行说明的预先版本与最终版本之间的差异，请参阅 发行说明变更日志。\n\n原生应用框架更新¶\n\nAWS 和 Azure 上更大的应用程序包版本¶\n\n在此版本中，应用程序包版本中文件的最大大小从 5 GB 增加到 150 GiB，应用程序包版本阶段的最大大小从 5 GiB 增加到 150 GiB。这些限制适用于 AWS 和 Azure 上的账户，包括政府区域和 AWS 中国区域。\n\nGoogle Cloud 部署保留现有的限制，即每个文件 5 GB 和每个版本阶段 5 GiB。Google Cloud 部署不支持超过这些限制的应用程序包版本。Snowflake 不会阻止你在 AWS 或 Azure 上创建此类版本，但将其复制到 Google Cloud 部署可能会很慢或间歇性失败。如果你将应用分发到 Google Cloud 部署，请将每个文件保持在 5 GB 以下，并将版本阶段保持在 5 GiB 以下。\n\n有关更多信息，请参阅 了解 Snowflake 原生应用框架中的限制。\n\n数据集成更新¶\n\nOpenflow BYOC：Account Usage 视图中的实体 ID¶\n\nOpenflow BYOC 信用使用量现在归因于产生它的运行时或集成。两个 ACCOUNT_USAGE 视图显示了这一点：\n\n该 OPENFLOW_USAGE_HISTORY 视图 包含 ENTITY_ID 和 ENTITY_TYPE 列。将 ENTITY_ID 与 ENTITY_TYPE 结合使用，以标识第 2 代运行时或第 1 代集成。该 METERING_HISTORY 视图 为 ENTITY_ID 和 ENTITY_TYPE。此前，这些列对于 SERVICE_TYPE = 'OPENFLOW_COMPUTE_BYOC' 的行填充 OPENFLOW_COMPUTE_BYOC 行返回 NULL。\n\n在此更改之前记录的使用量将保留 NULL ENTITY_ID。\n\n发行说明变更日志¶\n\n公告更新日期发行说明初始发布（预览）2026年11月09日发行说明最终发布2026年11月12日Account Usage 视图中的 Openflow BYOC 实体 ID已添加 到数据集成更新部分2026年11月16日",
+      "content_blocks": [
+        {
+          "type": "heading",
+          "id": "b-c6c2780469a0",
+          "children": [
+            {
+              "type": "text",
+              "text": "10.41 发行说明：2026年11月08日 - 2026年11月12日",
+              "marks": [],
+              "id": "t-1e9d273c689d"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#1041-release-notes-nov-08-2026-nov-12-2026"
+                }
+              ],
+              "id": "t-ddb49fbb656d"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-0da15eb6ccfa",
+          "children": [
+            {
+              "type": "text",
+              "text": "注意",
+              "marks": [],
+              "id": "t-1d79d606811b"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-371446e89ca6",
+          "children": [
+            {
+              "type": "text",
+              "text": "此版本已发布完成。有关这些发行说明的预先版本与最终版本之间的差异，请参阅 ",
+              "marks": [],
+              "id": "t-24ccee8ab8e9"
+            },
+            {
+              "type": "text",
+              "text": "发行说明变更日志",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#label-rel-notes-change-log-10-41"
+                }
+              ],
+              "id": "t-56cb41e87096"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-822dd2192b2f"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-801a8eb1f0d5",
+          "children": [
+            {
+              "type": "text",
+              "text": "原生应用框架更新",
+              "marks": [],
+              "id": "t-9a04db43c721"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#native-app-framework-updates"
+                }
+              ],
+              "id": "t-17f212668b70"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "heading",
+          "id": "b-9b408738f8f8",
+          "children": [
+            {
+              "type": "text",
+              "text": "AWS 和 Azure 上更大的应用程序包版本",
+              "marks": [],
+              "id": "t-419dc72b7660"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#larger-application-package-versions-on-aws-and-azure"
+                }
+              ],
+              "id": "t-bcdf8ef3e862"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-4af441f25930",
+          "children": [
+            {
+              "type": "text",
+              "text": "在此版本中，应用程序包版本中文件的最大大小从 5 GB 增加到 150 GiB，应用程序包版本阶段的最大大小从 5 GiB 增加到 150 GiB。这些限制适用于 AWS 和 Azure 上的账户，包括政府区域和 AWS 中国区域。",
+              "marks": [],
+              "id": "t-38e839fa2cbf"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-46db514cf321",
+          "children": [
+            {
+              "type": "text",
+              "text": "Google Cloud 部署保留现有的限制，即每个文件 5 GB 和每个版本阶段 5 GiB。Google Cloud 部署不支持超过这些限制的应用程序包版本。Snowflake 不会阻止你在 AWS 或 Azure 上创建此类版本，但将其复制到 Google Cloud 部署可能会很慢或间歇性失败。如果你将应用分发到 Google Cloud 部署，请将每个文件保持在 5 GB 以下，并将版本阶段保持在 5 GiB 以下。",
+              "marks": [],
+              "id": "t-89b05fc791e1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-b21d68f13414",
+          "children": [
+            {
+              "type": "text",
+              "text": "有关更多信息，请参阅 ",
+              "marks": [],
+              "id": "t-a7d22f47e801"
+            },
+            {
+              "type": "text",
+              "text": "了解 Snowflake 原生应用框架中的限制",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/developer-guide/native-apps/limitations"
+                }
+              ],
+              "id": "t-f945145478af"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-7e08495ae481"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-10f393aa5eb8",
+          "children": [
+            {
+              "type": "text",
+              "text": "数据集成更新",
+              "marks": [],
+              "id": "t-1dc052a05761"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#data-integration-updates"
+                }
+              ],
+              "id": "t-13b3c7205092"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "heading",
+          "id": "b-4e0b20afe14a",
+          "children": [
+            {
+              "type": "text",
+              "text": "Openflow BYOC：Account Usage 视图中的实体 ID",
+              "marks": [],
+              "id": "t-7bc651be7e3f"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#openflow-byoc-entity-ids-in-account-usage-views"
+                }
+              ],
+              "id": "t-08cc3ff8bee7"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-a277d3053005",
+          "children": [
+            {
+              "type": "text",
+              "text": "Openflow BYOC 信用使用量现在归因于产生它的运行时或集成。两个 ACCOUNT_USAGE 视图显示了这一点：",
+              "marks": [],
+              "id": "t-3586d4cbfcb2"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "id": "b-80710ab9933e",
+          "ordered": false,
+          "items": [
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "该 ",
+                  "marks": [],
+                  "id": "t-faac26e210c1"
+                },
+                {
+                  "type": "text",
+                  "text": "OPENFLOW_USAGE_HISTORY 视图",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "href": "https://docs.snowflake.com/sql-reference/account-usage/openflow_usage_history"
+                    }
+                  ],
+                  "id": "t-511679766977"
+                },
+                {
+                  "type": "text",
+                  "text": " 包含 ",
+                  "marks": [],
+                  "id": "t-91f051535c01"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_ID",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-f0861e6dfa36"
+                },
+                {
+                  "type": "text",
+                  "text": " 和 ",
+                  "marks": [],
+                  "id": "t-ef1f8c0cbae7"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_TYPE",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-6f02dca2847f"
+                },
+                {
+                  "type": "text",
+                  "text": " 列。将 ",
+                  "marks": [],
+                  "id": "t-668c1fdb468a"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_ID",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-a013d4186f53"
+                },
+                {
+                  "type": "text",
+                  "text": " 与 ",
+                  "marks": [],
+                  "id": "t-c23218bbce69"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_TYPE",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-3c9171ca997d"
+                },
+                {
+                  "type": "text",
+                  "text": " 结合使用，以标识第 2 代运行时或第 1 代集成。",
+                  "marks": [],
+                  "id": "t-c4e9420cba5f"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "该 ",
+                  "marks": [],
+                  "id": "t-8280393c0088"
+                },
+                {
+                  "type": "text",
+                  "text": "METERING_HISTORY 视图",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "href": "https://docs.snowflake.com/sql-reference/account-usage/metering_history"
+                    }
+                  ],
+                  "id": "t-b6e750bd248b"
+                },
+                {
+                  "type": "text",
+                  "text": " 为 ",
+                  "marks": [],
+                  "id": "t-17e7e6657acc"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_ID",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-0bc2b2807d26"
+                },
+                {
+                  "type": "text",
+                  "text": " 和 ",
+                  "marks": [],
+                  "id": "t-513904bb3770"
+                },
+                {
+                  "type": "text",
+                  "text": "ENTITY_TYPE",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-f20ef26afc48"
+                },
+                {
+                  "type": "text",
+                  "text": "。此前，这些列对于 ",
+                  "marks": [],
+                  "id": "t-248f07108827"
+                },
+                {
+                  "type": "text",
+                  "text": "SERVICE_TYPE = 'OPENFLOW_COMPUTE_BYOC'",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-03fdffbff3f6"
+                },
+                {
+                  "type": "text",
+                  "text": " 的行填充 ",
+                  "marks": [],
+                  "id": "t-c35cde41c34a"
+                },
+                {
+                  "type": "text",
+                  "text": "OPENFLOW_COMPUTE_BYOC",
+                  "marks": [
+                    "code"
+                  ],
+                  "id": "t-5f60e8b1e5cf"
+                },
+                {
+                  "type": "text",
+                  "text": " 行返回 NULL。",
+                  "marks": [],
+                  "id": "t-92178147d263"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-9a0f590e574a",
+          "children": [
+            {
+              "type": "text",
+              "text": "在此更改之前记录的使用量将保留 NULL ",
+              "marks": [],
+              "id": "t-ce7301198884"
+            },
+            {
+              "type": "text",
+              "text": "ENTITY_ID",
+              "marks": [
+                "code"
+              ],
+              "id": "t-ca4b73b4e7dc"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-731dbcfc14e0"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-36babc81f86c",
+          "children": [
+            {
+              "type": "text",
+              "text": "发行说明变更日志",
+              "marks": [],
+              "id": "t-b204d67a5cfa"
+            },
+            {
+              "type": "text",
+              "text": "¶",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://docs.snowflake.com/en/release-notes/2026/10_41#release-notes-change-log"
+                }
+              ],
+              "id": "t-6122284a9fab"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "table",
+          "id": "b-0872b0985ad8",
+          "rows": [
+            {
+              "cells": [
+                {
+                  "header": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "公告",
+                      "marks": [],
+                      "id": "t-97819fba2194"
+                    }
+                  ]
+                },
+                {
+                  "header": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "更新",
+                      "marks": [],
+                      "id": "t-9607454e494e"
+                    }
+                  ]
+                },
+                {
+                  "header": true,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "日期",
+                      "marks": [],
+                      "id": "t-b24c4b1b4d27"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "发行说明",
+                      "marks": [],
+                      "id": "t-228d4dade999"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "初始发布（预览）",
+                      "marks": [],
+                      "id": "t-7b043c2421f3"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "2026年11月09日",
+                      "marks": [],
+                      "id": "t-ebd199fbdfba"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "发行说明",
+                      "marks": [],
+                      "id": "t-5ae0a2518692"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "最终发布",
+                      "marks": [],
+                      "id": "t-26b402a80c49"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "2026年11月12日",
+                      "marks": [],
+                      "id": "t-e5d709113495"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "cells": [
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "Account Usage 视图中的 Openflow BYOC 实体 ID",
+                      "marks": [],
+                      "id": "t-6567ad17c455"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "已添加",
+                      "marks": [
+                        "strong"
+                      ],
+                      "id": "t-d1f051414e16"
+                    },
+                    {
+                      "type": "text",
+                      "text": " 到数据集成更新部分",
+                      "marks": [],
+                      "id": "t-d18edb83f15a"
+                    }
+                  ]
+                },
+                {
+                  "header": false,
+                  "children": [
+                    {
+                      "type": "text",
+                      "text": "2026年11月16日",
+                      "marks": [],
+                      "id": "t-203f8f7a2219"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "content_format": "blocks-v1",
+      "category": "platform",
+      "category_label": "AI 数据平台",
+      "vendors": [
+        "Snowflake"
+      ],
+      "heat": 65,
+      "star": false,
+      "importance": 67,
+      "quality_score": 67,
+      "trend_score": 64,
+      "signal": 0,
+      "topics": [
+        "平台AI化"
+      ],
+      "shelf": "news",
+      "pinned": false,
+      "published": null,
+      "first_seen": "2026-12-06T15:42:24.012251+08:00",
+      "items": [
+        {
+          "id": "f952603f4cd4",
+          "source": "Snowflake Release Notes",
+          "link": "https://docs.snowflake.com/en/release-notes/2026/10_41",
+          "published": null,
+          "ingested_at": "2026-12-06T15:42:24.012251+08:00",
+          "title": "10.41 Release Notes: Nov 08, 2026 - Nov 12, 2026 | Snowflake Documentation"
+        }
+      ],
+      "work_tags": {
+        "taxonomy_version": "work-tags-v1",
+        "product_objects": [
+          "Agent接口与工具"
+        ],
+        "use_cases": [
+          "方案封装与分发"
+        ],
+        "decision_concerns": [
+          "可维护性与复用"
+        ]
+      },
+      "quality_breakdown": {
+        "originality": 25,
+        "evidence_density": 20,
+        "information_gain": 10,
+        "actionability_depth": 12
+      },
+      "enrichment_status": "complete",
+      "content_parse": {
+        "run_id": "github-47623117204-1",
+        "processor_version": "original-first-v7",
+        "attempted_at": "2026-12-06T15:42:58.847668+08:00",
+        "status": "ready",
+        "source": "Snowflake Release Notes",
+        "strategy": "article",
+        "blocks": 15,
+        "text_chars": 2028,
+        "figures": 0,
+        "tables": 1,
+        "figures_discovered": 0,
+        "figures_selected": 0,
+        "figures_rejected": 0,
+        "candidate_count": 4,
+        "figures_rejected_author": 0,
+        "figures_rejected_decorative": 0,
+        "figures_rejected_duplicate": 0,
+        "figures_rejected_small": 0,
+        "figures_rejected_limit": 0,
+        "trimmed_tail_blocks": 0,
+        "trimmed_head_blocks": 0,
+        "trimmed_promotional_blocks": 0,
+        "trimmed_embedded_ui_blocks": 0,
+        "embedded_ui_components": 0,
+        "selected_depth": 9,
+        "selected_raw_blocks": 15,
+        "selected_raw_text_chars": 2028,
+        "broad_raw_blocks": 91,
+        "broad_raw_text_chars": 2072,
+        "parent_extra_blocks": 76,
+        "candidate_count_raw": 11,
+        "candidate_duplicates": 7,
+        "candidate_quality_rejected": 1,
+        "duplicate_blocks": 0,
+        "selected_score": 888.34,
+        "quality_status": "pass",
+        "selected_tag": "article",
+        "focus_ratio": 0.9788,
+        "link_ratio": 0.068,
+        "duplicate_ratio": 0.0,
+        "selection_evidence": [
+          "prose_density",
+          "integrity_gate",
+          "article_element"
+        ],
+        "media": {
+          "figures": 0,
+          "cached": 0,
+          "link_only": 0,
+          "policy_version": "source-cdn-v1"
+        },
+        "content_mode": "translated",
+        "source_language": "other",
+        "translation_status": "complete",
+        "source_content_hash": "705d189bfc8ad030117a215e",
+        "translation": {
+          "run_id": "github-47623117204-1",
+          "policy_version": "faithful-translation-retry-v1",
+          "attempted_at": "2026-12-06T15:42:58.847710+08:00",
+          "purpose": "body_translation",
+          "status": "complete"
+        }
+      },
+      "content_mode": "translated",
+      "content_level": "translated",
+      "source_language": "other",
+      "translation_status": "complete",
+      "source_content_hash": "705d189bfc8ad030117a215e",
+      "body_chars": 1008
+    },
     {
       "event_id": "0f8aac7e58ee",
       "zh_title": "用阿里云AI网关统一Qoder自定义模型调用",
@@ -857,11 +1595,11 @@
         "阿里云",
         "Qoder"
       ],
-      "heat": 62,
+      "heat": 57,
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 53,
+      "trend_score": 46,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -2078,11 +2816,11 @@
         "观测云",
         "亚马逊云科技"
       ],
-      "heat": 47,
+      "heat": 43,
       "star": false,
       "importance": 51,
       "quality_score": 51,
-      "trend_score": 43,
+      "trend_score": 37,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -2973,11 +3711,11 @@
         "豆包",
         "飞书"
       ],
-      "heat": 52,
+      "heat": 48,
       "star": false,
       "importance": 51,
       "quality_score": 51,
-      "trend_score": 53,
+      "trend_score": 46,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -4712,11 +5450,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 19,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -5581,11 +6319,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 61,
+      "heat": 57,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 53,
+      "trend_score": 45,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -6867,11 +7605,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 64,
+      "heat": 60,
       "star": true,
       "importance": 87,
       "quality_score": 87,
-      "trend_score": 45,
+      "trend_score": 39,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -7585,11 +8323,11 @@
       "vendors": [
         "Fivetran"
       ],
-      "heat": 48,
+      "heat": 45,
       "star": false,
       "importance": 56,
       "quality_score": 56,
-      "trend_score": 42,
+      "trend_score": 36,
       "signal": 0,
       "topics": [],
       "shelf": "news",
@@ -8143,11 +8881,11 @@
         "AWS",
         "Amazon Bedrock"
       ],
-      "heat": 53,
+      "heat": 50,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 39,
+      "trend_score": 33,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -8735,11 +9473,11 @@
         "Amazon",
         "Google"
       ],
-      "heat": 49,
+      "heat": 46,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -11022,11 +11760,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 45,
+      "heat": 42,
       "star": false,
       "importance": 54,
       "quality_score": 54,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -13601,11 +14339,11 @@
       "vendors": [
         "Handshake"
       ],
-      "heat": 57,
+      "heat": 54,
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "数据人"
@@ -14947,11 +15685,11 @@
         "擎创科技",
         "爱分析"
       ],
-      "heat": 46,
+      "heat": 43,
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -15709,11 +16447,11 @@
         "深算院",
         "爱分析"
       ],
-      "heat": 49,
+      "heat": 46,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "语义层",
@@ -16311,11 +17049,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 50,
+      "heat": 47,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -18335,11 +19073,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 48,
+      "heat": 45,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "数据人"
@@ -23005,11 +23743,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 47,
+      "heat": 45,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 29,
+      "trend_score": 25,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -23420,11 +24158,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 53,
       "quality_score": 53,
-      "trend_score": 33,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -24099,11 +24837,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 46,
+      "heat": 44,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 32,
+      "trend_score": 27,
       "signal": 0,
       "topics": [
         "实时分析"
@@ -24975,11 +25713,11 @@
         "Snowflake",
         "Metabase"
       ],
-      "heat": 48,
+      "heat": 45,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 32,
+      "trend_score": 27,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -26447,11 +27185,11 @@
         "Databricks",
         "Postgres"
       ],
-      "heat": 51,
+      "heat": 49,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 30,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -27305,11 +28043,11 @@
       "vendors": [
         "EvoMap"
       ],
-      "heat": 51,
+      "heat": 48,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -27997,11 +28735,11 @@
       "vendors": [
         "Google"
       ],
-      "heat": 45,
+      "heat": 42,
       "star": false,
       "importance": 54,
       "quality_score": 54,
-      "trend_score": 38,
+      "trend_score": 32,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -29387,11 +30125,11 @@
         "openJiuwen",
         "中国邮政储蓄银行"
       ],
-      "heat": 52,
+      "heat": 50,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 32,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -31298,11 +32036,11 @@
         "Redshift",
         "DuckDB"
       ],
-      "heat": 50,
+      "heat": 47,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 32,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -32332,11 +33070,11 @@
         "阿里云",
         "Qoder"
       ],
-      "heat": 45,
+      "heat": 43,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -33129,11 +33867,11 @@
       "vendors": [
         "元点科技"
       ],
-      "heat": 28,
+      "heat": 26,
       "star": false,
       "importance": 39,
       "quality_score": 39,
-      "trend_score": 18,
+      "trend_score": 16,
       "signal": 0,
       "topics": [],
       "shelf": "news",
@@ -33718,11 +34456,11 @@
         "Looker",
         "Google Cloud"
       ],
-      "heat": 49,
+      "heat": 48,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 26,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "BI变局"
@@ -33855,11 +34593,11 @@
         "Google Cloud",
         "BigQuery"
       ],
-      "heat": 41,
+      "heat": 38,
       "star": false,
       "importance": 58,
       "quality_score": 58,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -33960,11 +34698,11 @@
         "Google Cloud",
         "BigQuery"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -34064,11 +34802,11 @@
         "Google",
         "Google Cloud"
       ],
-      "heat": 35,
+      "heat": 33,
       "star": false,
       "importance": 45,
       "quality_score": 45,
-      "trend_score": 26,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -37075,11 +37813,11 @@
       "vendors": [
         "枢衍数据"
       ],
-      "heat": 44,
+      "heat": 42,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 23,
+      "trend_score": 20,
       "signal": 0,
       "topics": [
         "语义层",
@@ -37768,11 +38506,11 @@
       "vendors": [
         "Handshake"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 23,
+      "trend_score": 20,
       "signal": 0,
       "topics": [
         "组织人才",
@@ -38577,11 +39315,11 @@
       "vendors": [
         "Aloudata"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 13,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -38973,7 +39711,7 @@
       "star": false,
       "importance": 36,
       "quality_score": 36,
-      "trend_score": 10,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "语义层",
@@ -40178,11 +40916,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 23,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -41173,11 +41911,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 53,
+      "heat": 52,
       "star": true,
       "importance": 91,
       "quality_score": 91,
-      "trend_score": 23,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -41803,11 +42541,11 @@
         "Databricks",
         "Flatiron Health"
       ],
-      "heat": 40,
+      "heat": 38,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 21,
+      "trend_score": 18,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -42397,11 +43135,11 @@
         "Databricks",
         "Tableau"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "BI变局",
@@ -43412,11 +44150,11 @@
         "Databricks",
         "NVIDIA"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -44428,11 +45166,11 @@
         "Aurasell",
         "Salesforce"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 56,
       "quality_score": 56,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -45730,11 +46468,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -46337,11 +47075,11 @@
         "AWS",
         "Amazon Bedrock"
       ],
-      "heat": 23,
+      "heat": 22,
       "star": false,
       "importance": 36,
       "quality_score": 36,
-      "trend_score": 12,
+      "trend_score": 11,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -47571,11 +48309,11 @@
       "vendors": [
         "ThoughtSpot"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -48664,11 +49402,11 @@
         "Spotter",
         "Claude"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -49478,11 +50216,11 @@
         "Metabase",
         "Neo4j"
       ],
-      "heat": 40,
+      "heat": 38,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "语义层",
@@ -50129,11 +50867,11 @@
         "ClickHouse",
         "cBioPortal"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -50717,11 +51455,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -51678,11 +52416,11 @@
         "Fivetran",
         "dbt Labs"
       ],
-      "heat": 45,
+      "heat": 43,
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 22,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -52244,11 +52982,11 @@
       "vendors": [
         "Fivetran"
       ],
-      "heat": 24,
+      "heat": 22,
       "star": false,
       "importance": 33,
       "quality_score": 33,
-      "trend_score": 16,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -52981,11 +53719,11 @@
         "Fivetran",
         "Snowflake"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -54016,11 +54754,11 @@
         "阿里云",
         "Quick BI"
       ],
-      "heat": 46,
+      "heat": 45,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 22,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -55190,11 +55928,11 @@
         "AWS",
         "亚马逊云科技"
       ],
-      "heat": 45,
+      "heat": 44,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 29,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -56493,11 +57231,11 @@
       "vendors": [
         "JetBrains"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 19,
+      "trend_score": 17,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -57658,11 +58396,11 @@
       "vendors": [
         "网易"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 19,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -57916,11 +58654,11 @@
         "AWS",
         "Amazon Bedrock"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 22,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "语义层",
@@ -58232,11 +58970,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 44,
+      "heat": 43,
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -58871,11 +59609,11 @@
       "vendors": [
         "Hugging Face"
       ],
-      "heat": 46,
+      "heat": 45,
       "star": true,
       "importance": 86,
       "quality_score": 86,
-      "trend_score": 14,
+      "trend_score": 12,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -59513,11 +60251,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 22,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -60693,11 +61431,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -61450,11 +62188,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [],
       "shelf": "evergreen",
@@ -62063,11 +62801,11 @@
       "vendors": [
         "Hex"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -62729,11 +63467,11 @@
       "vendors": [
         "Hex"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -63488,11 +64226,11 @@
       "vendors": [
         "Hex"
       ],
-      "heat": 30,
+      "heat": 29,
       "star": false,
       "importance": 52,
       "quality_score": 52,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -64416,11 +65154,11 @@
         "StarRocks",
         "Spark"
       ],
-      "heat": 45,
+      "heat": 44,
       "star": true,
       "importance": 85,
       "quality_score": 85,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -64812,11 +65550,11 @@
         "AWS",
         "Redshift"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -66481,11 +67219,11 @@
         "PingCAP",
         "TiDB"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 15,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -69998,11 +70736,11 @@
       "vendors": [
         "爱分析"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "语义层",
@@ -70699,11 +71437,11 @@
       "vendors": [
         "Databricks"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -71980,11 +72718,11 @@
         "Databricks",
         "Grafana Labs"
       ],
-      "heat": 31,
+      "heat": 30,
       "star": false,
       "importance": 56,
       "quality_score": 56,
-      "trend_score": 10,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -73199,11 +73937,11 @@
         "AWS",
         "Langfuse"
       ],
-      "heat": 31,
+      "heat": 30,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -73812,11 +74550,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 44,
+      "heat": 43,
       "star": true,
       "importance": 85,
       "quality_score": 85,
-      "trend_score": 10,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -74634,11 +75372,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 45,
+      "heat": 44,
       "star": true,
       "importance": 85,
       "quality_score": 85,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "语义层"
@@ -77616,11 +78354,11 @@
         "Gartner",
         "OpenAI"
       ],
-      "heat": 40,
+      "heat": 39,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -78618,11 +79356,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -79456,11 +80194,11 @@
         "亚马逊云科技",
         "Snowflake"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -82751,11 +83489,11 @@
         "Anthropic",
         "Sourcegraph"
       ],
-      "heat": 43,
+      "heat": 42,
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -86524,11 +87262,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 10,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -86861,11 +87599,11 @@
       "vendors": [
         "微软亚洲研究院"
       ],
-      "heat": 29,
+      "heat": 28,
       "star": false,
       "importance": 53,
       "quality_score": 53,
-      "trend_score": 10,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -87433,11 +88171,11 @@
         "Serper",
         "Exa"
       ],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 10,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -88003,7 +88741,7 @@
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 9,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -89385,7 +90123,7 @@
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "语义层",
@@ -90531,11 +91269,11 @@
         "Snowflake",
         "ClickHouse"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -91878,11 +92616,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 11,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "语义层",
@@ -98636,11 +99374,11 @@
         "ThoughtSpot",
         "WEX"
       ],
-      "heat": 28,
+      "heat": 27,
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -99343,11 +100081,11 @@
       "vendors": [
         "亿问"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "语义层",
@@ -105921,11 +106659,11 @@
       "category": "product",
       "category_label": "数据产品",
       "vendors": [],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 84,
       "quality_score": 84,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "数据人"
@@ -107705,7 +108443,7 @@
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -108325,7 +109063,7 @@
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -109298,11 +110036,11 @@
       "vendors": [
         "快猫星云"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -110351,11 +111089,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -110876,7 +111614,7 @@
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [],
       "shelf": "news",
@@ -114294,7 +115032,7 @@
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -115256,7 +115994,7 @@
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -116318,7 +117056,7 @@
       "star": false,
       "importance": 66,
       "quality_score": 66,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -117484,11 +118222,11 @@
         "卖家精灵",
         "Bright Data"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -118735,7 +119473,7 @@
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -119321,7 +120059,7 @@
       "star": true,
       "importance": 85,
       "quality_score": 85,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -119911,11 +120649,11 @@
         "PingCAP",
         "Databricks"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -122964,2552 +123702,6 @@
       "body_chars": 5523
     },
     {
-      "event_id": "0440f1ad5446",
-      "zh_title": "微软CMO：AI揭示组织成果背后看不见的工作模式",
-      "zh_summary": "微软AI at Work首席营销官Jared Spataro撰文提出，多数领导者的问题不是战略问题而是成果问题，因为成果由跨角色、跨职能、跨时间的隐性模式决定，而个人或团队无法自行追踪。文章认为AI能揭示这些隐藏模式，并指出专业知识作为个人化的模式识别难以规模化，因此个体层面的效率提升未必转化为组织绩效。",
-      "reason": "文章从组织人才角度讨论AI如何把隐性协作模式显性化，属于数据+AI赋能业务决策的实践视角，数据从业者可从中理解AI分析在组织效能场景的价值定位。",
-      "full_zh": "抽象可视化：AI揭示塑造组织成果的隐藏模式。\n\nAI@Work：领导者看不到的最重要工作问题\n\nAI照亮决策、瓶颈和成果背后的隐藏模式，揭示为什么努力并不总能转化为影响力。\n\n作者：Jared Spataro，微软AI@Work首席营销官2026年4月9日\n\n大多数领导者的问题不在于战略——而在于成果。他们的决策合乎情理，团队忙碌不停，仪表盘看起来也没问题。然而绩效并不总能朝着应有的方向发展。\n\n这是因为成果很少取决于单一决策或单一团队。它们由跨越角色、职能和时间的模式所塑造。大多数模式在工作进行时并不可见。当它们出现在指标中时，塑造它们的机会早已过去。\n\n现在正在改变的是，AI能够揭示任何个人或团队都无法独自追踪的模式，使人们有可能理解日常决策实际上如何产生结果。这一转变对组织内部专业知识的运作方式——以及领导者如何对成果承担责任——具有深远影响。\n\n人类专业知识无法扩展到组织影响力\n\n组织内的专业知识，其核心是模式识别。它通过经验发展，存在于个人之中，且往往难以被文档化。这一现实塑造了组织招聘和构建工作的方式。随着时间推移，它产生了熟悉的约束：质量取决于恰好参与其中的人，而专业知识始终稀缺。\n\n这造就了一个脆弱的系统。当专业知识存在于个人之中时，执行依赖于可用性、连续性和邻近性。组织通过审批链和存储在长期任职员工身上的机构记忆来弥补。但根本约束依然存在：驱动真正组织影响力的模式太大，无法装进任何一个人的头脑——也无法仅靠增加更多人来加以利用。\n\n结果是一种结构性脱节：个人层面的改进并不能可靠地转化为组织绩效。人们在自己的任务上行动更快，但这些任务所处的系统并未改变。孤岛依然存在，领导者难以在它们之间架起桥梁。这是因为产生成果的模式并不存在于单个任务之中。它们涌现于任务之间。\n\nAI改变了这一约束。通过同时跨越时间、团队和数据运作，它能够揭示任何个人或职能都无法可靠地独自看到的模式。这种能力使组织的模式系统变得可见——并且首次变得可操作。\n\n人类所知道的——以及组织需要看到的\n\n专业知识在情境中识别模式。AI揭示这些模式如何组合以驱动成果。\n\n信息图展示三个相互关联的层级——个人专业知识（存在于人身上）、团队执行（难以扩展）和组织成果（对AI可见）——说明专业知识在情境中识别模式，而AI揭示这些模式如何组合以驱动成果。\n\n当预测成为设计能力\n\n模式之所以重要，是因为它们使成果变得可预测——并非完美可预测，但在方向性上足以采取行动。组织一直试图通过计划和预测来做到这一点。现在的不同之处在于，预测可以快速生成、低成本探索，并在投入资源之前进行测试。\n\n我最近与Simile团队会面，这是一家基于受众行为和决策模式构建AI驱动模拟的初创公司。在公司对产品重新定价、推出产品或服务、或调整信息传递方式之前，Simile可以模拟特定群体可能如何响应——在投入资源之前检验这些决策背后的判断。\n\n这里有一个例子：CVS经营着9,000多家门店。每家门店都有货架布局——由商品陈列团队做出的关于哪些产品放在哪里的决策。这些决策一直基于经验和数据，但反馈总是事后的。借助Simile，CVS的商品陈列人员现在可以在做出任何变更之前，针对布局方案运行模拟消费者响应——在糟糕的摆放导致销售损失发生之前就将其捕获。决策背后的判断在变成成本之前就得到了检验。这与五年前存在的组织是不同类型。\n\n同样的逻辑适用于组织内部根深蒂固的模式。以审计为例。核心模式很直接：结构化检查和验证产生一份声明，证明财务记录值得信赖。这就是价值所在。但随着时间的推移，围绕核心积累了大量事物——差旅、现场协调、文档处理、层层审查。这些活动并非信任的来源。它们是在当时存在的约束下使该模式可执行的基础设施。问题在于，组织无法轻易区分两者，因此围绕捆绑的活动构建了团队、工作流程和预算，仿佛它们就是核心。脚手架变成了结构。\n\n这正是AI能够揭示的那类区分——不仅在审计领域，而且跨越各职能和行业。当你能看到哪些活动始终对成果有贡献时，组织就可以围绕产生最大影响力的模式重新设计工作，并削减那些只是随行附带的环节。\n\n领导力的作用所在\n\n随着更多执行转移到AI系统，领导力不再是监督任务，而是对塑造成果的模式承担责任。它变成了有意识地选择哪些模式需要强化、哪些需要拆解，并对这些选择的后果承担责任。这是一种不同类型的责任——较少关注管理产能，更多关注理解大规模产生价值的结构。\n\n对领导者而言，实践检验简单却令人不安：你的组织中有哪些模式始终产生你认可的成果，哪些只是组织努力却未改变结果？直到最近，回答这个问题在操作上是不可能的。现在它成为可能——而领导力的定义正日益取决于你如何根据答案所揭示的内容采取行动。\n\n有些模式是你竞争优势的来源：判断决策、客户关系、只有你的组织才有能力做好的决定。其他模式只是基础设施——必要但并不具有差异化。多年来，组织难以轻易区分两者，因此围绕两者都建立了团队和预算。当这些模式变得清晰可见时，领导决策虽不容易却直截了当：自动化不具备差异化的部分，并将资源转移到具备差异化的部分。\n\n微软AI at Work首席营销官Jared Spataro的形象。\n\nJared Spataro是微软AI at Work首席营销官。本文转载自Jared的LinkedIn通讯AI@Work。订阅现在。\n\n探索WorkLab的更多内容",
-      "content_blocks": [
-        {
-          "type": "figure",
-          "id": "b-68bb1836869c",
-          "src": "https://assets-c4akfrf5b4d3f4b7.z01.azurefd.net/assets/2026/04/Jared-Spataro_LinkedIn_Newsletter-Artwork_040926_1080x1080_69d6a655a6155.webp",
-          "alt": "抽象可视化：AI揭示塑造组织成果的隐藏模式。",
-          "caption": "",
-          "source_url": "https://www.microsoft.com/en-us/worklab/ai-at-work-the-most-important-work-problem-leaders-can-not-see",
-          "media_status": "link_only",
-          "media_reason": "cross_site_host"
-        },
-        {
-          "type": "heading",
-          "id": "b-fc14ab9f1073",
-          "children": [
-            {
-              "type": "text",
-              "text": "AI@Work：领导者看不到的最重要工作问题",
-              "marks": [],
-              "id": "t-28c0bd057bf6"
-            }
-          ],
-          "level": 2
-        },
-        {
-          "type": "paragraph",
-          "id": "b-9785c830b8fb",
-          "children": [
-            {
-              "type": "text",
-              "text": "AI照亮决策、瓶颈和成果背后的隐藏模式，揭示为什么努力并不总能转化为影响力。",
-              "marks": [],
-              "id": "t-0a2569a87436"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-7765d466c47b",
-          "children": [
-            {
-              "type": "text",
-              "text": "作者：Jared Spataro，微软AI@Work首席营销官",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-3664a9e5abb5"
-            },
-            {
-              "type": "text",
-              "text": "2026年4月9日",
-              "marks": [],
-              "id": "t-4aee02791dfe"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-0fbee7f0331f",
-          "children": [
-            {
-              "type": "text",
-              "text": "大多数领导者的问题不在于战略——而在于成果。他们的决策合乎情理，团队忙碌不停，仪表盘看起来也没问题。然而绩效并不总能朝着应有的方向发展。",
-              "marks": [],
-              "id": "t-8af8f17f27eb"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-a294407492ad",
-          "children": [
-            {
-              "type": "text",
-              "text": "这是因为成果很少取决于单一决策或单一团队。它们由跨越角色、职能和时间的模式所塑造。大多数模式在工作进行时并不可见。当它们出现在指标中时，塑造它们的机会早已过去。",
-              "marks": [],
-              "id": "t-eb450065e638"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-4a1ff3ea7e95",
-          "children": [
-            {
-              "type": "text",
-              "text": "现在正在改变的是，AI能够揭示任何个人或团队都无法独自追踪的模式，使人们有可能理解日常决策实际上如何产生结果。这一转变对组织内部专业知识的运作方式——以及领导者如何对成果承担责任——具有深远影响。",
-              "marks": [],
-              "id": "t-786a04b8924a"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-b32eb59243d1",
-          "children": [
-            {
-              "type": "text",
-              "text": "人类专业知识无法扩展到组织影响力",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-974c3305d424"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-809c68174488",
-          "children": [
-            {
-              "type": "text",
-              "text": "组织内的专业知识，其核心是模式识别。它通过经验发展，存在于个人之中，且往往难以被文档化。这一现实塑造了组织招聘和构建工作的方式。随着时间推移，它产生了熟悉的约束：质量取决于恰好参与其中的人，而专业知识始终稀缺。",
-              "marks": [],
-              "id": "t-5da7671b7510"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-c634f0d0b798",
-          "children": [
-            {
-              "type": "text",
-              "text": "这造就了一个脆弱的系统。当专业知识存在于个人之中时，执行依赖于可用性、连续性和邻近性。组织通过审批链和存储在长期任职员工身上的机构记忆来弥补。但根本约束依然存在：驱动真正组织影响力的模式太大，无法装进任何一个人的头脑——也无法仅靠增加更多人来加以利用。",
-              "marks": [],
-              "id": "t-1a8679903a25"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-dd7f52f69c5b",
-          "children": [
-            {
-              "type": "text",
-              "text": "结果是一种结构性脱节：个人层面的改进并不能可靠地转化为组织绩效。人们在自己的任务上行动更快，但这些任务所处的系统并未改变。孤岛依然存在，领导者难以在它们之间架起桥梁。这是因为产生成果的模式并不存在于单个任务之中。它们涌现于任务之间。",
-              "marks": [],
-              "id": "t-6f5a120eaf23"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-c47fe33d1ea2",
-          "children": [
-            {
-              "type": "text",
-              "text": "AI改变了这一约束。通过同时跨越时间、团队和数据运作，它能够揭示任何个人或职能都无法可靠地独自看到的模式。这种能力使组织的模式系统变得可见——并且首次变得可操作。",
-              "marks": [],
-              "id": "t-1d3316f2c5fb"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-e9b672e8b42b",
-          "children": [
-            {
-              "type": "text",
-              "text": "人类所知道的——以及组织需要看到的",
-              "marks": [],
-              "id": "t-01a493c3b724"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-888dec22ecfb",
-          "children": [
-            {
-              "type": "text",
-              "text": "专业知识在情境中识别模式。AI揭示这些模式如何组合以驱动成果。",
-              "marks": [],
-              "id": "t-6a96dee36a65"
-            }
-          ]
-        },
-        {
-          "type": "figure",
-          "id": "b-0d9baf7298c1",
-          "src": "https://assets-c4akfrf5b4d3f4b7.z01.azurefd.net/assets/2026/04/04_09_NL_PatternsAndExpertise_graphic_Article_69d6d2389783b.webp",
-          "alt": "信息图展示三个相互关联的层级——个人专业知识（存在于人身上）、团队执行（难以扩展）和组织成果（对AI可见）——说明专业知识在情境中识别模式，而AI揭示这些模式如何组合以驱动成果。",
-          "caption": "",
-          "source_url": "https://www.microsoft.com/en-us/worklab/ai-at-work-the-most-important-work-problem-leaders-can-not-see",
-          "media_status": "link_only",
-          "media_reason": "cross_site_host"
-        },
-        {
-          "type": "paragraph",
-          "id": "b-c6c5c9b186a2",
-          "children": [
-            {
-              "type": "text",
-              "text": "当预测成为设计能力",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-10caf995cb4f"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-5e639f2beea0",
-          "children": [
-            {
-              "type": "text",
-              "text": "模式之所以重要，是因为它们使成果变得可预测——并非完美可预测，但在方向性上足以采取行动。组织一直试图通过计划和预测来做到这一点。现在的不同之处在于，预测可以快速生成、低成本探索，并在投入资源之前进行测试。",
-              "marks": [],
-              "id": "t-fc554bdf55c8"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-f8c8c56efe9c",
-          "children": [
-            {
-              "type": "text",
-              "text": "我最近与",
-              "marks": [],
-              "id": "t-d4a3052cd27c"
-            },
-            {
-              "type": "text",
-              "text": "Simile",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://www.linkedin.com/company/simile-ai-inc/"
-                }
-              ],
-              "id": "t-0b53a790d290"
-            },
-            {
-              "type": "text",
-              "text": "团队会面，这是一家基于受众行为和决策模式构建AI驱动模拟的初创公司。在公司对产品重新定价、推出产品或服务、或调整信息传递方式之前，Simile可以模拟特定群体可能如何响应——在投入资源之前检验这些决策背后的判断。",
-              "marks": [],
-              "id": "t-7687fc573d9d"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-6ff532f99618",
-          "children": [
-            {
-              "type": "text",
-              "text": "这里有一个例子：CVS经营着9,000多家门店。每家门店都有货架布局——由商品陈列团队做出的关于哪些产品放在哪里的决策。这些决策一直基于经验和数据，但反馈总是事后的。借助Simile，CVS的商品陈列人员现在可以在做出任何变更之前，针对布局方案运行",
-              "marks": [],
-              "id": "t-c7a6f944fcf7"
-            },
-            {
-              "type": "text",
-              "text": "模拟消费者响应",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://www.bloomberg.com/news/articles/2026-02-12/ai-startup-nabs-100-million-to-help-firms-predict-human-behavior"
-                }
-              ],
-              "id": "t-8d0d2dc86bdc"
-            },
-            {
-              "type": "text",
-              "text": "——在糟糕的摆放导致销售损失发生之前就将其捕获。决策背后的判断在变成成本之前就得到了检验。这与五年前存在的组织是不同类型。",
-              "marks": [],
-              "id": "t-11d3dbb0d4e8"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d21b2d702714",
-          "children": [
-            {
-              "type": "text",
-              "text": "同样的逻辑适用于组织内部根深蒂固的模式。以审计为例。核心模式很直接：结构化检查和验证产生一份声明，证明财务记录值得信赖。这就是价值所在。但随着时间的推移，围绕核心积累了大量事物——差旅、现场协调、文档处理、层层审查。这些活动并非信任的来源。它们是在当时存在的约束下使该模式可执行的基础设施。问题在于，组织无法轻易区分两者，因此围绕捆绑的活动构建了团队、工作流程和预算，仿佛它们就是核心。脚手架变成了结构。",
-              "marks": [],
-              "id": "t-6e3b5f44469a"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-6742843e34ae",
-          "children": [
-            {
-              "type": "text",
-              "text": "这正是AI能够揭示的那类区分——不仅在审计领域，而且跨越各职能和行业。当你能看到哪些活动始终对成果有贡献时，组织就可以围绕产生最大影响力的模式重新设计工作，并削减那些只是随行附带的环节。",
-              "marks": [],
-              "id": "t-35328858102f"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-66b92d798270",
-          "children": [
-            {
-              "type": "text",
-              "text": "领导力的作用所在",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-3f543ce45545"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-3a350b91fe19",
-          "children": [
-            {
-              "type": "text",
-              "text": "随着更多执行转移到AI系统，领导力不再是监督任务，而是对塑造成果的模式承担责任。它变成了有意识地选择哪些模式需要强化、哪些需要拆解，并对这些选择的后果承担责任。这是一种不同类型的责任——较少关注管理产能，更多关注理解大规模产生价值的结构。",
-              "marks": [],
-              "id": "t-1ba599f1bdab"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-7efbdfca3278",
-          "children": [
-            {
-              "type": "text",
-              "text": "对领导者而言，实践检验简单却令人不安：你的组织中有哪些模式始终产生你认可的成果，哪些只是组织努力却未改变结果？直到最近，回答这个问题在操作上是不可能的。现在它成为可能——而领导力的定义正日益取决于你如何根据答案所揭示的内容采取行动。",
-              "marks": [],
-              "id": "t-b0e4d7e7f9aa"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-948d6443ca44",
-          "children": [
-            {
-              "type": "text",
-              "text": "有些模式是你竞争优势的来源：判断决策、客户关系、只有你的组织才有能力做好的决定。其他模式只是基础设施——必要但并不具有差异化。多年来，组织难以轻易区分两者，因此围绕两者都建立了团队和预算。当这些模式变得清晰可见时，领导决策虽不容易却直截了当：自动化不具备差异化的部分，并将资源转移到具备差异化的部分。",
-              "marks": [],
-              "id": "t-d10c5ceef45f"
-            }
-          ]
-        },
-        {
-          "type": "figure",
-          "id": "b-8c2f3682f3b7",
-          "src": "https://assets-c4akfrf5b4d3f4b7.z01.azurefd.net/assets/2025/07/Spataro-HDv3grey-thumbnail_686f4b2017cb5.jpg",
-          "alt": "微软AI at Work首席营销官Jared Spataro的形象。",
-          "caption": "",
-          "source_url": "https://www.microsoft.com/en-us/worklab/ai-at-work-the-most-important-work-problem-leaders-can-not-see",
-          "media_status": "link_only",
-          "media_reason": "cross_site_host"
-        },
-        {
-          "type": "paragraph",
-          "id": "b-0a0934284acf",
-          "children": [
-            {
-              "type": "text",
-              "text": "Jared Spataro是微软AI at Work首席营销官。本文转载自Jared的LinkedIn通讯AI@Work。",
-              "marks": [],
-              "id": "t-96b6b418ec42"
-            },
-            {
-              "type": "text",
-              "text": "订阅",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://www.linkedin.com/newsletters/ai-at-work-7114636182952562688/"
-                }
-              ],
-              "id": "t-bb1a6c9cb92a"
-            },
-            {
-              "type": "text",
-              "text": "现在。",
-              "marks": [],
-              "id": "t-a37fa8c48fc1"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-2856bbeab023",
-          "children": [
-            {
-              "type": "text",
-              "text": "探索WorkLab的更多内容",
-              "marks": [],
-              "id": "t-43db26524516"
-            }
-          ]
-        }
-      ],
-      "content_format": "blocks-v1",
-      "category": "insight",
-      "category_label": "AI分析",
-      "vendors": [
-        "Microsoft"
-      ],
-      "heat": 18,
-      "star": false,
-      "importance": 41,
-      "quality_score": 41,
-      "trend_score": 0,
-      "signal": 0,
-      "topics": [
-        "组织人才",
-        "数据人"
-      ],
-      "shelf": "news",
-      "pinned": false,
-      "published": "2026-08-01T03:21:51+08:00",
-      "first_seen": "2026-11-28T05:26:30.920587+08:00",
-      "items": [
-        {
-          "id": "0440f1ad5446",
-          "source": "Microsoft WorkLab",
-          "link": "https://www.microsoft.com/en-us/worklab/ai-at-work-the-most-important-work-problem-leaders-can-not-see",
-          "published": "2026-08-01T03:21:51+08:00",
-          "ingested_at": "2026-11-28T05:26:30.920587+08:00",
-          "title": "AI@Work: The most important work problem leaders can’t see"
-        }
-      ],
-      "work_tags": {
-        "taxonomy_version": "work-tags-v1",
-        "product_objects": [
-          "知识与上下文"
-        ],
-        "use_cases": [],
-        "decision_concerns": [
-          "用户采用与业务价值"
-        ]
-      },
-      "quality_breakdown": {
-        "originality": 16,
-        "evidence_density": 6,
-        "information_gain": 11,
-        "actionability_depth": 8
-      },
-      "enrichment_status": "complete",
-      "content_parse": {
-        "run_id": "github-46069149834-1",
-        "processor_version": "original-first-v7",
-        "attempted_at": "2026-11-28T05:28:04.437144+08:00",
-        "status": "ready",
-        "source": "Microsoft WorkLab",
-        "strategy": "largest_content",
-        "blocks": 28,
-        "text_chars": 7125,
-        "figures": 3,
-        "tables": 0,
-        "figures_discovered": 3,
-        "figures_selected": 3,
-        "figures_rejected": 0,
-        "candidate_count": 4,
-        "figures_rejected_author": 0,
-        "figures_rejected_decorative": 0,
-        "figures_rejected_duplicate": 0,
-        "figures_rejected_small": 0,
-        "figures_rejected_limit": 0,
-        "trimmed_tail_blocks": 0,
-        "trimmed_head_blocks": 0,
-        "trimmed_promotional_blocks": 0,
-        "trimmed_embedded_ui_blocks": 0,
-        "embedded_ui_components": 0,
-        "selected_depth": 6,
-        "selected_raw_blocks": 28,
-        "selected_raw_text_chars": 7125,
-        "broad_raw_blocks": 30,
-        "broad_raw_text_chars": 6827,
-        "parent_extra_blocks": 2,
-        "candidate_count_raw": 8,
-        "candidate_duplicates": 4,
-        "candidate_quality_rejected": 0,
-        "duplicate_blocks": 0,
-        "selected_score": 519.1,
-        "quality_status": "pass",
-        "selected_tag": "div",
-        "focus_ratio": 1.0,
-        "link_ratio": 0.006,
-        "duplicate_ratio": 0.0,
-        "selection_evidence": [
-          "prose_density",
-          "integrity_gate",
-          "largest_content"
-        ],
-        "media": {
-          "figures": 3,
-          "cached": 0,
-          "link_only": 3,
-          "policy_version": "source-cdn-v1",
-          "reasons": {
-            "cross_site_host": 3
-          }
-        },
-        "content_mode": "translated",
-        "source_language": "other",
-        "translation_status": "complete",
-        "source_content_hash": "6c9088f1785224a3ccbd28e2",
-        "translation": {
-          "run_id": "github-46069149834-1",
-          "policy_version": "faithful-translation-retry-v1",
-          "attempted_at": "2026-11-28T05:28:04.437189+08:00",
-          "purpose": "body_translation",
-          "status": "complete"
-        }
-      },
-      "content_mode": "translated",
-      "content_level": "translated",
-      "source_language": "other",
-      "translation_status": "complete",
-      "source_content_hash": "6c9088f1785224a3ccbd28e2",
-      "body_chars": 2224
-    },
-    {
-      "event_id": "7aa6ca3860d9",
-      "zh_title": "Google Cloud发布OKF v0.3：为Agent提供知识的开放格式",
-      "zh_summary": "Google Cloud发布Open Knowledge Format (OKF) v0.3，用Markdown与YAML为AI Agent提供上下文知识。新版本增加正式一致性规则、随Agent编辑更新的信任层级、带许可证的自描述Bundle、知识安全退役与迁移机制、稳定扩展模型和版本策略。OKF同时迁出Google Cloud GitHub组织成为独立开源项目，并提供两个Agent技能用于读写OKF Bundle。",
-      "reason": "OKF是面向Agent上下文与知识组织的开放规范，v0.3在一致性、信任和互操作上的设计直接影响Data Agent的知识供给与跨组织复用，值得数据平台与Agent从业者关注。",
-      "full_zh": "在六月，我们推出了开放知识格式（OKF），一个开放规范，提供纯 markdown 和 YAML 来为智能体提供所需的上下文。在七月，v0.2增加了信任信号：来源、信任、新鲜度、生命周期和证明。\n\n在生产环境中，知识包会在组织之间流转，多个智能体会编辑同一语料库，独立工具需要以相同方式读取知识包。今天发布的 OKF v0.3 增加了精确的一致性规则、能跟上智能体编辑的信任层级、带许可信息的自描述知识包、安全地弃用和迁移知识的方式、稳定的扩展模型，以及清晰的版本策略。然而，OKF 背后的核心理念保持不变：type仍然是唯一必填字段，你现有的知识包继续正常工作。\n\n我们还推出了OKF 用例，这些是社区指南，介绍如何将 OKF 与其他行业标准配合使用，以及两个智能体技能，让编码智能体能够写入和读取 OKF 知识包。最后，为了简化跨组织协作，我们将 OKF 从 Google Cloud Platform GitHub 组织迁移到一个独立组织，地址为https://github.com/open-knowledge-format/open-knowledge-format/。\n\n让我们仔细看看 OKF v0.3 中的新内容。\n\n为互操作性而构建\n\nv0.3 增加了正式的一致性章节，使独立的生产者和消费者能够按设计协同工作。该规范是自包含的，并使用 RFC 2119 关键词。对于来自不同团队和供应商的工具读取同一知识包时出现的问题，它给出了一个明确的答案。完整细节在规范中，但有几个主题对任何基于 OKF 构建的人都很重要：\n\n基于标准文件格式构建。 OKF 使用一组小型、广泛支持的标准：YAML 1.2 frontmatter、带 GFM 表格和脚注的 CommonMark，以及 RFC 3339 时间戳。如果你的工具能处理这些，它们就能处理 OKF。  OKF 知识包与其他 markdown 文件共享空间。 一个没有.md 文件的type会被 OKF 消费者跳过，因此README.md、AGENTS.md、CONTRIBUTING.md和SKILL.md可以存在于知识包内而不会破坏它。非 markdown 的文件，如图片或证明者代码，是概念可以链接到的资产。  消费者可预测地处理真实世界的输入。 由许多智能体编写的知识包可能包含 null、空字符串、本应列表的单值以及新词汇。v0.3 规定了消费者如何读取其中的每一项。消费者接受这些输入而不会失败，而验证器会为格式错误的条目记录警告。知识包绝不会因为缺少可选字段或链接损坏而失败。\n\n与智能体保持同步的信任\n\nv0.2 为每个概念赋予了信任层级：未验证、机器确认或人工审核。随着智能体承担更多编辑工作，v0.3 确保该层级始终反映内容的最新版本。以下是一个典型序列：\n\n一个人审核了指标定义并签字确认。  一周后，一个智能体完善了该定义。  信任层级现在反映出该人尚未审核新文本。\n\n在 v0.3 中，只有当前的验证才算数。当验证发生在内容的最后一次有意义更改之时或之后，并记录在generated.at中时，该验证即为当前：\n\n加载中...\n\n此概念现在是机器确认，而非人工审核，直到有人再次确认它。旧的签字确认作为历史保留在文件中，UI 可以将其显示为“在最后一次更改之前已审核”。\n\nv0.3 还标准化了参与者标识符。参与者对于工具是<producer>/<version>，对于其他一切是<scheme>:<id>，并且 v0.3 在team:旁边增加了human:和process:。只有human:能获得人工审核，因为团队名称并不能说明实际是哪个人检查了内容。\n\n描述自身的知识包\n\n当智能体可以访问数十个知识包时，知识包级元数据支持渐进式披露，使其无需读取每个文件即可选择正确的知识包。在 v0.3 中，知识包根目录的index.md可以携带关于知识包本身的 frontmatter：\n\n加载中...\n\ndescription是为路由而写的。它用一句话说明知识包涵盖什么以及何时使用它。  license明确说明你被允许对从他人处获得的知识做什么。  okf_version告诉消费者应应用哪些规则，包括针对旧知识包的兼容性回退。\n\n重新生成index.md的工具必须保留此 frontmatter。\n\n带转发地址的生命周期\n\n知识会演进，找到已弃用概念的智能体应该能够到达其替代品。v0.3 增加了superseded_by：\n\n加载中...\n\n筛选当前知识的消费者会跟随指针并返回替代品。同样的机制处理移动和重命名。在旧路径处留下一个简短的已弃用概念指向新路径，现有链接和存储的引用就能继续工作。\n\n链接和路径的一条规则\n\n正文中的链接和 frontmatter 中的路径字段（resource、superseded_by、executor.resource等）现在以相同方式解析：\n\n带方案（https:）的值是绝对 URL。  以/开头的值从知识包根目录解析。  其他任何值都从包含它的文件所在目录解析，就像在 GitHub 或任何 markdown 编辑器中一样。\n\n对于标记为 v0.2 或更早版本，或没有版本的知识包，消费者也可以从知识包根目录解析路径，因此现有知识包继续正常工作。\n\nv0.3 还明确说明链接不是父/子关系。 只有目录树定义层次结构。链接是一种无类型、有向的关系，其周围的文本说明其类型（“与……结合”、“替代”、“依赖于”）。指向概念的路径字段也是知识包图中的边。\n\n可扩展的空间，且不会冲突\n\n自 v0.1 以来，社区一直在扩展 OKF，包括类型化边、路由提示和擦除配置文件。v0.3 将一些扩展机制定为一等规则：\n\n允许扩展键出现在任何层级，包括sources条目、verified事件、executor和attester内部。  编辑文件的生产者必须保留它不理解的键这样，一个工具就不会覆盖另一个工具添加的元数据。未来的 OKF 版本永远不会定义以 x- 开头的键。请将你的键命名为 x-<producer>-<name>，例如 x-acme-owner，它们就不会与未来的规范版本冲突。\n\n1.0 之前的版本管理策略\n\nv0.3 定义了 OKF 的版本管理规则。在 1.0 之前，次要版本可以包含破坏性变更，只要每个变更都记录在案，并在可能的情况下提供使用者回退方案。从 1.0 开始，次要版本将严格保持增量，已发布的规范性文本不会就地更改。\n\n该规范还列出了哪些内容被考虑并推迟：类型化关系、完整的证明运行时协议（回执和裁决的线格式）、语义层证明、有效期窗口，以及一个 被反驳的验证事件。在社区就这些内容的形式达成一致之前，扩展键是进行实验的地方。我们期待你的提案。\n\n介绍 OKF 用例\n\nOKF 保持其核心规范小巧，并链接到现有的领域模式，如 Avro、Protobuf 或 OpenAPI，而不是复制它们。但在实践中，当你的组织已经在另一种标准中拥有既定的工件（例如模式、契约或规范）时，紧邻它的 OKF 概念应该说明什么，以及代理应如何将两者结合使用？\n\n从 v0.3 开始，我们将发布 用例：将 OKF 与其他行业标准结合使用的指南。每个用例都会解释：\n\n边界在哪里：哪些内容属于另一种标准，哪些内容属于 OKF。 如何将两者链接起来：哪些 frontmatter 和链接约定从概念指向另一个工件。 代理应该做什么来处理这种组合。 一个完整的完整示例你可以直接复制。\n\n用例是叠加在核心规范之上的，而不是核心规范的一部分。忽略它们的包仍然是符合规范的 OKF 包。当一个约定在多个用例中证明了自己，它可以通过常规流程被提议纳入核心规范。\n\n用例直接在 GitHub 上管理。每个用例在 OKF 仓库的 usecases/ 下都有自己的文件夹，例如 usecases/<usecase>/。指南是该文件夹中的一个 .md 文件，任何示例包或工件都放在它旁边。用例会像任何其他更改一样被审查、版本化并讨论。\n\n提议一个用例\n\n如果你将 OKF 与某个标准结合使用，请向我们发送提案。欢迎粗略的初稿。打开一个拉取请求，在 usecases/ 下添加一个文件夹，并在其中放入一个 .md 文件，我们将在审查中一起完善它。\n\n兼容性\n\nv0.3 有两个破坏性变更，现有的 v0.2 包仍然可读：\n\n路径字段相对于其文件进行解析。 回退方案：对于标记为 v0.2 或更早版本，或没有版本的包，使用者可以从包根目录进行解析。 只有当前的验证才会计入信任层级。 不需要回退方案，因为层级只会下降。\n\n其他所有内容都是澄清或可选添加。v0.1 的回退方案（timestamp、正文 # Citations）仍然适用。\n\nOKF 的代理技能\n\n这两个技能位于新仓库中，并遵循开放的 Agent Skills 格式，因此任何支持技能的代理都可以加载它们。\n\nokf-generate 从可用来源写入、更新、迁移和验证包。它为每个断言引用来源，仅在该人确认时记录人工审查，并从经批准的来源复制经证明的计算，而不是自行编写。 okf-consume 从包中回答问题。对于所使用的每个概念，它会报告信任层级、状态、新鲜度和证明结果，并且仅通过包配置的执行器和证明器运行经证明的计算。\n\n要在 Gemini CLI 中安装它们，请运行：\n\n加载中...\n\n这个 README 列出了其他代理的安装步骤。\n\n参与其中\n\n阅读 v0.3 规范。将 okf_version 添加到你的包中，并检查你的使用者是否仅从当前验证中计算信任层级。欢迎在 GitHub 上提交问题和拉取请求，包括新的用例提案。\n\n规范、示例、用例和参考实现： https://github.com/open-knowledge-format/open-knowledge-format/\n\n发布于\n\n数据分析",
-      "content_blocks": [
-        {
-          "type": "paragraph",
-          "id": "b-a98fdc481f8e",
-          "children": [
-            {
-              "type": "text",
-              "text": "在六月，我们推出了",
-              "marks": [],
-              "id": "t-f38b692eaeba"
-            },
-            {
-              "type": "text",
-              "text": "开放知识格式（OKF）",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing"
-                }
-              ],
-              "id": "t-b03305b5867b"
-            },
-            {
-              "type": "text",
-              "text": "，一个开放规范，提供纯 markdown 和 YAML 来为智能体提供所需的上下文。在七月，",
-              "marks": [],
-              "id": "t-8989e599fb64"
-            },
-            {
-              "type": "text",
-              "text": "v0.2",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://cloud.google.com/blog/products/data-analytics/okf-v0-2-adds-trust-signals"
-                }
-              ],
-              "id": "t-bbbe11870d37"
-            },
-            {
-              "type": "text",
-              "text": "增加了信任信号：来源、信任、新鲜度、生命周期和证明。",
-              "marks": [],
-              "id": "t-d1e5780c23b9"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-89bb5ecdd1dc",
-          "children": [
-            {
-              "type": "text",
-              "text": "在生产环境中，知识包会在组织之间流转，多个智能体会编辑同一语料库，独立工具需要以相同方式读取知识包。今天发布的 OKF v0.3",
-              "marks": [],
-              "id": "t-ee581031b3af"
-            },
-            {
-              "type": "text",
-              "text": " ",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-17728d27fca8"
-            },
-            {
-              "type": "text",
-              "text": "增加了精确的一致性规则、能跟上智能体编辑的信任层级、带许可信息的自描述知识包、安全地弃用和迁移知识的方式、稳定的扩展模型，以及清晰的版本策略。然而，OKF 背后的核心理念保持不变：",
-              "marks": [],
-              "id": "t-f222218681b6"
-            },
-            {
-              "type": "text",
-              "text": "type",
-              "marks": [
-                "code"
-              ],
-              "id": "t-8889589be0c4"
-            },
-            {
-              "type": "text",
-              "text": "仍然是唯一必填字段，你现有的知识包继续正常工作。",
-              "marks": [],
-              "id": "t-ec40ee0773b0"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-0ce142a53e4e",
-          "children": [
-            {
-              "type": "text",
-              "text": "我们还推出了",
-              "marks": [],
-              "id": "t-835601cc5b8c"
-            },
-            {
-              "type": "text",
-              "text": "OKF 用例",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-0239e29b903b"
-            },
-            {
-              "type": "text",
-              "text": "，这些是社区指南，介绍如何将 OKF 与其他行业标准配合使用，以及两个",
-              "marks": [],
-              "id": "t-a4a72208e7da"
-            },
-            {
-              "type": "text",
-              "text": "智能体技能",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-8ad28352b571"
-            },
-            {
-              "type": "text",
-              "text": "，让编码智能体能够写入和读取 OKF 知识包。最后，为了简化跨组织协作，我们将 OKF 从 Google Cloud Platform GitHub 组织迁移到一个独立组织，地址为",
-              "marks": [],
-              "id": "t-2248d61030c8"
-            },
-            {
-              "type": "text",
-              "text": "https://github.com/open-knowledge-format/open-knowledge-format/",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://github.com/open-knowledge-format/open-knowledge-format/"
-                }
-              ],
-              "id": "t-71a8b687e0b1"
-            },
-            {
-              "type": "text",
-              "text": "。",
-              "marks": [],
-              "id": "t-4a4499af15e1"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-2fcfdf34ad6e",
-          "children": [
-            {
-              "type": "text",
-              "text": "让我们仔细看看 OKF v0.3 中的新内容。",
-              "marks": [],
-              "id": "t-6c01d43ede27"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-748c84bf3ef3",
-          "children": [
-            {
-              "type": "text",
-              "text": "为互操作性而构建",
-              "marks": [],
-              "id": "t-7486fba902c7"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-44bc4cba9a9a",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.3 增加了正式的一致性章节，使独立的生产者和消费者能够按设计协同工作。该规范是自包含的，并使用 RFC 2119 关键词。对于来自不同团队和供应商的工具读取同一知识包时出现的问题，它给出了一个明确的答案。完整细节在规范中，但有几个主题对任何基于 OKF 构建的人都很重要：",
-              "marks": [],
-              "id": "t-42e0bb36943f"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-19d96d358d86",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-20d75a268b4a"
-                },
-                {
-                  "type": "text",
-                  "text": "基于标准文件格式构建。",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-16426fb90a5c"
-                },
-                {
-                  "type": "text",
-                  "text": " OKF 使用一组小型、广泛支持的标准：YAML 1.2 frontmatter、带 GFM 表格和脚注的 CommonMark，以及 RFC 3339 时间戳。如果你的工具能处理这些，它们就能处理 OKF。 ",
-                  "marks": [],
-                  "id": "t-da2bc751f136"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-31663c257815"
-                },
-                {
-                  "type": "text",
-                  "text": "OKF 知识包与其他 markdown 文件共享空间。",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-35ce1b7d9b96"
-                },
-                {
-                  "type": "text",
-                  "text": " 一个没有",
-                  "marks": [],
-                  "id": "t-53370df8b736"
-                },
-                {
-                  "type": "text",
-                  "text": ".md",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-421764f8f714"
-                },
-                {
-                  "type": "text",
-                  "text": " 文件的",
-                  "marks": [],
-                  "id": "t-30456ad72346"
-                },
-                {
-                  "type": "text",
-                  "text": "type",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-8c2ac4f13581"
-                },
-                {
-                  "type": "text",
-                  "text": "会被 OKF 消费者跳过，因此",
-                  "marks": [],
-                  "id": "t-09ca0d303c9c"
-                },
-                {
-                  "type": "text",
-                  "text": "README.md",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-0bb3d8260d7e"
-                },
-                {
-                  "type": "text",
-                  "text": "、",
-                  "marks": [],
-                  "id": "t-7f584b27e86a"
-                },
-                {
-                  "type": "text",
-                  "text": "AGENTS.md",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-997694885249"
-                },
-                {
-                  "type": "text",
-                  "text": "、",
-                  "marks": [],
-                  "id": "t-4f5699338fd6"
-                },
-                {
-                  "type": "text",
-                  "text": "CONTRIBUTING.md",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-24ccc293f3a5"
-                },
-                {
-                  "type": "text",
-                  "text": "和",
-                  "marks": [],
-                  "id": "t-ebf9681edc70"
-                },
-                {
-                  "type": "text",
-                  "text": "SKILL.md",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-474a58df22b3"
-                },
-                {
-                  "type": "text",
-                  "text": "可以存在于知识包内而不会破坏它。非 markdown 的文件，如图片或证明者代码，是概念可以链接到的资产。 ",
-                  "marks": [],
-                  "id": "t-cbe87ff3d27f"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-69f878e53010"
-                },
-                {
-                  "type": "text",
-                  "text": "消费者可预测地处理真实世界的输入。",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-eb599ca37d73"
-                },
-                {
-                  "type": "text",
-                  "text": " 由许多智能体编写的知识包可能包含 null、空字符串、本应列表的单值以及新词汇。v0.3 规定了消费者如何读取其中的每一项。消费者接受这些输入而不会失败，而验证器会为格式错误的条目记录警告。知识包绝不会因为缺少可选字段或链接损坏而失败。 ",
-                  "marks": [],
-                  "id": "t-56776d0c9be4"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-9340a55322ed",
-          "children": [
-            {
-              "type": "text",
-              "text": "与智能体保持同步的信任",
-              "marks": [],
-              "id": "t-87ccd1c6bd2d"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-efa78f51725c",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.2 为每个概念赋予了信任层级：未验证、机器确认或人工审核。随着智能体承担更多编辑工作，v0.3 确保该层级始终反映内容的最新版本。以下是一个典型序列：",
-              "marks": [],
-              "id": "t-ad58d56d1412"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-69969b236dc0",
-          "ordered": true,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 一个人审核了指标定义并签字确认。 ",
-                  "marks": [],
-                  "id": "t-9c904331b8e4"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 一周后，一个智能体完善了该定义。 ",
-                  "marks": [],
-                  "id": "t-65d6e1d6edc5"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 信任层级现在反映出该人尚未审核新文本。 ",
-                  "marks": [],
-                  "id": "t-48edb4fa0292"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-66920fdb60de",
-          "children": [
-            {
-              "type": "text",
-              "text": "在 v0.3 中，",
-              "marks": [],
-              "id": "t-f6f07c461f1f"
-            },
-            {
-              "type": "text",
-              "text": "只有当前的验证才算数",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-9f2296d2def8"
-            },
-            {
-              "type": "text",
-              "text": "。当验证发生在内容的最后一次有意义更改之时或之后，并记录在",
-              "marks": [],
-              "id": "t-da39341b0ea6"
-            },
-            {
-              "type": "text",
-              "text": "generated.at",
-              "marks": [
-                "code"
-              ],
-              "id": "t-161989181400"
-            },
-            {
-              "type": "text",
-              "text": "中时，该验证即为当前：",
-              "marks": [],
-              "id": "t-1595b8c33c02"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-56c52c85d29c",
-          "children": [
-            {
-              "type": "text",
-              "text": "加载中...",
-              "marks": [],
-              "id": "t-ebf346cf5f84"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-08256fd741ba",
-          "children": [
-            {
-              "type": "text",
-              "text": "此概念现在是",
-              "marks": [],
-              "id": "t-e679d4610732"
-            },
-            {
-              "type": "text",
-              "text": "机器确认",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-a5db1eb47c1d"
-            },
-            {
-              "type": "text",
-              "text": "，而非人工审核，直到有人再次确认它。旧的签字确认作为历史保留在文件中，UI 可以将其显示为“在最后一次更改之前已审核”。",
-              "marks": [],
-              "id": "t-f6f3addf4ba9"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-4c7250389bb4",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.3 还标准化了参与者标识符。参与者对于工具是",
-              "marks": [],
-              "id": "t-9714faf0a787"
-            },
-            {
-              "type": "text",
-              "text": "<producer>/<version>",
-              "marks": [
-                "code"
-              ],
-              "id": "t-11874ed1e78e"
-            },
-            {
-              "type": "text",
-              "text": "，对于其他一切是",
-              "marks": [],
-              "id": "t-0756ec138d10"
-            },
-            {
-              "type": "text",
-              "text": "<scheme>:<id>",
-              "marks": [
-                "code"
-              ],
-              "id": "t-3376b73f5cd0"
-            },
-            {
-              "type": "text",
-              "text": "，并且 v0.3 在",
-              "marks": [],
-              "id": "t-10ba7566ae2e"
-            },
-            {
-              "type": "text",
-              "text": "team:",
-              "marks": [
-                "code"
-              ],
-              "id": "t-23c3fafea9a0"
-            },
-            {
-              "type": "text",
-              "text": "旁边增加了",
-              "marks": [],
-              "id": "t-c4b0fdfafdc6"
-            },
-            {
-              "type": "text",
-              "text": "human:",
-              "marks": [
-                "code"
-              ],
-              "id": "t-eb2bade76292"
-            },
-            {
-              "type": "text",
-              "text": "和",
-              "marks": [],
-              "id": "t-e73b4f0d6949"
-            },
-            {
-              "type": "text",
-              "text": "process:",
-              "marks": [
-                "code"
-              ],
-              "id": "t-df3aa8233355"
-            },
-            {
-              "type": "text",
-              "text": "。只有",
-              "marks": [],
-              "id": "t-4b55bdd11b34"
-            },
-            {
-              "type": "text",
-              "text": "human:",
-              "marks": [
-                "code"
-              ],
-              "id": "t-bfe438864f4a"
-            },
-            {
-              "type": "text",
-              "text": "能获得人工审核，因为团队名称并不能说明实际是哪个人检查了内容。",
-              "marks": [],
-              "id": "t-6d4ff3966639"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-a09d7c2b8d1c",
-          "children": [
-            {
-              "type": "text",
-              "text": "描述自身的知识包",
-              "marks": [],
-              "id": "t-885d1d6b30e5"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-2c817cbab21d",
-          "children": [
-            {
-              "type": "text",
-              "text": "当智能体可以访问数十个知识包时，知识包级元数据支持渐进式披露，使其无需读取每个文件即可选择正确的知识包。在 v0.3 中，知识包根目录的",
-              "marks": [],
-              "id": "t-e3a5fd14bab1"
-            },
-            {
-              "type": "text",
-              "text": "index.md",
-              "marks": [
-                "code"
-              ],
-              "id": "t-2e1b2e1f6b5f"
-            },
-            {
-              "type": "text",
-              "text": "可以携带关于知识包本身的 frontmatter：",
-              "marks": [],
-              "id": "t-ed459310fcf5"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-56c52c85d29c-2",
-          "children": [
-            {
-              "type": "text",
-              "text": "加载中...",
-              "marks": [],
-              "id": "t-6dc366afab20"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-5e826fb8ba57",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-4761847c6db8"
-                },
-                {
-                  "type": "text",
-                  "text": "description",
-                  "marks": [
-                    "code",
-                    "strong"
-                  ],
-                  "id": "t-8785dc2a4abd"
-                },
-                {
-                  "type": "text",
-                  "text": "是为路由而写的。它用一句话说明知识包涵盖什么以及何时使用它。 ",
-                  "marks": [],
-                  "id": "t-477d79a47932"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-17e6968605da"
-                },
-                {
-                  "type": "text",
-                  "text": "license",
-                  "marks": [
-                    "code",
-                    "strong"
-                  ],
-                  "id": "t-4ca22d182de4"
-                },
-                {
-                  "type": "text",
-                  "text": "明确说明你被允许对从他人处获得的知识做什么。 ",
-                  "marks": [],
-                  "id": "t-022be2773843"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-f2e5638d93e7"
-                },
-                {
-                  "type": "text",
-                  "text": "okf_version",
-                  "marks": [
-                    "code",
-                    "strong"
-                  ],
-                  "id": "t-5f2d2a36813d"
-                },
-                {
-                  "type": "text",
-                  "text": "告诉消费者应应用哪些规则，包括针对旧知识包的兼容性回退。 ",
-                  "marks": [],
-                  "id": "t-7edffe9ec9b6"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d84b0d7a113c",
-          "children": [
-            {
-              "type": "text",
-              "text": "重新生成",
-              "marks": [],
-              "id": "t-36f26aeaea9b"
-            },
-            {
-              "type": "text",
-              "text": "index.md",
-              "marks": [
-                "code"
-              ],
-              "id": "t-a90bc0092cc1"
-            },
-            {
-              "type": "text",
-              "text": "的工具必须保留此 frontmatter。",
-              "marks": [],
-              "id": "t-11985b17bc1a"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-76d2e9b063ee",
-          "children": [
-            {
-              "type": "text",
-              "text": "带转发地址的生命周期",
-              "marks": [],
-              "id": "t-297957e73561"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-42fe06e291ca",
-          "children": [
-            {
-              "type": "text",
-              "text": "知识会演进，找到已弃用概念的智能体应该能够到达其替代品。v0.3 增加了",
-              "marks": [],
-              "id": "t-125647821473"
-            },
-            {
-              "type": "text",
-              "text": "superseded_by",
-              "marks": [
-                "code"
-              ],
-              "id": "t-50304d76015f"
-            },
-            {
-              "type": "text",
-              "text": "：",
-              "marks": [],
-              "id": "t-90c60b9ba316"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-56c52c85d29c-3",
-          "children": [
-            {
-              "type": "text",
-              "text": "加载中...",
-              "marks": [],
-              "id": "t-9932762a58cf"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-ce790877eb3d",
-          "children": [
-            {
-              "type": "text",
-              "text": "筛选当前知识的消费者会跟随指针并返回替代品。同样的机制处理移动和重命名。在旧路径处留下一个简短的已弃用概念指向新路径，现有链接和存储的引用就能继续工作。",
-              "marks": [],
-              "id": "t-f4c03fd8a2a1"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-875b4bb44cbe",
-          "children": [
-            {
-              "type": "text",
-              "text": "链接和路径的一条规则",
-              "marks": [],
-              "id": "t-f6f3ed48eee1"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-de5b7373acd4",
-          "children": [
-            {
-              "type": "text",
-              "text": "正文中的链接和 frontmatter 中的路径字段（",
-              "marks": [],
-              "id": "t-6691f6577499"
-            },
-            {
-              "type": "text",
-              "text": "resource",
-              "marks": [
-                "code"
-              ],
-              "id": "t-bfa0d748b09b"
-            },
-            {
-              "type": "text",
-              "text": "、",
-              "marks": [],
-              "id": "t-9aaddc21bd1c"
-            },
-            {
-              "type": "text",
-              "text": "superseded_by",
-              "marks": [
-                "code"
-              ],
-              "id": "t-c02cf88ffc76"
-            },
-            {
-              "type": "text",
-              "text": "、",
-              "marks": [],
-              "id": "t-cf848f0dfa60"
-            },
-            {
-              "type": "text",
-              "text": "executor.resource",
-              "marks": [
-                "code"
-              ],
-              "id": "t-2b87e1140532"
-            },
-            {
-              "type": "text",
-              "text": "等）现在以相同方式解析：",
-              "marks": [],
-              "id": "t-743ce6a7b7cc"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-b894cbc94f65",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 带方案（",
-                  "marks": [],
-                  "id": "t-9a6ca3a15bc7"
-                },
-                {
-                  "type": "text",
-                  "text": "https:",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-5deac8cba51a"
-                },
-                {
-                  "type": "text",
-                  "text": "）的值是绝对 URL。 ",
-                  "marks": [],
-                  "id": "t-f2f676fd0678"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 以",
-                  "marks": [],
-                  "id": "t-f57a3161b5b2"
-                },
-                {
-                  "type": "text",
-                  "text": "/",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-5d7de72795a0"
-                },
-                {
-                  "type": "text",
-                  "text": "开头的值从知识包根目录解析。 ",
-                  "marks": [],
-                  "id": "t-6eee4c3fbdf3"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 其他任何值都从包含它的文件所在目录解析，就像在 GitHub 或任何 markdown 编辑器中一样。 ",
-                  "marks": [],
-                  "id": "t-951eb26c79b8"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-4351c51800fd",
-          "children": [
-            {
-              "type": "text",
-              "text": "对于标记为 v0.2 或更早版本，或没有版本的知识包，消费者也可以从知识包根目录解析路径，因此现有知识包继续正常工作。",
-              "marks": [],
-              "id": "t-bd1409348cbc"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-2db3e727fa05",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.3 还明确说明",
-              "marks": [],
-              "id": "t-06fb61114367"
-            },
-            {
-              "type": "text",
-              "text": "链接不是父/子关系。",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-a69ffbdde07e"
-            },
-            {
-              "type": "text",
-              "text": " 只有目录树定义层次结构。链接是一种无类型、有向的关系，其周围的文本说明其类型（“与……结合”、“替代”、“依赖于”）。指向概念的路径字段也是知识包图中的边。",
-              "marks": [],
-              "id": "t-d1254dd02a88"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-9c22d50800b5",
-          "children": [
-            {
-              "type": "text",
-              "text": "可扩展的空间，且不会冲突",
-              "marks": [],
-              "id": "t-c909841fc615"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-314524c46302",
-          "children": [
-            {
-              "type": "text",
-              "text": "自 v0.1 以来，社区一直在扩展 OKF，包括类型化边、路由提示和擦除配置文件。v0.3 将一些扩展机制定为一等规则：",
-              "marks": [],
-              "id": "t-ae3eb0e30cb9"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-56671af1f619",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 允许扩展键",
-                  "marks": [],
-                  "id": "t-b743b015d625"
-                },
-                {
-                  "type": "text",
-                  "text": "出现在任何层级",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-5137bf90741f"
-                },
-                {
-                  "type": "text",
-                  "text": "，包括",
-                  "marks": [],
-                  "id": "t-b80c79f6c50e"
-                },
-                {
-                  "type": "text",
-                  "text": "sources",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-210633236916"
-                },
-                {
-                  "type": "text",
-                  "text": "条目、",
-                  "marks": [],
-                  "id": "t-9816b841542b"
-                },
-                {
-                  "type": "text",
-                  "text": "verified",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-b38185a6f107"
-                },
-                {
-                  "type": "text",
-                  "text": "事件、",
-                  "marks": [],
-                  "id": "t-d85db27b23fb"
-                },
-                {
-                  "type": "text",
-                  "text": "executor",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-89ee825df7bd"
-                },
-                {
-                  "type": "text",
-                  "text": "和",
-                  "marks": [],
-                  "id": "t-2a5e204abdf5"
-                },
-                {
-                  "type": "text",
-                  "text": "attester",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-0580493b33c6"
-                },
-                {
-                  "type": "text",
-                  "text": "内部。 ",
-                  "marks": [],
-                  "id": "t-3046160c6d52"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " 编辑文件的生产者",
-                  "marks": [],
-                  "id": "t-be963c8cb3c3"
-                },
-                {
-                  "type": "text",
-                  "text": "必须保留它不理解的键",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-4ab7800172bf"
-                },
-                {
-                  "type": "text",
-                  "text": "这样，一个工具就不会覆盖另一个工具添加的元数据。",
-                  "marks": [],
-                  "id": "t-a00c34841553"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": "未来的 OKF 版本",
-                  "marks": [],
-                  "id": "t-695f7791f5ee"
-                },
-                {
-                  "type": "text",
-                  "text": "永远不会定义以 x- 开头的键",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-f102cbb1300e"
-                },
-                {
-                  "type": "text",
-                  "text": "。请将你的键命名为 ",
-                  "marks": [],
-                  "id": "t-23cfb869dc4c"
-                },
-                {
-                  "type": "text",
-                  "text": "x-<producer>-<name>",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-b9a7169b7420"
-                },
-                {
-                  "type": "text",
-                  "text": "，例如 ",
-                  "marks": [],
-                  "id": "t-e5a1c22bd81b"
-                },
-                {
-                  "type": "text",
-                  "text": "x-acme-owner",
-                  "marks": [
-                    "code"
-                  ],
-                  "id": "t-ec2437b23e9b"
-                },
-                {
-                  "type": "text",
-                  "text": "，它们就不会与未来的规范版本冲突。",
-                  "marks": [],
-                  "id": "t-4957f3e81380"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-1c16f7764700",
-          "children": [
-            {
-              "type": "text",
-              "text": "1.0 之前的版本管理策略",
-              "marks": [],
-              "id": "t-2428e7d45234"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-f18e498d7696",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.3 定义了 OKF 的版本管理规则。在 1.0 之前，次要版本可以包含破坏性变更，只要每个变更都记录在案，并在可能的情况下提供使用者回退方案。从 1.0 开始，次要版本将严格保持增量，已发布的规范性文本不会就地更改。",
-              "marks": [],
-              "id": "t-0427c7be2ab4"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-89797f160f35",
-          "children": [
-            {
-              "type": "text",
-              "text": "该规范还列出了哪些内容",
-              "marks": [],
-              "id": "t-f73671969b6c"
-            },
-            {
-              "type": "text",
-              "text": "被考虑并推迟",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-9d93dbfb5a4f"
-            },
-            {
-              "type": "text",
-              "text": "：类型化关系、完整的证明运行时协议（回执和裁决的线格式）、语义层证明、有效期窗口，以及一个 ",
-              "marks": [],
-              "id": "t-6fdca7823237"
-            },
-            {
-              "type": "text",
-              "text": "被反驳",
-              "marks": [
-                "code"
-              ],
-              "id": "t-a7b55c5936b7"
-            },
-            {
-              "type": "text",
-              "text": "的验证事件。在社区就这些内容的形式达成一致之前，扩展键是进行实验的地方。我们期待你的提案。",
-              "marks": [],
-              "id": "t-4667b77aa1e9"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-091b676b6a7c",
-          "children": [
-            {
-              "type": "text",
-              "text": "介绍 OKF 用例",
-              "marks": [],
-              "id": "t-b481dcc42654"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-a43726b46866",
-          "children": [
-            {
-              "type": "text",
-              "text": "OKF 保持其核心规范小巧，并链接到现有的领域模式，如 Avro、Protobuf 或 OpenAPI，而不是复制它们。但在实践中，当你的组织已经在另一种标准中拥有既定的工件（例如模式、契约或规范）时，紧邻它的 OKF 概念应该说明什么，以及代理应如何将两者结合使用？",
-              "marks": [],
-              "id": "t-6fc0cb250b9a"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-fe64505b99c4",
-          "children": [
-            {
-              "type": "text",
-              "text": "从 v0.3 开始，我们将发布 ",
-              "marks": [],
-              "id": "t-5528803f2d92"
-            },
-            {
-              "type": "text",
-              "text": "用例",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-af5ffed46560"
-            },
-            {
-              "type": "text",
-              "text": "：将 OKF 与其他行业标准结合使用的指南。每个用例都会解释：",
-              "marks": [],
-              "id": "t-641f5022408b"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-65cccd7f306c",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-72bdcf977dc8"
-                },
-                {
-                  "type": "text",
-                  "text": "边界在哪里",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-7cf0f6ca8271"
-                },
-                {
-                  "type": "text",
-                  "text": "：哪些内容属于另一种标准，哪些内容属于 OKF。",
-                  "marks": [],
-                  "id": "t-def0e9e2fa97"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-ce4bbfc090ba"
-                },
-                {
-                  "type": "text",
-                  "text": "如何将两者链接起来",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-7c4ab3608704"
-                },
-                {
-                  "type": "text",
-                  "text": "：哪些 frontmatter 和链接约定从概念指向另一个工件。",
-                  "marks": [],
-                  "id": "t-ec21ad7122b1"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-67c8eb7c93dd"
-                },
-                {
-                  "type": "text",
-                  "text": "代理应该做什么",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-368e015cc873"
-                },
-                {
-                  "type": "text",
-                  "text": "来处理这种组合。",
-                  "marks": [],
-                  "id": "t-49044bde4364"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-34947732aa75"
-                },
-                {
-                  "type": "text",
-                  "text": "一个完整的完整示例",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-f6d5517e4b59"
-                },
-                {
-                  "type": "text",
-                  "text": "你可以直接复制。",
-                  "marks": [],
-                  "id": "t-d89f309425e8"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-81d198a7f86d",
-          "children": [
-            {
-              "type": "text",
-              "text": "用例是叠加在核心规范之上的，而不是核心规范的一部分。忽略它们的包仍然是符合规范的 OKF 包。当一个约定在多个用例中证明了自己，它可以通过常规流程被提议纳入核心规范。",
-              "marks": [],
-              "id": "t-1b1fa045ab6f"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-dfb957eb5ef0",
-          "children": [
-            {
-              "type": "text",
-              "text": "用例直接在 GitHub 上管理。每个用例在 OKF 仓库的 ",
-              "marks": [],
-              "id": "t-0dab9b29b0eb"
-            },
-            {
-              "type": "text",
-              "text": "usecases/",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://github.com/open-knowledge-format/open-knowledge-format/tree/main/usecases"
-                },
-                "code"
-              ],
-              "id": "t-9daf14ef7861"
-            },
-            {
-              "type": "text",
-              "text": " 下都有自己的文件夹，例如 ",
-              "marks": [],
-              "id": "t-95c95809cae9"
-            },
-            {
-              "type": "text",
-              "text": "usecases/<usecase>/",
-              "marks": [
-                "code"
-              ],
-              "id": "t-3ccba04a74df"
-            },
-            {
-              "type": "text",
-              "text": "。指南是该文件夹中的一个 ",
-              "marks": [],
-              "id": "t-a7a7165ed9c8"
-            },
-            {
-              "type": "text",
-              "text": ".md",
-              "marks": [
-                "code"
-              ],
-              "id": "t-b625fa40bc0f"
-            },
-            {
-              "type": "text",
-              "text": " 文件，任何示例包或工件都放在它旁边。用例会像任何其他更改一样被审查、版本化并讨论。",
-              "marks": [],
-              "id": "t-c4765d353143"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-ee2b68641d7a",
-          "children": [
-            {
-              "type": "text",
-              "text": "提议一个用例",
-              "marks": [],
-              "id": "t-b7466d5e8b2f"
-            }
-          ],
-          "level": 4
-        },
-        {
-          "type": "paragraph",
-          "id": "b-70b71b2539f3",
-          "children": [
-            {
-              "type": "text",
-              "text": "如果你将 OKF 与某个标准结合使用，请向我们发送提案。欢迎粗略的初稿。打开一个拉取请求，在 ",
-              "marks": [],
-              "id": "t-a4cc234ec9ba"
-            },
-            {
-              "type": "text",
-              "text": "usecases/",
-              "marks": [
-                "code"
-              ],
-              "id": "t-28ecf6b969d0"
-            },
-            {
-              "type": "text",
-              "text": " 下添加一个文件夹，并在其中放入一个 ",
-              "marks": [],
-              "id": "t-384d7028e511"
-            },
-            {
-              "type": "text",
-              "text": ".md",
-              "marks": [
-                "code"
-              ],
-              "id": "t-ac0bba3a9c18"
-            },
-            {
-              "type": "text",
-              "text": " 文件，我们将在审查中一起完善它。",
-              "marks": [],
-              "id": "t-2411b5e2b23c"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-e00650f2e37e",
-          "children": [
-            {
-              "type": "text",
-              "text": "兼容性",
-              "marks": [],
-              "id": "t-f4b768d8a8f5"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-75bd56d33b8c",
-          "children": [
-            {
-              "type": "text",
-              "text": "v0.3 有两个破坏性变更，现有的 v0.2 包仍然可读：",
-              "marks": [],
-              "id": "t-7639eff62fb9"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-1834e0800ce4",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-294d5ce1f17e"
-                },
-                {
-                  "type": "text",
-                  "text": "路径字段相对于其文件进行解析。",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-e47bf32a9c6c"
-                },
-                {
-                  "type": "text",
-                  "text": " 回退方案：对于标记为 v0.2 或更早版本，或没有版本的包，使用者可以从包根目录进行解析。",
-                  "marks": [],
-                  "id": "t-672e7f172103"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-80b5e3016f40"
-                },
-                {
-                  "type": "text",
-                  "text": "只有当前的验证才会计入信任层级。",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-b5dfbbbf3575"
-                },
-                {
-                  "type": "text",
-                  "text": " 不需要回退方案，因为层级只会下降。",
-                  "marks": [],
-                  "id": "t-7a15a632acd9"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-8941f8b321a3",
-          "children": [
-            {
-              "type": "text",
-              "text": "其他所有内容都是澄清或可选添加。v0.1 的回退方案（",
-              "marks": [],
-              "id": "t-ffc6eb4cfb11"
-            },
-            {
-              "type": "text",
-              "text": "timestamp",
-              "marks": [
-                "code"
-              ],
-              "id": "t-f362ed23168b"
-            },
-            {
-              "type": "text",
-              "text": "、正文 ",
-              "marks": [],
-              "id": "t-5e64b6d2aa3f"
-            },
-            {
-              "type": "text",
-              "text": "# Citations",
-              "marks": [
-                "code"
-              ],
-              "id": "t-b21a4da8df05"
-            },
-            {
-              "type": "text",
-              "text": "）仍然适用。",
-              "marks": [],
-              "id": "t-6b81c8ec2c3c"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-beac80b65f12",
-          "children": [
-            {
-              "type": "text",
-              "text": "OKF 的代理技能",
-              "marks": [],
-              "id": "t-34a6bafe41c7"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d4e5816da7f6",
-          "children": [
-            {
-              "type": "text",
-              "text": "这两个技能位于新仓库中，并遵循开放的 ",
-              "marks": [],
-              "id": "t-6aad6b6651df"
-            },
-            {
-              "type": "text",
-              "text": "Agent Skills",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://agentskills.io/specification"
-                }
-              ],
-              "id": "t-59f1e481455f"
-            },
-            {
-              "type": "text",
-              "text": " 格式，因此任何支持技能的代理都可以加载它们。",
-              "marks": [],
-              "id": "t-bdc75b1838cc"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-901616773b7f",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-610d87573cb0"
-                },
-                {
-                  "type": "text",
-                  "text": "okf-generate",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-04969668f396"
-                },
-                {
-                  "type": "text",
-                  "text": " 从可用来源写入、更新、迁移和验证包。它为每个断言引用来源，仅在该人确认时记录人工审查，并从经批准的来源复制经证明的计算，而不是自行编写。",
-                  "marks": [],
-                  "id": "t-18899f25007e"
-                }
-              ]
-            },
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": " ",
-                  "marks": [],
-                  "id": "t-8ec51a41770c"
-                },
-                {
-                  "type": "text",
-                  "text": "okf-consume",
-                  "marks": [
-                    "strong"
-                  ],
-                  "id": "t-d4bcd9460488"
-                },
-                {
-                  "type": "text",
-                  "text": " 从包中回答问题。对于所使用的每个概念，它会报告信任层级、状态、新鲜度和证明结果，并且仅通过包配置的执行器和证明器运行经证明的计算。",
-                  "marks": [],
-                  "id": "t-1a954718a94a"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-81f6c8592f0e",
-          "children": [
-            {
-              "type": "text",
-              "text": "要在 Gemini CLI 中安装它们，请运行：",
-              "marks": [],
-              "id": "t-af02ea16516b"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-56c52c85d29c-4",
-          "children": [
-            {
-              "type": "text",
-              "text": "加载中...",
-              "marks": [],
-              "id": "t-5aab0b14a6eb"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d71cdea7b82f",
-          "children": [
-            {
-              "type": "text",
-              "text": "这个 ",
-              "marks": [],
-              "id": "t-0ca9fa3ae01d"
-            },
-            {
-              "type": "text",
-              "text": "README",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://github.com/open-knowledge-format/open-knowledge-format#agent-skills"
-                }
-              ],
-              "id": "t-b97d96628b4c"
-            },
-            {
-              "type": "text",
-              "text": " 列出了其他代理的安装步骤。",
-              "marks": [],
-              "id": "t-a1f9124c2715"
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "id": "b-cbcef290a8ca",
-          "children": [
-            {
-              "type": "text",
-              "text": "参与其中",
-              "marks": [],
-              "id": "t-314ae8cd7e84"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-5052af44305f",
-          "children": [
-            {
-              "type": "text",
-              "text": "阅读 ",
-              "marks": [],
-              "id": "t-33bc094730de"
-            },
-            {
-              "type": "text",
-              "text": "v0.3 规范",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://github.com/GoogleCloudPlatform/open-knowledge-format/blob/main/SPEC.md"
-                }
-              ],
-              "id": "t-dbffc26ef955"
-            },
-            {
-              "type": "text",
-              "text": "。将 ",
-              "marks": [],
-              "id": "t-726106884520"
-            },
-            {
-              "type": "text",
-              "text": "okf_version",
-              "marks": [
-                "code"
-              ],
-              "id": "t-5c1075c32fcf"
-            },
-            {
-              "type": "text",
-              "text": " 添加到你的包中，并检查你的使用者是否仅从当前验证中计算信任层级。欢迎在 GitHub 上提交问题和拉取请求，包括新的用例提案。",
-              "marks": [],
-              "id": "t-51ab42d784b9"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-ea3fb19ee3b2",
-          "children": [
-            {
-              "type": "text",
-              "text": "规范、示例、用例和参考实现：",
-              "marks": [
-                "strong"
-              ],
-              "id": "t-5ec8d7ba2bf0"
-            },
-            {
-              "type": "text",
-              "text": " ",
-              "marks": [],
-              "id": "t-56b3b86559be"
-            },
-            {
-              "type": "text",
-              "text": "https://github.com/open-knowledge-format/open-knowledge-format/",
-              "marks": [
-                {
-                  "type": "link",
-                  "href": "https://github.com/open-knowledge-format/open-knowledge-format/"
-                }
-              ],
-              "id": "t-17fdbdd70639"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-a82801e670ba",
-          "children": [
-            {
-              "type": "text",
-              "text": "发布于",
-              "marks": [],
-              "id": "t-4aa468a9029a"
-            }
-          ]
-        },
-        {
-          "type": "list",
-          "id": "b-442863b03c85",
-          "ordered": false,
-          "items": [
-            {
-              "children": [
-                {
-                  "type": "text",
-                  "text": "数据分析",
-                  "marks": [
-                    {
-                      "type": "link",
-                      "href": "https://cloud.google.com/blog/products/data-analytics"
-                    }
-                  ],
-                  "id": "t-bf94696bda01"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "content_format": "blocks-v1",
-      "category": "platform",
-      "category_label": "AI 数据平台",
-      "vendors": [
-        "Google",
-        "Google Cloud"
-      ],
-      "heat": 34,
-      "star": true,
-      "importance": 76,
-      "quality_score": 76,
-      "trend_score": 0,
-      "signal": 0,
-      "topics": [
-        "Data Agent"
-      ],
-      "shelf": "news",
-      "pinned": false,
-      "published": "2026-11-19T08:00:00+08:00",
-      "first_seen": "2026-11-28T05:26:30.920587+08:00",
-      "items": [
-        {
-          "id": "7aa6ca3860d9",
-          "source": "Google Cloud Data Analytics Blog",
-          "link": "https://cloud.google.com/blog/products/data-analytics/introducing-okf-v0-3",
-          "published": "2026-11-19T08:00:00+08:00",
-          "ingested_at": "2026-11-28T05:26:30.920587+08:00",
-          "title": "Introducing OKF v0.3 | Google Cloud Blog"
-        }
-      ],
-      "work_tags": {
-        "taxonomy_version": "work-tags-v1",
-        "product_objects": [
-          "知识与上下文"
-        ],
-        "use_cases": [
-          "Agent构建"
-        ],
-        "decision_concerns": [
-          "准确性与语义一致性",
-          "可维护性与复用"
-        ]
-      },
-      "quality_breakdown": {
-        "originality": 24,
-        "evidence_density": 17,
-        "information_gain": 19,
-        "actionability_depth": 16
-      },
-      "enrichment_status": "complete",
-      "content_parse": {
-        "run_id": "github-46069149834-1",
-        "processor_version": "original-first-v7",
-        "attempted_at": "2026-11-28T05:28:56.521987+08:00",
-        "status": "ready",
-        "source": "Google Cloud Data Analytics Blog",
-        "strategy": "nested_content",
-        "blocks": 57,
-        "text_chars": 10077,
-        "figures": 0,
-        "tables": 0,
-        "figures_discovered": 0,
-        "figures_selected": 0,
-        "figures_rejected": 0,
-        "candidate_count": 11,
-        "figures_rejected_author": 0,
-        "figures_rejected_decorative": 0,
-        "figures_rejected_duplicate": 0,
-        "figures_rejected_small": 0,
-        "figures_rejected_limit": 0,
-        "trimmed_tail_blocks": 0,
-        "trimmed_head_blocks": 0,
-        "trimmed_promotional_blocks": 0,
-        "trimmed_embedded_ui_blocks": 0,
-        "embedded_ui_components": 0,
-        "selected_depth": 10,
-        "selected_raw_blocks": 57,
-        "selected_raw_text_chars": 10077,
-        "broad_raw_blocks": 84,
-        "broad_raw_text_chars": 11691,
-        "parent_extra_blocks": 27,
-        "candidate_count_raw": 21,
-        "candidate_duplicates": 10,
-        "candidate_quality_rejected": 2,
-        "duplicate_blocks": 3,
-        "selected_score": 1070.14,
-        "quality_status": "pass",
-        "selected_tag": "div",
-        "focus_ratio": 0.8619,
-        "link_ratio": 0.0205,
-        "duplicate_ratio": 0.0526,
-        "selection_evidence": [
-          "prose_density",
-          "integrity_gate",
-          "nested_focus"
-        ],
-        "media": {
-          "figures": 0,
-          "cached": 0,
-          "link_only": 0,
-          "policy_version": "source-cdn-v1"
-        },
-        "content_mode": "translated",
-        "source_language": "other",
-        "translation_status": "complete",
-        "source_content_hash": "7b258c9a4b3cef19918a5466",
-        "translation": {
-          "run_id": "github-46069149834-1",
-          "policy_version": "faithful-translation-retry-v1",
-          "attempted_at": "2026-11-28T05:28:56.522022+08:00",
-          "purpose": "body_translation",
-          "status": "complete"
-        }
-      },
-      "content_mode": "translated",
-      "content_level": "translated",
-      "source_language": "other",
-      "translation_status": "complete",
-      "source_content_hash": "7b258c9a4b3cef19918a5466",
-      "body_chars": 4094
-    },
-    {
       "event_id": "8e3e5201c6e8",
       "zh_title": "Lakebase架构重思读副本：共享存储、秒级就绪",
       "zh_summary": "Databricks的Lakebase Postgres博客讨论传统托管Postgres读副本的结构性问题：每个副本是主库的物理克隆，需独立实例与存储卷，创建耗时数分钟到数小时，成本随副本数线性增加。Lakebase改为副本仅增加计算、复用主库同一份存储，秒级就绪、不增加存储、空闲可缩容到零，用于读扩展而非高可用。",
@@ -127107,7 +125299,7 @@
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -130478,7 +128670,7 @@
         "Presto",
         "StarRocks"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": true,
       "importance": 81,
       "quality_score": 81,
@@ -142069,7 +140261,7 @@
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -147813,7 +146005,7 @@
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -196536,7 +194728,7 @@
       "star": false,
       "importance": 60,
       "quality_score": 60,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -234250,7 +232442,7 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": true,
       "importance": 81,
       "quality_score": 81,
@@ -1122146,7 +1120338,7 @@
         "BigQuery",
         "Google Cloud"
       ],
-      "heat": 56,
+      "heat": 54,
       "star": false,
       "importance": 70,
       "signal": 0,
@@ -1122660,7 +1120852,7 @@
       "translation_status": "failed",
       "source_content_hash": "3907a79213df9e15b816330c",
       "quality_score": 70,
-      "trend_score": 45
+      "trend_score": 41
     },
     {
       "event_id": "ba8377c644db",
@@ -1213729,19 +1211921,8 @@
       "name": "爱分析",
       "ok": true,
       "new": 0,
-      "fetched": 7,
-      "eligible": 4,
-      "prefiltered": 3,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 12.0,
@@ -1213757,20 +1211938,9 @@
     {
       "name": "OpenAI News",
       "ok": true,
-      "new": 1,
-      "fetched": 20,
-      "eligible": 1,
-      "prefiltered": 19,
-      "prefilter_dropped": {
-        "time": 14,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 5,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213785,19 +1211955,8 @@
       "name": "Claude 官方博客",
       "ok": true,
       "new": 0,
-      "fetched": 0,
-      "eligible": 0,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213811,20 +1211970,9 @@
     {
       "name": "Anthropic Economic Index",
       "ok": true,
-      "new": 1,
-      "fetched": 12,
-      "eligible": 10,
-      "prefiltered": 2,
-      "prefilter_dropped": {
-        "time": 2,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 9,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213842,20 +1211990,9 @@
     {
       "name": "Indeed Hiring Lab",
       "ok": true,
-      "new": 4,
-      "fetched": 10,
-      "eligible": 4,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 6,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213872,19 +1212009,8 @@
       "name": "Josh Bersin",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 2,
-      "prefiltered": 18,
-      "prefilter_dropped": {
-        "time": 18,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213903,19 +1212029,8 @@
       "name": "AIHR",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 3,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 2,
-        "excluded": 5
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213933,20 +1212048,9 @@
     {
       "name": "Handshake Network Trends",
       "ok": true,
-      "new": 1,
-      "fetched": 11,
-      "eligible": 5,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1213964,7 +1212068,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2117m_remaining",
+      "skip_reason": "frequency_gate:1454m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1213983,7 +1212087,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2117m_remaining",
+      "skip_reason": "frequency_gate:1454m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1214000,20 +1212104,9 @@
     {
       "name": "ADP Research",
       "ok": true,
-      "new": 2,
-      "fetched": 10,
-      "eligible": 4,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1214030,19 +1212123,8 @@
       "name": "Workday Newsroom",
       "ok": true,
       "new": 0,
-      "fetched": 5,
-      "eligible": 0,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 4,
-        "excluded": 1
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1214062,7 +1212144,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2117m_remaining",
+      "skip_reason": "frequency_gate:1454m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1214082,7 +1212164,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:2117m_remaining",
+      "skip_reason": "frequency_gate:1454m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1214099,7 +1212181,7 @@
     {
       "name": "Snowflake Release Notes",
       "ok": true,
-      "new": 1,
+      "new": 2,
       "fetched": 4,
       "eligible": 4,
       "prefiltered": 0,
@@ -1214110,7 +1212192,7 @@
         "keyword": 0,
         "excluded": 0
       },
-      "skipped_seen": 3,
+      "skipped_seen": 2,
       "limit_reached": false,
       "schedule_reason": "interval_elapsed",
       "control": {
@@ -1214420,20 +1212502,9 @@
     {
       "name": "人人都是产品经理",
       "ok": true,
-      "new": 5,
-      "fetched": 15,
-      "eligible": 14,
-      "prefiltered": 1,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 1,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214478,20 +1212549,9 @@
     {
       "name": "InfoQ 中文",
       "ok": true,
-      "new": 2,
-      "fetched": 20,
-      "eligible": 6,
-      "prefiltered": 14,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 14,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214505,20 +1212565,9 @@
     {
       "name": "雷锋网",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 13,
-      "prefiltered": 7,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 7,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214532,20 +1212581,9 @@
     {
       "name": "极客公园",
       "ok": true,
-      "new": 4,
-      "fetched": 20,
-      "eligible": 19,
-      "prefiltered": 1,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 1,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214559,20 +1212597,9 @@
     {
       "name": "量子位",
       "ok": true,
-      "new": 1,
-      "fetched": 10,
-      "eligible": 1,
-      "prefiltered": 9,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 9,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214586,20 +1212613,9 @@
     {
       "name": "InfoQ（AI/数据工程）",
       "ok": true,
-      "new": 8,
-      "fetched": 15,
-      "eligible": 15,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 7,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "media_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214613,20 +1212629,9 @@
     {
       "name": "TechCrunch AI",
       "ok": true,
-      "new": 3,
-      "fetched": 20,
-      "eligible": 3,
-      "prefiltered": 17,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 17,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214640,20 +1212645,9 @@
     {
       "name": "The Verge AI",
       "ok": true,
-      "new": 4,
-      "fetched": 10,
-      "eligible": 4,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:777m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1214667,20 +1212661,9 @@
     {
       "name": "Hacker News（数据关键词）",
       "ok": true,
-      "new": 1,
-      "fetched": 11,
-      "eligible": 1,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214694,20 +1212677,9 @@
     {
       "name": "Bluesky 数据社区",
       "ok": true,
-      "new": 9,
-      "fetched": 9,
-      "eligible": 9,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214780,19 +1212752,8 @@
       "name": "Hex Blog",
       "ok": true,
       "new": 0,
-      "fetched": 449,
-      "eligible": 3,
-      "prefiltered": 446,
-      "prefilter_dropped": {
-        "time": 434,
-        "missing_date": 10,
-        "path": 0,
-        "keyword": 2,
-        "excluded": 0
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214810,19 +1212771,8 @@
       "name": "Amplitude Blog",
       "ok": true,
       "new": 0,
-      "fetched": 2098,
-      "eligible": 0,
-      "prefiltered": 2098,
-      "prefilter_dropped": {
-        "time": 2095,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214839,20 +1212789,9 @@
     {
       "name": "Netflix Technology Blog",
       "ok": true,
-      "new": 1,
-      "fetched": 10,
-      "eligible": 1,
-      "prefiltered": 9,
-      "prefilter_dropped": {
-        "time": 9,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "engineering_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214869,19 +1212808,8 @@
       "name": "Google Cloud Data Analytics Blog",
       "ok": true,
       "new": 0,
-      "fetched": 9,
-      "eligible": 9,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 9,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1214931,19 +1212859,8 @@
       "name": "Google Looker Release Notes",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 2,
-      "prefiltered": 18,
-      "prefilter_dropped": {
-        "time": 18,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "structured_high",
         "fetch_interval_hours": 12.0,
@@ -1214961,19 +1212878,8 @@
       "name": "Microsoft Fabric Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1215022,19 +1212928,8 @@
       "name": "Apache Iceberg Blog",
       "ok": true,
       "new": 0,
-      "fetched": 19,
-      "eligible": 1,
-      "prefiltered": 18,
-      "prefilter_dropped": {
-        "time": 18,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 12.0,
@@ -1215051,19 +1212946,8 @@
       "name": "TiDB Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 2,
-      "prefiltered": 8,
-      "prefilter_dropped": {
-        "time": 8,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1215081,19 +1212965,8 @@
       "name": "Apache Doris Blog",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 0,
-      "prefiltered": 20,
-      "prefilter_dropped": {
-        "time": 19,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 1
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:57m_remaining",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1215110,68 +1212983,39 @@
     }
   ],
   "structured_content": {
-    "run_id": "github-47565562747-1",
-    "attempted": 11,
-    "ready": 11,
-    "figures": 43,
-    "tables": 5,
-    "media_cached": 1,
-    "media_link_only": 42,
-    "candidate_duplicates": 81,
-    "candidate_quality_rejected": 48,
+    "run_id": "github-47623117204-1",
+    "attempted": 9,
+    "ready": 9,
+    "figures": 21,
+    "tables": 11,
+    "media_cached": 0,
+    "media_link_only": 21,
+    "candidate_duplicates": 71,
+    "candidate_quality_rejected": 52,
     "strategies": {
-      "semantic_container": 9,
-      "rss_document_fallback": 2
+      "semantic_container": 8,
+      "article": 1
     },
     "quality_statuses": {
-      "pass": 11
+      "pass": 9
     },
     "content_modes": {
-      "translated": 7,
-      "original": 4
+      "translated": 9
     },
     "fallbacks": {},
     "by_source": {
       "Databricks Blog": {
-        "attempted": 6,
-        "ready": 6,
-        "figures": 16,
-        "tables": 5,
+        "attempted": 8,
+        "ready": 8,
+        "figures": 21,
+        "tables": 10,
         "media_cached": 0
       },
-      "ClickHouse Blog": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 1,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "人人都是产品经理": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 15,
-        "tables": 0,
-        "media_cached": 1
-      },
-      "InfoQ 中文": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 4,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "极客公园": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 7,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "InfoQ（AI/数据工程）": {
+      "Snowflake Release Notes": {
         "attempted": 1,
         "ready": 1,
         "figures": 0,
-        "tables": 0,
+        "tables": 1,
         "media_cached": 0
       }
     },
@@ -1215181,13 +1213025,13 @@
       "renderable": 875,
       "current_pass": 869,
       "parser_debt": 7,
-      "display_trimmed": 6,
+      "display_trimmed": 8,
       "display_suspect": 0,
       "embedded_ui_trimmed": 0,
       "embedded_ui_blocks": 0,
       "modes": {
-        "translated": 623,
-        "original": 252,
+        "original": 250,
+        "translated": 625,
         "ai_fallback": 24,
         "editorial_excerpt": 18,
         "missing": 13
@@ -1215208,18 +1213052,18 @@
     },
     "backfill": {
       "foreign_limit": 6,
-      "eligible": 75,
+      "eligible": 74,
       "attempted": 12,
-      "ready": 4,
+      "ready": 5,
       "original": 0,
-      "translated": 4,
-      "deferred_foreign": 8,
-      "deferred_budget": 8,
+      "translated": 5,
+      "deferred_foreign": 7,
+      "deferred_budget": 7,
       "stored_original_retries": 12,
       "parser_debt_eligible": 0,
       "skipped": 0,
       "failed": 0,
-      "planned": 4
+      "planned": 5
     },
     "media_refresh": {
       "policy_version": "source-cdn-v1",
@@ -1215232,7 +1213076,7 @@
     },
     "article_ui_cleanup": {
       "policy_version": "article-chrome-v3",
-      "scanned": 923,
+      "scanned": 926,
       "cleaned_events": 0,
       "removed_blocks": 0
     }

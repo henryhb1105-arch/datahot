@@ -959,7 +959,7 @@ def main() -> int:
         # Count only durable checkpoints, never an in-memory entry interrupted
         # between its assignment and atomic manifest replacement.
         try:
-            durable = json.loads(args.manifest.read_text()).get('items', {})
+            durable = load_manifest(args.manifest, args.voice_version).get('items', {})
         except (OSError, ValueError, AttributeError):
             durable = {}
         complete = sum(value != before.get(key) and value.get('status') == 'ready'

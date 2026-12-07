@@ -54,6 +54,45 @@ class ResourceTests(unittest.TestCase):
                     self.fail('unsafe body entered')
             launch.assert_not_called()
 
+    def test_receipt_counts_durable_articles_not_legacy_default_fields(self):
+        import tts_generate as generation
+        for completed in (0,1):
+            with self.subTest(completed=completed), tempfile.TemporaryDirectory() as raw:
+                root=Path(raw)
+                with patch.object(sys,'argv',['tts_generate']):args=generation.parse_args()
+                args.site_root=root;args.cache_dir=root/'cache';args.lock_file=root/'lock'
+                args.data=root/'latest.json';args.data.write_text('{"events":[]}')
+                args.manifest=root/'manifest.json';args.run_status=root/'result.json'
+                args.reference_audio=root/'private.wav';args.reference_audio.write_bytes(b'fixture')
+                args.reference_text_file=root/'private.txt';args.reference_text_file.write_text('fixture')
+                args.model_source='fake';args.profile='legacy';args.backend='qwen';args.event_ids=''
+                sparse={'status':'ready','content_hash':'old','audio_path':'audio/2026/12/0123456789ab-bbbbbbbbbbbb.mp3'}
+                original={'items':{'0123456789ab':sparse},'voice_version':'old'}
+                generation.write_manifest(args.manifest,original)
+                original_bytes=args.manifest.read_bytes()
+                jobs=[generation.NarrationJob('abcdef123456','完整首篇。','a'*64,'audio/2026/12/abcdef123456-aaaaaaaaaaaa.mp3','2026-12-07'),
+                      generation.NarrationJob('0123456789ab','完整次篇。','c'*64,'audio/2026/12/0123456789ab-cccccccccccc.mp3','2026-12-07')]
+                calls=0
+                def synthesize(text,output):
+                    nonlocal calls
+                    calls+=1
+                    if calls>completed:raise resources.ResourceDeferred('memory_pressure')
+                    output.write_bytes(b'validated fixture')
+                backend=SimpleNamespace(synthesize=synthesize,close=lambda:None)
+                with patch.object(generation,'parse_args',return_value=args), \
+                     patch.object(generation,'select_jobs',return_value=jobs), \
+                     patch.object(generation,'QwenVoiceCloneBackend',return_value=backend), \
+                     patch.object(generation,'encode_mp3',side_effect=lambda source,target,**_:target.write_bytes(b'encoded fixture')), \
+                     patch.object(generation,'audio_info',return_value={'duration_seconds':1,'bytes':15,'sha256':'fixture'}), \
+                     patch.object(resources.ResourceGuard,'__enter__',lambda guard:guard), \
+                     patch.object(resources,'snapshot',return_value=healthy()):
+                    self.assertEqual(generation.main(),78)
+                receipt=json.loads(args.run_status.read_text())
+                self.assertEqual(receipt['status'],'deferred')
+                self.assertEqual(receipt['completed_articles'],completed)
+                if completed==0:self.assertEqual(args.manifest.read_bytes(),original_bytes)
+                else:self.assertEqual(json.loads(args.manifest.read_text())['items']['abcdef123456']['status'],'ready')
+
     def test_monitor_death_interrupts_parent_fail_closed(self):
         with tempfile.TemporaryDirectory() as raw, patch.object(resources,'snapshot',return_value=healthy()):
             guard=resources.ResourceGuard([Path(raw)],Path(raw)/'status.json')

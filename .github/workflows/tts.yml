@@ -29,14 +29,26 @@ jobs:
     timeout-minutes: 60
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
+      narration_status: ${{ steps.generate.outputs.status }}
     steps:
+      - name: 检查主机准入（checkout 前）
+        run: |
+          # The installed JOB_STARTED hook has already run before this step.
+          # Missing hooks fail closed; never clone first to obtain the guard.
+          test -n "${ACTIONS_RUNNER_HOOK_JOB_STARTED:-}"
+          test -x "$ACTIONS_RUNNER_HOOK_JOB_STARTED"
+          "$ACTIONS_RUNNER_HOOK_JOB_STARTED"
+
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
 
       - name: 同步最新正文数据
-        run: git pull --ff-only origin main
+        run: |
+          git pull --ff-only origin main
+          # Installation must match the reviewed repository guard before imports.
+          cmp "$(dirname "$ACTIONS_RUNNER_HOOK_JOB_STARTED")/tts_resources.py" pipeline/tts_resources.py
 
       - name: 检查本地语音环境
         env:
@@ -45,6 +57,7 @@ jobs:
           TTS_REFERENCE_AUDIO: ${{ vars.TTS_REFERENCE_AUDIO }}
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
         run: |
+          "$ACTIONS_RUNNER_HOOK_JOB_STARTED"
           # Explicit reviewed B runtime. Never fall back to legacy A variables.
           runtime_python="${TTS_MLX_PYTHON:-$HOME/.datahot-tts/experiments/fulltext-20260924/mlx-venv/bin/python}"
           runtime_model="${TTS_MLX_MODEL_PATH:-$HOME/.cache/huggingface/hub/models--mlx-community--Qwen3-TTS-12Hz-0.6B-Base-4bit/snapshots/0d6bb6fe33f92d47a507e23b9148940e8366ab5b}"
@@ -58,6 +71,7 @@ jobs:
           echo "TTS_MODEL_PATH=$runtime_model" >> "$GITHUB_ENV"
 
       - name: 本地生成正文朗读
+        id: generate
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "1"
           TOKENIZERS_PARALLELISM: "false"
@@ -74,9 +88,36 @@ jobs:
           TTS_EVENT_IDS: ${{ inputs.event_ids || '' }}
           TTS_RETENTION_DAYS: ${{ vars.TTS_RETENTION_DAYS || '30' }}
           TTS_AUDIO_BITRATE: ${{ vars.TTS_AUDIO_BITRATE || '64k' }}
-        run: >-
-          "$TTS_RUNTIME_PYTHON" pipeline/tts_generate.py
-          --device mps --max-runtime-seconds 2400
+        run: |
+          status_file="$HOME/.datahot-tts/cache/source-v2/resources/actions-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          set +e
+          "$TTS_RUNTIME_PYTHON" pipeline/tts_generate.py --device mps --max-runtime-seconds 2400 --run-status "$status_file"
+          result=$?
+          set -e
+          # If the parent was unresponsive, the independent watchdog retained
+          # its reason before bounded termination. Never infer from signal alone.
+          pressure_file="${status_file%.json}.pressure.json"
+          if { [ "$result" -eq 137 ] || [ "$result" -eq 143 ]; } && [ -f "$pressure_file" ]; then
+            if /usr/bin/python3 -I -S -c 'import json,sys; v=json.load(open(sys.argv[1])); sys.exit(0 if v.get("status")=="deferred" and v.get("reason") else 1)' "$pressure_file"; then
+              result=78
+              cat "$pressure_file" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+          if [ "$result" -eq 78 ]; then
+            echo "status=deferred" >> "$GITHUB_OUTPUT"
+            echo '### 音频任务已延期' >> "$GITHUB_STEP_SUMMARY"
+            echo '主机资源或时间预算触发退让；未完成篇目不算成功。仅提交已完成的原子检查点，缓存留待下次正常调度。' >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$result" -ne 0 ]; then
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            exit "$result"
+          else
+            reported=$(/usr/bin/python3 -I -S -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$status_file")
+            echo "status=$reported" >> "$GITHUB_OUTPUT"
+            echo "音频结果：$reported（完成和失败篇数见回执）" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "$status_file" ]; then
+            cat "$status_file" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: 提交音频与 manifest
         id: commit

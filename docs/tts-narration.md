@@ -16,7 +16,7 @@ Henry 已试听并选择修复后的 B：本地 Qwen3-TTS 0.6B Base / MLX 4bit�
 
 仓库内 `tts_mlx_worker.py` 修正单序列解码长度错误：码本值 0 是有效内容，不能当 padding 扣除。仅接受明确未 padding 单序列，以帧数×1920计算完整长度，按参考帧数移除参考音。元数据记录总帧、参考帧、生成帧、零码数量与实际样本数，避免再次裁掉句尾。修复只在工作进程内包装 decoder，不修改全局 site-packages。worker 以不可变副本运行并校验代码 hash。
 
-分段在完整句、分句或词边界进行，最多 100 字符。无安全边界时保留旧音轨并报告失败，不硬切术语。一个子进程最多连续生成四段后回收，MLX 内存/缓存预算分别为 6GiB/512MiB，单段最多 300 秒；内存不足、超时或生成碰到 token 上限时，只在原有边界拆分，最多两层重试，不接受截断结果。失败类别与 token 数、上限或波形校验数值保存在私有缓存的 failures 目录；不记录原文或私密参考材料。中断会回收本次 worker 进程组。整轮生成、校验和编码共用最多 40 分钟的墙钟预算，给 60 分钟工作流留下提交余量。
+分段在完整句、分句或词边界进行，最多 100 字符。无安全边界时保留旧音轨并报告失败，不硬切术语。一个子进程最多连续生成四段后回收，MLX 内存/缓存指导值分别为 6GiB/512MiB（不是主机硬上限），单段最多 300 秒；内存不足、超时或生成碰到 token 上限时，只在原有边界拆分，最多两层重试，不接受截断结果。失败类别与 token 数、上限或波形校验数值保存在私有缓存的 failures 目录；不记录原文或私密参考材料。中断会回收本次 worker 进程组。整轮生成、校验和编码共用最多 40 分钟的墙钟预算，给 60 分钟工作流留下提交余量。
 
 持久缓存默认 `~/.datahot-tts/cache/source-v2`，可用 `--cache-dir` 配置；目录权限 0700，生成与 runner 必须使用同一账户。缓存不放在 checkout 的 `.local`，因此 Actions 清理工作树不会丢掉已完成段。身份覆盖模型权重/配置、参考音色的 hash、实际合成与切分代码、运行库、采样/种子、精度、设备、内存策略、编码器和编码参数；不把私密参考文本或声音复制到仓库。命中时检查文本 hash、音频 hash 和完整解码。
 
@@ -39,3 +39,28 @@ Henry 已试听并选择修复后的 B：本地 Qwen3-TTS 0.6B Base / MLX 4bit�
 `tests/tts-browser.cjs` 在真实 MP3 上检查：选择播放前零音频请求、内容身份、实际时长、播放/暂停、远距离跳转、语速、错误恢复、字节 Range 与 320/390/1440 布局。云端验收也监听 audio/manifest PR，资产提交会使用新长音轨执行这些检查；仅源码 PR 若仍只有旧音轨，报告明确列为 legacy 覆盖。
 
 实际成品还需全量解码、分段重拼一致性、离线 ASR 对照、数字/术语/首中尾/接缝检查、响度/静音/削波与真实播放器验证。本轮工具不支持主观听音，不能把这些客观证据写成音色自然度或主观听感已经验收。
+
+## 主机资源保护（Issue 156）
+
+音频是可延期的后台任务。此次保护不改变所选 B 的模型、参考音色、采样、帧长修复或合成身份，也不把历史失联归因于某个模型。MLX `set_memory_limit` 是[内存指导值](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.set_memory_limit.html)，不是独立于主机的硬内存隔离；已验长文出现约 6.19 GiB MLX 峰值，不声称严格在 6 GiB 内。进程 RSS 与 MLX 统计不同，不相加。
+
+`tts_resources.py` 使用轻量系统读数：macOS `kern.memorystatus_vm_pressure_level` 为 1 才是 normal，2/4 是 warning/critical；`memory_pressure -Q` 只查询系统 free percentage，将其乘物理内存作为可用空间的近似值，不把 `vm_stat` free/inactive/compressed 重复相加。该估计与 pressure 是两个门槛。Linux 的 MemAvailable 仅用于 CLI/自动测试；专用生产 hook 明确要求 macOS。每次现采样，不沿用缓存读数；带时间戳的读数超过 5 秒、未知/非法/缺失值、查询超过 1 秒均按不可用延期。
+
+| 阶段 | 内存条件 | 磁盘条件 |
+| --- | --- | --- |
+| 开始前（包括模型前再次检查） | normal 且估计可用至少 8 GiB | HOME、工作目录、缓存、临时目录所在卷至少各 8 GiB |
+| 运行中 | normal、估计可用至少 3 GiB，本次进程树 RSS 小于 7 GiB | 站点、缓存、临时目录所在卷至少各 4 GiB |
+
+8 GiB 启动余量基于既有约 6.2 GiB MLX 峰值再留系统空间；运行阈值提前退让，避免靠系统耗尽才停。磁盘容量守卫与现有 300 MB 音频/850 MB 站点预算互补。值在仓库中固定并审查，没有环境变量跳过保护。每次任务从安全读数重新准入，不在不安全状态忙重启，也不新增定时任务。
+
+独立、无模型的 Python watchdog 每轮检查后间隔 2 秒；每个系统查询最多 1 秒。它覆盖整个生成父进程，包括模型等待、编码、校验和写入；模型前/分段前/编码前/成品提交前还同步检查。触发后先 SIGUSR1 请求父进程正常清理，2 秒宽限后对该任务及实际观察到的后代发送 TERM，再 3 秒后对仍存活的同身份进程 KILL；每阶段刷新后代列表，以 PID 与启动时间复核，不用进程名模糊匹配，不向 runner、其他应用或进程组广播。常规系统响应下检测周期约 2 秒加查询耗时，强制回收另至多 5 秒加身份复核；假进程回归要求整体 12 秒内。操作系统无法调度时不能承诺硬实时保证。watchdog 意外退出也会令父进程退让；现有 OpenClaw guard 的 TERM 同样进入退让，不修改它的全局规则。
+
+资源中断不会进入 OOM/token 拆段重试。完整且通过校验的缓存、pending 和每篇原子 manifest 检查点保留；未完成片段下次重做，不作为 ready。不执行本轮剩余清理，不覆盖旧音频。ENOSPC 写失败也停止本轮而非继续加载下一篇。`--run-status` 保存无原文/私有参考内容的结构化回执；默认在专用持久缓存 resources 下，含 completed/failed/deferred、原因、已持久化篇数及本轮缓存命中/新段数。资源或时间延期 exit 78，普通合成失败仍单独计数/失败；不可写回执时日志明确 receipt_unavailable，停止优先。
+
+### 专用 runner 的最早门槛与恢复
+
+`ops/install-tts-resource-hook.py` 将 guard 与 `tts-job-started.sh` 固化到 `~/.datahot-tts/safety/<hash>/`，备份原 runner `.env` 及原 hook（权限 0600），只更新 `ACTIONS_RUNNER_HOOK_JOB_STARTED` 一行并保存哈希/回滚位置；它不会启动或启用服务。hook 位于 runner 应用目录外，以 `/usr/bin/python3 -I -S` 运行，不导入宿主 sitecustomize 或模型。按 [GitHub pre-job hook 契约](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/run-scripts)，它在 checkout 前同步执行，非零会让 Actions job 标失败；日志明确这是资源延期，生成与发布没有开始，不把 GitHub 的 failed 伪装为成功。新 workflow 在 checkout 前重复确认 hook 存在并准入，checkout 后核其 guard 字节与仓库一致，再加载环境。
+
+首次启用前必须完成同版研发/独立 QA/产品验收、安装与备份读回，并列出 DataHot 旧 queued/in_progress 音频任务：仅取消已确认使用旧 workflow 的未开始音频 run，保留其他仓库/发布/采集任务。清队列与启用间再次核对；不声称健康预检能辨认全部旧 workflow 语义。由 PM 确认并恢复专用 runner，不能仅凭源码通过就说已恢复。回滚时先停止该 runner，再按安装回执恢复原 `.env` 与原 hook，保留证据；不自动回滚到未受保护的运行状态。
+
+生成阶段 exit 78 在 Actions summary/output 中明确为 deferred，可继续提交已经完整落盘的文章检查点；没有变化不发布。若父进程卡死而由 watchdog 强停，只在有本次独立 pressure 回执时识别资源退让，不把任意信号失败当延期。普通失败保持失败；调度、每轮数量、既有锁和统一 Pages 发布入口均不变。

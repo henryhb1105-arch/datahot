@@ -23,7 +23,74 @@ class Codes:
         return SimpleNamespace(any=lambda: any(value < number for value in self.values))
 
 
+class DecodeArray:
+    def __init__(self, shape, ready=True):
+        self.shape, self.ready = shape, ready
+
+    def __getitem__(self, index):
+        cut = index[-1]
+        start, stop, step = cut.indices(self.shape[-1])
+        return DecodeArray((*self.shape[:-1], len(range(start, stop, step))), self.ready)
+
+    def squeeze(self, axis):
+        assert self.shape[axis] == 1
+        return DecodeArray(self.shape[:axis] + self.shape[axis+1:], self.ready)
+
+
+def fake_decoder():
+    """Refuse a second layer before the previous layer has materialized."""
+    windows = []
+    def layer(name, factor=1, channels=None):
+        def call(self, x):
+            if not x.ready:raise AssertionError('retained an unevaluated layer graph')
+            return DecodeArray((x.shape[0], x.shape[1]*factor, channels or x.shape[2]), False)
+        return type(name, (), {'__call__':call})()
+    def dequantize(x):
+        windows.append(x.shape[-1])
+        return DecodeArray((1, 32, x.shape[-1]), False)
+    blocks = []
+    for factor in [8, 5, 4, 3]:
+        block = type('DecoderBlock', (), {})()
+        block.block = [layer('SnakeBeta'), layer('DecoderBlockUpsample', factor),
+                       *[layer('DecoderResidualUnit') for _ in range(3)]]
+        blocks.append(block)
+    decoder = SimpleNamespace(total_upsample=1920,quantizer=SimpleNamespace(decode=dequantize),
+        pre_conv=layer('CausalConv1d'),pre_transformer=layer('DecoderTransformer'),
+        upsample=[[layer('CausalTransposeConv1d',2),layer('ConvNeXtBlock')] for _ in range(2)],
+        decoder=[layer('DecoderInitialConv'),*blocks,layer('DecoderOutputSnake'),layer('DecoderOutputConv',channels=1)])
+    tokenizer = SimpleNamespace(decode_upsample_rate=1920,decoder=SimpleNamespace(chunked_decode=SimpleNamespace(__self__=decoder)))
+    def concatenate(values, axis):
+        assert axis == -1 and all(value.ready for value in values)
+        return DecodeArray((1,sum(value.shape[-1] for value in values)),False)
+    mx = SimpleNamespace(transpose=lambda x, axes:DecodeArray(tuple(x.shape[i] for i in axes),x.ready),
+        eval=lambda x:setattr(x,'ready',True),clip=lambda x,low,high:x,concatenate=concatenate)
+    return tokenizer, mx, windows
+
+
 class MlxNarrationTests(unittest.TestCase):
+    def test_bounded_decoder_preserves_windows_and_evaluates_between_layers(self):
+        for frames, expected_windows in [(1,[1]),(300,[300]),(301,[300,26]),(600,[300,325]),(601,[300,325,26])]:
+            tokenizer,mx,windows=fake_decoder()
+            result=mlx_worker.bounded_decode(tokenizer,DecodeArray((1,frames,16)),mx)
+            self.assertEqual(result.shape,(1,frames*1920))
+            self.assertTrue(result.ready)
+            self.assertEqual(windows,expected_windows)
+
+    def test_bounded_decoder_rejects_changed_contract_and_wrong_output_length(self):
+        tokenizer,mx,_=fake_decoder()
+        tokenizer.decode_upsample_rate=100
+        with self.assertRaisesRegex(ValueError,'unsupported MLX decoder'):
+            mlx_worker.bounded_decode(tokenizer,DecodeArray((1,301,16)),mx)
+        tokenizer,mx,_=fake_decoder()
+        decoder=tokenizer.decoder.chunked_decode.__self__
+        decoder.decoder[1].block.pop()
+        with self.assertRaisesRegex(ValueError,'unsupported MLX decoder'):
+            mlx_worker.bounded_decode(tokenizer,DecodeArray((1,301,16)),mx)
+        tokenizer,mx,_=fake_decoder()
+        mx.clip=lambda x,low,high:DecodeArray((1,1,100),True)
+        with self.assertRaisesRegex(ValueError,'complete frames'):
+            mlx_worker.bounded_decode(tokenizer,DecodeArray((1,301,16)),mx)
+
     def test_zero_is_a_frame_not_padding(self):
         self.assertEqual(mlx_worker.explicit_lengths(Codes([4, 0, 6]), 1920), [5760])
         for codes in [Codes([]), Codes([3, -1, 4]), Codes([2], (2, 1, 16)), Codes([2], (1, 1, 15))]:

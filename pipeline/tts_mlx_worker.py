@@ -15,7 +15,7 @@ import time
 
 MAX_SESSION_CHUNKS = 4
 MEMORY_LIMIT = 6 * 1024**3
-CACHE_LIMIT = 512 * 1024**2
+CACHE_LIMIT = 0
 APPROVED_MODEL_SHA256 = '821bb5ce6ca77c326d8c6e12d9fc22d98aaf9d4ccb40a2a23cb617d9c0ab9dc9'
 
 
@@ -50,6 +50,56 @@ def reference_cut(total_frames: int, generated_frames: int, decoded_samples: int
     if (not 0 < generated_frames < total_frames or decoded_samples != total_frames * 1920):
         raise ValueError('invalid reference or complete decoded length')
     return (total_frames - generated_frames) * 1920
+
+
+def bounded_decode(tokenizer, audio_codes, mx):
+    """Evaluate the reviewed 0.5.5 decoder graph at existing layer boundaries.
+
+    Keep its original uncompiled operators and 300/25 window geometry. The
+    compiled wrapper exposes the original bound method but is not mutable.
+    Materializing each block member avoids retaining a whole upsampling graph.
+    """
+    decoder = getattr(getattr(tokenizer.decoder, 'chunked_decode', None), '__self__', None)
+    names = ['DecoderInitialConv', *(['DecoderBlock'] * 4), 'DecoderOutputSnake', 'DecoderOutputConv']
+    block_names = ['SnakeBeta', 'DecoderBlockUpsample', *(['DecoderResidualUnit'] * 3)]
+    if (decoder is None or getattr(decoder, 'total_upsample', None) != 1920
+            or tokenizer.decode_upsample_rate != 1920
+            or [type(layer).__name__ for layer in decoder.decoder] != names
+            or len(decoder.upsample) != 2
+            or any([type(layer).__name__ for layer in group] != ['CausalTransposeConv1d', 'ConvNeXtBlock']
+                   for group in decoder.upsample)
+            or any([type(part).__name__ for part in layer.block] != block_names
+                   for layer in decoder.decoder[1:5])):
+        raise ValueError('unsupported MLX decoder structure')
+    codes = mx.transpose(audio_codes, (0, 2, 1))
+    windows = []
+    for start in range(0, codes.shape[-1], 300):
+        context = min(start, 25)
+        window = codes[..., start-context:min(start+300, codes.shape[-1])]
+        hidden = mx.transpose(decoder.quantizer.decode(window), (0, 2, 1))
+        mx.eval(hidden)
+        hidden = decoder.pre_conv(hidden)
+        mx.eval(hidden)
+        hidden = decoder.pre_transformer(hidden)
+        mx.eval(hidden)
+        for group in decoder.upsample:
+            for layer in group:
+                hidden = layer(hidden)
+                mx.eval(hidden)
+        for index, layer in enumerate(decoder.decoder):
+            for part in (layer.block if 1 <= index <= 4 else (layer,)):
+                hidden = part(hidden)
+                mx.eval(hidden)
+        waveform = mx.clip(mx.transpose(hidden, (0, 2, 1)), -1.0, 1.0)
+        waveform = waveform[..., context*1920:].squeeze(1)
+        mx.eval(waveform)
+        expected = min(300, codes.shape[-1]-start)*1920
+        if waveform.shape != (1, expected):
+            raise ValueError('codec output length does not match complete frames')
+        windows.append(waveform)
+    complete = mx.concatenate(windows, axis=-1)
+    mx.eval(complete)
+    return complete
 
 
 class MlxSession:
@@ -149,17 +199,15 @@ def serve(expected_hash: str) -> int:
                     model_config(request['model_source'])
                     model = load_model(request['model_source'])
                     settings = current
-                    original_decode = model.speech_tokenizer.decode
-
                     def decode_complete(audio_codes):
                         codes = np.array(audio_codes)
                         lengths = explicit_lengths(codes, model.speech_tokenizer.decode_upsample_rate)
-                        waveform, prior = original_decode(audio_codes)
+                        waveform = bounded_decode(model.speech_tokenizer, audio_codes, mx)
                         if waveform.shape[-1] != lengths[0]:
                             raise ValueError('codec output length does not match complete frames')
                         decoded.update(total_frames=codes.shape[1],full_samples=lengths[0],
                                        first_codes=codes[0,:,0],waveform=waveform)
-                        return waveform, mx.array(lengths, dtype=prior.dtype)
+                        return waveform, mx.array(lengths, dtype=mx.int32)
 
                     model.speech_tokenizer.decode = decode_complete
                 seed = request['seed']
@@ -170,7 +218,7 @@ def serve(expected_hash: str) -> int:
                     raise ValueError('empty narration segment')
                 mx.random.seed(seed)
                 cap = max(384, len(text) * 6)
-                parts = []
+                part_count = 0
                 tokens = 0
                 for result in model.generate(
                     text=text, ref_audio=request['reference_audio'],
@@ -178,9 +226,9 @@ def serve(expected_hash: str) -> int:
                     lang_code='chinese', temperature=.22, top_k=18, top_p=.88,
                     repetition_penalty=1.5, max_tokens=cap, stream=False, verbose=False,
                 ):
-                    parts.append(np.array(result.audio))
+                    part_count += 1
                     tokens += result.token_count
-                if len(parts) != 1 or tokens >= cap or tokens <= 0:
+                if part_count != 1 or tokens >= cap or tokens <= 0:
                     raise ValueError('incomplete or token-limited MLX narration')
                 reference_frames = decoded['total_frames'] - tokens
                 cut = reference_cut(decoded['total_frames'], tokens, decoded['full_samples'])
@@ -204,14 +252,16 @@ def serve(expected_hash: str) -> int:
                            'zero_codes_generated': int(np.sum(decoded['first_codes'][reference_frames:]==0)),
                            'mlx_peak_bytes': mx.get_peak_memory(), 'worker_pid': os.getpid(),
                            'session_chunk': ordinal + 1, 'elapsed_seconds': time.monotonic() - started}
-                parts = []; data = None; full_waveform = None; decoded.clear()
+                data = None; full_waveform = None; decoded.clear()
                 mx.clear_cache()
             print(json.dumps(metrics), flush=True)
         except Exception as error:
             message = str(error).lower()
             reason = 'synthesis_error'
             details = {}
-            if message == 'incomplete or token-limited mlx narration':
+            if message == 'unsupported mlx decoder structure':
+                reason = 'decoder_contract'
+            elif message == 'incomplete or token-limited mlx narration':
                 reason = 'token_limit' if tokens >= cap else 'incomplete_output'
                 details = {'generated_tokens': tokens, 'token_limit': cap}
             elif message == 'invalid or clipped mlx waveform':

@@ -174,8 +174,9 @@ raise SystemExit(r.watch({parent.pid},{birth!r},[Path({raw!r})],Path({str(root/'
             manifest=generation.empty_manifest('v1');manifest['items'][job.event_id]=old.copy()
             generation.write_manifest(manifest_path,manifest);prior=manifest_path.read_bytes()
             checks=0
-            def check():
+            def check(startup=False):
                 nonlocal checks
+                if startup:return
                 checks+=1
                 if checks==2:raise resources.ResourceDeferred('memory_pressure')
             args=SimpleNamespace(cache_dir=cache,model_source='fake',reference_audio=root/'unused.wav',reference_text_file=root/'unused.txt',device='mps',resource_guard=SimpleNamespace(check=check))
@@ -196,7 +197,7 @@ raise SystemExit(r.watch({parent.pid},{birth!r},[Path({raw!r})],Path({str(root/'
             self.assertEqual(backend.generated,1)
             self.assertTrue((cache/'pending'/f'{job.event_id}.json').exists())
             chunks=list(cache.glob('segments/*/*.wav'));first_hash=generation.file_hash(chunks[0])
-            args.resource_guard=SimpleNamespace(check=lambda:None)
+            args.resource_guard=SimpleNamespace(check=lambda startup=False:None)
             resumed=generation.CachedChunkBackend(args,identity,time.monotonic()+300)
             resumed.session=SimpleNamespace(synthesize=synthesize,close=lambda:None)
             self.assertEqual(generation.process_jobs([job],manifest,root,resumed,'v1',manifest_path=manifest_path),(1,0))

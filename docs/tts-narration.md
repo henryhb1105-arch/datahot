@@ -48,6 +48,8 @@ MLX B 的模型、参考、采样、分句与语速保持不变。仓库内 `bou
 
 worker 源码 hash 进入合成与段缓存身份；新版本首次生成不把旧缓存冒充新结果，也不删除旧缓存/已发布音频。同身份的正常断点续做保持不变。内存结论分别报告 MLX allocator 峰值、active/cache 和进程树 RSS；分阶段同步探针与普通完整运行分开计时，已被资源保护中止的旧路仅是截尾观测，不能拿尚未完成的阶段峰值作完整降幅分母。优化仍须通过同输入 PCM 对照和代表长文验收，不能凭短段外推整篇或放宽下列资源门槛。
 
+每个四段会话回收后，只有下一次缓存未命中、确实需要重载模型时，父进程才等待距回收满 4 秒，再按原启动阈值重新检查健康状态。缓存命中和最终编码不等待。原 watchdog 始终运行，等待中出现压力仍立即退让；这项有界间隔不掩盖告警，也不把两次压力退让武断归因于驱动回收。它只改变父进程装载节奏，不改变 worker、有效采样或合成身份，已经校验的同身份分段照常复用。
+
 音频是可延期的后台任务。此前上线的主机资源保护不改变所选 B 的模型、参考音色、采样、帧长修复或合成身份，也不把历史失联归因于某个模型。MLX `set_memory_limit` 是[内存指导值](https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.set_memory_limit.html)，不是独立于主机的硬内存隔离；已验长文出现约 6.19 GiB MLX 峰值，不声称严格在 6 GiB 内。进程 RSS 与 MLX 统计不同，不相加。
 
 `tts_resources.py` 使用轻量系统读数：macOS `kern.memorystatus_vm_pressure_level` 为 1 才是 normal，2/4 是 warning/critical；`memory_pressure -Q` 只查询系统 free percentage，将其乘物理内存作为可用空间的近似值，不把 `vm_stat` free/inactive/compressed 重复相加。该估计与 pressure 是两个门槛。Linux 的 MemAvailable 仅用于 CLI/自动测试；专用生产 hook 明确要求 macOS。每次现采样，不沿用缓存读数；带时间戳的读数超过 5 秒、未知/非法/缺失值、查询超过 1 秒均按不可用延期。

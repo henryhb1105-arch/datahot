@@ -68,6 +68,45 @@ def fake_decoder():
 
 
 class MlxNarrationTests(unittest.TestCase):
+    def test_recycled_model_waits_then_rechecks_startup_before_actual_reload(self):
+        clock=[10.0];checks=[];calls=[]
+        previous=SimpleNamespace(poll=lambda:0)
+        session=SimpleNamespace(process=previous)
+        def synthesize(payload,wav,timeout):
+            calls.append(clock[0])
+            session.process=None if len(calls)==1 else SimpleNamespace()
+            return 0,{'status':'ready'}
+        session.synthesize=synthesize
+        backend=object.__new__(tts_generate.CachedChunkBackend)
+        backend.args=SimpleNamespace(resource_guard=SimpleNamespace(check=lambda startup=False:checks.append((clock[0],startup))))
+        backend.deadline=1000;backend.session=session;backend.mlx_reload_after=0
+        def sleep(seconds):clock[0]+=seconds
+        with patch.object(tts_generate.time,'monotonic',side_effect=lambda:clock[0]),patch.object(tts_generate.time,'sleep',side_effect=sleep):
+            backend._mlx_synthesize({},Path('unused'))
+            self.assertEqual(clock[0],10)
+            self.assertEqual(backend.mlx_reload_after,14)
+            backend._mlx_synthesize({},Path('unused'))
+        self.assertEqual(calls,[10,14])
+        self.assertEqual(checks[-1],(14,True))
+        self.assertEqual(len([x for x in checks if not x[1]]),4)
+
+    def test_cached_segment_and_final_close_do_not_wait_for_an_unused_model(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);args=SimpleNamespace(cache_dir=root)
+            backend=tts_generate.CachedChunkBackend(args,{'backend':'mlx'},time.monotonic()+600)
+            output,meta,expected=backend._cache_paths('已经完成的片段',42)
+            output.parent.mkdir(parents=True,exist_ok=True)
+            with wave.open(str(output),'wb') as f:
+                f.setnchannels(1);f.setsampwidth(2);f.setframerate(24000);f.writeframes(b'\0\0'*2400)
+            meta.write_text(json.dumps({**expected,'audio_sha256':hashlib.sha256(output.read_bytes()).hexdigest()}))
+            backend.mlx_reload_after=time.monotonic()+4
+            backend.session=SimpleNamespace(process=None,close=lambda:None)
+            with patch.object(tts_generate.time,'sleep',side_effect=AssertionError('cache/close must not wait')), \
+                    patch.object(tts_generate,'audio_info',return_value={'duration_seconds':.1}):
+                self.assertEqual(backend._part('已经完成的片段',seed=42),output)
+                backend.close()
+            self.assertEqual(backend.hits,1)
+
     def test_bounded_decoder_preserves_windows_and_evaluates_between_layers(self):
         for frames, expected_windows in [(1,[1]),(300,[300]),(301,[300,26]),(600,[300,325]),(601,[300,325,26])]:
             tokenizer,mx,windows=fake_decoder()

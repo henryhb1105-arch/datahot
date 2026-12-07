@@ -521,6 +521,7 @@ class CachedChunkBackend:
         self.args=args;self.identity=identity;self.deadline=deadline
         self.mlx = identity.get('backend') == 'mlx'
         self.session = None
+        self.mlx_reload_after = 0.0
         self.signature=identity_hash(identity);self.cache_dir=args.cache_dir.expanduser()
         self.cache_dir.mkdir(parents=True,exist_ok=True,mode=0o700)
         self.cache_dir.chmod(0o700)
@@ -545,6 +546,28 @@ class CachedChunkBackend:
             temporary=self.worker_path.with_suffix('.tmp');temporary.write_text(source);temporary.chmod(0o600);temporary.replace(self.worker_path)
         if self.mlx:
             self.session=tts_mlx_worker.MlxSession(self.worker_path,self.worker_hash,runtime)
+
+    def _mlx_synthesize(self, payload: dict, wav: Path) -> tuple[int, dict]:
+        guard = getattr(self.args, 'resource_guard', None)
+        if getattr(self.session, 'process', None) is None:
+            wait_started = time.monotonic()
+            # Only an actual cache miss reaches here. Allow the prior model's
+            # driver resources to settle; the independent watchdog stays active.
+            while time.monotonic() < self.mlx_reload_after:
+                if guard:guard.check()
+                time.sleep(min(1, max(0, self.mlx_reload_after-time.monotonic())))
+            if guard:guard.check(startup=True)
+            print(f'[tts] MLX model admission passed; unload_wait_seconds={time.monotonic()-wait_started:.3f}', flush=True)
+            self.mlx_reload_after = 0.0
+        remaining = self.deadline-time.monotonic()
+        if remaining < 150:
+            raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
+        previous = getattr(self.session, 'process', None)
+        code, metrics = self.session.synthesize(payload, wav, min(300, remaining-130))
+        if code == 0 and previous is not None and self.session.process is None:
+            self.mlx_reload_after = time.monotonic()+4
+            print(f'[tts] MLX session reaped exit={previous.poll()}; next model waits for unload interval and startup gate', flush=True)
+        return code, metrics
 
     def mark_pending(self,job: NarrationJob) -> None:
         path=self.cache_dir/'pending'/f'{job.event_id}.json'
@@ -623,7 +646,7 @@ class CachedChunkBackend:
             started=time.monotonic()
             metrics={}
             if self.mlx:
-                code,metrics=self.session.synthesize(payload,wav,min(300,remaining-130))
+                code,metrics=self._mlx_synthesize(payload,wav)
                 log.write_text(json.dumps(metrics)+'\n')
             else:
                 with log.open('wb') as stream:

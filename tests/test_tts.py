@@ -548,6 +548,7 @@ class TTSMemoryGuardTests(unittest.TestCase):
             )
             with (
                 patch.object(tts_generate, "parse_args", return_value=args),
+                patch.object(tts_generate, "ResourceGuard"),
                 patch.object(tts_generate, "select_jobs", return_value=[job]),
                 patch.object(tts_generate, "QwenVoiceCloneBackend", return_value=backend),
                 patch.object(tts_generate, "process_jobs", side_effect=RuntimeError("boom")),

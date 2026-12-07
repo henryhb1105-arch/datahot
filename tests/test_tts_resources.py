@@ -1,0 +1,171 @@
+import importlib.util
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import shutil
+import subprocess
+import struct
+import sys
+import tempfile
+import time
+import unittest
+import wave
+from types import SimpleNamespace
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT/'pipeline'))
+import tts_resources as resources
+
+
+def healthy():
+    return {'pressure':1,'available_bytes':10*resources.GIB,'disk_free_bytes':12*resources.GIB}
+
+
+class ResourceTests(unittest.TestCase):
+    def test_admission_thresholds_and_invalid_readings_fail_closed(self):
+        for startup, memory, disk in [(True,8,8),(False,3,4)]:
+            value={**healthy(),'available_bytes':memory*resources.GIB,'disk_free_bytes':disk*resources.GIB}
+            self.assertIsNone(resources.reason_for(value,startup))
+            self.assertEqual(resources.reason_for({**value,'available_bytes':memory*resources.GIB-1},startup),'memory_headroom')
+            self.assertEqual(resources.reason_for({**value,'disk_free_bytes':disk*resources.GIB-1},startup),'disk_headroom')
+        for pressure in [2,4]:
+            self.assertEqual(resources.reason_for({**healthy(),'pressure':pressure}),'memory_pressure')
+        self.assertEqual(resources.reason_for({**healthy(),'tts_rss_bytes':7*resources.GIB}),'tts_rss_budget')
+        for invalid in [{},{'probe_error':True},{**healthy(),'pressure':9},
+                        {**healthy(),'sampled_at':time.time()-10},
+                        *[{**healthy(),'available_bytes':number} for number in [None,-1,float('nan'),float('inf'),'10',True]]]:
+            self.assertEqual(resources.reason_for(invalid),'resource_probe_unavailable')
+
+    def test_macos_uses_os_pressure_and_percentage_not_raw_free_pages(self):
+        with patch.object(resources.sys,'platform','darwin'), patch.object(resources,'_output',side_effect=['1\n17179869184\n','System-wide memory free percentage: 50%\n']):
+            value=resources.snapshot([Path(tempfile.gettempdir())])
+        self.assertEqual(value['available_bytes'],8*resources.GIB)
+        self.assertEqual(value['pressure'],1)
+        with patch.object(resources,'_output',side_effect=subprocess.TimeoutExpired('probe',1)):
+            self.assertTrue(resources.snapshot([ROOT]).get('probe_error')) if sys.platform=='darwin' else None
+
+    def test_preflight_never_launches_monitor_when_unsafe(self):
+        with tempfile.TemporaryDirectory() as raw, patch.object(resources,'snapshot',return_value={**healthy(),'pressure':2}), patch.object(resources.subprocess,'Popen') as launch:
+            with self.assertRaises(resources.ResourceDeferred):
+                with resources.ResourceGuard([Path(raw)],Path(raw)/'status.json'):
+                    self.fail('unsafe body entered')
+            launch.assert_not_called()
+
+    def test_monitor_death_interrupts_parent_fail_closed(self):
+        with tempfile.TemporaryDirectory() as raw, patch.object(resources,'snapshot',return_value=healthy()):
+            guard=resources.ResourceGuard([Path(raw)],Path(raw)/'status.json')
+            with self.assertRaises(resources.ResourceDeferred):
+                with guard:
+                    guard.process.kill()
+                    time.sleep(3)
+            self.assertIsNotNone(guard.process.poll())
+
+    def test_watch_reaps_only_owned_stuck_parent_and_child(self):
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);marker=root/'child.json'
+            child_source='import signal,time;signal.signal(signal.SIGTERM,signal.SIG_IGN);time.sleep(60)'
+            parent_source=f'''import signal,subprocess,sys,time,json
+from pathlib import Path
+signal.signal(signal.SIGUSR1,signal.SIG_IGN)
+signal.signal(signal.SIGTERM,signal.SIG_IGN)
+child=subprocess.Popen([sys.executable,'-c',{child_source!r}])
+Path({str(marker)!r}).write_text(json.dumps({{'pid':child.pid}}))
+time.sleep(60)
+'''
+            parent=subprocess.Popen([sys.executable,'-c',parent_source],start_new_session=True)
+            sentinel=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],start_new_session=True)
+            child_pid=None;watcher=None
+            try:
+                deadline=time.monotonic()+5
+                while not marker.exists() and time.monotonic()<deadline:time.sleep(.02)
+                self.assertTrue(marker.exists());child_pid=json.loads(marker.read_text())['pid']
+                birth=resources.processes()[parent.pid]['birth']
+                source=f'''import sys
+from pathlib import Path
+sys.path.insert(0,{str(ROOT/'pipeline')!r})
+import tts_resources as r
+raise SystemExit(r.watch({parent.pid},{birth!r},[Path({raw!r})],Path({str(root/'pressure.json')!r}),sampler=lambda _:{{'pressure':2,'available_bytes':10*r.GIB,'disk_free_bytes':10*r.GIB}},interval=.05))
+'''
+                started=time.monotonic();watcher=subprocess.Popen([sys.executable,'-I','-S','-c',source])
+                self.assertEqual(watcher.wait(timeout=15),78)
+                self.assertLess(time.monotonic()-started,12)
+                parent.wait(timeout=2)
+                # A killed orphan may briefly remain a zombie before OS reaping.
+                state=subprocess.run(['/bin/ps','-p',str(child_pid),'-o','stat='],capture_output=True,text=True).stdout.strip()
+                self.assertTrue(not state or state.startswith('Z'),state)
+                self.assertIsNone(sentinel.poll())
+                self.assertEqual(json.loads((root/'pressure.json').read_text())['reason'],'memory_pressure')
+            finally:
+                for proc in [watcher,parent,sentinel]:
+                    if proc is not None and proc.poll() is None:proc.kill();proc.wait(timeout=3)
+                if child_pid:
+                    try:os.kill(child_pid,signal.SIGKILL)
+                    except ProcessLookupError:pass
+
+    def test_install_is_reversible_and_never_starts_runner(self):
+        spec=importlib.util.spec_from_file_location('installer',ROOT/'ops/install-tts-resource-hook.py')
+        installer=importlib.util.module_from_spec(spec);spec.loader.exec_module(installer)
+        with tempfile.TemporaryDirectory() as raw:
+            base=Path(raw);runner=base/'runner';runner.mkdir();(runner/'.runner').write_text('{}')
+            old=base/'old.sh';old.write_text('# prior hook\n')
+            original=f'KEEP=this-value\nACTIONS_RUNNER_HOOK_JOB_STARTED={old}\nOTHER=untouched\n'.encode()
+            (runner/'.env').write_bytes(original)
+            result=installer.install(runner,base/'safety');receipt=json.loads(Path(result['receipt']).read_text())
+            self.assertEqual(Path(receipt['env_backup']).read_bytes(),original)
+            self.assertEqual(Path(receipt['previous_hook_backup']).read_bytes(),old.read_bytes())
+            self.assertFalse(receipt['runner_started'])
+            self.assertEqual((runner/'.env').read_text(),f'KEEP=this-value\nOTHER=untouched\nACTIONS_RUNNER_HOOK_JOB_STARTED={result["hook"]}\n')
+            self.assertEqual(Path(result['hook']).parent.joinpath('tts_resources.py').read_bytes(),(ROOT/'pipeline/tts_resources.py').read_bytes())
+            with patch.dict(os.environ,{'GITHUB_REPOSITORY':'unrelated/repo'}):
+                self.assertEqual(subprocess.run(['/bin/bash',result['hook']],capture_output=True).returncode,78)
+
+    @unittest.skipUnless(shutil.which('ffmpeg') and shutil.which('ffprobe'),'media tools required')
+    def test_pressure_retains_old_ready_and_valid_cache_then_resumes(self):
+        import tts_generate as generation
+        with tempfile.TemporaryDirectory() as raw:
+            root=Path(raw);cache=root/'cache';manifest_path=root/'manifest.json'
+            text=('第一段明确说明问题的背景、原因和约束，保持完整的意思。'*2+'\n\n'+
+                  '第二段完整给出操作步骤、必要条件和结论，不能跳过任何内容。'*2)
+            job=generation.NarrationJob('0123456789ab',text,'a'*64,'audio/2026/12/0123456789ab-aaaaaaaaaaaa.mp3','2026-12-07')
+            old={'status':'ready','audio_path':'audio/2026/12/0123456789ab-bbbbbbbbbbbb.mp3','content_hash':'old'}
+            old_path=root/old['audio_path'];old_path.parent.mkdir(parents=True);old_path.write_bytes(b'old playable marker')
+            manifest=generation.empty_manifest('v1');manifest['items'][job.event_id]=old.copy()
+            generation.write_manifest(manifest_path,manifest);prior=manifest_path.read_bytes()
+            checks=0
+            def check():
+                nonlocal checks
+                checks+=1
+                if checks==2:raise resources.ResourceDeferred('memory_pressure')
+            args=SimpleNamespace(cache_dir=cache,model_source='fake',reference_audio=root/'unused.wav',reference_text_file=root/'unused.txt',device='mps',resource_guard=SimpleNamespace(check=check))
+            identity={'backend':'mlx','worker_code_sha256':generation.tts_mlx_worker.source_hash(),'mps_high_watermark':'.65','mps_low_watermark':'.50'}
+            generated=[]
+            def synthesize(payload,output,timeout):
+                generated.append(payload['text'])
+                with wave.open(str(output),'wb') as stream:
+                    stream.setparams((1,2,24000,7200,'NONE','not compressed'))
+                    stream.writeframes(b''.join(struct.pack('<h',int(3000*math.sin(2*math.pi*440*i/24000))) for i in range(7200)))
+                return 0,{'characters':len(payload['text']),'generated_tokens':2}
+            backend=generation.CachedChunkBackend(args,identity,time.monotonic()+300)
+            backend.session=SimpleNamespace(synthesize=synthesize,close=lambda:None)
+            with self.assertRaises(resources.ResourceDeferred):
+                generation.process_jobs([job],manifest,root,backend,'v1',manifest_path=manifest_path)
+            self.assertEqual(manifest_path.read_bytes(),prior)
+            self.assertEqual(old_path.read_bytes(),b'old playable marker')
+            self.assertEqual(backend.generated,1)
+            self.assertTrue((cache/'pending'/f'{job.event_id}.json').exists())
+            chunks=list(cache.glob('segments/*/*.wav'));first_hash=generation.file_hash(chunks[0])
+            args.resource_guard=SimpleNamespace(check=lambda:None)
+            resumed=generation.CachedChunkBackend(args,identity,time.monotonic()+300)
+            resumed.session=SimpleNamespace(synthesize=synthesize,close=lambda:None)
+            self.assertEqual(generation.process_jobs([job],manifest,root,resumed,'v1',manifest_path=manifest_path),(1,0))
+            self.assertEqual(resumed.hits,1)
+            self.assertEqual(generation.file_hash(chunks[0]),first_hash)
+            self.assertEqual(generated,generation.narration_chunks(text))
+            self.assertFalse((cache/'pending'/f'{job.event_id}.json').exists())
+            self.assertEqual(json.loads(manifest_path.read_text())['items'][job.event_id]['status'],'ready')
+
+
+if __name__=='__main__':unittest.main()

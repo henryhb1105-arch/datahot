@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import errno
 import fcntl
 import gc
 import hashlib
@@ -19,7 +20,7 @@ import tempfile
 import time
 import threading
 import wave
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -31,6 +32,7 @@ from pending_original import is_pending_original
 from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
                       build_tts_script, build_narration_plan, narration_chunks, safe_narration_cuts, narration_hash)
 import tts_mlx_worker
+from tts_resources import ResourceGuard, ResourceDeferred, DEFERRED_EXIT
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -576,6 +578,8 @@ class CachedChunkBackend:
         return directory/(key+'.wav'),directory/(key+'.json'),expected
 
     def _part(self,text: str,depth: int=0,seed: int | None=None) -> Path:
+        if getattr(self.args, 'resource_guard', None):
+            self.args.resource_guard.check()
         output,meta,expected=self._cache_paths(text,seed)
         if not output.is_file():
             for signature in self.compatible_signatures:
@@ -793,6 +797,8 @@ def process_jobs(
                             cached=False
                 if not cached:
                     backend.synthesize(job.text, wav_path)
+                    if getattr(getattr(backend, 'args', None), 'resource_guard', None):
+                        backend.args.resource_guard.check()
                     encode_mp3(wav_path, mp3_path, bitrate=bitrate)
                     info=audio_info(mp3_path)
                 duration=info['duration_seconds']
@@ -806,6 +812,8 @@ def process_jobs(
                         'script_sha256':hashlib.sha256(job.text.encode()).hexdigest(),'audio_sha256':info['sha256'],
                         'bytes':info['bytes'],'duration_seconds':duration,'narration_mode':job.mode})
                 target.parent.mkdir(parents=True, exist_ok=True)
+                if getattr(getattr(backend, 'args', None), 'resource_guard', None):
+                    backend.args.resource_guard.check()
                 # Same directory atomic rename; readers never see a partial MP3.
                 temporary=target.with_suffix('.tmp.mp3');shutil.copyfile(mp3_path,temporary);temporary.replace(target)
             manifest["items"][job.event_id] = {
@@ -835,11 +843,13 @@ def process_jobs(
             print(f"[tts] ready {job.event_id}: {duration:.1f}s -> {job.audio_path}")
         except GenerationDeadline:
             print('[tts] generation deadline reached; complete chunks kept for the next run',flush=True)
-            break
+            raise ResourceDeferred('wall_clock_budget')
         except ItemCapacityExceeded:
             if isinstance(backend,CachedChunkBackend):backend.mark_deferred(job)
             print(f'[tts] deferred {job.event_id}: per-article capacity; retain existing audio and review a shorter complete selection')
         except Exception as error:  # individual failures must not block other articles
+            if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+                raise ResourceDeferred('disk_write_failed') from error
             failed += 1
             print(f"[tts] failed {job.event_id}: {type(error).__name__}; existing narration retained")
     return completed, failed
@@ -875,6 +885,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--max-runtime-seconds',type=int,default=2400)
     parser.add_argument('--published-ref',default='origin/gh-pages')
     parser.add_argument('--approved-plans',type=Path)
+    parser.add_argument('--run-status',type=Path)
     return parser.parse_args()
 
 
@@ -894,10 +905,19 @@ def main() -> int:
         raise SystemExit('--event-ids requires one to four comma-separated 12-hex event IDs')
     event_ids=tuple(dict.fromkeys(raw_ids.split(','))) if raw_ids else ()
     deadline=time.monotonic()+min(2400,max(30,getattr(args,'max_runtime_seconds',2400)))
+    cache_dir = getattr(args, 'cache_dir', DEFAULT_CACHE_DIR)
+    status_path = getattr(args, 'run_status', None) or cache_dir.expanduser()/'resources'/f'run-{time.time_ns()}-{os.getpid()}.json'
+    guard = ResourceGuard([args.site_root, cache_dir, Path(tempfile.gettempdir())], status_path)
+    backend = None
+    manifest = {}
+    before = None
+    completed = failed = 0
     try:
-        with tts_process_lock(args.lock_file), generation_time_limit(max(1,deadline-time.monotonic())):
+        with tts_process_lock(args.lock_file), (nullcontext() if args.dry_run else guard), generation_time_limit(max(1,deadline-time.monotonic())):
+            args.resource_guard = None if args.dry_run else guard
             payload=json.loads(args.data.read_text(encoding='utf-8'))
             manifest=load_manifest(args.manifest,args.voice_version)
+            before = {key: dict(value) for key,value in manifest['items'].items()}
             if event_ids and not set(event_ids).issubset({str(event.get('event_id')) for event in payload.get('events',[]) if is_list_eligible(event)}):
                 raise SystemExit('target event unavailable or ineligible; no audio changed')
             identity=synthesis_identity(args) if profile=='source-v2' else None
@@ -925,6 +945,7 @@ def main() -> int:
                 reference_text=args.reference_text_file.read_text().strip()
                 if not reference_text:raise SystemExit('reference transcript is empty')
                 capacity=published_capacity(args.site_root,args.published_ref) if identity else None
+                guard.check(startup=True)
                 backend=CachedChunkBackend(args,identity,deadline) if identity else QwenVoiceCloneBackend(args.model_source,args.reference_audio,reference_text,device=args.device)
                 try:
                     completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
@@ -934,11 +955,28 @@ def main() -> int:
             if completed or removed:manifest['updated_at']=utc_now().isoformat()
             if identity:manifest['text_version']=SOURCE_TEXT_VERSION
             write_manifest(args.manifest,manifest)
+    except ResourceDeferred as error:
+        # Count only durable checkpoints, never an in-memory entry interrupted
+        # between its assignment and atomic manifest replacement.
+        try:
+            durable = json.loads(args.manifest.read_text()).get('items', {})
+        except (OSError, ValueError, AttributeError):
+            durable = {}
+        complete = sum(value != before.get(key) and value.get('status') == 'ready'
+                       for key,value in durable.items()) if before is not None else 0
+        guard.result('deferred', reason=error.reason, snapshot=error.snapshot,
+                     completed_articles=complete, cache_hits=getattr(backend,'hits',0),
+                     new_cache_parts=getattr(backend,'generated',0))
+        return DEFERRED_EXIT
     except TTSAlreadyRunningError as error:
         raise SystemExit(f"[tts] refused concurrent run: {error}") from error
     except GenerationDeadline:
         print('[tts] wall-clock budget reached; previous playable manifest and completed cache retained')
-        return 0
+        guard.result('deferred', reason='wall_clock_budget', completed_articles=completed,
+                     cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
+        return DEFERRED_EXIT
+    guard.result('failed' if failed else 'completed', completed_articles=completed, failed_articles=failed,
+                 cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
     print(f"[tts] completed={completed} failed={failed} pruned={len(removed)}")
     return 1 if failed and not completed else 0
 

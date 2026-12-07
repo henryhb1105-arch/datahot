@@ -1,0 +1,401 @@
+{
+ "schema_version": 1,
+ "kind": "weekly_signals",
+ "status": "ready",
+ "week_id": "2026-W49",
+ "period_start": "2026-11-30",
+ "period_end": "2026-12-06",
+ "generated_at": "2026-12-07T16:16:09.870752+08:00",
+ "ai_assisted": true,
+ "content_fingerprint": "755790ef31d181f534066d2f70565f3f21fff5432ba62f10bcec473116bcf4cf",
+ "input_hash": "cfc445e016e8ced26ae94affd3411ffc58310c56a137dc7900e09b0135c20a32",
+ "baseline_hash": "fc651e58e3f0a2a312a417893e599e708ab39c68c14b6d1327771bbf20b53cec",
+ "prompt_version": "weekly-signals-v4",
+ "model": "deepseek-v4-flash",
+ "baseline": {
+  "requested_weeks": 4,
+  "requested_week_ids": [
+   "2026-W48",
+   "2026-W47",
+   "2026-W46",
+   "2026-W45"
+  ],
+  "available_weeks": 4,
+  "available_week_ids": [
+   "2026-W48",
+   "2026-W47",
+   "2026-W46",
+   "2026-W45"
+  ],
+  "coverage": "complete"
+ },
+ "weekly_judgement": "本周信号集中在“Agent 查询前的语义/上下文供给”与“Agent 运行后的验证闭环”两条机制上。相较前四周，语义层从指标定义扩展到查询时组合与共享上下文图谱，变化最明显；Agent 结果可验证性也从理念转为带回放、基准与知识沉淀的产品能力。但多数证据仍来自厂商自述，独立验证不足。",
+ "signals": [
+  {
+   "signal_id": "query-time-semantic-composition",
+   "title": "语义层转向查询时动态组合",
+   "change_type": "early_signal",
+   "confidence": "low",
+   "confidence_reason": "仅 Databricks 一家厂商声明，无独立来源或客户实测；前四周虽有语义供给证据（Genie Ontology、指标视图），但均属同一供应商家族，不能构成跨来源增强。",
+   "anchor": "Databricks Unity Catalog Semantics 推出查询时连接与关系约束，指标视图可在普通 SQL 中跨多对多连接且防止度量被放大，Genie 等 Agent 可发现关系并动态组合独立治理的指标。",
+   "mechanism": "语义层不再只在建模时固化指标，而是把指标治理与单次分析范围解耦，让 Agent 在查询时按关系约束组合多个独立治理的指标视图，回答跨域问题。",
+   "baseline_comparison": "W46-W48 的语义层证据集中在 Genie Ontology、Metric Views 与指标口径统一，均来自 Databricks 自身；本周新增查询时连接与关系约束，属同一供应商的能力延续，但缺乏外部独立证据。",
+   "evidence_ids": [
+    "885413b5acd9"
+   ],
+   "counter_evidence": "仅 Databricks 一家厂商声明，无客户实测数据；查询时组合是否导致口径歧义或性能问题未披露。"
+  },
+  {
+   "signal_id": "shared-context-graph-for-agents",
+   "title": "共享上下文图谱成为Agent数据供给面",
+   "change_type": "early_signal",
+   "confidence": "medium",
+   "confidence_reason": "AWS Context GA 提供节点规模与 BBVA、3M 两个客户数字，但均来自 AWS 自身发布；Hex Knowledge Engine 为另一独立厂商的相邻机制，方向一致但实现不同，尚不足以判为 strengthening。",
+   "anchor": "AWS Context 正式 GA，为组织数据、业务术语和规则构建共享上下文图谱，Agent 通过 MCP 查询关系图而非仅靠提示词；内部版本覆盖 900 多万节点，BBVA 违约风险评估 Agent 准确率从 54% 提升至 89%（修正后 97%），3M 销售订单问题准确率翻倍。",
+   "mechanism": "把业务术语、规则与数据关系组织成可被 Agent 通过 MCP 查询的共享图谱，替代把上下文写进提示词或让 Agent 直接猜表关系，属于语义层向 Agent 运行时上下文供给的延伸。",
+   "baseline_comparison": "W47 SAP 提出将 ERP 字段与流程构建知识图谱、W48 OceanBase Ontos 宣称本体建模自动化，均为厂商方向性表述；本周 AWS Context 进入 GA 并给出客户数字，是同一方向首次出现可运行产品与量化锚点。",
+   "evidence_ids": [
+    "8d9da4e2dc76",
+    "f6c33f65641a"
+   ],
+   "counter_evidence": "准确率数字均为厂商自述且未说明评测方法；Hex Knowledge Engine 采用“Agent 自行沉淀知识”的不同路径，两者机制并不相同，不能互为独立验证。"
+  },
+  {
+   "signal_id": "agent-output-verifiability-loop",
+   "title": "Agent结果可验证性进入产品闭环",
+   "change_type": "early_signal",
+   "confidence": "medium",
+   "confidence_reason": "ClickHouse Schema Advisor 与 Quick BI 工程实践从不同方向指向“Agent 输出需可回放、可追溯、可审批”，但前者是厂商产品声明，后者是会议分享；两者机制相邻但不完全同一，且缺乏第三方复现。",
+   "anchor": "ClickHouse Schema Advisor 让 AI 生成的每一步附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量，推荐本身由确定性测试基于查询日志生成而非 AI；Quick BI 提出从数据到可信分析存在四个断裂点，强调结果可验证可追溯。",
+   "mechanism": "在 Agent 给出建议或答案后，用确定性回放、基准对比、SQL 留痕与人工审批构成验证闭环，把 Agent 的非确定性输出转化为可核对、可回滚的操作。",
+   "baseline_comparison": "W46-W48 已有评估裁判、发布门禁、生产流量实验等可靠性证据，但多面向通用 Agent 或模型评测；本周首次出现面向数据表优化与 BI 分析场景、以回放和 SQL 锚点为验证手段的产品级机制。",
+   "evidence_ids": [
+    "33afd1be91f5",
+    "073df10df67e"
+   ],
+   "counter_evidence": "Quick BI 为会议分享而非可验证产品功能；Schema Advisor 的“推荐由确定性测试生成”意味着 AI 角色被弱化，是否代表 Data Agent 能力增强存在解释空间。"
+  }
+ ],
+ "signals_not_promoted": [
+  {
+   "label": "检索与推理解耦降本",
+   "reason": "DoorDash DSG 的 98% 成本下降为单一公司自述，前四周无同类机制证据，且与数据 Agent 的语义供给主线关联弱，暂不上升为趋势。",
+   "evidence_ids": [
+    "bfae03535604"
+   ]
+  },
+  {
+   "label": "Agent Skills 资产化",
+   "reason": "Databricks Marketplace 上线 Agent Skills 与 NVIDIA 首批贡献为单一供应商发布，尚无客户采用或跨厂商跟进证据，属早期方向。",
+   "evidence_ids": [
+    "404842c6c66f"
+   ]
+  },
+  {
+   "label": "本体平台厂商评估密集",
+   "reason": "本周多篇爱分析本体平台评估与报告属同一来源家族的厂商评估，不构成独立趋势证据，且多为方法论与定位描述，缺少可运行产品锚点。",
+   "evidence_ids": [
+    "11337ac0facb",
+    "87bf4ea91e6d",
+    "9beb2d993fdf"
+   ]
+  },
+  {
+   "label": "BI看板AI迁移",
+   "reason": "cellcentric 迁移 Tableau 看板为单一客户案例，W47 已有 Genie Code 批量迁移，属延续而非本周新增机制，暂不单列信号。",
+   "evidence_ids": [
+    "51735e4054b0",
+    "e3409e8c019c"
+   ]
+  }
+ ],
+ "uncertainty": "语义层与上下文图谱类证据几乎全部来自厂商自述，缺少独立第三方评测或客户公开复现；AWS Context 的准确率提升与 Databricks 查询时组合的实际口径一致性均无外部验证，历史四周基线也以厂商博客为主。",
+ "next_week_question": "是否有非厂商来源的客户案例或第三方评测，验证共享上下文图谱与查询时指标组合在真实跨域分析中确实减少口径冲突而非引入新的歧义？",
+ "evidence_index": [
+  {
+   "event_id": "885413b5acd9",
+   "title": "Databricks Unity Catalog语义层支持查询时组合指标",
+   "summary": "Databricks 在 Unity Catalog Semantics 中推出两项新功能：查询时连接（query-time joins）允许指标视图在普通 SQL 中与其他指标视图、表和视图连接，即使跨多对多连接，SQL 引擎也会保护度量不被连接操作复制放大；关系约束（relationship constraints）让建模者用 SQL 信息约束定义指标视图之间的关系，Agent 和 BI 工具可发现这些关系并据此生成连接。这使指标治理与单次分析范围解耦，Genie 等 AI Agent 可在查询时动态组合独立治理的指标来回答跨域业务问题。",
+   "category": "platform",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://www.databricks.com/blog/beyond-semantic-model-composable-metrics-ai-agents",
+   "published": "2026-12-04T05:17:56+08:00",
+   "heat": 44,
+   "importance": 70,
+   "vendors": [
+    "Databricks"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "8d9da4e2dc76",
+   "title": "AWS Context正式GA：为业务Agent提供共享上下文图谱",
+   "summary": "AWS宣布AWS Context正式可用，该服务会为组织的数据、业务术语和规则构建共享上下文图谱，让Agent通过MCP工具查询这张关系图，而不是只依赖手写提示词。对符合条件的第一方数据库和分析服务，图谱的创建与存储不额外收费；回答继承调用者的IAM权限，并可追溯到来源。AWS称内部版本已运行一年多、覆盖900多万节点；BBVA的违约风险评估Agent准确率从54%提升至89%（修正后达97%），3M在销售订单问题上的准确率翻倍。",
+   "category": "platform",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.com/news/2026/12/aws-context-ga/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-12-03T02:14:00+08:00",
+   "heat": 39,
+   "importance": 68,
+   "vendors": [
+    "AWS",
+    "Amazon Bedrock"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "f6c33f65641a",
+   "title": "Hex 推出 Knowledge Engine：让分析 Agent 的上下文管理可观测",
+   "summary": "Hex 产品团队介绍其新构建的 Knowledge Engine，一个自学习系统，旨在降低分析 Agent 的上下文管理负担。文章区分了“上下文”（数据团队撰写的文档、模型、字段定义）与“知识”（Agent 在处理数据与上下文过程中自行发现并沉淀的内容），并以“本季度各细分市场 MQL 表现如何”为例，演示知识如何从一小段上下文出发、最终进入 Knowledge Engine 生成的知识图谱。该系统把 Agent 的数十项决策转化为可检索的知识，提升效率并保证回答一致性，同时为数据团队提供可观测性，帮助判断哪些上下文需人工维护、哪些存在缺口。",
+   "category": "agent",
+   "source": "Hex Blog",
+   "source_family": "hex",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://hex.tech/blog/what-is-knowledge-for-data-agents/",
+   "published": "2026-12-02T08:00:00+08:00",
+   "heat": 37,
+   "importance": 67,
+   "vendors": [
+    "Hex"
+   ],
+   "topics": [
+    "Data Agent",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "33afd1be91f5",
+   "title": "ClickHouse 如何打造可信赖的 Schema Advisor 生产表优化 AI Agent",
+   "summary": "ClickHouse 推出 Schema Advisor，从表监控页的推荐出发，支持影响分析、沙箱基准测试与部署全流程。AI 生成的每一步都附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量。Schema 变更分全表重建（建新表、迁移、校验后用 EXCHANGE TABLES 零停机切换）和 ALTER 直接生效两类，每步均需人工审批。推荐本身由确定性测试基于查询日志生成而非 AI，以避免幻觉。",
+   "category": "platform",
+   "source": "ClickHouse Blog",
+   "source_family": "clickhouse",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://clickhouse.com/blog/how-we-built-an-ai-agent-you-can-trust-with-your-production-tables",
+   "published": "2026-11-30T23:00:00+08:00",
+   "heat": 42,
+   "importance": 85,
+   "vendors": [
+    "ClickHouse"
+   ],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "073df10df67e",
+   "title": "Quick BI数据分析智能体生产落地：语义、权限与可验证性的工程实践",
+   "summary": "阿里云Quick BI高级技术专家王璟尧在AICon 2026分享数据分析智能体从Demo走向企业生产的工程实践，指出Demo准确率90%与生产可信之间横亘语义歧义、权限约束、幻觉与结果不可验证等鸿沟。文章提出从数据到可信分析存在接入不等于可用、可用不等于找对、找对不等于理解对、理解对不等于分析可信四个断裂点，需构建理解业务、守住权限、结果可验证可追溯的工程体系。Quick BI产品自2016年敏捷BI演进至2026年AI-Native BI，强调语义层是Agent的数据供给面。",
+   "category": "agent",
+   "source": "InfoQ 中文",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.cn/article/aQa7Yav6GZICg5KhihtW?utm_source=rss&utm_medium=article",
+   "published": "2026-12-03T03:47:37+08:00",
+   "heat": 43,
+   "importance": 76,
+   "vendors": [
+    "阿里云",
+    "Quick BI"
+   ],
+   "topics": [
+    "Data Agent",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "bfae03535604",
+   "title": "DoorDash 解耦检索与推理，LLM 搜索成本降 98%",
+   "summary": "DoorDash 推出 Decoupled Search Grounding（DSG），一个兼容 MCP 的网关，将网页检索与大模型推理分离。它支持 Serper、Exa、Tavily 等多家搜索提供商及 OpenAI、Anthropic 原生搜索，通过精确缓存与语义缓存、可配置检索深度和提供商故障转移来降低调用量。生产环境的查询意图评估显示，搜索成本下降超过 98%，准确率与原生搜索基本持平。",
+   "category": "agent",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.com/news/2026/11/doordash-decoupled-search/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-11-30T22:55:00+08:00",
+   "heat": 39,
+   "importance": 78,
+   "vendors": [
+    "DoorDash",
+    "OpenAI",
+    "Anthropic",
+    "Serper",
+    "Exa"
+   ],
+   "topics": [
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "404842c6c66f",
+   "title": "Databricks Marketplace上线Agent Skills，NVIDIA首批贡献",
+   "summary": "Databricks 在 Marketplace 新增 skills 资产类型，让数据提供方以 Agent Skills 开放规范封装的指令集向客户传授特定任务知识，如数据集分析、运行手册执行、训练任务配置。每个 skill 是含 SKILL.md 的文件夹，通过 Unity Catalog 统一权限、标签和审计治理，agent 按需加载避免挤占上下文。NVIDIA 为首家贡献方，客户可在 Genie、Genie Code 及 Claude Code、Codex、Gemini CLI 等编码 agent 中经 MCP 使用。",
+   "category": "agent",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://www.databricks.com/blog/make-your-agents-experts-databricks-marketplace-skills",
+   "published": "2026-12-02T01:06:00+08:00",
+   "heat": 36,
+   "importance": 67,
+   "vendors": [
+    "Databricks",
+    "NVIDIA"
+   ],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "11337ac0facb",
+   "title": "爱分析报告：本体应用仍处早期，五步法从探索可研走向试点速赢",
+   "summary": "爱分析基于百余家企业调研发布本体应用实践报告，指出国内本体实践主要停留在观望学习和探索可研阶段，真正接入业务流程并推广的案例有限。报告提出五步落地路径：选定高频依赖人工判断的场景、围绕场景构建本体、用真实数据验证可行性、在业务流程中检验效果、再迭代扩展。报告认为本体将成为企业AI应用的统一业务底座，其价值在于增强现有业务系统与智能体应用，独立本体平台价值有限。并以航空装备预测性维修、公安警情研判、医保政策治理三个案例说明落地方式。",
+   "category": "product",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
+   "source_count": 1,
+   "source_url": "https://www.ifenxi.com/research/content/7051",
+   "published": "2026-12-01T10:15:06.265726+08:00",
+   "heat": 33,
+   "importance": 63,
+   "vendors": [
+    "爱分析"
+   ],
+   "topics": [
+    "语义层",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "87bf4ea91e6d",
+   "title": "爱分析评估亿问：本体平台与AI语义底座",
+   "summary": "爱分析发布对亿问（上海易问数据科技）的本体平台厂商评估，梳理其“SemanticDB语义数据库＋Alisa语义计算引擎＋亿问DataAgent”产品体系。平台以业务语义建模统一对象、指标口径与业务规则，采用NL2NL2LF2SQL路线将语言理解与确定性计算分工，使查询依据可检查、可追溯。平台通过API与MCP向企业自建Agent及第三方应用开放语义与数据服务，并支持私有化与云端部署。评估认为其在技术前瞻与业务务实之间取得平衡。",
+   "category": "platform",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
+   "source_count": 1,
+   "source_url": "https://www.ifenxi.com/research/content/7038",
+   "published": "2026-11-30T04:41:31.254630+08:00",
+   "heat": 31,
+   "importance": 63,
+   "vendors": [
+    "亿问"
+   ],
+   "topics": [
+    "语义层",
+    "ChatBI"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "9beb2d993fdf",
+   "title": "爱分析评估深算院本体平台：语义对齐+图规则发现",
+   "summary": "爱分析发布对深圳计算科学研究院（深算院）的本体平台厂商评估。深算院以采石矶AI数据治理平台、崖山智能数据底座和钓鱼城全栈AI分析平台构成协同产品体系，分别承担本体构建与语义质量治理、数据知识资产存储管理、推理分析与业务应用。其差异化在于将本体建设与数据质量治理结合，自动发现数据规则并保留可回溯依据，并通过自研GARs图关联规则发现技术融合逻辑推理与机器学习，已在新能源电池容量预测、银行风控、医保审核等场景落地；文中称相关项目中特征构建效率提升约80%。",
+   "category": "platform",
+   "source": "爱分析",
+   "source_family": "爱分析",
+   "source_type": "other",
+   "source_count": 1,
+   "source_url": "https://www.ifenxi.com/research/content/7064",
+   "published": "2026-12-04T16:07:40.552528+08:00",
+   "heat": 42,
+   "importance": 62,
+   "vendors": [
+    "深算院",
+    "爱分析"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "51735e4054b0",
+   "title": "cellcentric用Databricks AI/BI迁移Tableau看板",
+   "summary": "氢燃料电池系统制造商cellcentric原有数据底座与治理在Databricks上，但报表仍依赖Tableau，许可证花费高而实际发布看板的创作者占比很低。数据分析师Mariella Rüttenauer使用Genie Code的/importBI工具迁移Tableau看板，公司估算手工迁移工作量减少90%以上，并完成了AI/BI Dashboards迁移及一个专用看板的Databricks App重建。迁移后工程与业务部门的首次看板创作者增多，发布和使用看板的人数超过此前Tableau时期，团队得以把更多时间用于帮助同事使用工具。",
+   "category": "bi",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://www.databricks.com/blog/cellcentric-gets-more-teams-building-dashboards-databricks-aibi",
+   "published": "2026-12-02T04:05:44+08:00",
+   "heat": 34,
+   "importance": 63,
+   "vendors": [
+    "Databricks",
+    "Tableau"
+   ],
+   "topics": [
+    "BI变局",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "e3409e8c019c",
+   "title": "Databricks推出Genie Code批量迁移仪表板至AI/BI",
+   "summary": "Databricks 的 Genie Code 新增批量迁移能力，可指向整个报表文件夹，一次运行将 Tableau 或 Power BI 报表转换为 AI/BI Dashboards，并映射到指定 catalog 与 schema。该功能已正式可用（GA），使用前需在账户和工作区层级启用合作伙伴驱动的 AI 功能。文章按准备、迁移等阶段给出端到端操作手册，面向已有存量报表、希望从逐份迁移转为可重复的按文件夹迁移的团队。",
+   "category": "bi",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://www.databricks.com/blog/bulk-migrate-your-dashboards-aibi-genie-code",
+   "published": "2026-11-20T00:00:00+08:00",
+   "heat": 45,
+   "importance": 73,
+   "vendors": [
+    "Databricks",
+    "Tableau",
+    "Power BI"
+   ],
+   "topics": [
+    "BI变局"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W47"
+  }
+ ]
+}

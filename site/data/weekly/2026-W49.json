@@ -1,0 +1,252 @@
+{
+ "schema_version": 3,
+ "kind": "weekly",
+ "status": "ready",
+ "week_id": "2026-W49",
+ "period_start": "2026-11-30",
+ "period_end": "2026-12-06",
+ "generated_at": "2026-12-08T10:11:13.044071+08:00",
+ "mode": "ai",
+ "ai_assisted": true,
+ "fallback_reason": "",
+ "content_fingerprint": "92cb73d1638a40f473651964dc0c2b0b512a4e6eb879554f731c0a8c19bd0590",
+ "input_hash": "cfc445e016e8ced26ae94affd3411ffc58310c56a137dc7900e09b0135c20a32",
+ "baseline_hash": "fc651e58e3f0a2a312a417893e599e708ab39c68c14b6d1327771bbf20b53cec",
+ "prompt_version": "weekly-personal-v4",
+ "signal_prompt_version": "weekly-signals-v4",
+ "model": "deepseek-v4-flash",
+ "public_signals_fingerprint": "f200d60df54032e1f6a9503a3b4f80a8b341f001ec9b13ea9cbd50d45acef7b1",
+ "baseline": {
+  "requested_weeks": 4,
+  "requested_week_ids": [
+   "2026-W48",
+   "2026-W47",
+   "2026-W46",
+   "2026-W45"
+  ],
+  "available_weeks": 4,
+  "available_week_ids": [
+   "2026-W48",
+   "2026-W47",
+   "2026-W46",
+   "2026-W45"
+  ],
+  "coverage": "complete"
+ },
+ "signals": [
+  {
+   "signal_id": "query-time-semantic-composition",
+   "title": "语义层转向查询时动态组合",
+   "change_type": "early_signal",
+   "confidence": "low",
+   "confidence_reason": "仅 Databricks 一家厂商声明，无独立来源或客户实测；前四周虽有语义供给证据（Genie Ontology、指标视图），但均属同一供应商家族，不能构成跨来源增强。",
+   "anchor": "Databricks Unity Catalog Semantics 推出查询时连接与关系约束，指标视图可在普通 SQL 中跨多对多连接且防止度量被放大，Genie 等 Agent 可发现关系并动态组合独立治理的指标。",
+   "mechanism": "语义层不再只在建模时固化指标，而是把指标治理与单次分析范围解耦，让 Agent 在查询时按关系约束组合多个独立治理的指标视图，回答跨域问题。",
+   "baseline_comparison": "W46-W48 的语义层证据集中在 Genie Ontology、Metric Views 与指标口径统一，均来自 Databricks 自身；本周新增查询时连接与关系约束，属同一供应商的能力延续，但缺乏外部独立证据。",
+   "evidence_ids": [
+    "885413b5acd9"
+   ],
+   "counter_evidence": "仅 Databricks 一家厂商声明，无客户实测数据；查询时组合是否导致口径歧义或性能问题未披露。"
+  },
+  {
+   "signal_id": "shared-context-graph-for-agents",
+   "title": "共享上下文图谱成为Agent数据供给面",
+   "change_type": "early_signal",
+   "confidence": "medium",
+   "confidence_reason": "AWS Context GA 提供节点规模与 BBVA、3M 两个客户数字，但均来自 AWS 自身发布；Hex Knowledge Engine 为另一独立厂商的相邻机制，方向一致但实现不同，尚不足以判为 strengthening。",
+   "anchor": "AWS Context 正式 GA，为组织数据、业务术语和规则构建共享上下文图谱，Agent 通过 MCP 查询关系图而非仅靠提示词；内部版本覆盖 900 多万节点，BBVA 违约风险评估 Agent 准确率从 54% 提升至 89%（修正后 97%），3M 销售订单问题准确率翻倍。",
+   "mechanism": "把业务术语、规则与数据关系组织成可被 Agent 通过 MCP 查询的共享图谱，替代把上下文写进提示词或让 Agent 直接猜表关系，属于语义层向 Agent 运行时上下文供给的延伸。",
+   "baseline_comparison": "W47 SAP 提出将 ERP 字段与流程构建知识图谱、W48 OceanBase Ontos 宣称本体建模自动化，均为厂商方向性表述；本周 AWS Context 进入 GA 并给出客户数字，是同一方向首次出现可运行产品与量化锚点。",
+   "evidence_ids": [
+    "8d9da4e2dc76",
+    "f6c33f65641a"
+   ],
+   "counter_evidence": "准确率数字均为厂商自述且未说明评测方法；Hex Knowledge Engine 采用“Agent 自行沉淀知识”的不同路径，两者机制并不相同，不能互为独立验证。"
+  },
+  {
+   "signal_id": "agent-output-verifiability-loop",
+   "title": "Agent结果可验证性进入产品闭环",
+   "change_type": "early_signal",
+   "confidence": "medium",
+   "confidence_reason": "ClickHouse Schema Advisor 与 Quick BI 工程实践从不同方向指向“Agent 输出需可回放、可追溯、可审批”，但前者是厂商产品声明，后者是会议分享；两者机制相邻但不完全同一，且缺乏第三方复现。",
+   "anchor": "ClickHouse Schema Advisor 让 AI 生成的每一步附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量，推荐本身由确定性测试基于查询日志生成而非 AI；Quick BI 提出从数据到可信分析存在四个断裂点，强调结果可验证可追溯。",
+   "mechanism": "在 Agent 给出建议或答案后，用确定性回放、基准对比、SQL 留痕与人工审批构成验证闭环，把 Agent 的非确定性输出转化为可核对、可回滚的操作。",
+   "baseline_comparison": "W46-W48 已有评估裁判、发布门禁、生产流量实验等可靠性证据，但多面向通用 Agent 或模型评测；本周首次出现面向数据表优化与 BI 分析场景、以回放和 SQL 锚点为验证手段的产品级机制。",
+   "evidence_ids": [
+    "33afd1be91f5",
+    "073df10df67e"
+   ],
+   "counter_evidence": "Quick BI 为会议分享而非可验证产品功能；Schema Advisor 的“推荐由确定性测试生成”意味着 AI 角色被弱化，是否代表 Data Agent 能力增强存在解释空间。"
+  }
+ ],
+ "title": "Agent上下文供给与验证闭环现新机",
+ "bottom_line": "语义供给转向查询时组合与共享图谱，Agent结果验证出现回放与留痕机制，均由厂商推动，可信度待检验。",
+ "for_you": [
+  {
+   "signal_id": "query-time-semantic-composition",
+   "priority": "继续观察",
+   "insight": "语义层把指标治理与单次查询范围分开，Agent可按关系约束在查询时组合多个独立治理的指标，跨域问题不必预先建模。这触及数据Agent如何在业务上下文中取数与组合口径，但只有一家厂商声明，缺少客户实测的口径一致性证据，也无性能披露。",
+   "why_it_matters": "若查询时组合成立，Agent不必为每个跨域问题重建指标视图，指标治理与Agent推理可解耦；权限与口径边界需前移到关系约束层，这会改变你设计Agent取数链路时对语义层的依赖方式。",
+   "action": "先看Databricks相关文档，确认关系约束能表达哪些权限与业务规则、能否覆盖你常见的多对多连接场景；暂时无需安排测试，等出现非厂商客户案例再评估。"
+  },
+  {
+   "signal_id": "shared-context-graph-for-agents",
+   "priority": "安排测试",
+   "insight": "共享上下文图谱把业务术语、规则与数据关系组织成Agent可查询的结构，经MCP取关系而非靠提示词猜表。AWS给出节点规模与两个客户数字，Hex走让Agent自行沉淀知识的另一条路，机制不同，不能互为验证，准确率也未说明评测方法。",
+   "why_it_matters": "数据Agent的上下文供给从提示词转向可查询图谱，业务上下文与权限可直接作为图上的约束，与你关注的落地方式直接相关，也决定Agent能否复用同一份组织级语义。",
+   "action": "挑一个跨表取数场景，对比图谱查询与提示词注入的准确率和可解释差异，重点记录口径冲突次数与权限越界情况，形成可复用的测试记录。"
+  },
+  {
+   "signal_id": "agent-output-verifiability-loop",
+   "priority": "继续观察",
+   "insight": "Agent输出后可借确定性回放、SQL留痕和基准对比核对：ClickHouse把推荐交给基于查询日志的确定性测试，AI只负责生成带精确SQL的步骤；Quick BI从工程实践指出分析结果需可追溯。两者都不是第三方复现，Quick BI更非可验证产品功能。",
+   "why_it_matters": "数据Agent的可信度取决于结果能否回放核对，这对评测方法有直接参考：把SQL锚点、基准对比和人工审批纳入验收，而非只看答案对错，也让权限与业务上下文在验证环节可查。",
+   "action": "可在自有Agent评测里加入SQL留痕与回放对比项，记录每次推荐的扫描行数与耗时差异；暂无对应产品可测，先固化方法并观察后续是否出现可试用版本。"
+  }
+ ],
+ "what_not_to_overread": "三条信号都来自厂商或会议分享，AWS准确率提升与Databricks查询时组合都没有外部复现，不能据此判断数据Agent的上下文供给或验证能力已普遍成熟，也不代表你当前项目需立即调整架构。",
+ "uncertainty": "语义层与图谱证据几乎全为厂商自述，查询时组合是否带来新的口径歧义、共享图谱在真实跨域分析中是否减少冲突，均无独立评测；ClickHouse方案弱化AI角色，能否算Agent能力增强仍有解释空间。",
+ "next_week_question": "是否出现非厂商来源的客户案例，验证共享上下文图谱与查询时指标组合确实减少口径冲突？",
+ "evidence_index": [
+  {
+   "event_id": "885413b5acd9",
+   "title": "Databricks Unity Catalog语义层支持查询时组合指标"
+  },
+  {
+   "event_id": "8d9da4e2dc76",
+   "title": "AWS Context正式GA：为业务Agent提供共享上下文图谱"
+  },
+  {
+   "event_id": "f6c33f65641a",
+   "title": "Hex 推出 Knowledge Engine：让分析 Agent 的上下文管理可观测"
+  },
+  {
+   "event_id": "33afd1be91f5",
+   "title": "ClickHouse 如何打造可信赖的 Schema Advisor 生产表优化 AI Agent"
+  },
+  {
+   "event_id": "073df10df67e",
+   "title": "Quick BI数据分析智能体生产落地：语义、权限与可验证性的工程实践"
+  }
+ ],
+ "items": [
+  {
+   "event_id": "885413b5acd9",
+   "title": "Databricks Unity Catalog语义层支持查询时组合指标",
+   "summary": "Databricks 在 Unity Catalog Semantics 中推出两项新功能：查询时连接（query-time joins）允许指标视图在普通 SQL 中与其他指标视图、表和视图连接，即使跨多对多连接，SQL 引擎也会保护度量不被连接操作复制放大；关系约束（relationship constraints）让建模者用 SQL 信息约束定义指标视图之间的关系，Agent 和 BI 工具可发现这些关系并据此生成连接。这使指标治理与单次分析范围解耦，Genie 等 AI Agent 可在查询时动态组合独立治理的指标来回答跨域业务问题。",
+   "category": "platform",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://www.databricks.com/blog/beyond-semantic-model-composable-metrics-ai-agents",
+   "published": "2026-12-04T05:17:56+08:00",
+   "heat": 44,
+   "importance": 70,
+   "vendors": [
+    "Databricks"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "8d9da4e2dc76",
+   "title": "AWS Context正式GA：为业务Agent提供共享上下文图谱",
+   "summary": "AWS宣布AWS Context正式可用，该服务会为组织的数据、业务术语和规则构建共享上下文图谱，让Agent通过MCP工具查询这张关系图，而不是只依赖手写提示词。对符合条件的第一方数据库和分析服务，图谱的创建与存储不额外收费；回答继承调用者的IAM权限，并可追溯到来源。AWS称内部版本已运行一年多、覆盖900多万节点；BBVA的违约风险评估Agent准确率从54%提升至89%（修正后达97%），3M在销售订单问题上的准确率翻倍。",
+   "category": "platform",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.com/news/2026/12/aws-context-ga/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-12-03T02:14:00+08:00",
+   "heat": 39,
+   "importance": 68,
+   "vendors": [
+    "AWS",
+    "Amazon Bedrock"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "f6c33f65641a",
+   "title": "Hex 推出 Knowledge Engine：让分析 Agent 的上下文管理可观测",
+   "summary": "Hex 产品团队介绍其新构建的 Knowledge Engine，一个自学习系统，旨在降低分析 Agent 的上下文管理负担。文章区分了“上下文”（数据团队撰写的文档、模型、字段定义）与“知识”（Agent 在处理数据与上下文过程中自行发现并沉淀的内容），并以“本季度各细分市场 MQL 表现如何”为例，演示知识如何从一小段上下文出发、最终进入 Knowledge Engine 生成的知识图谱。该系统把 Agent 的数十项决策转化为可检索的知识，提升效率并保证回答一致性，同时为数据团队提供可观测性，帮助判断哪些上下文需人工维护、哪些存在缺口。",
+   "category": "agent",
+   "source": "Hex Blog",
+   "source_family": "hex",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://hex.tech/blog/what-is-knowledge-for-data-agents/",
+   "published": "2026-12-02T08:00:00+08:00",
+   "heat": 37,
+   "importance": 67,
+   "vendors": [
+    "Hex"
+   ],
+   "topics": [
+    "Data Agent",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "33afd1be91f5",
+   "title": "ClickHouse 如何打造可信赖的 Schema Advisor 生产表优化 AI Agent",
+   "summary": "ClickHouse 推出 Schema Advisor，从表监控页的推荐出发，支持影响分析、沙箱基准测试与部署全流程。AI 生成的每一步都附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量。Schema 变更分全表重建（建新表、迁移、校验后用 EXCHANGE TABLES 零停机切换）和 ALTER 直接生效两类，每步均需人工审批。推荐本身由确定性测试基于查询日志生成而非 AI，以避免幻觉。",
+   "category": "platform",
+   "source": "ClickHouse Blog",
+   "source_family": "clickhouse",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://clickhouse.com/blog/how-we-built-an-ai-agent-you-can-trust-with-your-production-tables",
+   "published": "2026-11-30T23:00:00+08:00",
+   "heat": 42,
+   "importance": 85,
+   "vendors": [
+    "ClickHouse"
+   ],
+   "topics": [
+    "Data Agent",
+    "平台AI化"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  },
+  {
+   "event_id": "073df10df67e",
+   "title": "Quick BI数据分析智能体生产落地：语义、权限与可验证性的工程实践",
+   "summary": "阿里云Quick BI高级技术专家王璟尧在AICon 2026分享数据分析智能体从Demo走向企业生产的工程实践，指出Demo准确率90%与生产可信之间横亘语义歧义、权限约束、幻觉与结果不可验证等鸿沟。文章提出从数据到可信分析存在接入不等于可用、可用不等于找对、找对不等于理解对、理解对不等于分析可信四个断裂点，需构建理解业务、守住权限、结果可验证可追溯的工程体系。Quick BI产品自2016年敏捷BI演进至2026年AI-Native BI，强调语义层是Agent的数据供给面。",
+   "category": "agent",
+   "source": "InfoQ 中文",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.cn/article/aQa7Yav6GZICg5KhihtW?utm_source=rss&utm_medium=article",
+   "published": "2026-12-03T03:47:37+08:00",
+   "heat": 43,
+   "importance": 76,
+   "vendors": [
+    "阿里云",
+    "Quick BI"
+   ],
+   "topics": [
+    "Data Agent",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W49"
+  }
+ ],
+ "candidate_count": 60
+}

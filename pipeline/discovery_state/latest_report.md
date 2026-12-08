@@ -1,16 +1,16 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-07T08:16:07.628689+00:00
-- 本轮原始发现：13
+- 生成时间：2026-12-08T18:39:07.925532+00:00
+- 本轮原始发现：14
 - 未收录文章候选：44
-- 新信源候选：106
+- 新信源候选：107
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 1 条
+- hn_official: ok · 2 条
 - accepted_link_graph: ok · 12 条
 
 ## 优先检查的新信源
@@ -33,7 +33,7 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 112 次
+- **Visier Blog** · DEGRADED · 连续失败 114 次
 
 ## 优先检查的文章
 
@@ -55,5 +55,5 @@
 - [Pete warden on local AI, open models, voice interfaces, the future of hardware](https://thedataexchange.media/pete-warden-moonshine) · hn
 - [Claude Whiteboards, Claude Sheets, and Claude Data](https://claude.com/resources/articles/sheets-whiteboards-data) · hn
 - [F-22 Next-Generation micro–Data Transfer Cartridge (mDTC)](https://sam.gov/workspace/contract/opp/8948e8601e964c6aba9c801eee16b1be/view) · hn
+- [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
 - [Show HN: Fast deterministic natural language search for OpenStreetMap data](https://hippomaps.ch/?q=cafes+by+the+Limmat+100+m+from+the+lake+in+zurich) · hn
-- [Predicting LoRA size for any dataset](https://engram.com/blog/lora-size) · hn

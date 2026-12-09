@@ -285,16 +285,26 @@ async function main() {
     await nav.click();
     await page.waitForURL('**/for-me.html');
     await page.locator('#fmCustomize').click();
-    if (await page.locator('#fmNext').isVisible()) await page.locator('#fmNext').click();
-    const follow = page.locator('.fm-follow-chip:visible').first();
+    // A new document starts at the task step; async data loading may delay
+    // opening the dialog. Task buttons share the follow-chip styling.
+    await page.locator('#fmSettings[open]').waitFor({state:'visible'});
+    await page.locator('#fmTaskStep').waitFor({state:'visible'});
+    await page.locator('#fmNext').click();
+    await page.locator('#fmFollowStep').waitFor({state:'visible'});
+    await page.locator('#fmTaskStep').waitFor({state:'hidden'});
+    const follow = page.locator('#fmSuggestions .fm-follow-chip[data-kind][data-value][aria-pressed="false"]:visible').first();
     await follow.waitFor();
     const followKind = await follow.getAttribute('data-kind'), followValue = await follow.getAttribute('data-value');
+    const followField = {topic:'topics',vendor:'vendors',product:'products'}[followKind];
+    assert(followField, 'Follow suggestion must have a supported kind');
+    assert(followValue && followValue.trim(), 'Follow suggestion must have a nonempty value');
     await follow.click();
     await noOverflow();
     await shot('following');
     await page.reload({waitUntil:'networkidle'});
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dh_for_me_v1')));
-    assert(stored[{topic:'topics',vendor:'vendors',product:'products'}[followKind]].includes(followValue), 'Follow was not persisted');
+    assert(stored && Array.isArray(stored[followField]), 'Follow storage must contain the expected array');
+    assert(stored[followField].includes(followValue), 'Follow was not persisted');
     assert.deepEqual(errors, [], 'Browser exceptions');
     assert.deepEqual(broken, [], 'Broken same-origin resources');
     assert.deepEqual(analyticsAttempts, [], 'Acceptance attempted analytics despite opt-out');

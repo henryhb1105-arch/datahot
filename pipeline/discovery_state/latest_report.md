@@ -1,7 +1,7 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-08T18:39:07.925532+00:00
-- 本轮原始发现：14
+- 生成时间：2026-12-10T03:09:36.228063+00:00
+- 本轮原始发现：11
 - 未收录文章候选：44
 - 新信源候选：107
 - 已收录链接去重：0
@@ -10,8 +10,8 @@
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
-- accepted_link_graph: ok · 12 条
+- hn_official: ok · 0 条
+- accepted_link_graph: ok · 11 条
 
 ## 优先检查的新信源
 
@@ -33,7 +33,7 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 114 次
+- **Visier Blog** · DEGRADED · 连续失败 116 次
 
 ## 优先检查的文章
 

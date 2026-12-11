@@ -1,30 +1,30 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-10T03:09:36.228063+00:00
-- 本轮原始发现：11
-- 未收录文章候选：44
-- 新信源候选：107
+- 生成时间：2026-12-11T15:15:39.808125+00:00
+- 本轮原始发现：13
+- 未收录文章候选：45
+- 新信源候选：109
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 0 条
-- accepted_link_graph: ok · 11 条
+- hn_official: ok · 1 条
+- accepted_link_graph: ok · 12 条
 
 ## 优先检查的新信源
 
-- **www.infoq.com** · PROBATION · 5 篇 · accepted_link_graph
+- **www.infoq.com** · PROBATION · 6 篇 · accepted_link_graph
 - **www.snowflake.com** · PROBATION · 5 篇 · accepted_link_graph
 - **www-cdn.anthropic.com** · PROBATION · 2 篇 · accepted_link_graph
+- **www.uber.com** · PROBATION · 2 篇 · accepted_link_graph
 - **www.imf.org** · PROBATION · 1 篇 · accepted_link_graph
 - **cdn.sanity.io** · PROBATION · 1 篇 · accepted_link_graph
 - **4906807.fs1.hubspotusercontent-na1.net** · PROBATION · 1 篇 · accepted_link_graph
 - **michael.bacarella.com** · PROBATION · 1 篇 · hn
 - **www.deloitte.com** · PROBATION · 1 篇 · accepted_link_graph
 - **www.reuters.com** · PROBATION · 1 篇 · hn
-- **www.uber.com** · PROBATION · 1 篇 · accepted_link_graph
 - **www.vldb.org** · PROBATION · 1 篇 · accepted_link_graph
 - **betterdatacenterproject.com** · PROBATION · 1 篇 · hn
 - **openrouter.ai** · PROBATION · 1 篇 · hn
@@ -33,7 +33,8 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 116 次
+- **Hex Blog** · DEGRADED · 连续失败 3 次
+- **Visier Blog** · DEGRADED · 连续失败 118 次
 
 ## 优先检查的文章
 
@@ -51,9 +52,9 @@
 - [Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers) · hn
 - [Lions' Commentary on Unix: Why It Was Secretly Copied for 20 Years](https://fosscomics.com/posts/17.%20Lions%27%20Commentary%20on%20Unix) · hn
 - [Distributed, high-performance blob storage on SQLite](https://zerodha.tech/blog/high-performance-distributed-blob-storage) · hn
+- [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [FBI reportedly investigating apparent hack of its criminal database](https://www.bbc.com/news/articles/cvze7de86pk3o) · hn
 - [Pete warden on local AI, open models, voice interfaces, the future of hardware](https://thedataexchange.media/pete-warden-moonshine) · hn
-- [Claude Whiteboards, Claude Sheets, and Claude Data](https://claude.com/resources/articles/sheets-whiteboards-data) · hn
 - [F-22 Next-Generation micro–Data Transfer Cartridge (mDTC)](https://sam.gov/workspace/contract/opp/8948e8601e964c6aba9c801eee16b1be/view) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
 - [Show HN: Fast deterministic natural language search for OpenStreetMap data](https://hippomaps.ch/?q=cafes+by+the+Limmat+100+m+from+the+lake+in+zurich) · hn

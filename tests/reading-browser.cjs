@@ -1,6 +1,7 @@
 'use strict';
 const {feedNavigation}=require('./browser-readiness.cjs');
 const {assertPriorityState}=require('./for-you-assertions.cjs');
+const {hasConcreteEvaluationEvidence}=require('./reading-evaluation-evidence.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),crypto=require('node:crypto');
 module.exports=async function(context,base,out,width){
  const page=await context.newPage(),errors=[];
@@ -39,7 +40,14 @@ module.exports=async function(context,base,out,width){
  const affinityResponse=await context.request.get(affinityAsset.href);assert(affinityResponse.ok());
  assert.equal(crypto.createHash('sha256').update(await affinityResponse.body()).digest('hex').slice(0,12),affinityAsset.searchParams.get('v'));
  const evaluationIds=await page.locator('#fmMustList .fm-signal').evaluateAll(nodes=>nodes.map(n=>n.dataset.eventId));
- assert(evaluationIds.some(id=>['d59935fed7ef','40c2caf96019'].includes(id)),'Evaluation reading must surface concrete evaluation material');
+ let concreteEvaluation = false;
+ for (const id of evaluationIds) {
+  const event = data.events.find(e=>e.event_id===id);
+  const why = await page.locator(`#fmMustList [data-event-id="${id}"] .fm-why`).innerText();
+  const citesReadArticle = candidates.some(e=>why.includes('接着你读过的《'+e.zh_title.slice(0,55)+'》'));
+  if (hasConcreteEvaluationEvidence(event) && citesReadArticle && why.includes('共同讨论：答案与工具评测')) concreteEvaluation = true;
+ }
+ assert(concreteEvaluation,'Evaluation reading must surface concrete evaluation material with its visible reading evidence');
  assert(!evaluationIds.includes('b8c3b1774462'),'A broad semantic-layer label must not replace the reading intent');
  assert((await page.locator('#fmMustList .fm-signal').first().boundingBox()).y<200);
  assert(await page.locator('#fmMustList time').count()>0,'Older references retain visible publication dates');

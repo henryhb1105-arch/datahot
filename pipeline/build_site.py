@@ -1346,10 +1346,8 @@ def render_card(e, prefix="", top_rank=None):
         flags.append("会议预告")
     if is_untranslated(e) and not pending:
         flags.append("未翻译")
-    flag_html = (
-        f'<div class="vendors card-flags">{"".join(f"<span class=\"vtag\">{esc(flag)}</span>" for flag in flags)}</div>'
-        if flags else ""
-    )
+    flag_spans = "".join('<span class="vtag">%s</span>' % esc(flag) for flag in flags)
+    flag_html = f'<div class="vendors card-flags">{flag_spans}</div>' if flag_spans else ""
     return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
       <h3><a href="{url}">{esc(e["zh_title"])}</a></h3>
       {flag_html}

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-RZvKxJVbiWpL7jm5LTHNm0VV3OPfjwpWX1DivqciufI=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-wcVmdSzLhJ9VhSyCJAFMsmP1kT2bZTCJLz++UZn6pd8='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-K9I/PEhHte6/oJe0L+D0EfPv9JAogQPf0e/zjpAdVrs=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-stcvUykJ/k/1pitYJ3jG9hjVzEy7MGKkLLlkyFP0pM4='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>DuckDB进军AWS：Athena托管服务与百TB级水平扩展 · DataHot</title>
-<meta name="description" content="DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于20">
+<meta name="description" content="DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文">
 <link rel="canonical" href="https://datahot.xiahongbin.com/e/b3f27fb0780a.html">
 <meta property="og:title" content="DuckDB进军AWS：Athena托管服务与百TB级水平扩展">
-<meta property="og:description" content="DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于20">
+<meta property="og:description" content="DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://datahot.xiahongbin.com/e/b3f27fb0780a.html">
 <meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
@@ -23,7 +23,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"DuckDB进军AWS：Athena托管服务与百TB级水平扩展","description":"DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于20","datePublished":"2026-12-01T08:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://duckdb.org/2026/12/01/duckdb-scales.html"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"DuckDB进军AWS：Athena托管服务与百TB级水平扩展","description":"DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文","datePublished":"2026-12-01T08:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://duckdb.org/2026/12/01/duckdb-scales.html"}</script>
 <style>
   :root{
     color-scheme: light dark;
@@ -833,7 +833,7 @@ main,.layout>*,.hotlist>*{min-width:0}
   <div class="topbar detail-context">
     <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
     <span class="sharebtns">
-      <button class="sbtn ghost favbtn" type="button" data-fav="b3f27fb0780a" data-fav-record="{&quot;event_id&quot;:&quot;b3f27fb0780a&quot;,&quot;title&quot;:&quot;DuckDB进军AWS：Athena托管服务与百TB级水平扩展&quot;,&quot;summary&quot;:&quot;DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于2027年上半年发布。此外DuckLabs正与AWS Athena和Redshift团队合作开发连接扩展。&quot;,&quot;source&quot;:&quot;DuckDB Engineering Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-01T08:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://duckdb.org/2026/12/01/duckdb-scales.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
+      <button class="sbtn ghost favbtn" type="button" data-fav="b3f27fb0780a" data-fav-record="{&quot;event_id&quot;:&quot;b3f27fb0780a&quot;,&quot;title&quot;:&quot;DuckDB进军AWS：Athena托管服务与百TB级水平扩展&quot;,&quot;summary&quot;:&quot;DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文件执行SQL并通过共享存储交换中间结果，采用推测执行与幂等重试机制。官方称在100TB、8660亿行的数据集上，256个worker处理聚合查询仅需11.1秒，较64个worker提速3.38倍，扫描速度约每秒540亿行，256个worker下平均查询时间57.1秒，而单节点DuckDB需1.19小时。&quot;,&quot;source&quot;:&quot;DuckDB Engineering Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-01T08:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://duckdb.org/2026/12/01/duckdb-scales.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
 
       <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/b3f27fb0780a.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
       <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
@@ -858,8 +858,8 @@ main,.layout>*,.hotlist>*{min-width:0}
   
   <details class="article-brief">
   <summary>DataHot 速览</summary>
-  <div class="article-brief-body"><p>DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于2027年上半年发布。此外DuckLabs正与AWS Athena和Redshift团队合作开发连接扩展。</p>
-  <p class="brief-why"><b>为什么值得关注：</b>DuckDB从单机嵌入式分析引擎走向云上托管与分布式扩展，直接影响湖仓查询引擎选型与数据栈架构，数据平台从业者需关注其边界与成本影响。</p></div>
+  <div class="article-brief-body"><p>DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文件执行SQL并通过共享存储交换中间结果，采用推测执行与幂等重试机制。官方称在100TB、8660亿行的数据集上，256个worker处理聚合查询仅需11.1秒，较64个worker提速3.38倍，扫描速度约每秒540亿行，256个worker下平均查询时间57.1秒，而单节点DuckDB需1.19小时。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>DuckDB从单机分析扩展到分布式湖上查询，直接冲击湖仓与实时分析架构选型，其基于对象存储的worker交换和推测执行设计对数据平台工程师有参考价值。</p></div>
 </details>
   
   <section class="content-section" aria-labelledby="articleBodyTitle">
@@ -868,9 +868,9 @@ main,.layout>*,.hotlist>*{min-width:0}
   <div class="content-footer"><a class="original-footer-link" href="https://duckdb.org/2026/12/01/duckdb-scales.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="DuckDB Engineering Blog"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
 </section>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
-  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><a class="chip" href="../topics/realtime.html">实时分析</a><span class="vtag">DuckDB</span><span class="vtag">AWS</span><span class="vtag">Amazon Athena</span><span class="vtag">Redshift</span></div>
-
-  <section class="content-feedback" data-content-feedback data-event-id="b3f27fb0780a" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;DuckDB&quot;,&quot;AWS&quot;,&quot;Amazon Athena&quot;,&quot;Redshift&quot;],&quot;source&quot;:&quot;DuckDB Engineering Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><a class="chip" href="../topics/realtime.html">实时分析</a><span class="vtag">DuckDB</span><span class="vtag">AWS</span><span class="vtag">Amazon Athena</span><span class="vtag">Redshift</span><span class="vtag">DuckLabs</span></div>
+<section class="source-section" aria-labelledby="supplementSourcesTitle"><div class="source-heading"><h4 id="supplementSourcesTitle">补充来源</h4><span class="source-summary">1 个信源 · 1 篇报道</span></div><div class="source-group"><div class="source-group-head"><b>InfoQ (AI/数据工程)</b></div><a class="source-report" href="https://www.infoq.com/news/2026/12/ducklabs-db-scales/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ（AI/数据工程）"><span class="source-report-title">DuckLabs Extends DuckDB Across Many Nodes with DuckDB Scales <span aria-hidden="true">↗</span></span><span class="source-report-date">2026-12-13 23:59</span></a></div></section>
+  <section class="content-feedback" data-content-feedback data-event-id="b3f27fb0780a" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;DuckDB&quot;,&quot;AWS&quot;,&quot;Amazon Athena&quot;,&quot;Redshift&quot;,&quot;DuckLabs&quot;],&quot;source&quot;:&quot;DuckDB Engineering Blog&quot;}" aria-labelledby="contentFeedbackTitle">
   <div class="content-feedback-main">
     <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
     <div class="content-feedback-actions">
@@ -976,7 +976,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"DuckDB进军AWS：Athena托管服务与百TB级水平扩展","summary":"DuckLabs在AWS re:Invent上宣布两项重要进展：DuckDB以托管服务形式进入Amazon Athena，目前处于预览阶段，计划2027年正式GA；同时发布DuckDB Scales扩展，使DuckDB可对超过100TB的负载进行水平扩展，初期在Athena中提供，开源版本计划于2027年上半年发布。此外DuckLabs正与AWS Athena和Redshift团队合作开发连接扩展。","reason":"DuckDB从单机嵌入式分析引擎走向云上托管与分布式扩展，直接影响湖仓查询引擎选型与数据栈架构，数据平台从业者需关注其边界与成本影响。","topic":"湖仓","heat":31,"source":"DuckDB Engineering Blog","status":"","date":"2026-12-01","url":"https://datahot.xiahongbin.com/e/b3f27fb0780a.html","qr":"../qr/b3f27fb0780a.png"};
+var SH_EV = {"title":"DuckDB进军AWS：Athena托管服务与百TB级水平扩展","summary":"DuckLabs发布DuckDB Scales扩展，可在保留DuckDB SQL方言的前提下让单条分析查询跨多节点运行，目前以预览形式在Amazon Athena中提供，计划2027年上半年开源。数据存放于S3等对象存储的DuckLake或Iceberg格式中，由协调器切分逻辑计划，worker按文件执行SQL并通过共享存储交换中间结果，采用推测执行与幂等重试机制。官方称在100TB、8660亿行的数据集上，256个worker处理聚合查询仅需11.1秒，较64个worker提速3.38倍，扫描速度约每秒540亿行，256个worker下平均查询时间57.1秒，而单节点DuckDB需1.19小时。","reason":"DuckDB从单机分析扩展到分布式湖上查询，直接冲击湖仓与实时分析架构选型，其基于对象存储的worker交换和推测执行设计对数据平台工程师有参考价值。","topic":"湖仓","heat":39,"source":"DuckDB Engineering Blog","status":"","date":"2026-12-01","url":"https://datahot.xiahongbin.com/e/b3f27fb0780a.html","qr":"../qr/b3f27fb0780a.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

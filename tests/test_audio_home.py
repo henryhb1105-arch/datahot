@@ -91,6 +91,29 @@ class AudioHomeTests(unittest.TestCase):
             self.assertIn("按原文或收录日期", page)
             self.assertIn(">会议预告<", page)
 
+    def test_catalog_separates_narration_label_from_untranslated_body(self):
+        with tempfile.TemporaryDirectory() as directory:
+            event_id = "012345abcdef"
+            path = f"audio/2026/12/{event_id}-0123456789ab.mp3"
+            audio = Path(directory) / path
+            audio.parent.mkdir(parents=True)
+            audio.touch()
+            event = {"event_id": event_id, "zh_title": "测试文章", "zh_summary": "中文速览",
+                     "content_mode": "original", "source_language": "en"}
+            manifest = {"items": {event_id: {"status": "ready", "audio_path": path,
+                                             "duration_seconds": 30, "narration_mode": "summary"}}}
+            record = audio_home.catalog([event], manifest, directory)[0]
+            self.assertTrue(record["untranslated"])
+            page = audio_home.body([record], "abc")
+            self.assertIn("<span>摘要朗读</span><span>正文未翻译</span>", page)
+            self.assertIn('"untranslated":true', page)
+            for fields in ({"content_mode": "translated"}, {"source_language": "zh"},
+                           {"translation_status": "not_needed"}):
+                with self.subTest(fields=fields):
+                    translated = audio_home.catalog([dict(event, **fields)], manifest, directory)[0]
+                    self.assertFalse(translated["untranslated"])
+                    self.assertNotIn("正文未翻译", audio_home.row(translated))
+
     def test_navigation_has_audio_and_keeps_reading_explicit(self):
         primary = build_site.tabbar('audio').split('</nav>')[0]
         self.assertIn('href="audio.html" class="on"', primary)

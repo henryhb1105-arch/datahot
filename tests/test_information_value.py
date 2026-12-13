@@ -184,6 +184,20 @@ class InformationValueTests(unittest.TestCase):
         self.assertEqual([item["event_id"] for item in ranked], ["happenedonce", "previewpreview"])
         self.assertIn("会议预告", render_card(preview))
 
+    def test_past_dated_talk_detail_describes_the_original_not_live_status(self):
+        preview = event("已确认出席专题；2026 年 10 月 22–24 日发表主题分享，演讲提纲如下。", title="会议预告")
+        preview["published"] = "2026-10-01T08:00:00+08:00"
+        preview["items"][0]["link"] = "https://example.com/agenda"
+        self.assertTrue(is_talk_preview(preview))
+        page = render_detail(preview, [preview], "")
+        self.assertIn("原文是会前发布的预告，不是会后实录", page)
+        self.assertIn("活动是否已举行，以主办方信息为准", page)
+        self.assertIn("2026 年 10 月 22–24 日", page)
+        self.assertIn("https://example.com/agenda", page)
+        self.assertNotIn("尚未举行", page)
+        real = event("以下为演讲实录，整理自会议现场。原文是演讲内容。", title="演讲实录")
+        self.assertNotIn("原文是会前发布的预告", render_detail(real, [real], ""))
+
     def test_live_snapshot_false_positive_controls(self):
         fixtures = json.loads((ROOT / "tests/fixtures/information_value.json").read_text())["events"]
         expected = {**dict.fromkeys(["06ffc5e72f47", "670aa1988526", "b8c871673575"], "low_information"), **dict.fromkeys(["eb2c204086f2", "7b6deb18642c", "566f6790c35c", "886b990fc1eb", "3172d33f443d", "c9238a06cab8", "9dcdafb3737f", "fde18bebfbc0", "3bb9e34e59c3"], "insufficient_body")}

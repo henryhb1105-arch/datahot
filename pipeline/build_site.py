@@ -1838,7 +1838,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     )
     preview_note = (
         '<aside class="article-review-note" aria-label="内容类型">'
-        '<strong>会议预告</strong><p>这场演讲或活动尚未举行。正文保留大会介绍、提纲和原文里的票务信息，不是会后实录。</p>'
+        '<strong>会议预告</strong><p>原文是会前发布的预告，不是会后实录。正文保留大会介绍、提纲和原文里的票务信息；活动是否已举行，以主办方信息为准。</p>'
         '</aside>'
         if is_talk_preview(e) else ''
     )
@@ -2998,7 +2998,7 @@ def render_hot_page(events, css, reference_time=None):
 <main class="wrap rank-page">
   <header class="rank-head"><div><p class="reading-eyebrow">值得关注的变化</p><h1>本周热榜</h1><p>近 7 天，按内容质量与趋势排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
   <div class="rank-list">{rows}</div>
-  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。尚未举行的演讲或活动预告不占前面的名次。</p></details>
+  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。会前发布的演讲或活动预告不占前面的名次。</p></details>
 </main>"""
     return page_shell(
         "完整榜单 · DataHot", "数据领域近 7 天热度 TOP 9", css, body,
@@ -3202,11 +3202,28 @@ def render_weekly_brief_page(
         if archives:
             brief = max(archives, key=lambda item: str(item.get("week_id") or ""))
             latest_published = True
+    published_ids = [
+        str(item.get("week_id") or "") for item in (archives or [])
+    ]
+    if brief and brief.get("week_id"):
+        published_ids.append(str(brief.get("week_id")))
+    failures = {}
+    cache_path = SITE / "data" / "weekly_brief_cache.json"
+    if cache_path.exists():
+        try:
+            failures = json.loads(cache_path.read_text(encoding="utf-8")).get("failures") or {}
+        except (OSError, json.JSONDecodeError, AttributeError):
+            failures = {}
+    schedule_notes = "".join(
+        f'<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">{esc(note)}</p>'
+        for note in weekly_schedule_notes(published_ids, failures, datetime.now(TZ))
+    )
     if not brief:
-        body = '''
+        body = f'''
 <main class="wrap" style="padding:28px 20px 60px;max-width:860px">
-  <div class="section-title"><h1>每周简报</h1><span>每周一发布</span></div>
-  <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">第一期周报正在整理。你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
+  <div class="section-title"><h1>每周简报</h1><span>每周一 08:00 计划发布</span></div>
+  {schedule_notes}
+  <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
 </main>'''
         return page_shell(
             "每周简报 · DataHot", "DataHot 每周数据 AI 高价值事件简报", css, body,
@@ -3287,25 +3304,9 @@ def render_weekly_brief_page(
     archive_nav = _weekly_archive_nav(
         archives or [], str(brief.get("week_id") or ""), archive_prefix=archive_prefix,
     )
-    published_ids = [
-        str(item.get("week_id") or "") for item in (archives or [])
-    ]
-    if brief.get("week_id"):
-        published_ids.append(str(brief.get("week_id")))
-    failures = {}
-    cache_path = SITE / "data" / "weekly_brief_cache.json"
-    if cache_path.exists():
-        try:
-            failures = json.loads(cache_path.read_text(encoding="utf-8")).get("failures") or {}
-        except (OSError, json.JSONDecodeError, AttributeError):
-            failures = {}
-    schedule_notes = "".join(
-        f'<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">{esc(note)}</p>'
-        for note in weekly_schedule_notes(published_ids, failures, datetime.now(TZ))
-    )
     publication_note = (
         '<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">'
-        '新一期仍在整理，以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
+        '以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
         if latest_published else ""
     )
     body = f'''

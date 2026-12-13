@@ -29,6 +29,43 @@ class WeeklyScheduleNoteTests(unittest.TestCase):
         self.assertNotIn("2026-W50：没有", text)
 
 
+    def test_monday_before_eight_shows_completed_week_as_pending(self):
+        for stamp in ("2026-12-14T00:01:00+08:00", "2026-12-14T07:59:00+08:00",
+                      "2026-12-13T23:59:00+00:00"):
+            with self.subTest(stamp=stamp):
+                notes = weekly_schedule_notes(
+                    ["2026-W49"], {"2026-W50": {"reason": "401"}}, datetime.fromisoformat(stamp),
+                )
+                self.assertIn("2026-W50 尚未到计划发布时间（2026-12-14 周一 08:00）", notes[0])
+                self.assertIn("最新已发布：2026-W49", notes[0])
+                self.assertFalse(any(note.startswith("2026-W50：") for note in notes))
+
+    def test_monday_at_eight_reports_absent_week_and_cache_reason(self):
+        for stamp in ("2026-12-14T08:00:00+08:00", "2026-12-14T08:01:00+08:00"):
+            with self.subTest(stamp=stamp):
+                now = datetime.fromisoformat(stamp)
+                notes = weekly_schedule_notes(["2026-W49"], {"2026-W50": {"reason": "401"}}, now)
+                self.assertIn("2026-W51 尚未到计划发布时间（2026-12-21 周一 08:00）", notes[0])
+                self.assertIn("最新已发布：2026-W49", notes[0])
+                self.assertIn("2026-W50：生成简报时鉴权失败，重试后仍没有成稿。", notes)
+                unknown = weekly_schedule_notes(["2026-W48"], {}, now)
+                for week in ("2026-W49", "2026-W50"):
+                    self.assertIn(f"{week}：已到计划发布时间，截至本次更新没有成稿发布。", unknown)
+
+    def test_published_week_is_not_a_gap_and_iso_year_boundary_is_respected(self):
+        now = datetime.fromisoformat("2027-01-04T08:01:00+08:00")
+        notes = weekly_schedule_notes(["2026-W53", "2026-W99"], {"2026-W53": {"reason": "401"}}, now)
+        self.assertIn("2027-W01 尚未到计划发布时间（2027-01-11 周一 08:00）", notes[0])
+        self.assertIn("最新已发布：2026-W53", notes[0])
+        self.assertEqual(len(notes), 1)
+
+    def test_first_issue_empty_state_names_unpublished_week(self):
+        now = datetime.fromisoformat("2026-12-14T08:01:00+08:00")
+        notes = weekly_schedule_notes([], {}, now)
+        self.assertIn("暂无已发布周报", notes[0])
+        self.assertIn("2026-W50：已到计划发布时间，截至本次更新没有成稿发布。", notes)
+
+
 class SourceHealthTests(unittest.TestCase):
     def test_source_rows_name_the_fetch_failure_and_last_success(self):
         self.assertEqual(

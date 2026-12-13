@@ -1018,7 +1018,8 @@ class WeeklyBriefBuildTests(unittest.TestCase):
             {"week_id": "2026-W99", "status": "pending"}, brief,
         ])
         self.assertIn(brief["title"], page)
-        self.assertIn("新一期仍在整理", page)
+        self.assertIn("以下为最新已发布周报", page)
+        self.assertIn("最新已发布：2026-W32", page)
         self.assertIn("2026-08-03 至 2026-08-09", page)
         self.assertIn("这期与你有关", page)
         self.assertNotIn("本周与你有关", page)
@@ -1031,6 +1032,7 @@ class WeeklyBriefBuildTests(unittest.TestCase):
         self.assertIn('href="index.html?view=editor"', page)
         self.assertIn('href="cases.html"', page)
         self.assertNotIn('class="weekly-theme"', page)
+        self.assertIn("暂无已发布周报", page)
 
 
 class WeeklyBriefHealthTests(unittest.TestCase):

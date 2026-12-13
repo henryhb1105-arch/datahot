@@ -1254,33 +1254,48 @@ def _gap_reason(failure):
 
 
 def weekly_schedule_notes(published_ids, failures, now):
-    """Explain the unpublished current week and historical gaps. Never invent a brief."""
-    if isinstance(now, datetime) and now.tzinfo is None:
+    """Explain weekly availability as of this build, without claiming a draft exists."""
+    if now.tzinfo is None:
         now = now.replace(tzinfo=timezone.utc)
-    completed = completed_week(now)
-    start = completed["period_end"] + timedelta(days=1)
-    end = start + timedelta(days=6)
-    iso = end.isocalendar()
-    upcoming = f"{iso.year}-W{iso.week:02d}"
+    local_now = now.astimezone(TZ)
+    completed_start = completed_week(local_now)["period_start"]
+    latest_due_start = completed_start
+    if not _publication_ready(local_now):
+        latest_due_start -= timedelta(days=7)
+
+    def week_start(week_id):
+        if not isinstance(week_id, str) or not re.fullmatch(r"\d{4}-W\d{2}", week_id):
+            return None
+        try:
+            return date.fromisocalendar(int(week_id[:4]), int(week_id[-2:]), 1)
+        except ValueError:
+            return None
+
+    def week_id(start):
+        iso = start.isocalendar()
+        return f"{iso.year}-W{iso.week:02d}"
+
+    published = {start for value in published_ids if (start := week_start(value)) is not None}
+    failures = failures or {}
+    known_failures = {start for value in failures if (start := week_start(value)) is not None}
+    upcoming = latest_due_start + timedelta(days=7)
+    while upcoming in published:
+        upcoming += timedelta(days=7)
+
+    deadline = upcoming + timedelta(days=7)
+    last = f"最新已发布：{week_id(max(published))}。" if published else "暂无已发布周报。"
     notes = [
-        (
-            f"{upcoming}（{start.isoformat()} 至 {end.isoformat()}）在该周结束后的周一 "
-            f"08:00（北京时间）发布。当前最新成稿是已结束的 {completed['week_id']}。"
-        )
+        f"截至 {local_now:%m-%d %H:%M}（北京时间），{week_id(upcoming)} 尚未到计划发布时间"
+        f"（{deadline.isoformat()} 周一 {PUBLISH_HOUR:02d}:00）。{last}"
     ]
-    valid = sorted(
-        week_id for week_id in published_ids
-        if re.fullmatch(r"\d{4}-W\d{2}", str(week_id or ""))
-    )
-    if not valid:
-        return notes
-    cursor = date.fromisocalendar(int(valid[0][:4]), int(valid[0][-2:]), 1)
-    last = date.fromisocalendar(int(valid[-1][:4]), int(valid[-1][-2:]), 1)
-    published = set(valid)
-    while cursor <= last:
-        current = cursor.isocalendar()
-        week_id = f"{current.year}-W{current.week:02d}"
-        if week_id not in published:
-            notes.append(f"{week_id}：{_gap_reason((failures or {}).get(week_id))}")
+    cursor = min(published | known_failures | {latest_due_start})
+    while cursor <= latest_due_start:
+        if cursor not in published:
+            current = week_id(cursor)
+            failure = failures.get(current)
+            reason = _gap_reason(failure) if failure or cursor < max(published, default=cursor) else (
+                "已到计划发布时间，截至本次更新没有成稿发布。"
+            )
+            notes.append(f"{current}：{reason}")
         cursor += timedelta(days=7)
     return notes

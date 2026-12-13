@@ -33,6 +33,21 @@ module.exports = async function (context, base, out, width) {
     assert.deepEqual(await page.locator('.audio-row').evaluateAll(rows => rows.map(row => row.dataset.audioId)), expected.slice(0,20).map(item => item.id));
     assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false);
   }
+  const compact = await page.locator('#audioSearchToggle').isVisible();
+  if (compact) {
+    assert(!await page.locator('#audioSearch').isVisible());
+    assert(!await page.locator('#audioProgress').isVisible());
+    const geometry = await page.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      return {start:rect('.audio-row').top, player:rect('#audioDock').height,
+        gap:rect('.tabbar').top - rect('#audioDock').bottom};
+    });
+    assert(geometry.start < 120 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
+      'Compact controls leave room for the queue without a gap above navigation');
+    await page.locator('#audioSearchToggle').click();
+    assert.equal(await page.locator('#audioSearchToggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(await page.locator('#audioSearch').evaluate(el => getComputedStyle(el).fontSize), '16px');
+  }
   await page.locator('#audioMode').selectOption('summary');
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false, 'Changing list filter does not interrupt playback');
   await page.locator('#audioSearch').fill('no-match-audio-123');
@@ -40,12 +55,26 @@ module.exports = async function (context, base, out, width) {
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false);
   await page.locator('#audioToggle').click();
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), true);
+  if (compact) {
+    await page.locator('#audioSearchToggle').click();
+    assert(await page.locator('#audioClear').isVisible(), 'Collapsed filters stay discoverable');
+    await page.locator('#audioClear').click();
+    assert.equal(await page.locator('#audioCount').innerText(), catalog.length + ' 篇');
+    await page.locator('#audioExpand').click();
+    assert.equal(await page.locator('#audioExpand').getAttribute('aria-expanded'), 'true');
+    assert(await page.locator('#audioBack').isVisible());
+  }
   await page.locator('#audioProgress').fill('30');
   await page.locator('#audioRate').selectOption('1.5');
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.playbackRate), 1.5);
   await page.reload({waitUntil:'networkidle'});
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), true, 'Reload does not autoplay');
+  if (compact) {
+    assert((await page.locator('#audioClock').innerText()).startsWith('0:30 /'));
+    await page.locator('#audioExpand').click();
+  }
   assert.equal(await page.locator('#audioElapsed').innerText(), '0:30', 'Resume checkpoint survives reload');
+  if (compact) await page.locator('#audioExpand').click();
   await page.locator('#audioToggle').click();
   await page.waitForFunction(() => document.querySelector('#audioElement').currentTime >= 30 && !document.querySelector('#audioElement').paused);
   await page.locator('#audioToggle').click();

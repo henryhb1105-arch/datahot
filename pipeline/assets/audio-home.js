@@ -36,6 +36,55 @@
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
     var mode = doc.getElementById('audioMode'), category = 'all';
     var current = null, queue = [], limit = PAGE_SIZE, desired = false, loading = false, failed = false, savedPosition = 0, revision = 0, lastSave = 0, loaded = false;
+    var filters = doc.getElementById('audioSearchToggle'), clear = doc.getElementById('audioClear');
+    var expand = doc.getElementById('audioExpand'), nav = doc.querySelector('.tabbar');
+    var compact = win.matchMedia('(max-width: 700px), (max-width: 1199px) and (max-height: 500px)');
+    function selectedFilters() {
+      var active = [search.value.trim(), mode.value === 'all' ? '' : mode.options[mode.selectedIndex].text].filter(Boolean);
+      clear.hidden = !active.length || filters.getAttribute('aria-expanded') === 'true';
+      clear.firstElementChild.textContent = active.join(' · ');
+    }
+    function openFilters(open) {
+      container.classList.toggle('is-searching', open);
+      filters.setAttribute('aria-expanded', String(open));
+      filters.lastElementChild.textContent = open ? '收起筛选' : '搜索与筛选';
+      selectedFilters();
+    }
+    filters.addEventListener('click', function () {
+      var open = filters.getAttribute('aria-expanded') !== 'true';
+      openFilters(open);
+      if (open) search.focus();
+    });
+    clear.addEventListener('click', function () {
+      search.value = ''; mode.value = 'all'; limit = PAGE_SIZE; render(); filters.focus();
+    });
+    doc.getElementById('audioSearchPanel').addEventListener('keydown', function (event) {
+      if (compact.matches && event.key === 'Escape' && !search.value) {
+        openFilters(false); filters.focus();
+      }
+    });
+    function openPlayer(open) {
+      dock.classList.toggle('is-expanded', open);
+      expand.setAttribute('aria-expanded', String(open));
+      expand.setAttribute('aria-label', open ? '收起播放控制' : '展开播放控制');
+    }
+    expand.addEventListener('click', function () { openPlayer(!dock.classList.contains('is-expanded')); });
+    dock.addEventListener('keydown', function (event) {
+      if (compact.matches && event.key === 'Escape') { openPlayer(false); expand.focus(); }
+    });
+    // Reserve exactly the measured tab bar (including the safe area) and player.
+    function reserveSpace() {
+      var bottom = nav ? nav.getBoundingClientRect().height : 0;
+      doc.documentElement.style.setProperty('--audio-nav', bottom + 'px');
+      doc.documentElement.style.setProperty('--audio-bar', dock.getBoundingClientRect().height + 'px');
+    }
+    if (win.ResizeObserver) {
+      var resize = new win.ResizeObserver(reserveSpace);
+      resize.observe(dock, {box:'border-box'});
+      if (nav) resize.observe(nav, {box:'border-box'});
+    }
+    win.addEventListener('resize', reserveSpace);
+    reserveSpace();
     function results() { return filtered(items, search.value, mode.value, category); }
     function duration() { return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : current ? current.duration : 0; }
     function position() { return loaded ? audio.currentTime || 0 : savedPosition; }
@@ -59,18 +108,21 @@
       if (!current) return;
       dock.hidden = false; doc.body.classList.add('audio-has-player');
       title.textContent = current.title; title.href = current.href;
+      dock.classList.toggle('has-error', failed);
       toggle.textContent = desired ? '暂停' : failed ? '重试' : position() > 0 ? '继续' : '播放';
       toggle.setAttribute('aria-label', desired ? '暂停' : failed ? '重试播放' : '播放');
       status.textContent = failed ? '暂时无法播放，请重试' : loading && desired ? '正在加载…' : desired ? current.modeLabel + ' · 播放中' : position() >= duration() - 0.5 && duration() > 0 ? '已听完' : position() > 0 ? '已暂停 · 可继续' : current.modeLabel;
       next.disabled = !nextItem();
       progress.max = String(duration() || 1); progress.value = String(position());
       progress.setAttribute('aria-valuetext', time(position()) + '，共 ' + time(duration()));
+      doc.getElementById('audioClock').textContent = time(position()) + ' / ' + time(duration());
       doc.getElementById('audioElapsed').textContent = time(position());
       doc.getElementById('audioDuration').textContent = time(duration());
       syncRows();
       if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !loading ? 'playing' : 'paused'; } catch (_) {} }
     }
     function render() {
+      selectedFilters();
       var visible = results();
       // Finish the current track, then follow the current selection. A track
       // outside this selection precedes its first result.

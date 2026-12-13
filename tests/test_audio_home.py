@@ -11,6 +11,21 @@ import build_site
 
 
 class AudioHomeTests(unittest.TestCase):
+    def test_categories_distinguish_business_outcomes_from_infrastructure(self):
+        cases = [
+            ("Bosch与Databricks合作推动智能制造数据语义化", ["湖仓"], "business"),
+            ("DoorDash用AI智能体将生鲜复购延迟从16秒降至2秒", ["Data Agent"], "business"),
+            ("高德 Data Agent 实践：从业务问题到可信数据", [], "business"),
+            ("用工业大模型学习老师傅手感", ["供应链"], "business"),
+            ("Amplitude客户留存策略指南", [], "business"),
+            ("Uber构建MCP Gateway", ["Data Agent"], "technology"),
+            ("Lakebase架构重思读副本", ["湖仓"], "technology"),
+            ("爱分析发布Data Agent市场分析", ["Data Agent"], "industry"),
+        ]
+        for title, topics, expected in cases:
+            with self.subTest(title=title):
+                self.assertEqual(audio_home.audio_category({'zh_title': title, 'topics': topics}), expected)
+
     def test_catalog_is_intersection_of_events_ready_manifest_and_real_safe_media(self):
         with tempfile.TemporaryDirectory() as directory:
             path = 'audio/2026/12/012345abcdef-0123456789ab.mp3'

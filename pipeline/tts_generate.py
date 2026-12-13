@@ -32,7 +32,7 @@ from pending_original import is_pending_original
 from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
                       build_tts_script, build_narration_plan, narration_chunks, safe_narration_cuts, narration_hash)
 import tts_mlx_worker
-from tts_resources import ResourceGuard, ResourceDeferred, DEFERRED_EXIT
+from tts_resources import ResourceGuard, ResourceDeferred, DEFERRED_EXIT, reason_for
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -392,6 +392,14 @@ def generation_time_limit(seconds: float) -> Iterator[None]:
 def file_hash(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open('rb') as handle:
+        # Fingerprinting the full MLX weights can populate 1.6 GiB of file
+        # cache immediately before admission on a 16 GiB Mac. Read every byte
+        # for the same SHA, but don't retain this one-pass read in the cache.
+        if path.suffix == '.safetensors' and hasattr(fcntl, 'F_NOCACHE'):
+            try:
+                fcntl.fcntl(handle.fileno(), fcntl.F_NOCACHE, 1)
+            except OSError:
+                pass  # Optional I/O hint. Admission always checks actual RAM.
         for block in iter(lambda: handle.read(1024 * 1024), b''):
             digest.update(block)
     return digest.hexdigest()
@@ -515,6 +523,20 @@ def _join_wavs(paths: list[Path], output: Path, pause_seconds: float = .14) -> f
     return frames / parameters.framerate
 
 
+def wait_for_admission(guard, deadline):
+    """While unloaded, let short-lived allocations drain under watchdog."""
+    until = min(deadline - 150, time.monotonic() + 20)
+    while True:
+        try:
+            guard.check(startup=True)
+            return
+        except ResourceDeferred as error:
+            if (error.reason != 'memory_headroom' or reason_for(error.snapshot) is not None
+                    or time.monotonic() + 5 > until):
+                raise
+            time.sleep(5)
+
+
 class CachedChunkBackend:
     """One bounded child per chunk; cache survives checkout cleanup and retries."""
     def __init__(self, args: argparse.Namespace, identity: dict, deadline: float):
@@ -549,24 +571,24 @@ class CachedChunkBackend:
 
     def _mlx_synthesize(self, payload: dict, wav: Path) -> tuple[int, dict]:
         guard = getattr(self.args, 'resource_guard', None)
-        if getattr(self.session, 'process', None) is None:
-            wait_started = time.monotonic()
-            # Only an actual cache miss reaches here. Allow the prior model's
-            # driver resources to settle; the independent watchdog stays active.
-            while time.monotonic() < self.mlx_reload_after:
-                if guard:guard.check()
-                time.sleep(min(1, max(0, self.mlx_reload_after-time.monotonic())))
-            if guard:guard.check(startup=True)
-            print(f'[tts] MLX model admission passed; unload_wait_seconds={time.monotonic()-wait_started:.3f}', flush=True)
-            self.mlx_reload_after = 0.0
+        # Every cache miss runs a fresh process and needs full admission.
+        # Keep the independent watchdog active through the unload interval.
+        wait_started = time.monotonic()
+        while time.monotonic() < self.mlx_reload_after:
+            if guard:guard.check()
+            time.sleep(min(1, max(0, self.mlx_reload_after-time.monotonic())))
+        if guard:wait_for_admission(guard, self.deadline)
+        print(f'[tts] MLX model admission passed; unload_wait_seconds={time.monotonic()-wait_started:.3f}', flush=True)
+        self.mlx_reload_after = 0.0
         remaining = self.deadline-time.monotonic()
         if remaining < 150:
             raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
-        previous = getattr(self.session, 'process', None)
         code, metrics = self.session.synthesize(payload, wav, min(300, remaining-130))
-        if code == 0 and previous is not None and self.session.process is None:
-            self.mlx_reload_after = time.monotonic()+4
-            print(f'[tts] MLX session reaped exit={previous.poll()}; next model waits for unload interval and startup gate', flush=True)
+        # The staged worker releases model weights after each segment. Reap
+        # its interpreter and GPU driver state too, before the next admission.
+        self.session.close()
+        self.mlx_reload_after = time.monotonic()+4
+        print('[tts] MLX session reaped; next model waits for unload interval and startup gate', flush=True)
         return code, metrics
 
     def mark_pending(self,job: NarrationJob) -> None:
@@ -930,13 +952,52 @@ def main() -> int:
     deadline=time.monotonic()+min(2400,max(30,getattr(args,'max_runtime_seconds',2400)))
     cache_dir = getattr(args, 'cache_dir', DEFAULT_CACHE_DIR)
     status_path = getattr(args, 'run_status', None) or cache_dir.expanduser()/'resources'/f'run-{time.time_ns()}-{os.getpid()}.json'
+    # Never restart a cancelled/failed run, explicit selection or critical
+    # pressure event. Only the unattended queue may retry a transient warning.
+    auto = profile == 'source-v2' and getattr(args, 'backend', 'qwen') == 'mlx' and not event_ids and not args.dry_run
+    try:
+        with tts_process_lock(args.lock_file):
+            return run_with_recovery(args, profile, event_ids, deadline, status_path, auto)
+    except TTSAlreadyRunningError as error:
+        raise SystemExit(f"[tts] refused concurrent run: {error}") from error
+
+
+def run_with_recovery(args, profile, event_ids, deadline, status_path, auto):
+    delays = iter((60, 120) if auto else ())
+    while True:
+        code, result = run_attempt(args, profile, event_ids, deadline, status_path)
+        if (code != DEFERRED_EXIT or result.get('completed_articles') != 0
+                or result.get('receipt_unavailable')
+                or result.get('reason') not in ('memory_pressure', 'memory_headroom')
+                or result.get('snapshot', {}).get('pressure') not in (1, 2)):
+            return code
+        delay = next(delays, None)
+        if delay is None or time.monotonic() + delay + 150 >= deadline:
+            return code
+        # Worker and watchdog have both exited. Keep the single-instance
+        # lock while cooling down; no new TTS process can race this retry.
+        print(f'[tts] yielding for {delay}s before a fresh startup check', flush=True)
+        time.sleep(delay)
+        if time.monotonic() + 150 >= deadline:
+            return code
+        try:
+            pressure = status_path.with_suffix('.pressure.json')
+            if pressure.exists():
+                pressure.replace(status_path.with_suffix(f'.before-{delay}.pressure.json'))
+            shutil.copyfile(status_path, status_path.with_suffix(f'.before-{delay}.json'))
+        except OSError:
+            return code
+
+
+def run_attempt(args, profile, event_ids, deadline, status_path):
+    cache_dir = getattr(args, 'cache_dir', DEFAULT_CACHE_DIR)
     guard = ResourceGuard([args.site_root, cache_dir, Path(tempfile.gettempdir())], status_path)
     backend = None
     manifest = {}
     before = None
     completed = failed = 0
     try:
-        with tts_process_lock(args.lock_file), (nullcontext() if args.dry_run else guard), generation_time_limit(max(1,deadline-time.monotonic())):
+        with (nullcontext() if args.dry_run else guard), generation_time_limit(max(1,deadline-time.monotonic())):
             args.resource_guard = None if args.dry_run else guard
             payload=json.loads(args.data.read_text(encoding='utf-8'))
             manifest=load_manifest(args.manifest,args.voice_version)
@@ -953,6 +1014,10 @@ def main() -> int:
                 maximum=args.max_characters,max_events=len(event_ids) if event_ids else args.max_events,
                 profile=profile,event_ids=event_ids,synthesis_signature=signature,pending_ids=pending,deferred_ids=deferred,
             )
+            # Only compact narration plans are used after selection. Drop
+            # the entire site corpus before admitting any model into RAM.
+            del payload
+            gc.collect()
             approved=getattr(args,'approved_plans',None)
             if approved:
                 for job in jobs:
@@ -960,7 +1025,7 @@ def main() -> int:
                     if record['source_hash']!=job.source_hash or record['text']!=job.text:
                         raise SystemExit('source or narration differs from approved plan; review again before generation')
             if args.dry_run:
-                print(json.dumps({'voice_version':args.voice_version,'jobs':[job.__dict__ for job in jobs]},ensure_ascii=False,indent=2));return 0
+                print(json.dumps({'voice_version':args.voice_version,'jobs':[job.__dict__ for job in jobs]},ensure_ascii=False,indent=2));return 0, {}
             completed=failed=0
             if jobs:
                 if not args.model_source or not args.reference_audio.is_file() or not args.reference_text_file.is_file():
@@ -968,7 +1033,7 @@ def main() -> int:
                 reference_text=args.reference_text_file.read_text().strip()
                 if not reference_text:raise SystemExit('reference transcript is empty')
                 capacity=published_capacity(args.site_root,args.published_ref) if identity else None
-                guard.check(startup=True)
+                wait_for_admission(guard, deadline)
                 backend=CachedChunkBackend(args,identity,deadline) if identity else QwenVoiceCloneBackend(args.model_source,args.reference_audio,reference_text,device=args.device)
                 try:
                     completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
@@ -987,21 +1052,19 @@ def main() -> int:
             durable = {}
         complete = sum(value != before.get(key) and value.get('status') == 'ready'
                        for key,value in durable.items()) if before is not None else 0
-        guard.result('deferred', reason=error.reason, snapshot=error.snapshot,
+        result = guard.result('deferred', reason=error.reason, snapshot=error.snapshot,
                      completed_articles=complete, cache_hits=getattr(backend,'hits',0),
                      new_cache_parts=getattr(backend,'generated',0))
-        return DEFERRED_EXIT
-    except TTSAlreadyRunningError as error:
-        raise SystemExit(f"[tts] refused concurrent run: {error}") from error
+        return DEFERRED_EXIT, result
     except GenerationDeadline:
         print('[tts] wall-clock budget reached; previous playable manifest and completed cache retained')
         guard.result('deferred', reason='wall_clock_budget', completed_articles=completed,
                      cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
-        return DEFERRED_EXIT
+        return DEFERRED_EXIT, {}
     guard.result('failed' if failed else 'completed', completed_articles=completed, failed_articles=failed,
                  cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
     print(f"[tts] completed={completed} failed={failed} pruned={len(removed)}")
-    return 1 if failed and not completed else 0
+    return (1 if failed and not completed else 0), {}
 
 
 if __name__ == "__main__":

@@ -28,9 +28,12 @@ class DecodeArray:
         self.shape, self.ready = shape, ready
 
     def __getitem__(self, index):
-        cut = index[-1]
-        start, stop, step = cut.indices(self.shape[-1])
-        return DecodeArray((*self.shape[:-1], len(range(start, stop, step))), self.ready)
+        shape = list(self.shape)
+        for axis, cut in enumerate(reversed(index), 1):
+            if cut is Ellipsis:
+                break
+            shape[-axis] = len(range(*cut.indices(shape[-axis])))
+        return DecodeArray(tuple(shape), self.ready)
 
     def squeeze(self, axis):
         assert self.shape[axis] == 1
@@ -72,6 +75,7 @@ class MlxNarrationTests(unittest.TestCase):
         clock=[10.0];checks=[];calls=[]
         previous=SimpleNamespace(poll=lambda:0)
         session=SimpleNamespace(process=previous)
+        session.close=lambda:setattr(session,"process",None)
         def synthesize(payload,wav,timeout):
             calls.append(clock[0])
             session.process=None if len(calls)==1 else SimpleNamespace()
@@ -89,6 +93,65 @@ class MlxNarrationTests(unittest.TestCase):
         self.assertEqual(calls,[10,14])
         self.assertEqual(checks[-1],(14,True))
         self.assertEqual(len([x for x in checks if not x[1]]),4)
+
+    def test_parent_admits_and_reaps_every_segment(self):
+        admissions = []
+        process = SimpleNamespace(poll=lambda: 0)
+        session = SimpleNamespace(process=None, count=0)
+        def run(*args):
+            session.process = process
+            session.count += 1
+            return 0, {}
+        session.synthesize = run
+        session.close = lambda: setattr(session, 'process', None)
+        backend = object.__new__(tts_generate.CachedChunkBackend)
+        backend.args = SimpleNamespace(resource_guard=SimpleNamespace(check=lambda startup: admissions.append(startup)))
+        backend.session = session
+        backend.deadline = time.monotonic()+600
+        backend.mlx_reload_after = 0
+        backend._mlx_synthesize({}, Path('unused'))
+        self.assertIsNone(session.process)
+        self.assertGreater(backend.mlx_reload_after, time.monotonic()+3)
+        backend.mlx_reload_after = 0
+        backend._mlx_synthesize({}, Path('unused'))
+        self.assertIsNone(session.process)
+        self.assertEqual(admissions, [True, True])
+        self.assertGreater(backend.mlx_reload_after, time.monotonic()+3)
+
+    def test_lookup_reads_only_requested_bf16_rows_and_rejects_other_shapes(self):
+        class IDs(list):
+            dtype = SimpleNamespace(kind='i')
+            ndim = 2
+            shape = (1, 3)
+            size = 3
+            def min(self): return min(self[0])
+            def max(self): return max(self[0])
+        class RowBuffer(dict):
+            def __missing__(self, key):
+                self[key] = bytearray(4096)
+                return self[key]
+            def view(self, dtype):
+                return dtype, list(self.values())
+        np = SimpleNamespace(asarray=lambda x:x, uint16='u16', empty=lambda *a, **k:RowBuffer())
+        mx = SimpleNamespace(array=lambda x:x, bfloat16='bf16')
+        with tempfile.TemporaryDirectory() as raw:
+            path = Path(raw)/'model.safetensors'
+            def write(dtype):
+                entry = {'data_offsets':[0,151936*4096], 'shape':[151936,2048], 'dtype':dtype}
+                header = json.dumps({'talker.model.text_embedding.weight':entry}).encode()
+                path.write_bytes(len(header).to_bytes(8, 'little') + header + b'a'*4096 + b'b'*4096)
+            write('BF16')
+            with self.assertRaisesRegex(ValueError, 'unsupported text embedding'):
+                mlx_worker.text_lookup(raw, mx, np)
+            with patch.object(Path, 'stat', return_value=SimpleNamespace(st_size=700_000_000)):
+                lookup = mlx_worker.text_lookup(raw, mx, np)
+                self.assertEqual(lookup(IDs([[1,0,1]])), ('bf16', [b'b'*4096,b'a'*4096,b'b'*4096]))
+                for token in (-1,151936,2):
+                    with self.assertRaises(ValueError):
+                        lookup(IDs([[0,token,1]]))
+                write('F16')
+                with self.assertRaisesRegex(ValueError, 'unsupported text embedding'):
+                    mlx_worker.text_lookup(raw, mx, np)
 
     def test_cached_segment_and_final_close_do_not_wait_for_an_unused_model(self):
         with tempfile.TemporaryDirectory() as raw:
@@ -108,9 +171,14 @@ class MlxNarrationTests(unittest.TestCase):
             self.assertEqual(backend.hits,1)
 
     def test_bounded_decoder_preserves_windows_and_evaluates_between_layers(self):
-        for frames, expected_windows in [(1,[1]),(300,[300]),(301,[300,26]),(600,[300,325]),(601,[300,325,26])]:
+        for frames, expected_windows in [(1,[1]),(16,[16]),(17,[17]),(300,[300]),(301,[300,26]),(600,[300,325]),(601,[300,325,26])]:
             tokenizer,mx,windows=fake_decoder()
+            tiles = []
+            mx.clip = lambda x,low,high: tiles.append(x.shape[2]) or x
             result=mlx_worker.bounded_decode(tokenizer,DecodeArray((1,frames,16)),mx)
+            self.assertLessEqual(max(tiles), (512+32)*60)
+            if frames == 17:
+                self.assertEqual(tiles, [512*60, 64*60])
             self.assertEqual(result.shape,(1,frames*1920))
             self.assertTrue(result.ready)
             self.assertEqual(windows,expected_windows)
@@ -177,7 +245,11 @@ class MlxNarrationTests(unittest.TestCase):
                 return {'sample_rate':24000,'duration_seconds':seconds,'sha256':hashlib.sha256(Path(path).read_bytes()).hexdigest()}
             backend.session=SimpleNamespace(synthesize=synthesize,close=lambda:None)
             try:
-                with patch.object(tts_generate,'audio_info',side_effect=info):
+                clock = [time.monotonic()]
+                def sleep(seconds): clock[0] += seconds
+                with patch.object(tts_generate,'audio_info',side_effect=info), \
+                        patch.object(tts_generate.time,'monotonic',side_effect=lambda:clock[0]), \
+                        patch.object(tts_generate.time,'sleep',side_effect=sleep):
                     output=backend._part(text,seed=72)
                     self.assertTrue(output.is_file())
                     self.assertEqual(''.join(x['text'] for x in calls[1:]),text)

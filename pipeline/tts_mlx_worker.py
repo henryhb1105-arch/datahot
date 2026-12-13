@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import gc
 import hashlib
 import json
 import os
@@ -30,6 +31,101 @@ def model_config(path: str) -> dict:
             or quantization.get('bits') != 4 or quantization.get('group_size') != 64):
         raise ValueError('MLX narration requires the reviewed 0.6B Base 4bit model')
     return value
+
+
+def text_lookup(model_path, mx, np):
+    """Gather exact, unquantized BF16 rows without materializing the table."""
+    path = Path(model_path) / 'model.safetensors'
+    with path.open('rb') as weights:
+        size = int.from_bytes(weights.read(8), 'little')
+        if not 0 < size <= 2**20:
+            raise ValueError('unexpected weights header')
+        table = json.loads(weights.read(size))['talker.model.text_embedding.weight']
+        start, end = table['data_offsets']
+        rows, width = table['shape']
+        if (table['dtype'] != 'BF16' or (rows, width) != (151936, 2048)
+                or start < 0 or end - start != rows * width * 2
+                or size + 8 + end > path.stat().st_size):
+            raise ValueError('unsupported text embedding')
+        offset = 8 + size + start
+
+    def lookup(tokens):
+        ids = np.asarray(tokens)
+        if (ids.dtype.kind not in 'iu' or ids.ndim != 2 or ids.shape[0] != 1
+                or not 0 < ids.size <= 4096 or ids.min() < 0 or ids.max() >= rows):
+            raise ValueError('unexpected text tokens')
+        data = np.empty((*ids.shape, width), dtype=np.uint16)
+        with path.open('rb', buffering=0) as weights:
+            for i, token in enumerate(ids[0]):
+                weights.seek(offset + int(token) * width * 2)
+                if weights.readinto(data[0, i]) != width * 2:
+                    raise ValueError('incomplete text embedding')
+        return mx.array(data).view(mx.bfloat16)
+    return lookup
+
+
+def stage_model(model_path, mx, np):
+    """Use upstream 0.5.5 modules and sanitation but materialize each stage only as needed."""
+    from mlx_audio.tts.models.qwen3_tts import Model, ModelConfig
+    from mlx_audio.tts.models.qwen3_tts.config import Qwen3TTSTokenizerConfig, filter_dict_for_dataclass
+    from mlx_audio.tts.models.qwen3_tts.speech_tokenizer import Qwen3TTSSpeechTokenizer
+    from mlx_audio.utils import apply_quantization
+    from transformers import AutoTokenizer
+
+    def mark(label):
+        print(f'[tts-stage] {label}: active={mx.get_active_memory()} peak={mx.get_peak_memory()}', flush=True)
+
+    path = Path(model_path)
+    mark('imports')
+    config = model_config(model_path)
+    config['model_path'] = str(path)
+    tokenizer = AutoTokenizer.from_pretrained(str(path), local_files_only=True)
+    mark('text tokenizer')
+    settings = ModelConfig.from_dict(config)
+    vocab = settings.talker_config.text_vocab_size
+    if vocab != 151936:
+        raise ValueError('unsupported vocabulary')
+    settings.talker_config.text_vocab_size = 1  # never allocate a full random lookup table
+    model = Model(settings)
+    settings.talker_config.text_vocab_size = vocab
+    model.talker.model.text_embedding = text_lookup(path, mx, np)
+    mark('talker initialized')
+    weights = mx.load(str(path / 'model.safetensors'))
+    del weights['talker.model.text_embedding.weight']
+    weights = model.sanitize(weights)
+    apply_quantization(model, config, weights, model.model_quant_predicate)
+    model.load_weights(list(weights.items()), strict=True)
+    del weights
+    model.eval()
+    model.tokenizer = tokenizer
+    model.load_generate_config(json.loads((path/'generation_config.json').read_text()))
+    mark('talker')
+
+    codec_path = path/'speech_tokenizer'
+    cfg = json.loads((codec_path/'config.json').read_text())
+    codec = Qwen3TTSSpeechTokenizer(Qwen3TTSTokenizerConfig(**filter_dict_for_dataclass(Qwen3TTSTokenizerConfig, cfg)))
+    mark('codec initialized')
+    codec_weights = codec.sanitize(mx.load(str(codec_path/'model.safetensors')))
+    codec.load_weights(list(codec_weights.items()), strict=False)
+    del codec_weights
+    codec.eval()
+    # Unlike the upstream hook do not evaluate decoder, encoder and talker together.
+    for quantizer in (codec.encoder_model.quantizer.rvq_first, codec.encoder_model.quantizer.rvq_rest):
+        for layer in quantizer.vq.layers:
+            layer.codebook.update_in_place()
+    def encode_once(audio):
+        codes = codec.encoder_model.encode(audio)
+        mx.eval(codes)
+        codec.encoder_model = None
+        codec.encode = None
+        gc.collect()
+        mx.clear_cache()
+        mark('reference encoded')
+        return codes
+    codec.encode = encode_once
+    model.load_speech_tokenizer(codec)
+    mark('codec')
+    return model
 
 
 def explicit_lengths(codes, upsample: int) -> list[int]:
@@ -86,19 +182,33 @@ def bounded_decode(tokenizer, audio_codes, mx):
             for layer in group:
                 hidden = layer(hidden)
                 mx.eval(hidden)
-        for index, layer in enumerate(decoder.decoder):
-            for part in (layer.block if 1 <= index <= 4 else (layer,)):
-                hidden = part(hidden)
-                mx.eval(hidden)
-        waveform = mx.clip(mx.transpose(hidden, (0, 2, 1)), -1.0, 1.0)
-        waveform = waveform[..., context*1920:].squeeze(1)
-        mx.eval(waveform)
-        expected = min(300, codes.shape[-1]-start)*1920
-        if waveform.shape != (1, expected):
-            raise ValueError('codec output length does not match complete frames')
-        windows.append(waveform)
+        # Everything after DecoderInitialConv is causal. Split only the
+        # convolutional tail, *after* full-window attention and ConvNeXt.
+        # Last conv looks back 6. At each decoder block, residuals look
+        # back 6*(1+3+9)=78 samples, then going back through stride s
+        # of the 2*s transpose convolution needs ceil((n+78)/s)+1 inputs.
+        # Reversing strides 3,4,5 gives 6 -> 29 -> 28 -> 23. Use 32.
+        for part in (decoder.decoder[0], *decoder.decoder[1].block):
+            hidden = part(hidden)
+            mx.eval(hidden)
+        for begin in range(0, hidden.shape[1], 512):
+            lookback = min(begin, 32)
+            piece = hidden[:, begin-lookback:begin+512, :]
+            for index, layer in enumerate(decoder.decoder[2:], 2):
+                for part in (layer.block if index <= 4 else (layer,)):
+                    piece = part(piece)
+                    mx.eval(piece)
+            waveform = mx.clip(mx.transpose(piece, (0, 2, 1)), -1.0, 1.0)
+            first = max(context * 1920 - begin * 60, 0) + lookback * 60
+            if first >= waveform.shape[2]:
+                continue
+            waveform = waveform[..., first:].squeeze(1)
+            mx.eval(waveform)
+            windows.append(waveform)
     complete = mx.concatenate(windows, axis=-1)
     mx.eval(complete)
+    if complete.shape != (1, codes.shape[-1] * 1920):
+        raise ValueError('codec output length does not match complete frames')
     return complete
 
 
@@ -192,16 +302,24 @@ def serve(expected_hash: str) -> int:
                 import mlx.core as mx
                 import numpy as np
                 import soundfile as sf
-                from mlx_audio.tts.utils import load_model
                 mx.set_memory_limit(MEMORY_LIMIT)
                 mx.set_cache_limit(CACHE_LIMIT)
                 if model is None:
                     model_config(request['model_source'])
-                    model = load_model(request['model_source'])
+                    model = stage_model(request['model_source'], mx, np)
                     settings = current
                     def decode_complete(audio_codes):
+                        print(f'[tts-stage] decoder start: active={mx.get_active_memory()} peak={mx.get_peak_memory()}', flush=True)
                         codes = np.array(audio_codes)
                         lengths = explicit_lengths(codes, model.speech_tokenizer.decode_upsample_rate)
+                        model.talker = None
+                        model.speaker_encoder = None
+                        model.tokenizer = None
+                        model._icl_cache.clear()
+                        gc.collect()
+                        mx.synchronize()
+                        mx.clear_cache()
+                        print(f'[tts-stage] talker released: active={mx.get_active_memory()} peak={mx.get_peak_memory()}', flush=True)
                         waveform = bounded_decode(model.speech_tokenizer, audio_codes, mx)
                         if waveform.shape[-1] != lengths[0]:
                             raise ValueError('codec output length does not match complete frames')
@@ -252,6 +370,10 @@ def serve(expected_hash: str) -> int:
                            'zero_codes_generated': int(np.sum(decoded['first_codes'][reference_frames:]==0)),
                            'mlx_peak_bytes': mx.get_peak_memory(), 'worker_pid': os.getpid(),
                            'session_chunk': ordinal + 1, 'elapsed_seconds': time.monotonic() - started}
+                model.speech_tokenizer.decode = None
+                model = None
+                result = None
+                gc.collect()
                 data = None; full_waveform = None; decoded.clear()
                 mx.clear_cache()
             print(json.dumps(metrics), flush=True)

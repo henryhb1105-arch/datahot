@@ -39,7 +39,10 @@ module.exports = async function(browser, base, out, widths = [390, 320, 1440]) {
       return state;
     }
     try {
-      await page.goto(new URL('e/a8751a39a414.html',base).href, {waitUntil:'networkidle'});
+      // The previous fixture was a long verified RSS fallback. It no longer
+      // shows a false completeness notice. This article still has a real gap
+      // and a sixth section, so the notice stays in document flow.
+      await page.goto(new URL('e/16934756bbd8.html',base).href, {waitUntil:'networkidle'});
       await page.evaluate(() => document.fonts.ready);
       assert(await page.locator('.article-review-note').count(), 'Keep the reported content-status notice');
       const initial = await sample('before-scroll', 'article-section-6');

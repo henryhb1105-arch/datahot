@@ -9,6 +9,27 @@ from pathlib import Path
 AUDIO_PATH = re.compile(r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$")
 MODE_LABELS = {"full": "正文朗读", "excerpt": "原文选读", "summary": "摘要朗读"}
 PAGE_SIZE = 20
+BUSINESS_TOPICS = {"组织人才", "财务经营", "销售增长", "客户运营", "供应链", "风险管理"}
+# The subject of the story matters more than its platform, vendor or format.
+# Older items often only have a technology topic, even for a business case.
+BUSINESS_TITLE = re.compile(
+    r"复购|客户留存|客户流失|竞品监控|竞品自动监控|品牌营销|销售线索|电商运营|"
+    r"智能制造|质量报表|工业质检|工厂.{0,5}看板|陆港|物流配送|库存预测|供应链|"
+    r"业务决策|业务问题到|一线业务|业务自助|数据资源入表|金融机构|金融行业|银行业|信贷|保险理赔"
+)
+INDUSTRY_TITLE = re.compile(
+    r"市场分析|全景报告|厂商评估|国际标准|评估.{0,10}平台|爱分析报告|"
+    r"规模化应用卡在哪|AI原生组织|企业AI下一关"
+)
+
+
+def audio_category(event):
+    title = str(event.get("zh_title") or event.get("title") or "")
+    if BUSINESS_TOPICS.intersection(event.get("topics") or ()) or BUSINESS_TITLE.search(title):
+        return "business"
+    if event.get("category") == "insight" or INDUSTRY_TITLE.search(title):
+        return "industry"
+    return "technology"
 
 
 def catalog(events, manifest, site_root):
@@ -41,7 +62,7 @@ def catalog(events, manifest, site_root):
         mode = item.get("narration_mode")
         mode = mode if mode in MODE_LABELS else "summary"
         records.append({
-            "id": event_id, "title": title,
+            "id": event_id, "title": title, "category": audio_category(event),
             "summary": str(event.get("zh_summary") or event.get("reason") or "").strip(),
             "source": str(primary.get("source") or "DataHot"),
             "date": date_label, "dateLabel": "原文 " + date_label if (event.get("published") or primary.get("published")) else "收录 " + date_label,
@@ -75,8 +96,19 @@ def body(records, asset_version):
     return f'''<main class="audio-home wrap" id="audioHome">
   <header class="audio-heading"><p class="reading-eyebrow">AI × 数据</p><h1>值得读的，也值得听。</h1><p>挑一篇，开始听。<a href="index.html">浏览文字资讯</a></p></header>
   <section class="audio-library" aria-label="音频列表">
-    <div class="audio-library-head"><div class="audio-filters" aria-label="朗读类型"><button type="button" data-audio-filter="all" aria-pressed="true">全部</button><button type="button" data-audio-filter="source" aria-pressed="false">原文朗读</button><button type="button" data-audio-filter="summary" aria-pressed="false">摘要朗读</button></div><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span></div>
-    <div class="audio-search"><label for="audioSearch">搜索音频</label><input id="audioSearch" type="search" placeholder="搜索标题、内容或信源" autocomplete="off" enterkeyhint="search" aria-controls="audioList"></div>
+    <div class="audio-library-head">
+      <div class="audio-filters" role="group" aria-label="内容分类">
+        <button type="button" data-audio-category="all" aria-pressed="true">全部</button>
+        <button type="button" data-audio-category="business" aria-pressed="false">业务应用</button>
+        <button type="button" data-audio-category="technology" aria-pressed="false">技术实现</button>
+        <button type="button" data-audio-category="industry" aria-pressed="false">行业观察</button>
+      </div>
+      <span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span>
+    </div>
+    <div class="audio-search">
+      <label for="audioSearch">搜索音频</label><input id="audioSearch" type="search" placeholder="搜索音频" autocomplete="off" enterkeyhint="search" aria-controls="audioList">
+      <select id="audioMode" aria-label="朗读类型" aria-controls="audioList"><option value="all">全部朗读</option><option value="source">原文朗读</option><option value="summary">摘要朗读</option></select>
+    </div>
     <ul class="audio-list" id="audioList">{listing}</ul>
     <p class="audio-empty" id="audioEmpty" {'hidden' if records else ''}>暂时没有可播放的音频。<a href="index.html">先读最新资讯</a></p>
     <button class="audio-more" id="audioMore" type="button" {'hidden' if len(records) <= PAGE_SIZE else ''}>加载更多</button>

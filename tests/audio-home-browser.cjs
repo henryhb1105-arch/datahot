@@ -26,7 +26,14 @@ module.exports = async function (context, base, out, width) {
   await page.locator('[data-audio-play]').first().click();
   await page.waitForFunction(() => { const audio=document.querySelector('#audioElement'); return !audio.paused && audio.currentTime > .1; });
   const id = await page.locator('.audio-row.is-current').getAttribute('data-audio-id');
-  await page.locator('[data-audio-filter="summary"]').click();
+  for (const category of ['business', 'technology', 'industry', 'all']) {
+    await page.locator(`[data-audio-category="${category}"]`).click();
+    const expected = catalog.filter(item => category === 'all' || item.category === category);
+    assert.equal(await page.locator('#audioCount').innerText(), `${expected.length} 篇`);
+    assert.deepEqual(await page.locator('.audio-row').evaluateAll(rows => rows.map(row => row.dataset.audioId)), expected.slice(0,20).map(item => item.id));
+    assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false);
+  }
+  await page.locator('#audioMode').selectOption('summary');
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false, 'Changing list filter does not interrupt playback');
   await page.locator('#audioSearch').fill('no-match-audio-123');
   assert.equal(await page.locator('#audioEmpty').isVisible(), true);

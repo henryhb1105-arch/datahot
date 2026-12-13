@@ -25,6 +25,50 @@ def healthy():
 
 
 class ResourceTests(unittest.TestCase):
+    def test_only_transient_unfinished_auto_runs_recover_within_original_deadline(self):
+        import tts_generate as generation
+        warning = {'completed_articles': 0, 'reason': 'memory_pressure', 'snapshot': {'pressure': 2}}
+        with tempfile.TemporaryDirectory() as raw, patch.object(generation.time, 'sleep') as sleep, \
+                patch.object(generation.time, 'monotonic', return_value=0), \
+                patch.object(generation, 'run_attempt') as attempt:
+            status = Path(raw)/'run.json'
+            status.write_text('{}')
+            status.with_suffix('.pressure.json').write_text('{}')
+            def run(auto=True, deadline=2400):
+                return generation.run_with_recovery(SimpleNamespace(), 'source-v2', (), deadline, status, auto)
+            attempt.return_value = (78, warning)
+            self.assertEqual(run(), 78)
+            self.assertEqual(attempt.call_count, 3)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [60, 120])
+            self.assertTrue(status.with_suffix('.before-60.pressure.json').exists())
+            self.assertFalse(status.with_suffix('.pressure.json').exists())
+            sleep.reset_mock()
+            for change in [{'completed_articles': 1}, {'snapshot': {'pressure': 4}},
+                           {'reason': 'disk_headroom'}, {'reason': 'external_stop'},
+                           {'reason': 'resource_probe_unavailable'}, {'receipt_unavailable': True}]:
+                attempt.return_value = (78, {**warning, **change})
+                self.assertEqual(run(), 78)
+            attempt.return_value = (78, warning)
+            self.assertEqual(run(auto=False), 78)
+            self.assertEqual(run(deadline=210), 78)
+            sleep.assert_not_called()
+            attempt.side_effect = [(78, warning), (0, {})]
+            self.assertEqual(run(), 0)
+            sleep.assert_called_once_with(60)
+
+    def test_unloaded_wait_rechecks_startup_and_never_waits_through_warning(self):
+        import tts_generate as generation
+        headroom = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 5*resources.GIB})
+        warning = resources.ResourceDeferred('memory_pressure', {'pressure': 2})
+        with patch.object(generation.time, 'sleep') as sleep, \
+                patch.object(resources.ResourceGuard, 'check', side_effect=[headroom, None, warning]) as check:
+            guard = resources.ResourceGuard([], Path('unused'))
+            generation.wait_for_admission(guard, time.monotonic()+600)
+            with self.assertRaises(resources.ResourceDeferred):
+                generation.wait_for_admission(guard, time.monotonic()+600)
+            sleep.assert_called_once_with(5)
+            self.assertTrue(all(call.kwargs['startup'] for call in check.call_args_list))
+
     def test_admission_thresholds_and_invalid_readings_fail_closed(self):
         for startup, memory, disk in [(True,8,8),(False,3,4)]:
             value={**healthy(),'available_bytes':memory*resources.GIB,'disk_free_bytes':disk*resources.GIB}

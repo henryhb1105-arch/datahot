@@ -8,9 +8,10 @@
   var STORAGE_KEY = 'dh_audio_resume_v1', PAGE_SIZE = 20;
   function escape(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function time(value) { var seconds = Math.max(0, Math.floor(Number(value) || 0)); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); }
-  function filtered(items, query, mode) {
+  function filtered(items, query, mode, category) {
     var terms = String(query || '').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     return items.filter(function (item) {
+      if (category && category !== 'all' && item.category !== category) return false;
       return (mode === 'all' || (mode === 'source' ? item.mode !== 'summary' : item.mode === 'summary')) && terms.every(function (term) {
         return (item.title + ' ' + item.summary + ' ' + item.source).toLocaleLowerCase().includes(term);
       });
@@ -33,8 +34,9 @@
     try { items = JSON.parse(doc.getElementById('audioCatalog').textContent); } catch (_) { return; }
     var list = doc.getElementById('audioList'), search = doc.getElementById('audioSearch'), more = doc.getElementById('audioMore'), empty = doc.getElementById('audioEmpty'), count = doc.getElementById('audioCount');
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
-    var current = null, queue = [], mode = 'all', limit = PAGE_SIZE, desired = false, loading = false, failed = false, savedPosition = 0, revision = 0, lastSave = 0, loaded = false;
-    function results() { return filtered(items, search.value, mode); }
+    var mode = doc.getElementById('audioMode'), category = 'all';
+    var current = null, queue = [], limit = PAGE_SIZE, desired = false, loading = false, failed = false, savedPosition = 0, revision = 0, lastSave = 0, loaded = false;
+    function results() { return filtered(items, search.value, mode.value, category); }
     function duration() { return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : current ? current.duration : 0; }
     function position() { return loaded ? audio.currentTime || 0 : savedPosition; }
     function save(force) {
@@ -42,7 +44,7 @@
       lastSave = Date.now();
       try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify({id:current.id,audio:current.audio,position:position(),rate:Number(rate.value)})); } catch (_) {}
     }
-    function nextItem() { var index = queue.indexOf(current && current.id); return index >= 0 && index + 1 < queue.length ? items.find(function (item) { return item.id === queue[index + 1]; }) : null; }
+    function nextItem() { var index = queue.indexOf(current && current.id); return index + 1 < queue.length ? items.find(function (item) { return item.id === queue[index + 1]; }) : null; }
     function syncRows() {
       list.querySelectorAll('[data-audio-play]').forEach(function (button) {
         var active = Boolean(current && button.dataset.audioPlay === current.id), playing = active && desired;
@@ -69,9 +71,14 @@
       if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !loading ? 'playing' : 'paused'; } catch (_) {} }
     }
     function render() {
-      var visible = results(); list.innerHTML = visible.slice(0, limit).map(row).join('');
+      var visible = results();
+      // Finish the current track, then follow the current selection. A track
+      // outside this selection precedes its first result.
+      queue = visible.map(function (entry) { return entry.id; });
+      next.disabled = !nextItem();
+      list.innerHTML = visible.slice(0, limit).map(row).join('');
       count.textContent = visible.length + ' 篇'; more.hidden = visible.length <= limit; empty.hidden = visible.length > 0;
-      if (!visible.length) empty.innerHTML = items.length ? '没有找到匹配的音频。试试其他关键词或朗读类型。' : '暂时没有可播放的音频。<a href="index.html">先读最新资讯</a>';
+      if (!visible.length) empty.innerHTML = items.length ? '没有找到匹配的音频。试试其他关键词或筛选条件。' : '暂时没有可播放的音频。<a href="index.html">先读最新资讯</a>';
       syncRows();
     }
     function pause() { desired = false; audio.pause(); save(true); sync(); }
@@ -118,15 +125,17 @@
     audio.addEventListener('error', fail);
     audio.addEventListener('ended', function () { var continuePlaying = desired; desired = false; save(true); if (continuePlaying && nextItem()) advance(); else sync(); });
     search.addEventListener('input', function () { limit = PAGE_SIZE; render(); });
-    container.querySelectorAll('[data-audio-filter]').forEach(function (button) { button.addEventListener('click', function () {
-      mode = button.dataset.audioFilter; limit = PAGE_SIZE;
-      container.querySelectorAll('[data-audio-filter]').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); }); render();
+    mode.addEventListener('change', function () { limit = PAGE_SIZE; render(); });
+    container.querySelectorAll('[data-audio-category]').forEach(function (button) { button.addEventListener('click', function () {
+      category = button.dataset.audioCategory; limit = PAGE_SIZE;
+      container.querySelectorAll('[data-audio-category]').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); }); render();
     }); });
     more.addEventListener('click', function () { limit += PAGE_SIZE; render(); });
     win.addEventListener('pagehide', function () { save(true); pause(); });
+    if (search.value || mode.value !== 'all') render();
     var resume;
     try { resume = restored(win.localStorage.getItem(STORAGE_KEY), items); } catch (_) {}
-    if (resume) { rate.value = String(resume.rate); queue = items.map(function (entry) { return entry.id; }); select(resume.item, false, resume.position); }
+    if (resume) { rate.value = String(resume.rate); queue = results().map(function (entry) { return entry.id; }); select(resume.item, false, resume.position); }
     if (win.navigator.mediaSession) {
       [['play',play],['pause',pause],['nexttrack',advance],['seekbackward',function () { doc.getElementById('audioBack').click(); }]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }

@@ -24,3 +24,11 @@ test('time and row remain readable and injection safe', () => {
   assert.equal(api.time(0),'0:00');
   assert(!api.row({...items[0],title:'<script>x</script>',href:'e/a.html',modeLabel:'原文选读',dateLabel:'原文 2026-12-01'}).includes('<script>'));
 });
+
+test('category intersects search and narration mode without changing order', () => {
+  const catalog = items.map((item,i) => ({...item, category:i ? 'business' : 'technology'}));
+  assert.deepEqual(api.filtered(catalog, '', 'all', 'business').map(x=>x.id), ['b','c']);
+  assert.deepEqual(api.filtered(catalog, 'infoq', 'source', 'business').map(x=>x.id), ['b']);
+  assert.deepEqual(api.filtered(catalog, '', 'summary', 'technology'), []);
+  assert.deepEqual(api.filtered(catalog, '', 'all', 'all'), catalog);
+});

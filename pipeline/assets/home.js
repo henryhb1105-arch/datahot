@@ -394,7 +394,7 @@
     var flags = [];
     if (event.talk_preview === true) flags.push("会议预告");
     if (event.untranslated === true && !pending) flags.push("未翻译");
-    var flagHtml = flags.length ? '<div class="vendors card-flags">' + flags.map(function (flag) {
+    var flagHtml = flags.length ? '<div class="card-flags">' + flags.map(function (flag) {
       return '<span class="vtag">' + escapeHtml(flag) + "</span>";
     }).join("") + "</div>" : "";
     return '<div class="item" data-cat="' + escapeHtml(event.category) + '" data-topics="' +

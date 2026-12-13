@@ -182,7 +182,7 @@ class InformationValueTests(unittest.TestCase):
         self.assertTrue(is_talk_preview(preview))
         ranked = rank_hot_events([preview, happened], reference_time="2026-10-27T00:00:00+00:00")
         self.assertEqual([item["event_id"] for item in ranked], ["happenedonce", "previewpreview"])
-        self.assertIn("会议预告", render_card(preview))
+        self.assertIn('<div class="card-flags"><span class="vtag">会议预告</span></div>', render_card(preview))
 
     def test_past_dated_talk_detail_describes_the_original_not_live_status(self):
         preview = event("已确认出席专题；2026 年 10 月 22–24 日发表主题分享，演讲提纲如下。", title="会议预告")

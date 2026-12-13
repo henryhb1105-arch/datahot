@@ -83,13 +83,50 @@ def time_label(duration):
     return f"{seconds // 60}:{seconds % 60:02d}"
 
 
-def row(item):
+CATEGORIES = {'business': '业务应用', 'technology': '技术实现', 'industry': '行业观察'}
+
+
+def spectrum_art():
+    # Reuse one set of vector covers across the entire playlist.
+    colors = [('lead', '#304cde', '#81e3ff'), ('business', '#304cde', '#81e3ff'),
+              ('technology', '#114f61', '#76f9cc'), ('industry', '#663982', '#ffb783')]
+    shapes = []
+    for n, (name, base, edge) in enumerate(colors, 1):
+        ellipses = ''.join(
+            f'<ellipse rx="{42 - i*.33:.2f}" ry="{13 + i*.2:.1f}" transform="rotate({i*5+n*26})"/>'
+            for i in range(34)
+        )
+        shapes.append(f'''<linearGradient id="paint-{name}" x2=".85" y2="1"><stop stop-color="{edge}"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="{base}"/></linearGradient>
+        <g id="art-{name}"><rect width="100" height="112" fill="{base}"/><g transform="translate(50 56)" fill="url(#paint-{name})" stroke="{edge}" stroke-width=".8">{ellipses}</g></g>''')
+    return '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>' + ''.join(shapes) + '</defs></svg>'
+
+
+def explore(records):
+    # Pick one distinct non-preview per topic after the lead. Retain the
+    # chronological catalog for search, category filters and the full list.
+    if not records or records[0].get('preview'):
+        return records
+    picked = {}
+    for item in records[1:]:
+        if not item.get('preview'):
+            picked.setdefault(item['category'], item)
+    topics = [picked[key] for key in CATEGORIES if key in picked]
+    return [records[0], *topics, *(item for item in records[1:] if item not in topics)]
+
+
+def row(item, index=0):
     e = html.escape
-    return f'''<li class="audio-row" data-audio-id="{e(item['id'])}">
+    lead = index == 0 and not item.get('preview')
+    category = item['category']
+    label = CATEGORIES[category]
+    kicker = f'<div class="audio-kicker">今日精选　/　{label}</div>' if lead else ''
+    stamp = f'<time datetime="{e(item["date"])}">{e(item["dateLabel"])}</time>' if item.get('date') else ''
+    return f'''<li class="audio-row{' audio-lead' if lead else ''}" data-audio-id="{e(item['id'])}">
+  <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-{'lead' if lead else category}"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
-  <div class="audio-row-copy"><h2><a href="{e(item['href'])}">{e(item['title'])}</a></h2>
+  <div class="audio-row-copy">{kicker}<h2><a href="{e(item['href'])}">{e(item['title'])}</a></h2>
     <p class="audio-description">{e(item['summary'])}</p>
-    <div class="audio-row-meta"><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}<span>{e(item['source'])}</span><span>{e(item['dateLabel'])}</span>{'<span>会议预告</span>' if item.get('preview') else ''}<a href="{e(item['href'])}" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}<span class="audio-source">{e(item['source'])}</span>{stamp}{'<span>会议预告</span>' if item.get('preview') else ''}<a href="{e(item['href'])}" class="audio-read">阅读</a></div>
   </div>
 </li>'''
 
@@ -97,13 +134,19 @@ def row(item):
 def body(records, asset_version):
     e = html.escape
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    listing = "".join(row(item) for item in records[:PAGE_SIZE])
-    return f'''<main class="audio-home wrap" id="audioHome">
+    ordered = explore(records)
+    listing = "".join(row(item, i) for i, item in enumerate(ordered[:PAGE_SIZE]))
+    positions = {item["id"]: i for i, item in enumerate(ordered)}
+    order = ",".join(str(positions[item["id"]]) for item in records)
+    return f'''<main class="audio-home wrap" id="audioHome" data-order="{order}">
+  {spectrum_art()}
   <header class="audio-heading">
-    <h1>音频</h1><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span>
-    <button type="button" id="audioSearchToggle" aria-expanded="false" aria-controls="audioSearchPanel">
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
-      <span>搜索与筛选</span>
+    <h1><span class="audio-masthead" aria-hidden="true">DataHot</span><span class="audio-heading-label">音频</span></h1><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span>
+    <button type="button" id="audioSearchToggle" aria-label="搜索音频" aria-expanded="false" aria-controls="audioSearchPanel">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    </button>
+    <button type="button" id="audioModeToggle" aria-label="筛选朗读类型" aria-expanded="false" aria-controls="audioSearchPanel">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6h19M2 17h19M15 3v6M7 14v6"/></svg>
     </button>
   </header>
   <section class="audio-library" aria-label="音频列表">
@@ -120,7 +163,7 @@ def body(records, asset_version):
         <label for="audioSearch">搜索音频</label><input id="audioSearch" type="search" placeholder="搜索音频" autocomplete="off" enterkeyhint="search" aria-controls="audioList">
         <select id="audioMode" aria-label="朗读类型" aria-controls="audioList"><option value="all">全部朗读</option><option value="source">原文朗读</option><option value="summary">摘要朗读</option></select>
       </div>
-      <p class="audio-order">按原文或收录日期从新到旧排列，会议预告置后。<a href="index.html">浏览文字资讯</a></p>
+      <p class="audio-order">精选和主题之后，按原文或收录日期从新到旧排列，会议预告置后。<a href="index.html">浏览文字资讯</a></p>
     </div>
     <button type="button" id="audioClear" hidden aria-label="清除搜索与朗读类型"><span></span><span aria-hidden="true">×</span></button>
     <ul class="audio-list" id="audioList">{listing}</ul>

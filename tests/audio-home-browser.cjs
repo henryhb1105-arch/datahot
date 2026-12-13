@@ -12,6 +12,19 @@ module.exports = async function (context, base, out, width) {
   assert.equal(media.length, 0, 'Browsing the library must not preload MP3 assets');
   const catalog = await page.locator('#audioCatalog').textContent().then(JSON.parse);
   assert(catalog.length > 0);
+  assert.equal(await page.locator('.audio-lead').count(), catalog[0].preview ? 0 : 1);
+  assert.equal(await page.locator('.audio-row').first().getAttribute('data-audio-id'), catalog[0].id);
+  const topics = ['business','technology','industry'].map(category => catalog.slice(1).find(item => item.category === category && !item.preview)).filter(Boolean);
+  const featured = [catalog[0], ...topics, ...catalog.slice(1).filter(item => !topics.includes(item))];
+  const shown = () => page.locator('.audio-row').evaluateAll(rows => rows.map(row => row.dataset.audioId));
+  assert.deepEqual(await shown(), featured.slice(0,20).map(item => item.id));
+  if (catalog.length > 1 && !catalog[0].preview) {
+    await page.locator('#audioViewAll').click();
+    assert.deepEqual(await shown(), catalog.slice(0,20).map(item => item.id));
+    assert.equal(await page.locator('.audio-lead').count(), 0);
+    await page.locator('#audioViewAll').click();
+    assert.deepEqual(await shown(), featured.slice(0,20).map(item => item.id));
+  }
   assert.equal(await page.locator('#audioCount').innerText(), `${catalog.length} 篇`);
   assert.equal(await page.locator('audio').count(), 1, 'One shared player');
   assert.equal(await page.locator('#audioDock').isVisible(), false, 'No empty player chrome');
@@ -28,7 +41,8 @@ module.exports = async function (context, base, out, width) {
   const id = await page.locator('.audio-row.is-current').getAttribute('data-audio-id');
   for (const category of ['business', 'technology', 'industry', 'all']) {
     await page.locator(`[data-audio-category="${category}"]`).click();
-    const expected = catalog.filter(item => category === 'all' || item.category === category);
+    assert.equal(await page.locator('.audio-lead').count(), category === 'all' && !catalog[0].preview ? 1 : 0);
+    const expected = category === 'all' ? featured : catalog.filter(item => item.category === category);
     assert.equal(await page.locator('#audioCount').innerText(), `${expected.length} 篇`);
     assert.deepEqual(await page.locator('.audio-row').evaluateAll(rows => rows.map(row => row.dataset.audioId)), expected.slice(0,20).map(item => item.id));
     assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), false);
@@ -44,6 +58,10 @@ module.exports = async function (context, base, out, width) {
     });
     assert(geometry.start < 120 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
       'Compact controls leave room for the queue without a gap above navigation');
+    await page.locator('#audioModeToggle').click();
+    assert(await page.locator('#audioMode').isVisible());
+    await page.locator('#audioModeToggle').click();
+    assert(!await page.locator('#audioSearch').isVisible());
     await page.locator('#audioSearchToggle').click();
     assert.equal(await page.locator('#audioSearchToggle').getAttribute('aria-expanded'), 'true');
     assert.equal(await page.locator('#audioSearch').evaluate(el => getComputedStyle(el).fontSize), '16px');

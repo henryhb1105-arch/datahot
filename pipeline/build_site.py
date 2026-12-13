@@ -1111,8 +1111,8 @@ def apply_site_theme(document):
     document = document.replace('</head>', theme + '\n</head>', 1)
     return document.replace(
         '<meta name="theme-color" content="#1a1d23">',
-        '<meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)">'
-        '<meta name="theme-color" content="#131c19" media="(prefers-color-scheme: dark)">',
+        '<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)">'
+        '<meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">',
     )
 
 
@@ -2266,15 +2266,15 @@ function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
 }
 function posterPalette(dark){
   return dark ? {
-    bg:['#131c19','#18251f','#1b2c24'], title:'#e6ece6', sum:'#bdc9c0',
-    reasonBg:'#253d33', reasonHd:'#92cdbb', reasonTxt:'#d2ddd4',
-    meta:'#a4b2a9', dash:'#35453c', name:'#e6ece6', foot:'#a4b2a9',
-    qrBox:'#ffffff', qrBorder:null, topic:'#92cdbb', topicBd:'#507b6c', brand:'#175c53'
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
   } : {
-    bg:['#fcfcf9','#f5f4ef','#e6eeea'], title:'#202a29', sum:'#4e5b56',
-    reasonBg:'#e6eeea', reasonHd:'#175c53', reasonTxt:'#34423d',
-    meta:'#5f6b65', dash:'#dde2db', name:'#202a29', foot:'#5f6b65',
-    qrBox:'#ffffff', qrBorder:'#dde2db', topic:'#175c53', topicBd:'#8da89d', brand:'#175c53'
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
   };
 }
 function posterLayout(x,W,P,qrImg){

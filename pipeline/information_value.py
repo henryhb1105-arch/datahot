@@ -167,6 +167,46 @@ def promotion_review_required(event):
     return policy_enabled() and information_value(event)["status"] == "insufficient_body"
 
 
+def reader_body_gap(event):
+    """Name a real missing piece, or return None when the stored body is usable.
+
+    A long RSS fallback that already passed the quality check is not a reader
+    warning. Ranking and push policy still use promotion_review_required, so
+    this only changes the label a person sees.
+    """
+    if not policy_enabled():
+        return None
+    if not any(key in event for key in ("full_zh", "article_text", "content_parse")):
+        if event.get("body_review_required") is True:
+            return "全文完整性尚未确认，阅读时请对照来源。"
+        return None
+    report = information_value(event)
+    if report["status"] != "insufficient_body":
+        return None
+    reason = report["reason"]
+    if reason == "access_wall_instead_of_article":
+        return "来源把正文放在会员或登录墙后，这里只保留了墙外的介绍。"
+    if reason == "linked_article_snippet":
+        return "这里只有导语，完整文章在来源链接。"
+    if reason == "article_wrapper_without_body":
+        return "这里只有目录和包装页，没有文章正文。"
+    parse = event.get("content_parse") or {}
+    body = str(event.get("full_zh") or event.get("article_text") or "").strip()
+    strategy = str(parse.get("strategy") or "")
+    quality = str(parse.get("quality_status") or "")
+    parse_status = str(parse.get("status") or "")
+    if (
+        "fallback" in strategy.lower()
+        and parse_status == "ready"
+        and quality == "pass"
+        and len(body) >= 800
+    ):
+        return None
+    if not body or len(body) < 800 or parse_status != "ready" or "fetch" in strategy.lower():
+        return "全文没有取到或只有很短的片段，阅读时请打开来源核对。"
+    return "全文完整性尚未确认，阅读时请对照来源。"
+
+
 def suppress_from_lists(event):
     if event.get("enrichment_status") == "rejected":
         return True

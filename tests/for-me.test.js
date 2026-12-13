@@ -16,7 +16,8 @@ test("newly collected references preserve their old publication date without cla
   assert.doesNotMatch(forMe.readerContext({...old, published: "2026-11-20"}, null, now).reason, /近 7 天/);
   assert.equal(forMe.readerContext({first_seen: old.first_seen}, null, now).dateLabel, "收录 2026-10-28");
   assert.equal(forMe.readerContext({published: "bad"}, null, now).dateLabel, "日期未注明");
-  assert.match(forMe.readerContext({...old, body_review_required: true}, null, now).reason, /正文完整性待核验/);
+  assert.match(forMe.readerContext({...old, body_gap: "全文没有取到或只有很短的片段，阅读时请打开来源核对。"}, null, now).reason, /全文没有取到/);
+  assert.doesNotMatch(forMe.readerContext({...old, body_review_required: true}, null, now).reason, /正文不完整/);
 });
 
 test("recent picks prioritize readable bodies while unverified records stay discoverable", () => {

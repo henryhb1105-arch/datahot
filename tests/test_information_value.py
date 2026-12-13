@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
-from information_value import information_value, is_release_note, promotion_review_required, suppress_from_lists
+from information_value import information_value, is_release_note, promotion_review_required, reader_body_gap, suppress_from_lists
+from talk_preview import is_talk_preview
 from lite_data import is_list_eligible, lite_event, select_timeline_events
 from agent_feed import build_agent_feed, recommended_push
 from feed import build_atom_feed
@@ -154,6 +155,7 @@ class InformationValueTests(unittest.TestCase):
         self.assertTrue(lite_event(e)["body_review_required"])
         self.assertEqual(recommended_push(e), (False, "body_unverified"))
         self.assertIn("正文待核验", render_card(e))
+        self.assertIn("全文没有取到", render_card(e) + reader_body_gap(e))
         self.assertEqual(rank_hot_events([e], reference_time="2026-10-27T00:00:00+00:00"), [])
         self.assertEqual(select_weekly_evidence([e], "2026-10-26", "2026-11-01"), [])
         atom = build_atom_feed([e], "2026-10-27T00:00:00+00:00", site_base="https://datahot.xiahongbin.com")
@@ -161,6 +163,40 @@ class InformationValueTests(unittest.TestCase):
         with patch.dict(os.environ, {"LOW_INFORMATION_FILTER_ENABLED": "false"}):
             self.assertFalse(lite_event(e)["body_review_required"])
             self.assertEqual(recommended_push(e), (True, "importance_80"))
+
+    def test_long_verified_fallback_keeps_rank_guard_without_a_reader_warning(self):
+        e = event("现在支持 JSON 格式。" * 80)
+        e["content_parse"]["strategy"] = "rss_document_fallback"
+        self.assertTrue(promotion_review_required(e))
+        self.assertIsNone(reader_body_gap(e))
+        self.assertNotIn("正文待核验", render_card(e))
+        self.assertEqual(rank_hot_events([e], reference_time="2026-10-27T00:00:00+00:00"), [])
+
+    def test_future_talk_preview_ranks_after_a_lower_heat_article(self):
+        preview = event("胡朋已确认出席专题，并发表主题分享。演讲提纲如下。", title="预告")
+        preview["event_id"] = "previewpreview"
+        preview["heat"] = 90
+        happened = event("现在支持 JSON 格式。", title="已发布")
+        happened["event_id"] = "happenedonce"
+        happened["heat"] = 10
+        self.assertTrue(is_talk_preview(preview))
+        ranked = rank_hot_events([preview, happened], reference_time="2026-10-27T00:00:00+00:00")
+        self.assertEqual([item["event_id"] for item in ranked], ["happenedonce", "previewpreview"])
+        self.assertIn('<div class="card-flags"><span class="vtag">会议预告</span></div>', render_card(preview))
+
+    def test_past_dated_talk_detail_describes_the_original_not_live_status(self):
+        preview = event("已确认出席专题；2026 年 10 月 22–24 日发表主题分享，演讲提纲如下。", title="会议预告")
+        preview["published"] = "2026-10-01T08:00:00+08:00"
+        preview["items"][0]["link"] = "https://example.com/agenda"
+        self.assertTrue(is_talk_preview(preview))
+        page = render_detail(preview, [preview], "")
+        self.assertIn("原文是会前发布的预告，不是会后实录", page)
+        self.assertIn("活动是否已举行，以主办方信息为准", page)
+        self.assertIn("2026 年 10 月 22–24 日", page)
+        self.assertIn("https://example.com/agenda", page)
+        self.assertNotIn("尚未举行", page)
+        real = event("以下为演讲实录，整理自会议现场。原文是演讲内容。", title="演讲实录")
+        self.assertNotIn("原文是会前发布的预告", render_detail(real, [real], ""))
 
     def test_live_snapshot_false_positive_controls(self):
         fixtures = json.loads((ROOT / "tests/fixtures/information_value.json").read_text())["events"]

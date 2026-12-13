@@ -1238,3 +1238,64 @@ def generate_weekly_brief(
     if brief_archive_path:
         _atomic_json(brief_archive_path, brief)
     return brief, "generated_ai"
+
+
+def _gap_reason(failure):
+    reason = str((failure or {}).get("reason") or "")
+    if "800-1200" in reason or "personal prose length" in reason:
+        return "信号已整理，个人简报超出长度上限，没有发布成稿。"
+    if "401" in reason or "Unauthorized" in reason:
+        return "生成简报时鉴权失败，重试后仍没有成稿。"
+    if "overstates the trend" in reason or "early signal" in reason:
+        return "信号已整理，个人简报未通过事实校验，没有发布成稿。"
+    if not failure:
+        return "没有留存当周材料或成稿，没有发布。"
+    return "没有通过校验的成稿，没有发布。"
+
+
+def weekly_schedule_notes(published_ids, failures, now):
+    """Explain weekly availability as of this build, without claiming a draft exists."""
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    local_now = now.astimezone(TZ)
+    completed_start = completed_week(local_now)["period_start"]
+    latest_due_start = completed_start
+    if not _publication_ready(local_now):
+        latest_due_start -= timedelta(days=7)
+
+    def week_start(week_id):
+        if not isinstance(week_id, str) or not re.fullmatch(r"\d{4}-W\d{2}", week_id):
+            return None
+        try:
+            return date.fromisocalendar(int(week_id[:4]), int(week_id[-2:]), 1)
+        except ValueError:
+            return None
+
+    def week_id(start):
+        iso = start.isocalendar()
+        return f"{iso.year}-W{iso.week:02d}"
+
+    published = {start for value in published_ids if (start := week_start(value)) is not None}
+    failures = failures or {}
+    known_failures = {start for value in failures if (start := week_start(value)) is not None}
+    upcoming = latest_due_start + timedelta(days=7)
+    while upcoming in published:
+        upcoming += timedelta(days=7)
+
+    deadline = upcoming + timedelta(days=7)
+    last = f"最新已发布：{week_id(max(published))}。" if published else "暂无已发布周报。"
+    notes = [
+        f"截至 {local_now:%m-%d %H:%M}（北京时间），{week_id(upcoming)} 尚未到计划发布时间"
+        f"（{deadline.isoformat()} 周一 {PUBLISH_HOUR:02d}:00）。{last}"
+    ]
+    cursor = min(published | known_failures | {latest_due_start})
+    while cursor <= latest_due_start:
+        if cursor not in published:
+            current = week_id(cursor)
+            failure = failures.get(current)
+            reason = _gap_reason(failure) if failure or cursor < max(published, default=cursor) else (
+                "已到计划发布时间，截至本次更新没有成稿发布。"
+            )
+            notes.append(f"{current}：{reason}")
+        cursor += timedelta(days=7)
+    return notes

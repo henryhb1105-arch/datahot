@@ -10,7 +10,10 @@ from urllib.parse import urlsplit
 from pending_original import is_pending_original
 from products import match_products, product_metadata
 from content_focus import content_focus, focus_sort_key
-from information_value import information_value, promotion_review_required, suppress_from_lists
+from information_value import (
+    information_value, promotion_review_required, reader_body_gap, suppress_from_lists,
+)
+from talk_preview import is_talk_preview, is_untranslated
 
 
 LITE_SCHEMA_VERSION = 1
@@ -343,6 +346,7 @@ def rank_hot_events(
     remaining = sorted(
         recent,
         key=lambda event: (
+            0 if is_talk_preview(event) else 1,
             int(event.get("heat") or 0),
             int(event.get("importance") or 0),
             (event_timestamp(event).isoformat() if event_timestamp(event) else ""),
@@ -371,6 +375,7 @@ def lite_event(event, *, source_badge=None):
     primary_source_badge = str(source_badge or "RSS")
     if primary_source_badge not in LITE_SOURCE_BADGES:
         primary_source_badge = "RSS"
+    gap = reader_body_gap(event)
     return {
         "event_id": event.get("event_id", ""),
         "zh_title": event.get("zh_title", ""),
@@ -387,6 +392,9 @@ def lite_event(event, *, source_badge=None):
             (event.get("enrichment_status") == "pending" or is_pending_original(event)) and not is_list_eligible(event)
         ),
         "body_review_required": promotion_review_required(event),
+        "talk_preview": is_talk_preview(event),
+        "untranslated": is_untranslated(event),
+        **({"body_gap": gap} if gap else {}),
         "enrichment_status": "pending" if is_pending_original(event) else event.get("enrichment_status", "complete"),
         **({"source_date_label": event["source_date_label"]} if event.get("source_date_label") else {}),
         **({"work_tags": event["work_tags"]} if isinstance(event.get("work_tags"), dict) else {}),

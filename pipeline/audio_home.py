@@ -6,6 +6,8 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+from talk_preview import is_talk_preview, is_untranslated
+
 AUDIO_PATH = re.compile(r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$")
 MODE_LABELS = {"full": "正文朗读", "excerpt": "原文选读", "summary": "摘要朗读"}
 PAGE_SIZE = 20
@@ -66,11 +68,14 @@ def catalog(events, manifest, site_root):
             "summary": str(event.get("zh_summary") or event.get("reason") or "").strip(),
             "source": str(primary.get("source") or "DataHot"),
             "date": date_label, "dateLabel": "原文 " + date_label if (event.get("published") or primary.get("published")) else "收录 " + date_label,
+            "preview": is_talk_preview(event), "untranslated": is_untranslated(event),
             "duration": round(duration), "mode": mode, "modeLabel": MODE_LABELS[mode],
             "audio": path, "href": "e/" + event_id + ".html",
             "generated": str(item.get("generated_at") or ""),
         })
-    return sorted(records, key=lambda item: (item["generated"], item["date"], item["id"]), reverse=True)
+    return sorted(records, key=lambda item: (
+        0 if item.get("preview") else 1, item["date"], item["generated"], item["id"],
+    ), reverse=True)
 
 
 def time_label(duration):
@@ -84,7 +89,7 @@ def row(item):
   <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="{e(item['href'])}">{e(item['title'])}</a></h2>
     <p class="audio-description">{e(item['summary'])}</p>
-    <div class="audio-row-meta"><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span><span>{e(item['source'])}</span><span>{e(item['dateLabel'])}</span><a href="{e(item['href'])}" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}<span>{e(item['source'])}</span><span>{e(item['dateLabel'])}</span>{'<span>会议预告</span>' if item.get('preview') else ''}<a href="{e(item['href'])}" class="audio-read">阅读</a></div>
   </div>
 </li>'''
 
@@ -94,7 +99,7 @@ def body(records, asset_version):
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     listing = "".join(row(item) for item in records[:PAGE_SIZE])
     return f'''<main class="audio-home wrap" id="audioHome">
-  <header class="audio-heading"><p class="reading-eyebrow">AI × 数据</p><h1>值得读的，也值得听。</h1><p>挑一篇，开始听。<a href="index.html">浏览文字资讯</a></p></header>
+  <header class="audio-heading"><p class="reading-eyebrow">AI × 数据</p><h1>值得读的，也值得听。</h1><p>挑一篇，开始听。非预告按原文或收录日期排列，新的在前；会议预告排在后面。<a href="index.html">浏览文字资讯</a></p></header>
   <section class="audio-library" aria-label="音频列表">
     <div class="audio-library-head">
       <div class="audio-filters" role="group" aria-label="内容分类">

@@ -32,3 +32,10 @@ test('category intersects search and narration mode without changing order', () 
   assert.deepEqual(api.filtered(catalog, '', 'summary', 'technology'), []);
   assert.deepEqual(api.filtered(catalog, '', 'all', 'all'), catalog);
 });
+
+test("client-rendered audio rows separate narration type from untranslated article status", () => {
+  const entry = {id:"012345abcdef", title:"测试文章", summary:"中文速览", duration:30,
+    modeLabel:"摘要朗读", source:"原始信源", dateLabel:"原文 2026-12-12", href:"e/012345abcdef.html"};
+  assert.match(api.row({...entry, untranslated:true}), /<span>摘要朗读<\/span><span>正文未翻译<\/span>/);
+  assert.doesNotMatch(api.row({...entry, untranslated:false}), /正文未翻译/);
+});

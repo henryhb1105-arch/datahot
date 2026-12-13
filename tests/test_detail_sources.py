@@ -63,7 +63,7 @@ class DetailSourceRenderingTests(unittest.TestCase):
         })
         page = build_site.render_detail(event, [event], "")
         self.assertIn('<span class="editorial-pick">编辑精选</span>', page)
-        self.assertIn("发布 2026-03-10 22:00", page)
+        self.assertIn("原文 2026-03-10 22:00", page)
         self.assertIn("精选于 2026-09-04 09:55", page)
         self.assertIn('href="https://x.com/JasonSCui/status/1"', page)
         self.assertIn("X 线索·@JasonSCui", page)

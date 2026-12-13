@@ -1026,6 +1026,8 @@ class ContentBlockRenderingTests(unittest.TestCase):
         article["source_language"] = "other"
         page = build_site.render_detail(article, [article], "")
         self.assertIn(" 原文</h2>", page)
+        self.assertIn('<details class="article-brief" open>', page)
+        self.assertIn("摘要", page)
         self.assertNotIn("原文正文（未翻译）", page)
         self.assertNotIn("翻译暂不可用 · 保留原文", page)
         self.assertNotIn('class="content-origin-badge"></span>', page)

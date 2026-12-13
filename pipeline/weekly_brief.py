@@ -1238,3 +1238,49 @@ def generate_weekly_brief(
     if brief_archive_path:
         _atomic_json(brief_archive_path, brief)
     return brief, "generated_ai"
+
+
+def _gap_reason(failure):
+    reason = str((failure or {}).get("reason") or "")
+    if "800-1200" in reason or "personal prose length" in reason:
+        return "信号已整理，个人简报超出长度上限，没有发布成稿。"
+    if "401" in reason or "Unauthorized" in reason:
+        return "生成简报时鉴权失败，重试后仍没有成稿。"
+    if "overstates the trend" in reason or "early signal" in reason:
+        return "信号已整理，个人简报未通过事实校验，没有发布成稿。"
+    if not failure:
+        return "没有留存当周材料或成稿，没有发布。"
+    return "没有通过校验的成稿，没有发布。"
+
+
+def weekly_schedule_notes(published_ids, failures, now):
+    """Explain the unpublished current week and historical gaps. Never invent a brief."""
+    if isinstance(now, datetime) and now.tzinfo is None:
+        now = now.replace(tzinfo=timezone.utc)
+    completed = completed_week(now)
+    start = completed["period_end"] + timedelta(days=1)
+    end = start + timedelta(days=6)
+    iso = end.isocalendar()
+    upcoming = f"{iso.year}-W{iso.week:02d}"
+    notes = [
+        (
+            f"{upcoming}（{start.isoformat()} 至 {end.isoformat()}）在该周结束后的周一 "
+            f"08:00（北京时间）发布。当前最新成稿是已结束的 {completed['week_id']}。"
+        )
+    ]
+    valid = sorted(
+        week_id for week_id in published_ids
+        if re.fullmatch(r"\d{4}-W\d{2}", str(week_id or ""))
+    )
+    if not valid:
+        return notes
+    cursor = date.fromisocalendar(int(valid[0][:4]), int(valid[0][-2:]), 1)
+    last = date.fromisocalendar(int(valid[-1][:4]), int(valid[-1][-2:]), 1)
+    published = set(valid)
+    while cursor <= last:
+        current = cursor.isocalendar()
+        week_id = f"{current.year}-W{current.week:02d}"
+        if week_id not in published:
+            notes.append(f"{week_id}：{_gap_reason((failures or {}).get(week_id))}")
+        cursor += timedelta(days=7)
+    return notes

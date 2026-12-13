@@ -299,20 +299,31 @@
     return { key: key, head: parts.month + "月" + parts.day + "日", label: parts.weekday || "" };
   }
 
-  function cardTime(event) {
-    var value = event.published || event.first_seen;
-    if (event.editorial_pick && event.curated_at) {
-      var curated = monthDay(event.curated_at);
-      var published = event.source_date_label || monthDay(event.published);
-      return published ? curated + " 收录 · 原文 " + published : curated + " 收录";
-    }
-    if (!value) return "";
+  function absoluteStamp(value) {
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
     return new Intl.DateTimeFormat("zh-CN", {
       timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
       hour12: false
-    }).format(date).replace(/\//g, "-");
+    }).format(date).replace(/\//g, "-").replace(/,/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function cardTime(event) {
+    if (event.editorial_pick && event.curated_at) {
+      var curated = monthDay(event.curated_at);
+      var published = event.source_date_label || monthDay(event.published);
+      return published ? curated + " 收录 · 原文 " + published : curated + " 收录";
+    }
+    if (event.source_date_label) return String(event.source_date_label);
+    if (event.published) {
+      var publishedStamp = absoluteStamp(event.published);
+      return publishedStamp ? "原文 " + publishedStamp : "";
+    }
+    if (event.first_seen) {
+      var collectedStamp = absoluteStamp(event.first_seen);
+      return collectedStamp ? "收录 " + collectedStamp : "";
+    }
+    return "";
   }
 
   function monthDay(value) {
@@ -346,7 +357,7 @@
       return '<span class="vtag">' + escapeHtml(vendor) + "</span>";
     }).join("");
     var pending = event.enrichment_status === "pending";
-    var reviewRequired = event.body_review_required === true;
+    var reviewRequired = Boolean(event.body_gap) && !pending;
     var reason = event.reason && !pending ? '<details class="why" open><summary>' + (reviewRequired ? "收录理由（正文待核验）" : "为什么值得关注") + '</summary><p>' +
       escapeHtml(cleanReason(event.reason)) + "</p></details>" : "";
     var seenSources = new Set([String(source || "").trim().toLowerCase()]);
@@ -380,12 +391,18 @@
       published: event.published || event.first_seen || "",
       original_url: ""
     };
+    var flags = [];
+    if (event.talk_preview === true) flags.push("会议预告");
+    if (event.untranslated === true && !pending) flags.push("未翻译");
+    var flagHtml = flags.length ? '<div class="vendors card-flags">' + flags.map(function (flag) {
+      return '<span class="vtag">' + escapeHtml(flag) + "</span>";
+    }).join("") + "</div>" : "";
     return '<div class="item" data-cat="' + escapeHtml(event.category) + '" data-topics="' +
       escapeHtml((event.topics || []).join("|")) + '" data-editorial="' +
       (event.editorial_pick && !pending ? "true" : "false") + '" data-link="' + url +
       '" data-analytics-list="1" data-event-id="' + escapeHtml(event.event_id) +
       '" data-category="' + escapeHtml(event.category) + '" data-source="' + escapeHtml(source) + '">' +
-      '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" +
+      '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" + flagHtml +
       '<p class="sum">' + escapeHtml(event.zh_summary) + "</p>" + reason +
       '<div class="top card-meta"><span class="card-source"><span class="srcbadge">' + escapeHtml(sourceBadge) +
       '</span><span class="card-source-name">' + escapeHtml(source) + '</span><span class="card-time">' +

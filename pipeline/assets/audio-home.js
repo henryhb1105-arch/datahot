@@ -25,7 +25,7 @@
     } catch (_) { return null; }
   }
   function row(item) {
-    return '<li class="audio-row" data-audio-id="' + escape(item.id) + '"><button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button><div class="audio-row-copy"><h2><a href="' + escape(item.href) + '">' + escape(item.title) + '</a></h2><p class="audio-description">' + escape(item.summary) + '</p><div class="audio-row-meta"><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span><span>' + escape(item.source) + '</span><span>' + escape(item.dateLabel) + '</span><a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
+    return '<li class="audio-row" data-audio-id="' + escape(item.id) + '"><button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button><div class="audio-row-copy"><h2><a href="' + escape(item.href) + '">' + escape(item.title) + '</a></h2><p class="audio-description">' + escape(item.summary) + '</p><div class="audio-row-meta"><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span><span>' + escape(item.source) + '</span><span>' + escape(item.dateLabel) + '</span>' + (item.preview ? '<span>会议预告</span>' : '') + '<a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
   }
   function boot(win) {
     var doc = win.document, container = doc.getElementById('audioHome');

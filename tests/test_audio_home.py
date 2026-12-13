@@ -60,6 +60,37 @@ class AudioHomeTests(unittest.TestCase):
             self.assertNotIn('autoplay', markup)
             self.assertEqual(markup.count('<audio '), 1)
 
+    def test_catalog_orders_by_labeled_date_and_puts_previews_last(self):
+        with tempfile.TemporaryDirectory() as directory:
+            records = []
+            specs = [
+                ("aaaaaaaaaaaa", "2026-12-13T01:00:00+08:00", "2026-12-13T02:00:00+08:00", False),
+                ("bbbbbbbbbbbb", "2026-12-12T01:00:00+08:00", "2026-12-13T03:00:00+08:00", False),
+                ("cccccccccccc", "2026-12-12T08:00:00+08:00", "2026-12-13T04:00:00+08:00", True),
+            ]
+            events, manifest = [], {"items": {}}
+            for event_id, published, generated, preview in specs:
+                path = f"audio/2026/12/{event_id}-0123456789ab.mp3"
+                target = Path(directory) / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(b"audio")
+                body = "已确认出席并作主题分享。演讲提纲。" if preview else "已经发布的实践。"
+                events.append({
+                    "event_id": event_id, "zh_title": event_id, "zh_summary": "摘要",
+                    "published": published, "full_zh": body, "items": [{"source": "来源", "published": published}],
+                })
+                manifest["items"][event_id] = {
+                    "status": "ready", "audio_path": path, "duration_seconds": 30,
+                    "narration_mode": "summary", "generated_at": generated,
+                }
+            catalog = audio_home.catalog(events, manifest, directory)
+            self.assertEqual([item["id"] for item in catalog], ["aaaaaaaaaaaa", "bbbbbbbbbbbb", "cccccccccccc"])
+            self.assertTrue(catalog[-1]["preview"])
+            self.assertFalse(catalog[0]["preview"])
+            page = audio_home.body(catalog, "abc")
+            self.assertIn("按原文或收录日期", page)
+            self.assertIn(">会议预告<", page)
+
     def test_navigation_has_audio_and_keeps_reading_explicit(self):
         primary = build_site.tabbar('audio').split('</nav>')[0]
         self.assertIn('href="audio.html" class="on"', primary)

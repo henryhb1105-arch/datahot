@@ -10,8 +10,8 @@ module.exports = async function(context, base, out, width) {
   const low = payload.events.filter(e => e.promotion_suppressed === true);
   const home = new Set(payload.home_event_ids);
   for (const event of low) assert(!home.has(event.event_id), 'Suppressed announcement in timeline');
-  const pending = payload.events.find(e => e.body_review_required && e.enrichment_status !== 'pending' && home.has(e.event_id));
-  assert(pending, 'Candidate should expose the body-verification state');
+  const pending = payload.events.find(e => e.body_gap && e.enrichment_status !== 'pending' && home.has(e.event_id));
+  assert(pending, 'Candidate should expose a real body gap');
   const page = await context.newPage();
   try {
     await page.goto(new URL('index.html?q=' + encodeURIComponent(pending.zh_title), base).href, {waitUntil:'domcontentloaded'});
@@ -32,13 +32,13 @@ module.exports = async function(context, base, out, width) {
       return DataHotForMe.rankEvents(data.events, DataHotForMe.normalizeState({}), Date.now(), false).map(e => e.event_id);
     });
     for (const event of low) assert(!ranked.includes(event.event_id), 'For Me bypassed suppression');
-    const pendingById = new Map(payload.events.filter(e => e.body_review_required || e.enrichment_status === 'pending').map(e => [e.event_id,e]));
+    const pendingById = new Map(payload.events.filter(e => e.body_gap || e.enrichment_status === 'pending').map(e => [e.event_id,e]));
     const visible = await page.locator('.fm-signal').all();
     for (const row of visible) {
       const pendingEvent = pendingById.get(await row.getAttribute('data-event-id'));
       if (pendingEvent) {
         assert.match(await row.innerText(), pendingEvent.enrichment_status === 'pending' ? /原文待处理/ : /正文待核验/);
-        assert.doesNotMatch(await row.locator('.fm-signal-badge').innerText(), /优先推荐/);
+        assert.doesNotMatch(await row.locator('.fm-signal-badge').first().innerText(), /优先推荐/);
       }
     }
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

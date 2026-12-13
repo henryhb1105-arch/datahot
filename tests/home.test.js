@@ -644,13 +644,25 @@ test("empty search results explain matching and offer the existing reset action"
 });
 
 test("pending source verification is visible on dynamically rendered timeline cards", () => {
-  const pending = { ...event(99), body_review_required: true };
+  const pending = { ...event(99), body_gap: "全文没有取到或只有很短的片段，阅读时请打开来源核对。" };
   const html = home.renderTimeline([pending]);
   assert.match(html, /正文待核验/);
   assert.match(html, /收录理由（正文待核验）/);
+  assert.match(html, /原文 08-11 12:00/);
   assert.doesNotMatch(html, /heatnum is-featured/);
-  const normal = home.renderTimeline([{ ...pending, body_review_required: false }]);
+  const normal = home.renderTimeline([{ ...pending, body_gap: "" }]);
   assert.doesNotMatch(normal, /正文待核验/);
+  const falsePositive = home.renderTimeline([{ ...event(98), body_review_required: true }]);
+  assert.doesNotMatch(falsePositive, /正文待核验/);
+});
+
+test("talk previews and untranslated originals are labeled on the card", () => {
+  const html = home.renderTimeline([{ ...event(97), talk_preview: true, untranslated: true, zh_summary: "中文摘要" }]);
+  assert.match(html, /会议预告/);
+  assert.match(html, /未翻译/);
+  assert.match(html, /中文摘要/);
+  const collected = home.renderTimeline([{ ...event(96), published: "", first_seen: "2026-08-11T12:00:00+08:00" }]);
+  assert.match(collected, /收录 08-11 12:00/);
 });
 
 test("pending originals show raw copy and an explicit status instead of ranking or recommendations", () => {

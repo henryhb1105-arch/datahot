@@ -16,7 +16,8 @@ from content_blocks import (
 )
 from check_links import check_site_links, format_broken_links
 from feed import build_atom_feed, validate_atom_feed
-from information_value import promotion_review_required, suppress_from_lists
+from information_value import promotion_review_required, reader_body_gap, suppress_from_lists
+from talk_preview import is_talk_preview, is_untranslated
 from pending_original import is_pending_original
 from editorial_picks import editorial_pick_event_ids
 from import_manual_batch import import_registered_batches
@@ -27,7 +28,7 @@ from lite_data import (
     is_list_eligible, rank_hot_events, rank_timeline_events,
     select_home_events, select_timeline_events,
 )
-from weekly_brief import valid_brief as valid_weekly_brief
+from weekly_brief import valid_brief as valid_weekly_brief, weekly_schedule_notes
 from taxonomy import CATEGORY_LABELS, normalize_category_labels
 from site_config import SITE_BASE_URL, SITE_HOST
 from social_cards import social_image_for_event
@@ -1203,8 +1204,13 @@ def md(iso):
     d = datetime.fromisoformat(iso).astimezone(TZ)
     return f"{d.month:02d}-{d.day:02d}"
 
+def _mdhm(iso):
+    d = datetime.fromisoformat(iso).astimezone(TZ)
+    return f"{d.month:02d}-{d.day:02d} {d.strftime('%H:%M')}"
+
+
 def card_time(e):
-    """Show publication recency, or both selection and source dates for picks."""
+    """Label whether a list time is the source date or the collection date."""
     pub, fs = e.get("published"), e.get("first_seen")
     curated = e.get("curated_at") if e.get("editorial_pick") else None
     if e.get("source_date_label"):
@@ -1216,16 +1222,8 @@ def card_time(e):
             if pub else f"{md(curated)} 收录"
         )
     if pub:
-        dt = datetime.fromisoformat(pub).astimezone(TZ)
-        hrs = (datetime.now(TZ) - dt).total_seconds() / 3600
-        if hrs < 1:
-            return "刚刚"
-        if hrs < 24:
-            return f"{int(hrs)} 小时前"
-        if hrs < 24 * 7:
-            return f"周{WEEK_CN[dt.weekday()]} {dt.strftime('%H:%M')}"
-        return md(pub)
-    return f"收录 {md(fs)}" if fs else ""
+        return "原文 " + _mdhm(pub)
+    return f"收录 {_mdhm(fs)}" if fs else ""
 
 def fmt_time(iso):
     if not iso:
@@ -1311,7 +1309,7 @@ def favorite_button(e, *, class_name="favbtn", icon_size=15, label=""):
 def render_card(e, prefix="", top_rank=None):
     event_id = safe_event_id(e["event_id"])
     pending = is_pending_original(e)
-    review_required = promotion_review_required(e)
+    review_required = bool(reader_body_gap(e)) and not pending
     status_label = "原文待处理" if pending else ("正文待核验" if review_required else ("编辑精选" if e.get("editorial_pick") else ""))
     if not status_label and is_classic_review(e):
         status_label = "经典回顾"
@@ -1343,8 +1341,18 @@ def render_card(e, prefix="", top_rank=None):
         f'<span class="top-rank" aria-label="热点第 {int(top_rank)} 名">TOP {int(top_rank)}</span>'
         if top_rank and not pending else ""
     )
+    flags = []
+    if is_talk_preview(e):
+        flags.append("会议预告")
+    if is_untranslated(e) and not pending:
+        flags.append("未翻译")
+    flag_html = (
+        f'<div class="vendors card-flags">{"".join(f"<span class=\"vtag\">{esc(flag)}</span>" for flag in flags)}</div>'
+        if flags else ""
+    )
     return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
       <h3><a href="{url}">{esc(e["zh_title"])}</a></h3>
+      {flag_html}
       <p class="sum">{esc(e["zh_summary"])}</p>
       {reason}
       <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span></span>
@@ -1820,14 +1828,21 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   <div class="fulltext">{full_paras}</div>
   {footer_html}
 </section>'''
-    review_required = promotion_review_required(e)
+    body_gap = reader_body_gap(e)
+    review_required = bool(body_gap) and not pending
     review_note = (
         '<aside class="article-review-note" aria-label="正文状态">'
-        '<strong>正文待核验</strong><p>当前收录正文的完整性尚未确认；'
-        '已有原文或译文仍保留，阅读时请对照来源核实。</p>'
+        f'<strong>正文待核验</strong><p>{esc(body_gap)}'
+        '已有原文或译文仍保留。</p>'
         + (f'<a href="{main_link}" target="_blank" rel="noopener noreferrer" data-analytics="outbound">对照原文 →</a>' if main_url else '')
         + '</aside>'
-        if review_required else ''
+        if body_gap else ''
+    )
+    preview_note = (
+        '<aside class="article-review-note" aria-label="内容类型">'
+        '<strong>会议预告</strong><p>这场演讲或活动尚未举行。正文保留大会介绍、提纲和原文里的票务信息，不是会后实录。</p>'
+        '</aside>'
+        if is_talk_preview(e) else ''
     )
     pending_note = (
         '<aside class="article-review-note article-pending-note" aria-label="AI 处理状态">'
@@ -1839,7 +1854,8 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     )
     brief_reason = "" if pending else clean_reason(e.get("reason", ""))
     brief_reason_label = "原收录理由（待核验）：" if review_required else "为什么值得关注："
-    brief_html = f'''<details class="article-brief">
+    brief_open = " open" if is_untranslated(e) and e.get("zh_summary") else ""
+    brief_html = f'''<details class="article-brief"{brief_open}>
   <summary>{"来源摘要" if pending else "DataHot 速览"}</summary>
   <div class="article-brief-body"><p>{esc(e["zh_summary"])}</p>
   {f'<p class="brief-why"><b>{brief_reason_label}</b>{esc(brief_reason)}</p>' if brief_reason else ''}</div>
@@ -2070,6 +2086,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
   </div>
   {pending_note}
+  {preview_note}
   {review_note}
 {("  " + tts_player) if tts_player else ""}
   {f'<a class="jump-to-body" href="#articleBodyTitle">直接阅读{content_title} <span aria-hidden="true">↓</span></a>' if full_paras else ''}
@@ -2414,7 +2431,7 @@ def _topic_event_source(event):
 def _topic_event_status(event):
     if is_pending_original(event):
         return " · 原文待处理"
-    return " · 正文待核验" if promotion_review_required(event) else ""
+    return " · 正文待核验" if reader_body_gap(event) else ""
 
 
 def render_topics_map(events, css, reference_time=None):
@@ -2837,6 +2854,29 @@ def render_cases_page(product_cases, events, css, studies=(), site_root=None):
     )
 
 
+def source_health_text(row):
+    """Say what failed and when collection last succeeded."""
+    fails = int((row or {}).get("fails") or 0)
+    if not fails:
+        return ""
+    error = str((row or {}).get("error") or "")
+    if "429" in error:
+        label = "抓取被限流"
+    elif "404" in error:
+        label = "抓取地址返回 404"
+    elif error:
+        label = "抓取失败"
+    else:
+        label = "暂时异常" if fails >= 2 else "更新延迟"
+    last_ok = (row or {}).get("last_ok")
+    if last_ok:
+        try:
+            label += " · 上次成功 " + md(last_ok)
+        except (TypeError, ValueError):
+            pass
+    return label
+
+
 def render_sources_page(events, payload, css):
     """公开信源页：信源目录、异常提示与单一推荐入口。"""
     ss_path = SITE / "data" / "sources_status.json"
@@ -2872,7 +2912,7 @@ def render_sources_page(events, payload, css):
         focus_html = f'<span class="source-focus">{esc(focus)}</span>' if focus else ""
         fails = int((ss.get(source["name"]) or {}).get("fails", 0) or 0)
         health_html = (
-            f'<span class="source-health">{"暂时异常" if fails >= 2 else "更新延迟"}</span>'
+            f'<span class="source-health">{esc(source_health_text(ss.get(source["name"]) or {}))}</span>'
             if fails else ""
         )
         return f'<div class="source-row">{name_html}{focus_html}{health_html}</div>'
@@ -2960,7 +3000,7 @@ def render_hot_page(events, css, reference_time=None):
 <main class="wrap rank-page">
   <header class="rank-head"><div><p class="reading-eyebrow">值得关注的变化</p><h1>本周热榜</h1><p>近 7 天，按内容质量与趋势排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
   <div class="rank-list">{rows}</div>
-  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。</p></details>
+  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。尚未举行的演讲或活动预告不占前面的名次。</p></details>
 </main>"""
     return page_shell(
         "完整榜单 · DataHot", "数据领域近 7 天热度 TOP 9", css, body,
@@ -3249,6 +3289,22 @@ def render_weekly_brief_page(
     archive_nav = _weekly_archive_nav(
         archives or [], str(brief.get("week_id") or ""), archive_prefix=archive_prefix,
     )
+    published_ids = [
+        str(item.get("week_id") or "") for item in (archives or [])
+    ]
+    if brief.get("week_id"):
+        published_ids.append(str(brief.get("week_id")))
+    failures = {}
+    cache_path = SITE / "data" / "weekly_brief_cache.json"
+    if cache_path.exists():
+        try:
+            failures = json.loads(cache_path.read_text(encoding="utf-8")).get("failures") or {}
+        except (OSError, json.JSONDecodeError, AttributeError):
+            failures = {}
+    schedule_notes = "".join(
+        f'<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">{esc(note)}</p>'
+        for note in weekly_schedule_notes(published_ids, failures, datetime.now(TZ))
+    )
     publication_note = (
         '<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">'
         '新一期仍在整理，以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
@@ -3258,6 +3314,7 @@ def render_weekly_brief_page(
 <main class="wrap" style="padding:28px 20px 60px;max-width:860px">
   <div class="section-title"><h2>{ic("calendar",18)} 每周情报</h2><span>{esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))} · 每周一次</span></div>
   {publication_note}
+  {schedule_notes}
   {archive_nav}
   <div class="scard weekly-summary">
     <div class="weekly-kicker">DATAHOT WEEKLY · {esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))}</div>

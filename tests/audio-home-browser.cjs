@@ -38,6 +38,25 @@ module.exports = async function (context, base, out, width) {
   await page.screenshot({path:path.join(out, `${width}-audio-library.png`)});
   await page.locator('[data-audio-play]').first().click();
   await page.waitForFunction(() => { const audio=document.querySelector('#audioElement'); return !audio.paused && audio.currentTime > .1; });
+  // Text fallbacks must not create grid rows that push the glyph down.
+  const controls = await page.evaluate(() => {
+    const symbols = [...document.querySelectorAll('.audio-play-symbol')].slice(0, 2);
+    symbols.push(document.querySelector('#audioToggle'));
+    return symbols.map(el => {
+      const style = getComputedStyle(el, '::after'), box = el.getBoundingClientRect();
+      const shift = new DOMMatrix(style.transform), target = el.closest('button').getBoundingClientRect();
+      const offset = (value, size) => parseFloat(value) * (value.endsWith('%') ? size / 100 : 1);
+      return {
+        x: offset(style.left, box.width) + shift.e + parseFloat(style.width)/2 - box.width/2,
+        y: offset(style.top, box.height) + shift.f + parseFloat(style.height)/2 - box.height/2,
+        target: Math.min(target.width, target.height),
+      };
+    });
+  });
+  for (const icon of controls) {
+    assert(Math.abs(icon.y) < .6 && Math.abs(icon.x) < 2, 'Center pause bars and optically align the play triangle');
+    assert(icon.target >= 44, 'Keep a full touch target around the symbol');
+  }
   const id = await page.locator('.audio-row.is-current').getAttribute('data-audio-id');
   for (const category of ['business', 'technology', 'industry', 'all']) {
     await page.locator(`[data-audio-category="${category}"]`).click();
@@ -58,6 +77,28 @@ module.exports = async function (context, base, out, width) {
     });
     assert(geometry.start < 120 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
       'Compact controls leave room for the queue without a gap above navigation');
+    const metaOffset = await page.evaluate(() => {
+      const lead = document.querySelector('.audio-lead');
+      if (!lead || lead.querySelector('.audio-row-meta').offsetHeight > 28) return 0;
+      const center = selector => {
+        const box = lead.querySelector(selector).getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return center('.audio-play-symbol') - center('.audio-duration');
+    });
+    assert(Math.abs(metaOffset) < 1, 'The lead play button must align with the single line of metadata');
+    const inset = await page.evaluate(() => {
+      const root = document.documentElement;
+      const measure = () => ['.audio-row','#audioDock','#audioNext'].map(selector =>
+        document.querySelector(selector).getBoundingClientRect().right);
+      const before = measure();
+      root.style.setProperty('--mobile-page-right', '84px');
+      const after = measure();
+      root.style.removeProperty('--mobile-page-right');
+      return before.map((right, i) => right - after[i]);
+    });
+    assert(inset[0] > 0 && inset.every(dx => Math.abs(dx - inset[0]) < 1),
+      'The pill and its controls must follow the page inset exactly once');
     await page.locator('#audioModeToggle').click();
     assert(await page.locator('#audioMode').isVisible());
     await page.locator('#audioModeToggle').click();

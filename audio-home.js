@@ -24,8 +24,20 @@
       return {item:item, position:Math.max(0, Math.min(Number(saved.position) || 0, Math.max(0, item.duration - 1))), rate:[1, 1.2, 1.5, 2].includes(Number(saved.rate)) ? Number(saved.rate) : 1};
     } catch (_) { return null; }
   }
-  function row(item) {
-    return '<li class="audio-row" data-audio-id="' + escape(item.id) + '"><button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button><div class="audio-row-copy"><h2><a href="' + escape(item.href) + '">' + escape(item.title) + '</a></h2><p class="audio-description">' + escape(item.summary) + '</p><div class="audio-row-meta"><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' + (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span>' + escape(item.source) + '</span><span>' + escape(item.dateLabel) + '</span>' + (item.preview ? '<span>会议预告</span>' : '') + '<a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
+  function row(item, index, lead) {
+    var label = {business:'业务应用', technology:'技术实现', industry:'行业观察'}[item.category];
+    var stamp = item.date ? '<time datetime="' + escape(item.date) + '">' + escape(item.dateLabel || item.date) + '</time>' : '';
+    var feature = lead && !index && !item.preview;
+    var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + '</div>' : '';
+    return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
+      '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
+      '<button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false">' +
+      '<span class="audio-play-symbol" aria-hidden="true">▶</span></button>' +
+      '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '">' + escape(item.title) + '</a></h2>' +
+      '<p class="audio-description">' + escape(item.summary) + '</p>' +
+      '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
+      (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span class="audio-source">' + escape(item.source) + '</span>' + stamp +
+      (item.preview ? '<span>会议预告</span>' : '') + '<a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
   }
   function boot(win) {
     var doc = win.document, container = doc.getElementById('audioHome');
@@ -36,7 +48,7 @@
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
     var mode = doc.getElementById('audioMode'), category = 'all';
     var current = null, queue = [], limit = PAGE_SIZE, desired = false, loading = false, failed = false, savedPosition = 0, revision = 0, lastSave = 0, loaded = false;
-    var filters = doc.getElementById('audioSearchToggle'), clear = doc.getElementById('audioClear');
+    var filters = doc.getElementById('audioSearchToggle'), modeToggle = doc.getElementById('audioModeToggle'), clear = doc.getElementById('audioClear');
     var expand = doc.getElementById('audioExpand'), nav = doc.querySelector('.tabbar');
     var compact = win.matchMedia('(max-width: 700px), (max-width: 1199px) and (max-height: 500px)');
     function selectedFilters() {
@@ -47,13 +59,18 @@
     function openFilters(open) {
       container.classList.toggle('is-searching', open);
       filters.setAttribute('aria-expanded', String(open));
-      filters.lastElementChild.textContent = open ? '收起筛选' : '搜索与筛选';
+      modeToggle.setAttribute('aria-expanded', String(open));
       selectedFilters();
     }
     filters.addEventListener('click', function () {
       var open = filters.getAttribute('aria-expanded') !== 'true';
       openFilters(open);
       if (open) search.focus();
+    });
+    modeToggle.addEventListener('click', function () {
+      var open = modeToggle.getAttribute('aria-expanded') !== 'true';
+      openFilters(open);
+      if (open) mode.focus();
     });
     clear.addEventListener('click', function () {
       search.value = ''; mode.value = 'all'; limit = PAGE_SIZE; render(); filters.focus();
@@ -85,7 +102,15 @@
     }
     win.addEventListener('resize', reserveSpace);
     reserveSpace();
-    function results() { return filtered(items, search.value, mode.value, category); }
+    var chronological = false;
+    var positions = container.dataset.order.split(',').map(Number);
+    var featured = [];
+    items.forEach(function (item, i) { featured[positions[i]] = item; });
+    function unfiltered() { return !search.value.trim() && category === 'all' && mode.value === 'all'; }
+    function results() {
+      if (!chronological && unfiltered()) return featured;
+      return filtered(items, search.value, mode.value, category);
+    }
     function duration() { return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : current ? current.duration : 0; }
     function position() { return loaded ? audio.currentTime || 0 : savedPosition; }
     function save(force) {
@@ -109,6 +134,8 @@
       dock.hidden = false; doc.body.classList.add('audio-has-player');
       title.textContent = current.title; title.href = current.href;
       dock.classList.toggle('has-error', failed);
+      dock.classList.toggle('is-playing', desired);
+      dock.style.setProperty('--played', Math.min(100, 100 * position() / (duration() || 1)) + '%');
       toggle.textContent = desired ? '暂停' : failed ? '重试' : position() > 0 ? '继续' : '播放';
       toggle.setAttribute('aria-label', desired ? '暂停' : failed ? '重试播放' : '播放');
       status.textContent = failed ? '暂时无法播放，请重试' : loading && desired ? '正在加载…' : desired ? current.modeLabel + ' · 播放中' : position() >= duration() - 0.5 && duration() > 0 ? '已听完' : position() > 0 ? '已暂停 · 可继续' : current.modeLabel;
@@ -128,7 +155,17 @@
       // outside this selection precedes its first result.
       queue = visible.map(function (entry) { return entry.id; });
       next.disabled = !nextItem();
-      list.innerHTML = visible.slice(0, limit).map(row).join('');
+      var explore = unfiltered() && visible.length && !visible[0].preview;
+      container.classList.toggle('is-filtered', !unfiltered());
+      list.innerHTML = visible.slice(0, limit).map(function (item, i) {
+        var html = row(item, i, explore && !chronological);
+        if (explore && !i && visible.length > 1) {
+          var group = '<li class="audio-group"><strong>' + (chronological ? '全部音频' : '探索主题') +
+            '</strong><button type="button" id="audioViewAll">' + (chronological ? '探索主题' : '查看全部') + '<span aria-hidden="true"> ›</span></button></li>';
+          return chronological ? group + html : html + group;
+        }
+        return html;
+      }).join('');
       count.textContent = visible.length + ' 篇'; more.hidden = visible.length <= limit; empty.hidden = visible.length > 0;
       if (!visible.length) empty.innerHTML = items.length ? '没有找到匹配的音频。试试其他关键词或筛选条件。' : '暂时没有可播放的音频。<a href="index.html">先读最新资讯</a>';
       syncRows();
@@ -159,6 +196,12 @@
     }
     function advance() { var item = nextItem(); if (item) select(item, true, 0); }
     list.addEventListener('click', function (event) {
+      if (event.target.closest('#audioViewAll')) {
+        chronological = !chronological; limit = PAGE_SIZE; render();
+        doc.getElementById('audioViewAll').focus({preventScroll:true});
+        list.scrollIntoView({block:'nearest'});
+        return;
+      }
       var button = event.target.closest('[data-audio-play]'); if (!button) return;
       var item = items.find(function (entry) { return entry.id === button.dataset.audioPlay; }); if (!item) return;
       if (current && current.id === item.id) { if (desired) pause(); else play(); return; }
@@ -179,12 +222,12 @@
     search.addEventListener('input', function () { limit = PAGE_SIZE; render(); });
     mode.addEventListener('change', function () { limit = PAGE_SIZE; render(); });
     container.querySelectorAll('[data-audio-category]').forEach(function (button) { button.addEventListener('click', function () {
-      category = button.dataset.audioCategory; limit = PAGE_SIZE;
+      category = button.dataset.audioCategory; chronological = false; limit = PAGE_SIZE;
       container.querySelectorAll('[data-audio-category]').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); }); render();
     }); });
     more.addEventListener('click', function () { limit += PAGE_SIZE; render(); });
     win.addEventListener('pagehide', function () { save(true); pause(); });
-    if (search.value || mode.value !== 'all') render();
+    render();
     var resume;
     try { resume = restored(win.localStorage.getItem(STORAGE_KEY), items); } catch (_) {}
     if (resume) { rate.value = String(resume.rate); queue = results().map(function (entry) { return entry.id; }); select(resume.item, false, resume.position); }

@@ -13,7 +13,7 @@
     return items.filter(function (item) {
       if (category && category !== 'all' && item.category !== category) return false;
       return (mode === 'all' || (mode === 'source' ? item.mode !== 'summary' : item.mode === 'summary')) && terms.every(function (term) {
-        return (item.title + ' ' + item.summary + ' ' + item.source).toLocaleLowerCase().includes(term);
+        return (item.title + ' ' + (item.shortTitle || '') + ' ' + item.summary + ' ' + item.source).toLocaleLowerCase().includes(term);
       });
     });
   }
@@ -28,12 +28,13 @@
     var label = {business:'业务应用', technology:'技术实现', industry:'行业观察'}[item.category];
     var stamp = item.date ? '<time datetime="' + escape(item.date) + '">' + escape(item.dateLabel || item.date) + '</time>' : '';
     var feature = lead && !index && !item.preview;
+    var headline = feature && item.shortTitle ? escape(item.shortTitle).replace('谈企业', '谈<br>企业') : escape(item.title);
     var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + '</div>' : '';
     return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
       '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
       '<button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false">' +
       '<span class="audio-play-symbol" aria-hidden="true">▶</span></button>' +
-      '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '">' + escape(item.title) + '</a></h2>' +
+      '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '" aria-label="' + escape(item.title) + '">' + headline + '</a></h2>' +
       '<p class="audio-description">' + escape(item.summary) + '</p>' +
       '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
       (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span class="audio-source">' + escape(item.source) + '</span>' + stamp +
@@ -133,6 +134,8 @@
       if (!current) return;
       dock.hidden = false; doc.body.classList.add('audio-has-player');
       title.textContent = current.title; title.href = current.href;
+      doc.getElementById('audioMiniTitle').textContent = current.shortTitle || current.title;
+      expand.setAttribute('aria-description', current.title);
       dock.classList.toggle('has-error', failed);
       dock.classList.toggle('is-playing', desired);
       dock.style.setProperty('--played', Math.min(100, 100 * position() / (duration() || 1)) + '%');

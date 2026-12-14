@@ -2,250 +2,301 @@
  "schema_version": 3,
  "kind": "weekly",
  "status": "ready",
- "week_id": "2026-W49",
- "period_start": "2026-11-30",
- "period_end": "2026-12-06",
- "generated_at": "2026-12-08T10:11:13.044071+08:00",
+ "week_id": "2026-W50",
+ "period_start": "2026-12-07",
+ "period_end": "2026-12-13",
+ "generated_at": "2026-12-14T22:13:44.785208+08:00",
  "mode": "ai",
  "ai_assisted": true,
  "fallback_reason": "",
- "content_fingerprint": "92cb73d1638a40f473651964dc0c2b0b512a4e6eb879554f731c0a8c19bd0590",
- "input_hash": "cfc445e016e8ced26ae94affd3411ffc58310c56a137dc7900e09b0135c20a32",
- "baseline_hash": "fc651e58e3f0a2a312a417893e599e708ab39c68c14b6d1327771bbf20b53cec",
+ "content_fingerprint": "453312429ec64681d7c0fa586eba7a3282833c02633d5081ec36ae1622c7f0d9",
+ "input_hash": "34d052f2009772a206fe26b1655e3b25ab95c9e2262b29f555d301c9b93d2ff2",
+ "baseline_hash": "c4b070012f9be76100ad708bdaf53024afa5581900507af63ae2e7e50be7c3b6",
  "prompt_version": "weekly-personal-v4",
  "signal_prompt_version": "weekly-signals-v4",
  "model": "deepseek-v4-flash",
- "public_signals_fingerprint": "f200d60df54032e1f6a9503a3b4f80a8b341f001ec9b13ea9cbd50d45acef7b1",
+ "public_signals_fingerprint": "f66ca79d03970b035cb6491f46a2d119dff26474eb6a29f2fa470255764a9943",
  "baseline": {
   "requested_weeks": 4,
   "requested_week_ids": [
+   "2026-W49",
    "2026-W48",
    "2026-W47",
-   "2026-W46",
-   "2026-W45"
+   "2026-W46"
   ],
   "available_weeks": 4,
   "available_week_ids": [
+   "2026-W49",
    "2026-W48",
    "2026-W47",
-   "2026-W46",
-   "2026-W45"
+   "2026-W46"
   ],
   "coverage": "complete"
  },
  "signals": [
   {
-   "signal_id": "query-time-semantic-composition",
-   "title": "语义层转向查询时动态组合",
+   "signal_id": "data-agent-semantic-guardrails",
+   "title": "数据Agent以语义/本体约束口径",
+   "change_type": "strengthening",
+   "confidence": "medium",
+   "confidence_reason": "Databricks与Google两家独立供应商及Aloudata第三方观点方向一致，且延续W47/W49的语义上下文主线；但均为厂商自述，缺少客户侧独立验证。",
+   "anchor": "Databricks称Genie接入SNOMED CT后原漏掉的90名患者全部可识别；Genie for Financial Services提供5个Context Engine；Google发布OKF v0.3+Apache Ossie指南约束Agent口径；Aloudata主张统计周期/去重粒度/关联路径应参与SQL编译。",
+   "mechanism": "把指标定义之外的业务背景、本体层级与计算规则前移为Agent可读的结构化约束，使口径选择与计算确定化，而非依赖模型自由推断。",
+   "baseline_comparison": "延续W47（Genie One指标口径冲突、SAP业务语义断层）与W49（Unity Catalog查询时组合指标、AWS Context、Spotter）的语义层主线，本周新增医疗本体与行业Context Engine两类结构化输入。",
+   "evidence_ids": [
+    "6db22b43b21e",
+    "da5e9c451d10",
+    "a9600b09d157",
+    "9327b52c680f"
+   ],
+   "counter_evidence": "全部为vendor_claim；行业本体对准确率的通用效果、跨行业复现性未披露，且Databricks多篇文章同源，不构成独立证据。"
+  },
+  {
+   "signal_id": "data-agent-eval-cicd-gates",
+   "title": "分析Agent引入离线评测与CI/CD门禁",
+   "change_type": "strengthening",
+   "confidence": "medium",
+   "confidence_reason": "Uber工程博客、Hex产品发布与Google AgentOps蓝图来自三个独立来源，机制指向“把Agent配置/行为变成可测试、可版本化产物”，与此前评测类证据同向。",
+   "anchor": "Uber称带技能在数仓查询测试中赢87%对比、工具错误少6倍；Hex Evals可按参考SQL校验并用thread judge审查工具调用与是否拒答；Google蓝图将BigQuery数据Agent配置导出为Git声明式JSON，经Cloud Build校验并晋级DEV/STG/PRD。",
+   "mechanism": "把Agent的提示词、技能、语义模型与数据访问配置视为可版本化、可回归测试、可发布门禁的工程产物，用参考答案与过程评审替代主观验收。",
+   "baseline_comparison": "延续W49微软Foundry优化闭环与Hex Knowledge Engine、W48 SAR双层评估与发布门禁，本周从“评测单点”扩展到CI/CD与环境晋级流水线及技能级对照实验。",
+   "evidence_ids": [
+    "c8cc6a7a2b09",
+    "5c1e86b3b6a5",
+    "e89ca4de5eec"
+   ],
+   "counter_evidence": "Uber数据为内部单一公司案例；Hex与Google均为厂商自述且处于新发布阶段，尚无第三方复现或长期维护证据。"
+  },
+  {
+   "signal_id": "agent-workload-elastic-runtime",
+   "title": "Agent工负载驱动实时弹性与在线服务合并",
    "change_type": "early_signal",
    "confidence": "low",
-   "confidence_reason": "仅 Databricks 一家厂商声明，无独立来源或客户实测；前四周虽有语义供给证据（Genie Ontology、指标视图），但均属同一供应商家族，不能构成跨来源增强。",
-   "anchor": "Databricks Unity Catalog Semantics 推出查询时连接与关系约束，指标视图可在普通 SQL 中跨多对多连接且防止度量被放大，Genie 等 Agent 可发现关系并动态组合独立治理的指标。",
-   "mechanism": "语义层不再只在建模时固化指标，而是把指标治理与单次分析范围解耦，让 Agent 在查询时按关系约束组合多个独立治理的指标视图，回答跨域问题。",
-   "baseline_comparison": "W46-W48 的语义层证据集中在 Genie Ontology、Metric Views 与指标口径统一，均来自 Databricks 自身；本周新增查询时连接与关系约束，属同一供应商的能力延续，但缺乏外部独立证据。",
+   "confidence_reason": "两项证据均为单一供应商的架构与厂商案例自述，机制相关度较高（Agent并发突发→实时弹性运行时），但缺少独立客户验证，故仅列为早期信号。",
+   "anchor": "Placer.ai迁移10天进生产、5周迁13个负载，p50延迟提升约5-6倍（18.3秒→3.2秒），成本周均降约8%，500并发p50<500毫秒；BigQuery fluid scaling称Agent负载并行查询、突发并行计算、推理时暂停再爆发，计存算解耦实现毫秒级扩缩容。",
+   "mechanism": "将AI Agent与嵌入式看板、在线分析合并到受治理的实时计算服务上，用弹性解耦运行时承接Agent的非稳态并发，替代多套预计算副本与集群编排。",
+   "baseline_comparison": "与W48“批处理数仓撑不住Agent并发”的论述、W49 WAL实时同步及基因泰克ClickHouse秒级查询指向同一压力来源，本周首次出现厂商披露的生产迁移数据与大厂弹性架构细节。",
    "evidence_ids": [
-    "885413b5acd9"
+    "9de93d13c3b8",
+    "89254e9f080b"
    ],
-   "counter_evidence": "仅 Databricks 一家厂商声明，无客户实测数据；查询时组合是否导致口径歧义或性能问题未披露。"
-  },
-  {
-   "signal_id": "shared-context-graph-for-agents",
-   "title": "共享上下文图谱成为Agent数据供给面",
-   "change_type": "early_signal",
-   "confidence": "medium",
-   "confidence_reason": "AWS Context GA 提供节点规模与 BBVA、3M 两个客户数字，但均来自 AWS 自身发布；Hex Knowledge Engine 为另一独立厂商的相邻机制，方向一致但实现不同，尚不足以判为 strengthening。",
-   "anchor": "AWS Context 正式 GA，为组织数据、业务术语和规则构建共享上下文图谱，Agent 通过 MCP 查询关系图而非仅靠提示词；内部版本覆盖 900 多万节点，BBVA 违约风险评估 Agent 准确率从 54% 提升至 89%（修正后 97%），3M 销售订单问题准确率翻倍。",
-   "mechanism": "把业务术语、规则与数据关系组织成可被 Agent 通过 MCP 查询的共享图谱，替代把上下文写进提示词或让 Agent 直接猜表关系，属于语义层向 Agent 运行时上下文供给的延伸。",
-   "baseline_comparison": "W47 SAP 提出将 ERP 字段与流程构建知识图谱、W48 OceanBase Ontos 宣称本体建模自动化，均为厂商方向性表述；本周 AWS Context 进入 GA 并给出客户数字，是同一方向首次出现可运行产品与量化锚点。",
-   "evidence_ids": [
-    "8d9da4e2dc76",
-    "f6c33f65641a"
-   ],
-   "counter_evidence": "准确率数字均为厂商自述且未说明评测方法；Hex Knowledge Engine 采用“Agent 自行沉淀知识”的不同路径，两者机制并不相同，不能互为独立验证。"
-  },
-  {
-   "signal_id": "agent-output-verifiability-loop",
-   "title": "Agent结果可验证性进入产品闭环",
-   "change_type": "early_signal",
-   "confidence": "medium",
-   "confidence_reason": "ClickHouse Schema Advisor 与 Quick BI 工程实践从不同方向指向“Agent 输出需可回放、可追溯、可审批”，但前者是厂商产品声明，后者是会议分享；两者机制相邻但不完全同一，且缺乏第三方复现。",
-   "anchor": "ClickHouse Schema Advisor 让 AI 生成的每一步附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量，推荐本身由确定性测试基于查询日志生成而非 AI；Quick BI 提出从数据到可信分析存在四个断裂点，强调结果可验证可追溯。",
-   "mechanism": "在 Agent 给出建议或答案后，用确定性回放、基准对比、SQL 留痕与人工审批构成验证闭环，把 Agent 的非确定性输出转化为可核对、可回滚的操作。",
-   "baseline_comparison": "W46-W48 已有评估裁判、发布门禁、生产流量实验等可靠性证据，但多面向通用 Agent 或模型评测；本周首次出现面向数据表优化与 BI 分析场景、以回放和 SQL 锚点为验证手段的产品级机制。",
-   "evidence_ids": [
-    "33afd1be91f5",
-    "073df10df67e"
-   ],
-   "counter_evidence": "Quick BI 为会议分享而非可验证产品功能；Schema Advisor 的“推荐由确定性测试生成”意味着 AI 角色被弱化，是否代表 Data Agent 能力增强存在解释空间。"
+   "counter_evidence": "Placer.ai是Databricks单客户案例，BigQuery为架构自述，均无独立基准；延迟与成本收益是否可归因于该机制未做对照。"
   }
  ],
- "title": "Agent上下文供给与验证闭环现新机",
- "bottom_line": "语义供给转向查询时组合与共享图谱，Agent结果验证出现回放与留痕机制，均由厂商推动，可信度待检验。",
+ "title": "Data Agent确定性内核",
+ "bottom_line": "Data Agent竞争重点从生成SQL转向三重确定性：语义口径约束、评测门禁、弹性运行时，前两者需纳入方案评估。",
  "for_you": [
   {
-   "signal_id": "query-time-semantic-composition",
-   "priority": "继续观察",
-   "insight": "语义层把指标治理与单次查询范围分开，Agent可按关系约束在查询时组合多个独立治理的指标，跨域问题不必预先建模。这触及数据Agent如何在业务上下文中取数与组合口径，但只有一家厂商声明，缺少客户实测的口径一致性证据，也无性能披露。",
-   "why_it_matters": "若查询时组合成立，Agent不必为每个跨域问题重建指标视图，指标治理与Agent推理可解耦；权限与口径边界需前移到关系约束层，这会改变你设计Agent取数链路时对语义层的依赖方式。",
-   "action": "先看Databricks相关文档，确认关系约束能表达哪些权限与业务规则、能否覆盖你常见的多对多连接场景；暂时无需安排测试，等出现非厂商客户案例再评估。"
-  },
-  {
-   "signal_id": "shared-context-graph-for-agents",
+   "signal_id": "data-agent-semantic-guardrails",
    "priority": "安排测试",
-   "insight": "共享上下文图谱把业务术语、规则与数据关系组织成Agent可查询的结构，经MCP取关系而非靠提示词猜表。AWS给出节点规模与两个客户数字，Hex走让Agent自行沉淀知识的另一条路，机制不同，不能互为验证，准确率也未说明评测方法。",
-   "why_it_matters": "数据Agent的上下文供给从提示词转向可查询图谱，业务上下文与权限可直接作为图上的约束，与你关注的落地方式直接相关，也决定Agent能否复用同一份组织级语义。",
-   "action": "挑一个跨表取数场景，对比图谱查询与提示词注入的准确率和可解释差异，重点记录口径冲突次数与权限越界情况，形成可复用的测试记录。"
+   "insight": "把本体层级与计算规则前移为Agent可读的结构化约束，使口径选择确定化，而非依赖模型自由推断。Databricks称接入SNOMED CT后原漏掉的90名患者全部可识别，金融方案提供5个Context Engine；Google发布OKF v0.3与指南约束Agent口径，Aloudata主张统计周期、去重粒度、关联路径参与SQL编译。对你，这直接关系数据Agent的业务上下文与口径一致性。",
+   "why_it_matters": "你关注的权限与业务上下文正是此类约束的落点：本体与计算规则决定了Agent能否在正确粒度上取数。近期证据仍以厂商自述为主，缺乏客户侧独立验证与跨行业复现，不能据此判断准确率提升的通用幅度。",
+   "action": "选一个口径冲突明确的指标，用本体或计算规则约束重跑同组问题，与自由推断结果对照，记录口径一致性差异。"
   },
   {
-   "signal_id": "agent-output-verifiability-loop",
-   "priority": "继续观察",
-   "insight": "Agent输出后可借确定性回放、SQL留痕和基准对比核对：ClickHouse把推荐交给基于查询日志的确定性测试，AI只负责生成带精确SQL的步骤；Quick BI从工程实践指出分析结果需可追溯。两者都不是第三方复现，Quick BI更非可验证产品功能。",
-   "why_it_matters": "数据Agent的可信度取决于结果能否回放核对，这对评测方法有直接参考：把SQL锚点、基准对比和人工审批纳入验收，而非只看答案对错，也让权限与业务上下文在验证环节可查。",
-   "action": "可在自有Agent评测里加入SQL留痕与回放对比项，记录每次推荐的扫描行数与耗时差异；暂无对应产品可测，先固化方法并观察后续是否出现可试用版本。"
+   "signal_id": "data-agent-eval-cicd-gates",
+   "priority": "安排测试",
+   "insight": "把Agent的提示词、技能、语义模型与数据访问配置变成可版本化、可回归测试、可发布门禁的工程产物，用参考SQL与过程评审替代主观验收。Uber称带技能在数仓查询测试中赢87%对比、工具错误少6倍；Hex Evals可按参考SQL校验并审查工具调用与是否拒答；Google蓝图将BigQuery数据Agent配置导出为Git声明式JSON，经校验后晋级DEV/STG/PRD。",
+   "why_it_matters": "你关注的评测方法由此从单点评测扩展到环境晋级流水线与技能级对照实验。但Uber为内部单一公司案例，Hex与Google均为厂商自述且处于新发布阶段，尚无第三方复现或长期维护证据。",
+   "action": "挑一个高频分析问题集，先建立参考SQL与拒答用例作为回归基线，再决定是否引入版本化配置与发布门禁。"
   }
  ],
- "what_not_to_overread": "三条信号都来自厂商或会议分享，AWS准确率提升与Databricks查询时组合都没有外部复现，不能据此判断数据Agent的上下文供给或验证能力已普遍成熟，也不代表你当前项目需立即调整架构。",
- "uncertainty": "语义层与图谱证据几乎全为厂商自述，查询时组合是否带来新的口径歧义、共享图谱在真实跨域分析中是否减少冲突，均无独立评测；ClickHouse方案弱化AI角色，能否算Agent能力增强仍有解释空间。",
- "next_week_question": "是否出现非厂商来源的客户案例，验证共享上下文图谱与查询时指标组合确实减少口径冲突？",
+ "what_not_to_overread": "两项信号confidence均为medium且多为厂商自述，Databricks多篇文章同源；弹性运行时仅为低置信度早期信号，不应据此推断Agent并发承载能力或成本收益已被验证。",
+ "uncertainty": "多数证据来自Databricks与Google单一供应商，缺乏客户侧独立复现、跨厂商可比基准，以及行业本体与Context Engine对准确率提升的通用性证据。",
+ "next_week_question": "下周是否出现非Databricks/Google来源的客户独立验证，或口径一致性与评测门禁带来可量化提升的对照案例？",
  "evidence_index": [
   {
-   "event_id": "885413b5acd9",
-   "title": "Databricks Unity Catalog语义层支持查询时组合指标"
+   "event_id": "6db22b43b21e",
+   "title": "Google发布OKF+Apache Ossie指南：为业务指标补齐语义模型上下文"
   },
   {
-   "event_id": "8d9da4e2dc76",
-   "title": "AWS Context正式GA：为业务Agent提供共享上下文图谱"
+   "event_id": "da5e9c451d10",
+   "title": "Genie Agents 接入 SNOMED CT 等行业本体，提升队列筛选准确率"
   },
   {
-   "event_id": "f6c33f65641a",
-   "title": "Hex 推出 Knowledge Engine：让分析 Agent 的上下文管理可观测"
+   "event_id": "a9600b09d157",
+   "title": "Databricks推出面向金融行业的Genie解决方案"
   },
   {
-   "event_id": "33afd1be91f5",
-   "title": "ClickHouse 如何打造可信赖的 Schema Advisor 生产表优化 AI Agent"
+   "event_id": "9327b52c680f",
+   "title": "从黎曼猜想到指标语义层：AI问数的确定性内核"
   },
   {
-   "event_id": "073df10df67e",
-   "title": "Quick BI数据分析智能体生产落地：语义、权限与可验证性的工程实践"
+   "event_id": "c8cc6a7a2b09",
+   "title": "Uber如何评测Agent技能是否真正提升效果"
+  },
+  {
+   "event_id": "5c1e86b3b6a5",
+   "title": "Hex 推出 Evals：为分析 Agent 建立可评测的测试体系"
+  },
+  {
+   "event_id": "e89ca4de5eec",
+   "title": "为BigQuery数据Agent构建CI/CD流水线"
   }
  ],
  "items": [
   {
-   "event_id": "885413b5acd9",
-   "title": "Databricks Unity Catalog语义层支持查询时组合指标",
-   "summary": "Databricks 在 Unity Catalog Semantics 中推出两项新功能：查询时连接（query-time joins）允许指标视图在普通 SQL 中与其他指标视图、表和视图连接，即使跨多对多连接，SQL 引擎也会保护度量不被连接操作复制放大；关系约束（relationship constraints）让建模者用 SQL 信息约束定义指标视图之间的关系，Agent 和 BI 工具可发现这些关系并据此生成连接。这使指标治理与单次分析范围解耦，Genie 等 AI Agent 可在查询时动态组合独立治理的指标来回答跨域业务问题。",
-   "category": "platform",
+   "event_id": "6db22b43b21e",
+   "title": "Google发布OKF+Apache Ossie指南：为业务指标补齐语义模型上下文",
+   "summary": "Google Cloud 发布 OKF v0.3 的首个用例指南，演示如何将 Open Knowledge Format（OKF）与开源语义模型交换格式 Apache Ossie（原 OSI）配合使用。核心观点是语义模型负责精确计算口径，OKF 补充指标定义缘由、易误导的拆分维度、隐私限制字段与审批人等上下文和护栏，从而约束 Agent 在口径不明时的自由发挥。文中提出业务知识的三级严谨度：无数字的业务背景、仅有文字描述的口径、以及在语义模型中精确定义的口径，其中“描述型指标”最易被 Agent 自行编造关联与阈值。",
+   "category": "agent",
+   "source": "Google Cloud Data Analytics Blog",
+   "source_family": "googleclouddataanalytics",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://cloud.google.com/blog/products/data-analytics/using-okf-with-apache-ossie-to-model-business-metrics",
+   "published": "2026-12-10T08:00:00+08:00",
+   "heat": 43,
+   "importance": 76,
+   "vendors": [
+    "Google",
+    "Google Cloud"
+   ],
+   "topics": [
+    "语义层",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W50"
+  },
+  {
+   "event_id": "da5e9c451d10",
+   "title": "Genie Agents 接入 SNOMED CT 等行业本体，提升队列筛选准确率",
+   "summary": "Databricks 官方博客介绍如何将 SNOMED CT 等医学行业本体集成到 Genie Agents 中。文中以 MedTech 厂商筛选腹部癌症患者队列为例：未接入本体时 Agent 漏掉全部 90 名应纳入患者，接入 SNOMED CT 后能识别腹部恶性肿瘤的所有子类型。博客量化了本体对准确率与 F1 的影响，说明仅有 SQL 生成能力不足以解决语义定义缺失问题。",
+   "category": "agent",
    "source": "Databricks Blog",
    "source_family": "databricks",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/beyond-semantic-model-composable-metrics-ai-agents",
-   "published": "2026-12-04T05:17:56+08:00",
+   "source_url": "https://www.databricks.com/blog/power-genie-agents-snomed-ct-and-other-industry-ontologies",
+   "published": "2026-12-11T06:00:00+08:00",
    "heat": 44,
-   "importance": 70,
+   "importance": 71,
    "vendors": [
     "Databricks"
-   ],
-   "topics": [
-    "语义层",
-    "Data Agent"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W49"
-  },
-  {
-   "event_id": "8d9da4e2dc76",
-   "title": "AWS Context正式GA：为业务Agent提供共享上下文图谱",
-   "summary": "AWS宣布AWS Context正式可用，该服务会为组织的数据、业务术语和规则构建共享上下文图谱，让Agent通过MCP工具查询这张关系图，而不是只依赖手写提示词。对符合条件的第一方数据库和分析服务，图谱的创建与存储不额外收费；回答继承调用者的IAM权限，并可追溯到来源。AWS称内部版本已运行一年多、覆盖900多万节点；BBVA的违约风险评估Agent准确率从54%提升至89%（修正后达97%），3M在销售订单问题上的准确率翻倍。",
-   "category": "platform",
-   "source": "InfoQ（AI/数据工程）",
-   "source_family": "infoq",
-   "source_type": "media_report",
-   "source_count": 1,
-   "source_url": "https://www.infoq.com/news/2026/12/aws-context-ga/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
-   "published": "2026-12-03T02:14:00+08:00",
-   "heat": 39,
-   "importance": 68,
-   "vendors": [
-    "AWS",
-    "Amazon Bedrock"
-   ],
-   "topics": [
-    "语义层",
-    "Data Agent"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W49"
-  },
-  {
-   "event_id": "f6c33f65641a",
-   "title": "Hex 推出 Knowledge Engine：让分析 Agent 的上下文管理可观测",
-   "summary": "Hex 产品团队介绍其新构建的 Knowledge Engine，一个自学习系统，旨在降低分析 Agent 的上下文管理负担。文章区分了“上下文”（数据团队撰写的文档、模型、字段定义）与“知识”（Agent 在处理数据与上下文过程中自行发现并沉淀的内容），并以“本季度各细分市场 MQL 表现如何”为例，演示知识如何从一小段上下文出发、最终进入 Knowledge Engine 生成的知识图谱。该系统把 Agent 的数十项决策转化为可检索的知识，提升效率并保证回答一致性，同时为数据团队提供可观测性，帮助判断哪些上下文需人工维护、哪些存在缺口。",
-   "category": "agent",
-   "source": "Hex Blog",
-   "source_family": "hex",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://hex.tech/blog/what-is-knowledge-for-data-agents/",
-   "published": "2026-12-02T08:00:00+08:00",
-   "heat": 37,
-   "importance": 67,
-   "vendors": [
-    "Hex"
    ],
    "topics": [
     "Data Agent",
     "语义层"
    ],
    "body_review_required": false,
-   "week_id": "2026-W49"
+   "week_id": "2026-W50"
   },
   {
-   "event_id": "33afd1be91f5",
-   "title": "ClickHouse 如何打造可信赖的 Schema Advisor 生产表优化 AI Agent",
-   "summary": "ClickHouse 推出 Schema Advisor，从表监控页的推荐出发，支持影响分析、沙箱基准测试与部署全流程。AI 生成的每一步都附带精确 SQL，通过回放高频查询对比查询耗时、扫描行数与数据读取量。Schema 变更分全表重建（建新表、迁移、校验后用 EXCHANGE TABLES 零停机切换）和 ALTER 直接生效两类，每步均需人工审批。推荐本身由确定性测试基于查询日志生成而非 AI，以避免幻觉。",
+   "event_id": "a9600b09d157",
+   "title": "Databricks推出面向金融行业的Genie解决方案",
+   "summary": "Databricks发布Genie for Financial Services，这是Genie for Industries系列的首个行业方案，在Databricks Marketplace上提供五个Genie Context Engine，覆盖信用风险、财务与资金管理、反洗钱、保险承保和投资研究工作流。每个Context Engine将Genie Agent与行业本体结合，可映射到企业自身的定义与受治理数据，确保答案可追溯到经过验证的流程和源数据。该系列后续将于2027年1月扩展至制造、零售、医疗和生命科学行业，并配套前置部署工程服务支持快速部署与定制。",
    "category": "platform",
-   "source": "ClickHouse Blog",
-   "source_family": "clickhouse",
+   "source": "Databricks Blog",
+   "source_family": "databricks",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://clickhouse.com/blog/how-we-built-an-ai-agent-you-can-trust-with-your-production-tables",
-   "published": "2026-11-30T23:00:00+08:00",
-   "heat": 42,
-   "importance": 85,
+   "source_url": "https://www.databricks.com/blog/genie-for-financial-services",
+   "published": "2026-12-10T23:00:33+08:00",
+   "heat": 41,
+   "importance": 67,
    "vendors": [
-    "ClickHouse"
+    "Databricks"
+   ],
+   "topics": [
+    "Data Agent",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W50"
+  },
+  {
+   "event_id": "9327b52c680f",
+   "title": "从黎曼猜想到指标语义层：AI问数的确定性内核",
+   "summary": "文章借11月20日Levent Alpoge与Claude合作、借助Lean形式化验证系统证明黎曼猜想的热点，说明大模型负责生成探索、确定性内核负责规则校验的分工。作者把这一结构映射到企业AI问数：即便维护了指标定义，两套方案对同一指标仍可能算出不同结果，例如活跃会员按门店统计后再按区域汇总时去重粒度出错。结论是指标语义层应把统计周期、业务限定、实体主键、去重粒度和关联路径变成参与SQL编译的结构化规则，Agent负责问准、语义引擎负责算对与安全。",
+   "category": "agent",
+   "source": "Aloudata 博客",
+   "source_family": "aloudata",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://aloudata.com/blogs/riemann-hypothesis-and-semantic-layer",
+   "published": "2026-12-07T14:43:33+08:00",
+   "heat": 34,
+   "importance": 67,
+   "vendors": [
+    "Aloudata"
+   ],
+   "topics": [
+    "ChatBI",
+    "语义层"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W50"
+  },
+  {
+   "event_id": "c8cc6a7a2b09",
+   "title": "Uber如何评测Agent技能是否真正提升效果",
+   "summary": "Uber工程团队介绍了其Agent技能评测方法：在隔离环境中用相同提示分别带技能和不带技能运行，由不知情的评审模型对比择优。在数据仓库查询技能测试中，带技能的答案赢得87%的对比，不带技能时工具调用多13%、工具错误多6倍、耗时多31%。Uber还通过移除部分指令测试技能的哪些部分仍然有效，并区分“答案是否更好”与“Agent是否真正遵循流程”。公司共享目录已有超5000个技能，其中约100个属于全公司默认启用层级，团队技能只需一次同行评审和CI检查即可发布。",
+   "category": "agent",
+   "source": "InfoQ（AI/数据工程）",
+   "source_family": "infoq",
+   "source_type": "media_report",
+   "source_count": 1,
+   "source_url": "https://www.infoq.com/news/2026/12/uber-agent-skills/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-12-09T19:40:00+08:00",
+   "heat": 45,
+   "importance": 84,
+   "vendors": [
+    "Uber"
+   ],
+   "topics": [
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W50"
+  },
+  {
+   "event_id": "5c1e86b3b6a5",
+   "title": "Hex 推出 Evals：为分析 Agent 建立可评测的测试体系",
+   "summary": "Hex 发布 Evals 功能，让数据团队为分析 Agent 构建测试用例，可按参考 SQL 校验答案，也可通过 thread judge 审查整个对话中 Agent 调用的工具、语义模型与行为。它强调评分对象不只是最终数字，还包括推理过程、是否主动澄清、是否识别数据差异、是否在上下文不足时拒答。适用于不能出错的业务问题，其余场景可借助 Knowledge Engine 观察 Agent 的推理过程。",
+   "category": "agent",
+   "source": "Hex Blog",
+   "source_family": "hex",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://hex.tech/blog/evals/",
+   "published": "2026-12-08T08:00:00+08:00",
+   "heat": 33,
+   "importance": 64,
+   "vendors": [
+    "Hex"
+   ],
+   "topics": [
+    "ChatBI",
+    "Data Agent"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W50"
+  },
+  {
+   "event_id": "e89ca4de5eec",
+   "title": "为BigQuery数据Agent构建CI/CD流水线",
+   "summary": "Google Cloud 博客介绍了一套 AgentOps 蓝图：将 BigQuery Conversational Analytics 的无代码数据 Agent 配置导出为 Git 中的声明式 JSON 产物，结合 Conversational Analytics API 与 Cloud Build 触发器，实现配置校验、在 DEV/STG/PRD 环境间晋级以及注册到 Agent Registry 供多 Agent 发现。文章指出手工在控制台维护生产 Agent 会导致环境间配置漂移、未测试的提示词或 schema 变更以及数据访问控制不一致。",
+   "category": "agent",
+   "source": "Google Cloud Data Analytics Blog",
+   "source_family": "googleclouddataanalytics",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://cloud.google.com/blog/products/data-analytics/how-to-build-cicd-pipelines-for-bigquery-data-agents",
+   "published": "2026-12-08T08:00:00+08:00",
+   "heat": 37,
+   "importance": 73,
+   "vendors": [
+    "Google",
+    "Google Cloud",
+    "BigQuery"
    ],
    "topics": [
     "Data Agent",
     "平台AI化"
    ],
    "body_review_required": false,
-   "week_id": "2026-W49"
-  },
-  {
-   "event_id": "073df10df67e",
-   "title": "Quick BI数据分析智能体生产落地：语义、权限与可验证性的工程实践",
-   "summary": "阿里云Quick BI高级技术专家王璟尧在AICon 2026分享数据分析智能体从Demo走向企业生产的工程实践，指出Demo准确率90%与生产可信之间横亘语义歧义、权限约束、幻觉与结果不可验证等鸿沟。文章提出从数据到可信分析存在接入不等于可用、可用不等于找对、找对不等于理解对、理解对不等于分析可信四个断裂点，需构建理解业务、守住权限、结果可验证可追溯的工程体系。Quick BI产品自2016年敏捷BI演进至2026年AI-Native BI，强调语义层是Agent的数据供给面。",
-   "category": "agent",
-   "source": "InfoQ 中文",
-   "source_family": "infoq",
-   "source_type": "media_report",
-   "source_count": 1,
-   "source_url": "https://www.infoq.cn/article/aQa7Yav6GZICg5KhihtW?utm_source=rss&utm_medium=article",
-   "published": "2026-12-03T03:47:37+08:00",
-   "heat": 43,
-   "importance": 76,
-   "vendors": [
-    "阿里云",
-    "Quick BI"
-   ],
-   "topics": [
-    "Data Agent",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W49"
+   "week_id": "2026-W50"
   }
  ],
  "candidate_count": 60

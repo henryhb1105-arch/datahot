@@ -1,8 +1,8 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-13T04:36:25.573877+00:00
-- 本轮原始发现：12
-- 未收录文章候选：43
+- 生成时间：2026-12-14T14:13:42.851731+00:00
+- 本轮原始发现：13
+- 未收录文章候选：44
 - 新信源候选：109
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
@@ -10,7 +10,7 @@
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 0 条
+- hn_official: ok · 1 条
 - accepted_link_graph: ok · 12 条
 
 ## 优先检查的新信源
@@ -19,6 +19,7 @@
 - **www.snowflake.com** · PROBATION · 5 篇 · accepted_link_graph
 - **www-cdn.anthropic.com** · PROBATION · 2 篇 · accepted_link_graph
 - **www.uber.com** · PROBATION · 2 篇 · accepted_link_graph
+- **philipotoole.com** · PROBATION · 2 篇 · hn
 - **www.imf.org** · PROBATION · 1 篇 · accepted_link_graph
 - **cdn.sanity.io** · PROBATION · 1 篇 · accepted_link_graph
 - **4906807.fs1.hubspotusercontent-na1.net** · PROBATION · 1 篇 · accepted_link_graph
@@ -29,12 +30,11 @@
 - **openrouter.ai** · PROBATION · 1 篇 · hn
 - **progrium.github.io** · PROBATION · 1 篇 · hn
 - **fosscomics.com** · PROBATION · 1 篇 · hn
-- **careersatdoordash.com** · PROBATION · 1 篇 · accepted_link_graph
 
 ## 现有信源健康提醒
 
-- **Hex Blog** · DEGRADED · 连续失败 5 次
-- **Visier Blog** · DEGRADED · 连续失败 120 次
+- **Hex Blog** · DEGRADED · 连续失败 8 次
+- **Visier Blog** · DEGRADED · 连续失败 123 次
 
 ## 优先检查的文章
 

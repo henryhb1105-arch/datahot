@@ -1,16 +1,16 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-15T14:12:29.641392+00:00
-- 本轮原始发现：12
-- 未收录文章候选：44
-- 新信源候选：109
+- 生成时间：2026-12-16T21:20:16.046293+00:00
+- 本轮原始发现：13
+- 未收录文章候选：43
+- 新信源候选：110
 - 已收录链接去重：0
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 0 条
+- hn_official: ok · 1 条
 - accepted_link_graph: ok · 12 条
 
 ## 优先检查的新信源
@@ -24,17 +24,17 @@
 - **cdn.sanity.io** · PROBATION · 1 篇 · accepted_link_graph
 - **4906807.fs1.hubspotusercontent-na1.net** · PROBATION · 1 篇 · accepted_link_graph
 - **www.deloitte.com** · PROBATION · 1 篇 · accepted_link_graph
-- **www.reuters.com** · PROBATION · 1 篇 · hn
 - **www.vldb.org** · PROBATION · 1 篇 · accepted_link_graph
 - **betterdatacenterproject.com** · PROBATION · 1 篇 · hn
 - **openrouter.ai** · PROBATION · 1 篇 · hn
 - **progrium.github.io** · PROBATION · 1 篇 · hn
 - **fosscomics.com** · PROBATION · 1 篇 · hn
+- **careersatdoordash.com** · PROBATION · 1 篇 · accepted_link_graph
 
 ## 现有信源健康提醒
 
-- **Hex Blog** · DEGRADED · 连续失败 9 次
-- **Visier Blog** · DEGRADED · 连续失败 124 次
+- **Visier Blog** · DEGRADED · 连续失败 126 次
+- **极客公园** · DEGRADED · 连续失败 3 次
 
 ## 优先检查的文章
 
@@ -44,7 +44,6 @@
 - [Restricting AI agents in mobile operating systems platforms from capturing data](https://signal.org/blog/protecting-your-privacy) · hn
 - [Nvidia partners with SpaceX to launch datacenters into space](https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880) · hn
 - [ATProto's private data protocol is now in beta](https://atproto.com/blog/the-spaces-public-beta-is-now-live) · hn
-- [Italy fines Meta $887M over Android users' data access](https://www.reuters.com/world/italy-fines-meta-887-million-over-android-users-data-access-2026-11-14) · hn
 - [PostgreSQL 19](https://www.postgresql.org/docs/release/19.0) · hn
 - [Nearly 2B credentials exposed in a publicly accessible database](https://www.expressvpn.com/research/2billion-credentials-exposed) · hn
 - [Minipg: PostgreSQL as a Single Executable](https://progrium.github.io/minipg) · hn
@@ -54,6 +53,7 @@
 - [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [FBI reportedly investigating apparent hack of its criminal database](https://www.bbc.com/news/articles/cvze7de86pk3o) · hn
 - [Pete warden on local AI, open models, voice interfaces, the future of hardware](https://thedataexchange.media/pete-warden-moonshine) · hn
+- [Redis confirms breach: 8.4 MB of backups from 26 customer databases taken](https://redis.io/blog/security-incident-redis-development-systems-122026) · hn
 - [F-22 Next-Generation micro–Data Transfer Cartridge (mDTC)](https://sam.gov/workspace/contract/opp/8948e8601e964c6aba9c801eee16b1be/view) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
 - [Show HN: Fast deterministic natural language search for OpenStreetMap data](https://hippomaps.ch/?q=cafes+by+the+Limmat+100+m+from+the+lake+in+zurich) · hn

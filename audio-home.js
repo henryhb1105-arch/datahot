@@ -24,12 +24,24 @@
       return {item:item, position:Math.max(0, Math.min(Number(saved.position) || 0, Math.max(0, item.duration - 1))), rate:[1, 1.2, 1.5, 2].includes(Number(saved.rate)) ? Number(saved.rate) : 1};
     } catch (_) { return null; }
   }
+  function timestamp(item) {
+    if (item.dateNote) return '<span class="audio-date-note">' + escape(item.displayDate) + '</span>';
+    return item.date ? '<time datetime="' + escape(item.date) + '" title="' + escape(item.dateInfo) + '" aria-label="' + escape(item.dateInfo) + '">' + escape(item.displayDate) + '</time>' : '';
+  }
+  function originalLink(item) {
+    if (!item.original) return '';
+    try {
+      var url = new URL(item.original);
+      if (!/^https?:$/.test(url.protocol) || url.username || url.password) return '';
+    } catch (_) { return ''; }
+    return '<a class="audio-original" href="' + escape(item.original) + '" target="_blank" rel="noopener noreferrer" aria-label="' +
+      '打开原文：' + escape(item.title) + '">原文 ↗</a>';
+  }
   function row(item, index, lead) {
     var label = {business:'业务应用', technology:'技术实现', industry:'行业观察'}[item.category];
-    var stamp = item.date ? '<time datetime="' + escape(item.date) + '">' + escape(item.dateLabel || item.date) + '</time>' : '';
     var feature = lead && !index && !item.preview;
     var headline = feature && item.shortTitle ? escape(item.shortTitle).replace('谈企业', '谈<br>企业') : escape(item.title);
-    var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + '</div>' : '';
+    var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + timestamp(item) + '</div>' : '';
     return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
       '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
       '<button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false">' +
@@ -37,7 +49,7 @@
       '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '" aria-label="' + escape(item.title) + '">' + headline + '</a></h2>' +
       '<p class="audio-description">' + escape(item.summary) + '</p>' +
       '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
-      (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span class="audio-source">' + escape(item.source) + '</span>' + stamp +
+      (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span class="audio-source">' + escape(item.source) + '</span>' + (feature ? '' : timestamp(item)) + originalLink(item) +
       (item.preview ? '<span>会议预告</span>' : '') + '<a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
   }
   function boot(win) {
@@ -192,6 +204,7 @@
     function fail() { failed = true; desired = false; loading = false; audio.pause(); save(true); sync(); }
     function select(item, autoplay, positionValue) {
       save(true); desired = false; revision += 1; audio.pause(); current = item; failed = false; loading = false; loaded = false;
+      doc.getElementById('audioOrigin').innerHTML = timestamp(item) + originalLink(item);
       savedPosition = Number(positionValue) || 0; audio.src = item.audio; audio.playbackRate = Number(rate.value); sync();
       if (win.navigator.mediaSession && win.MediaMetadata) { try { win.navigator.mediaSession.metadata = new win.MediaMetadata({title:item.title,artist:item.source,album:'DataHot'}); } catch (_) {} }
       save(true);

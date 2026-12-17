@@ -12,6 +12,22 @@ module.exports = async function (context, base, out, width) {
   assert.equal(media.length, 0, 'Browsing the library must not preload MP3 assets');
   const catalog = await page.locator('#audioCatalog').textContent().then(JSON.parse);
   assert(catalog.length > 0);
+  async function checkSource(locator, item) {
+    if (item.date) {
+      assert(await locator.locator('time,.audio-date-note').isVisible());
+      assert.equal(await locator.locator('time,.audio-date-note').textContent(), item.displayDate);
+    }
+    const link = locator.locator('.audio-original');
+    if (!item.original) return assert.equal(await link.count(), 0);
+    assert(await link.isVisible());
+    assert.equal(await link.getAttribute('href'), item.original);
+    assert.equal(await link.getAttribute('target'), '_blank');
+    assert(await link.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), 'Original link should be directly tappable');
+  }
+  await checkSource(page.locator('.audio-row').first(), catalog[0]);
   assert.equal(await page.locator('.audio-lead').count(), catalog[0].preview ? 0 : 1);
   assert.equal(await page.locator('.audio-row').first().getAttribute('data-audio-id'), catalog[0].id);
   const topics = ['business','technology','industry'].map(category => catalog.slice(1).find(item => item.category === category && !item.preview)).filter(Boolean);
@@ -58,6 +74,7 @@ module.exports = async function (context, base, out, width) {
     assert(icon.target >= 44, 'Keep a full touch target around the symbol');
   }
   const id = await page.locator('.audio-row.is-current').getAttribute('data-audio-id');
+  await checkSource(page.locator('#audioOrigin'), catalog.find(item => item.id === id));
   for (const category of ['business', 'technology', 'industry', 'all']) {
     await page.locator(`[data-audio-category="${category}"]`).click();
     assert.equal(await page.locator('.audio-lead').count(), category === 'all' && !catalog[0].preview ? 1 : 0);
@@ -146,6 +163,8 @@ module.exports = async function (context, base, out, width) {
   await page.locator('#audioNext').click();
   await page.waitForFunction(old => JSON.parse(localStorage.getItem('dh_audio_resume_v1')).id !== old, id);
   await page.locator('#audioToggle').click();
+  const nextId = await page.evaluate(() => JSON.parse(localStorage.getItem('dh_audio_resume_v1')).id);
+  await checkSource(page.locator('#audioOrigin'), catalog.find(item => item.id === nextId));
   for (const suffix of ['index.html','?q=Snowflake','#timeline']) {
     await page.goto(base+suffix, {waitUntil:'networkidle'});
     assert(!page.url().includes('audio.html'), 'Existing explicit reading route remains readable');

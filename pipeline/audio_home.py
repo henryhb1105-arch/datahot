@@ -3,9 +3,10 @@ import html
 import json
 import math
 import re
-from datetime import datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 
+from article_time import article_time
 from talk_preview import is_talk_preview, is_untranslated
 
 AUDIO_PATH = re.compile(r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$")
@@ -34,6 +35,29 @@ def audio_category(event):
     return "technology"
 
 
+def original_url(value):
+    if not isinstance(value, str) or re.search(r'[\s\x00-\x1f\x7f\\]', value):
+        return ""
+    try:
+        url = urlsplit(value)
+        if url.scheme in ("http", "https") and url.hostname and url.username is None:
+            _ = url.port  # reject invalid ports
+            return value
+    except ValueError:
+        pass
+    return ""
+
+
+def article_info(event, primary):
+    stamp = article_time(event)
+    return {
+        "original": original_url(primary.get("link")), "date": stamp.day,
+        "dateLabel": stamp.full.rsplit(" ", 1)[0] if stamp.day and not event.get("source_date_label") else stamp.full,
+        "dateInfo": stamp.full, "displayDate": stamp.compact,
+        "dateNote": bool(event.get("source_date_label") or not stamp.day),
+    }
+
+
 def catalog(events, manifest, site_root):
     records = []
     for event in events:
@@ -55,12 +79,6 @@ def catalog(events, manifest, site_root):
             continue
         items = event.get("items") or []
         primary = next((entry for entry in items if entry.get("id") == event.get("primary_item_id")), None) or (items[0] if items else {})
-        date = event.get("published") or primary.get("published") or event.get("first_seen") or ""
-        date_label = ""
-        try:
-            date_label = datetime.fromisoformat(date.replace("Z", "+00:00")).strftime("%Y-%m-%d")
-        except (ValueError, TypeError):
-            pass
         mode = item.get("narration_mode")
         mode = mode if mode in MODE_LABELS else "summary"
         # Editorial audio headline. Keep the original for search and the article.
@@ -70,7 +88,7 @@ def catalog(events, manifest, site_root):
             "id": event_id, "title": title, "category": audio_category(event),
             "summary": str(event.get("zh_summary") or event.get("reason") or "").strip(),
             "source": str(primary.get("source") or "DataHot"),
-            "date": date_label, "dateLabel": "原文 " + date_label if (event.get("published") or primary.get("published")) else "收录 " + date_label,
+            **article_info(event, primary),
             "preview": is_talk_preview(event), "untranslated": is_untranslated(event),
             "duration": round(duration), "mode": mode, "modeLabel": MODE_LABELS[mode],
             "audio": path, "href": "e/" + event_id + ".html",
@@ -125,8 +143,15 @@ def row(item, index=0):
     if lead and item.get('shortTitle'):
         headline = e(item['shortTitle']).replace("谈企业", "谈<br>企业")
     label = CATEGORIES[category]
-    kicker = f'<div class="audio-kicker">今日精选　/　{label}</div>' if lead else ''
-    stamp = f'<time datetime="{e(item["date"])}">{e(item["dateLabel"])}</time>' if item.get('date') else ''
+    stamp = (f'<time datetime="{e(item["date"])}" title="{e(item["dateInfo"])}" aria-label="{e(item["dateInfo"])}">{e(item["displayDate"])}</time>' if item.get('date') else '')
+    if item.get("dateNote"):
+        stamp = f'<span class="audio-date-note">{e(item["displayDate"])}</span>'
+    kicker = f'<div class="audio-kicker">今日精选　/　{label}{stamp}</div>' if lead else ''
+    if lead:
+        stamp = ""
+    if item.get("original"):
+        stamp += (f'<a class="audio-original" href="{e(item["original"])}" target="_blank" rel="noopener noreferrer" '
+                 f'aria-label="打开原文：{e(item["title"])}">原文 ↗</a>')
     return f'''<li class="audio-row{' audio-lead' if lead else ''}" data-audio-id="{e(item['id'])}">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-{'lead' if lead else category}"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
@@ -179,9 +204,9 @@ def body(records, asset_version):
   </section>
 </main>
 <section class="audio-dock" id="audioDock" aria-label="当前播放" hidden>
-  <div class="audio-dock-inner"><div class="audio-now"><a id="audioNowTitle" href="index.html"></a><p id="audioStatus" role="status" aria-live="polite"></p></div>
+  <div class="audio-dock-inner"><div class="audio-now"><a id="audioNowTitle" href="index.html"></a><div class="audio-credit"><span id="audioClock" aria-hidden="true"></span><span id="audioOrigin"></span></div><p id="audioStatus" role="status" aria-live="polite"></p></div>
   <div class="audio-controls"><button type="button" id="audioBack" aria-label="后退15秒">−15<span aria-hidden="true">秒</span></button><button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button><button type="button" id="audioNext" aria-label="播放下一篇"><span class="audio-next-text">下一篇</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v16l12-8z"/><rect x="17" y="4" width="2.5" height="16" rx="1.25"/></svg></button><label class="audio-rate"><span class="audio-sr">播放速度</span><select id="audioRate" aria-label="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
-  <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioRate audioTimeline"><span class="audio-mini"><span id="audioMiniTitle"></span><span id="audioClock" aria-hidden="true"></span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+  <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioRate audioTimeline"><span class="audio-mini"><span id="audioMiniTitle"></span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
   <div class="audio-timeline" id="audioTimeline"><span id="audioElapsed">0:00</span><input id="audioProgress" type="range" min="0" max="1" value="0" step="1" aria-label="播放进度"><span id="audioDuration">0:00</span></div>
   <audio id="audioElement" preload="none"></audio></div>
 </section>

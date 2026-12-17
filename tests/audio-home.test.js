@@ -39,3 +39,18 @@ test("client-rendered audio rows separate narration type from untranslated artic
   assert.match(api.row({...entry, untranslated:true}), /<span>摘要朗读<\/span><span>正文未翻译<\/span>/);
   assert.doesNotMatch(api.row({...entry, untranslated:false}), /正文未翻译/);
 });
+
+test('filtered audio links keep detail navigation and identify the publication date', () => {
+  const entry = {...items[0], category:'technology', original:'https://example.org/story?a=1&b=2',
+    date:'2026-12-12', displayDate:'12/12 发布', dateInfo:'发布于 2026-12-12', href:'e/a.html'};
+  for (const feature of [false, true]) {
+    const markup = api.row(entry, 0, feature);
+    assert.match(markup, /href="e\/a.html"/);
+    assert.match(markup, /href="https:\/\/example.org\/story\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"/);
+    assert.match(markup, /datetime="2026-12-12"[^>]*>12\/12 发布<\/time>/);
+    assert.equal(markup.includes('12/12 发布</time></div><h2>'), feature);
+  }
+  for (const original of ['javascript:alert(1)', '//example.org', 'https://a:b@example.org', '']) {
+    assert.doesNotMatch(api.row({...entry, original}), /class="audio-original"/);
+  }
+});

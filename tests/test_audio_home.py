@@ -46,16 +46,32 @@ class AudioHomeTests(unittest.TestCase):
             audio.unlink()
             self.assertEqual(audio_home.catalog([event], manifest, directory), [])
 
+    def test_article_info_matches_detail_page_and_keeps_source_labels(self):
+        event = {"published": "2026-12-04T22:05:00+00:00", "first_seen": "2026-12-06T08:00:00+08:00"}
+        primary = {"published": "2026-12-01T04:00:00Z", "link": "https://example.org/read?x=1&y=2"}
+        info = audio_home.article_info(event, primary)
+        self.assertEqual(info["displayDate"], "12/05 发布")
+        self.assertEqual(info["dateInfo"], "原文 2026-12-05 06:05")
+        self.assertEqual(info["original"], primary["link"])
+        del event["published"]
+        self.assertEqual(audio_home.article_info(event, primary)["displayDate"], "12/06 收录")
+        event["source_date_label"] = "原始发布日期未核验"
+        self.assertEqual(audio_home.article_info(event, primary)["displayDate"], event["source_date_label"])
+        for bad in ["javascript:alert(1)", "//host", "https://a:b@host", "https://host:xyz", "http://[", None]:
+            self.assertEqual(audio_home.original_url(bad), "")
+
     def test_legacy_scope_is_honest_and_markup_escaped(self):
         with tempfile.TemporaryDirectory() as directory:
             path = 'audio/2026/12/012345abcdef-0123456789ab.mp3'
             target = Path(directory) / path; target.parent.mkdir(parents=True); target.touch()
-            event = {'event_id': '012345abcdef', 'zh_title': '</script><script>alert(1)</script>', 'items': [{'source': 'S', 'published': '2026-12-01T08:00:00+08:00'}]}
+            event = {'event_id': '012345abcdef', 'published': '2026-12-01T08:00:00+08:00', 'zh_title': '</script><script>alert(1)</script>', 'items': [{'source': 'S', 'link': 'https://example.org/read?a=1&b=2', 'published': '2026-12-01T08:00:00+08:00'}]}
             record = audio_home.catalog([event], {'items': {event['event_id']: {'status':'ready','audio_path':path,'duration_seconds':45}}}, directory)[0]
             self.assertEqual(record['modeLabel'], '摘要朗读')
             self.assertEqual(record['dateLabel'], '原文 2026-12-01')
             markup = audio_home.body([record], 'abc')
             self.assertNotIn('</script><script>alert', markup)
+            self.assertIn('href="https://example.org/read?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"', markup)
+            self.assertIn('12/01 发布</time></div><h2>', markup)
             self.assertIn('preload="none"', markup)
             self.assertNotIn('autoplay', markup)
             self.assertEqual(markup.count('<audio '), 1)

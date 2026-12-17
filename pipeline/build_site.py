@@ -7,6 +7,7 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from urllib.parse import quote, urlparse
+from article_time import TZ, article_time, fmt_date
 from audio_home import catalog as audio_catalog, body as audio_body
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
@@ -61,7 +62,6 @@ CASES_ASSET = ROOT / "pipeline" / "assets" / "cases.js"
 THEME_ASSET = ROOT / "pipeline" / "assets" / "theme.css"
 TTS_ASSET = ROOT / "pipeline" / "assets" / "tts-player.js"
 TTS_MANIFEST = SITE / "data" / "tts-manifest.json"
-TZ = timezone(timedelta(hours=8))
 SITE_BASE = SITE_BASE_URL
 BLUESKY_DID = "did:plc:hw6oq3mktrtycjkskm4nokbl"
 BLUESKY_HANDLE = "datahot.xiahongbin.com"
@@ -1230,12 +1230,6 @@ def fmt_time(iso):
         return ""
     return datetime.fromisoformat(iso).astimezone(TZ).strftime("%H:%M")
 
-def fmt_date(iso):
-    if not iso:
-        return "未知"
-    d = datetime.fromisoformat(iso).astimezone(TZ)
-    return d.strftime("%Y-%m-%d %H:%M")
-
 def sitemap_date(iso, fallback):
     """Return a conservative Shanghai calendar date for sitemap lastmod."""
     if not iso:
@@ -1711,6 +1705,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
   </div>
 </section>'''
+    article_stamp = article_time(e)
     main_source_meta = (
         f'<a class="meta-source-link" href="{main_link}" target="_blank" '
         f'rel="noopener noreferrer" data-analytics="outbound" data-source="{main_src}" '
@@ -2080,7 +2075,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     {main_source_meta}
     <span class="meta-content-mode">{esc(meta_mode_label)}</span>
     {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
-    <span title="{'来源日期' if e.get('source_date_label') else ('原文日期' if e.get('published') else '收录时间')}">{esc(e["source_date_label"]) if e.get("source_date_label") else (("原文 " + fmt_date(e["published"])) if e.get("published") else "收录 " + fmt_date(e.get("first_seen")))}</span>
+    <span title="{article_stamp.title}">{esc(article_stamp.full)}</span>
     {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
   </div>
   {pending_note}

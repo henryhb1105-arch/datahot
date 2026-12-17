@@ -1,0 +1,132 @@
+"""No model load: test B chunk/checkpoint and queue behavior in isolation."""
+import sys
+import tempfile
+import time
+import unittest
+from datetime import timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
+import tts_generate as t
+from test_tts import event_fixture
+
+
+class RotationTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.site = Path(tmp.name)
+        self.cache = self.site / 'cache'
+        self.backend = t.CachedChunkBackend(SimpleNamespace(cache_dir=self.cache),
+                                            {'backend':'mlx'}, time.monotonic()+240)
+        self.addCleanup(self.backend.close)
+        self.events = [event_fixture(), event_fixture()]
+        self.events[1]['event_id'] = 'bbbbbbbbbbbb'
+        for event in self.events:
+            event['content_blocks'][1]['children'][0]['text'] *= 8
+        self.manifest = t.empty_manifest('v1')
+
+    def jobs(self, **options):
+        return t.select_jobs(self.events, self.manifest, self.site, 'v1', 3000, 1,
+                             profile='source-v2', synthesis_signature=self.backend.signature, **options)
+
+    def test_retry_rotation_survives_restart_preserves_pending_and_has_an_expiry(self):
+        job = self.jobs()[0]
+        self.backend.mark_pending(job)
+        pending = t.resumable_job_ids(self.cache, self.events, self.manifest, self.site, 'v1', 3000,
+                                      self.backend.signature)
+        self.assertEqual(pending, (job.event_id,))
+        self.assertEqual(t.cooling_job_ids(self.cache, pending), ())
+        self.backend.mark_pending(job)
+        cool = t.cooling_job_ids(self.cache, pending)
+        self.assertEqual(cool, pending)
+        self.assertNotEqual(self.jobs(pending_ids=pending, cooling_ids=cool)[0].event_id, job.event_id)
+        self.assertEqual(self.jobs(cooling_ids=cool, event_ids=pending)[0].event_id, job.event_id)
+        self.events = self.events[:1]
+        self.assertEqual(self.jobs(pending_ids=pending, cooling_ids=cool)[0].event_id, job.event_id)
+        with patch.object(t, 'utc_now', return_value=t.utc_now()+timedelta(hours=13)):
+            self.assertEqual(t.cooling_job_ids(self.cache, pending), ())
+            self.backend.mark_pending(job)
+            self.assertEqual(t.cooling_job_ids(self.cache, pending), ())
+        self.backend.mark_complete(job)
+        self.assertFalse((self.cache/'pending'/f'{job.event_id}.json').exists())
+
+    def test_short_b_segments_honor_cached_parent_and_original_seeds(self):
+        text = ('长期保存原始记录有助于核查数据来源，不能悄悄跳过任何步骤。'*3)
+        pieces = t.low_memory_parts(text)
+        self.assertEqual(''.join(pieces), text)
+        self.assertTrue(all(len(x)<=60 for x in pieces))
+        self.assertTrue(all(x.endswith('。') for x in pieces))
+        calls = []
+        def part(value, seed, cache_only=False):
+            calls.append((value,seed,cache_only))
+            return None if cache_only else self.site/'part.wav'
+        with patch.object(self.backend, '_part', side_effect=part):
+            list(self.backend._article_parts(text))
+        self.assertEqual(calls, [(text,42,True)] + [(s,42,False) for s in pieces])
+        output, meta, expected = self.backend._cache_paths(text,42)
+        output.write_bytes(b'old')
+        t.write_manifest(meta, dict(expected, audio_sha256=t.file_hash(output)))
+        with patch.object(t, 'audio_info'), patch.object(self.backend, '_mlx_synthesize') as synth:
+            self.assertEqual(list(self.backend._article_parts(text)), [output])
+            synth.assert_not_called()
+
+    def test_no_broken_numbers_or_oversized_word(self):
+        text = '在 12:30 以前，累计收到 1,000 条消息。'*3
+        for chunk in t.low_memory_parts(text):
+            self.assertEqual(chunk.count('12:'), chunk.count('12:30'))
+            self.assertEqual(chunk.count('1,'), chunk.count('1,000'))
+        self.assertEqual(t.low_memory_parts('x'*88), ['x'*88])
+
+    def test_worker_migration_requires_only_decoder_to_change(self):
+        identity = dict(backend='mlx', worker_code_sha256=t.EQUIVALENT_B_WORKER, voice_version='v1')
+        prior = t.identity_hash(dict(identity, worker_code_sha256=t.PREVIOUS_B_WORKER))
+        self.assertEqual(t.prior_b_signature(identity), prior)
+        self.assertNotEqual(t.prior_b_signature(dict(identity, voice_version='v2')), prior)
+        self.assertFalse(t.prior_b_signature(dict(identity, worker_code_sha256='unknown')))
+        with patch.object(t.tts_mlx_worker, 'source_hash', return_value='unknown'):
+            self.assertFalse(t.prior_b_signature(identity))
+        job = self.jobs()[0]
+        old = self.site/job.audio_path
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_bytes(b'published')
+        self.manifest['items'][job.event_id] = dict(status='ready', source_hash=job.source_hash,
+            content_hash='historical', audio_path=job.audio_path, voice_version='v1',
+            text_version=job.text_version)
+        self.assertNotEqual(self.jobs(prior_signature=prior)[0].event_id, job.event_id)
+        self.events[0]['zh_title'] += '文章已更新'
+        self.assertEqual(self.jobs(prior_signature=prior)[0].event_id, job.event_id)
+
+    def test_long_excerpt_preserves_whole_paragraphs_and_coverage(self):
+        from tts_text import _limit_long_excerpt
+        rows = [dict(block=i, text='段落'*300, kind='paragraph') for i in range(15)]
+        sections = [dict(selected_blocks=list(range(15)))]
+        selection = _limit_long_excerpt(rows, sections, 4700)
+        self.assertLessEqual(sum(len(row['text'])+1 for row in selection), 4700)
+        blocks = [row['block'] for row in selection]
+        self.assertEqual(blocks, sections[0]['selected_blocks'])
+        self.assertTrue({0, 7, 14}.issubset(blocks))
+
+    def test_only_trailing_ticket_and_copyright_notices_are_removed(self):
+        from tts_text import build_narration_plan, narration_chunks
+        def paragraph(text):
+            return {'type': 'paragraph', 'children': [{'type': 'text', 'text': text}]}
+        notice = '【声明：本文由 InfoQ 翻译，未经许可禁止转载。'
+        event = event_fixture()
+        event['content_blocks'] += [paragraph(notice), paragraph(
+            '这是对上文版权声明的讨论，企业应当重视文章的使用权限。' * 30)]
+        before = build_narration_plan(event)
+        event['content_blocks'] += [
+            paragraph('12 月 18–19 日，AICon 全球人工智能开发与应用大会将在北京举办。'),
+            paragraph('大会即将开幕，查看更多详情可扫码或联系票务经理进行咨询。'),
+            paragraph(notice)]
+        after = build_narration_plan(event)
+        self.assertGreater(len(narration_chunks(before.text)), 6)
+        self.assertEqual(narration_chunks(before.text)[:6], narration_chunks(after.text)[:6])
+        self.assertEqual(before.text, after.text)
+        self.assertIn('禁止转载', after.text)  # The earlier quote is substantive.
+        self.assertNotIn('票务经理', after.text)
+        self.assertNotIn('AICon', after.text)
+        self.assertEqual([x['reason'] for x in after.omitted[-3:]], ['publishing_metadata']*3)

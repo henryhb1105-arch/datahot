@@ -182,6 +182,9 @@ def select_jobs(
     synthesis_signature: str = '',
     pending_ids: tuple[str, ...] = (),
     deferred_ids: tuple[str, ...] = (),
+    cooling_ids: tuple[str, ...] = (),
+    prior_signature: str = "",
+    backfill_limit: int | None = None,
 ) -> list[NarrationJob]:
     limit = max(0, max_events)
     if limit == 0:
@@ -193,7 +196,14 @@ def select_jobs(
     if pending_ids:
         rank={event_id:index for index,event_id in enumerate(pending_ids)}
         candidates.sort(key=lambda event:rank.get(str(event.get('event_id')),len(rank)))
+    if cooling_ids and not event_ids:
+        # Prefer a different eligible article, but never discard the only job.
+        cooled = {key: index + 1 for index, key in enumerate(cooling_ids)}
+        candidates.sort(key=lambda event: cooled.get(event.get('event_id'), 0))
     jobs = []
+    # While a stalled article yields, prefer a tractable recent article over
+    # another very long one. Normal FIFO resumes outside the cooldown.
+    rotate = bool(cooling_ids and not event_ids)
     items = manifest.get("items", {})
     for event in candidates:
         event_id = str(event.get("event_id") or "")
@@ -212,6 +222,10 @@ def select_jobs(
         if profile == 'source-v2' and not event_ids and event_id not in pending_ids and isinstance(old, dict) and old.get('status') == 'ready' and old.get('text_version',TEXT_VERSION)!=SOURCE_TEXT_VERSION and _safe_audio_file(site_root,str(old.get('audio_path') or '')) and (site_root / old['audio_path']).is_file():
             continue  # No surprise historical backfill when the profile changes.
         plan = build_narration_plan(event, target=maximum) if profile == 'source-v2' else None
+        if (plan and prior_signature and not event_ids and isinstance(old, dict)
+                and old.get('source_hash') == plan.source_hash
+                and old.get('content_hash') and _ready_entry_matches(old, old['content_hash'], site_root)):
+            continue  # Preserve published audio from earlier runs of the same article.
         if plan and plan.mode == 'summary':
             continue  # An unavailable Chinese body must never downgrade ready narration.
         text = plan.text if plan else build_tts_script(event, maximum=maximum)
@@ -221,6 +235,21 @@ def select_jobs(
         content_hash = narration_hash(text, voice_version, version + synthesis_signature + (plan.source_hash if plan else ''))
         if _ready_entry_matches(items.get(event_id), content_hash, site_root):
             continue
+        if plan and prior_signature and _ready_entry_matches(old, narration_hash(
+                text, voice_version, version + prior_signature + plan.source_hash), site_root):
+            continue
+        excerpt_budget = backfill_limit if event_ids and backfill_limit else 4700
+        if plan and len(text) > excerpt_budget + 100:
+            # Compare the previous plan first: never regenerate a published
+            # article solely because the excerpt budget changed.
+            plan = build_narration_plan(event, target=maximum, excerpt_limit=excerpt_budget)
+            text = plan.text
+            content_hash = narration_hash(text, voice_version, version + synthesis_signature + plan.source_hash)
+            if _ready_entry_matches(old, content_hash, site_root):
+                continue
+            if prior_signature and _ready_entry_matches(old, narration_hash(
+                    text, voice_version, version + prior_signature + plan.source_hash), site_root):
+                continue
         jobs.append(NarrationJob(
             event_id=event_id,
             text=text,
@@ -230,9 +259,21 @@ def select_jobs(
             source_hash=plan.source_hash if plan else '', mode=plan.mode if plan else 'summary',
             text_version=version, plan=plan.to_dict() if plan else None,
         ))
-        if len(jobs) >= limit:
+        if len(jobs) >= (max(8, limit) if rotate else limit):
             break
-    return jobs
+    if rotate and jobs:
+        dates = {job.event_id: _event_date({'published': job.published}) for job in jobs}
+        recent = max(dates.values()) - timedelta(days=6)
+        def priority(job):
+            if job.event_id in cooling_ids:
+                return (3, 0)
+            if job.event_id in pending_ids:
+                return (0, 0)
+            if dates[job.event_id] >= recent:
+                return (1, len(job.text))
+            return (2, 0)
+        jobs.sort(key=priority)
+    return jobs[:limit]
 
 
 def _safe_audio_file(site_root: Path, relative: str) -> Path | None:
@@ -537,6 +578,37 @@ def wait_for_admission(guard, deadline):
             time.sleep(5)
 
 
+def low_memory_parts(text: str, target: int = 60) -> list[str]:
+    """Subdivide a logical B chunk, preserving complete clauses and numbers."""
+    if len(text) <= target:
+        return [text]
+    cuts = [cut for cut in safe_narration_cuts(text)
+            if len(text[:cut].strip()) >= 16 and len(text[cut:].strip()) >= 16]
+    if not cuts:
+        # A long indivisible phrase is safer than a broken term.
+        return [text]
+    def score(cut):
+        return (max(0, cut - target, len(text) - cut - target),
+                text[cut - 1] not in '。！？!?；;\n',
+                abs(2 * cut - len(text)))
+    cut = min(cuts, key=score)
+    return low_memory_parts(text[:cut].strip(), target) + low_memory_parts(text[cut:].strip(), target)
+
+
+# Decoder-only migration. Bind both endpoints to reviewed code, and derive
+# the old hash by replacing that one field in the complete current identity.
+PREVIOUS_B_WORKER = "b7165beaa337139e97549e57c0f7e093cdaca284d0cf5e1202b7ebc712489c3d"
+EQUIVALENT_B_WORKER = "b6a3bf96f4759f7282d1028917abebf200058cc5a317bafba029c28625e1a659"
+
+
+def prior_b_signature(identity: dict) -> str:
+    if (identity.get("backend") != "mlx" or
+            identity.get("worker_code_sha256") != EQUIVALENT_B_WORKER or
+            tts_mlx_worker.source_hash() != EQUIVALENT_B_WORKER):
+        return ""
+    return identity_hash({**identity, "worker_code_sha256": PREVIOUS_B_WORKER})
+
+
 class CachedChunkBackend:
     """One bounded child per chunk; cache survives checkout cleanup and retries."""
     def __init__(self, args: argparse.Namespace, identity: dict, deadline: float):
@@ -550,7 +622,8 @@ class CachedChunkBackend:
         self.hits=0;self.generated=0
         identities=self.cache_dir/'identities';identities.mkdir(exist_ok=True,mode=0o700)
         write_manifest(identities/(self.signature+'.json'),identity)
-        self.compatible_signatures=[]
+        self.prior_signature = prior_b_signature(identity)
+        self.compatible_signatures = [self.prior_signature] if self.prior_signature else []
         generation={key:value for key,value in identity.items() if key!='chunker_code_sha256'}
         for path in identities.glob('*.json'):
             try:
@@ -596,10 +669,27 @@ class CachedChunkBackend:
         previous={}
         try:previous=json.loads(path.read_text())
         except (OSError,ValueError):pass
+        if not isinstance(previous, dict):
+            previous = {}
         same=previous.get('content_hash')==job.content_hash
+        if not same and self.prior_signature and previous.get('synthesis_signature') == self.prior_signature:
+            same = previous.get('source_hash') == job.source_hash and previous.get('content_hash') == narration_hash(
+                job.text, self.identity['voice_version'], job.text_version + self.prior_signature + job.source_hash)
+        # Write before synthesis so hard watchdog exits count as attempts.
+        # Completion removes this file; an interrupted job keeps every WAV.
+        now = utc_now()
+        attempts = previous.get('attempts', 1) if same else 0
+        if not isinstance(attempts, int) or attempts < 0:
+            attempts = 0
+        retry = previous.get('retry_after')
+        if same and isinstance(retry, str) and retry and retry <= now.isoformat():
+            attempts = 0
+        attempts += 1
         write_manifest(path,{'event_id':job.event_id,'content_hash':job.content_hash,
             'source_hash':job.source_hash,'synthesis_signature':self.signature,
-            'started_at':previous.get('started_at') if same else utc_now().isoformat()})
+            'started_at':previous.get('started_at') if same else now.isoformat(),
+            'attempts': attempts,
+            'retry_after': (now + timedelta(hours=12)).isoformat() if attempts >= 2 else ''})
 
     def mark_complete(self,job: NarrationJob) -> None:
         for state in ('pending','deferred'):
@@ -622,7 +712,7 @@ class CachedChunkBackend:
         directory.mkdir(parents=True,exist_ok=True,mode=0o700)
         return directory/(key+'.wav'),directory/(key+'.json'),expected
 
-    def _part(self,text: str,depth: int=0,seed: int | None=None) -> Path:
+    def _part(self,text: str,depth: int=0,seed: int | None=None,*,cache_only=False) -> Path | None:
         if getattr(self.args, 'resource_guard', None):
             self.args.resource_guard.check()
         output,meta,expected=self._cache_paths(text,seed)
@@ -651,6 +741,8 @@ class CachedChunkBackend:
                 if all(record.get(k)==v for k,v in expected.items()) and record.get('audio_sha256')==file_hash(output):
                     audio_info(output);self.hits+=1;return output
             except (OSError,ValueError,subprocess.SubprocessError):pass
+        if cache_only:
+            return None
         remaining=self.deadline-time.monotonic()
         if remaining < 150:raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
         with tempfile.TemporaryDirectory(prefix='render-',dir=self.cache_dir) as raw:
@@ -721,13 +813,27 @@ class CachedChunkBackend:
             print(f'[tts] chunk ready characters={len(text)} seconds={info["duration_seconds"]:.1f} elapsed={time.monotonic()-started:.1f}',flush=True)
             return output
 
+    def _article_parts(self, text: str) -> Iterator[Path]:
+        # Preserve the logical 100-character key, old parent WAVs, and seed
+        # sequence. As with token-limit retries, children inherit parent seed.
+        for index, chunk in enumerate(narration_chunks(text)):
+            seed = 42 + index if self.mlx else None
+            pieces = low_memory_parts(chunk) if self.mlx else [chunk]
+            if len(pieces) > 1:
+                cached = self._part(chunk, seed=seed, cache_only=True)
+                if cached is not None:
+                    yield cached
+                    continue
+            for piece in pieces:
+                yield self._part(piece, seed=seed)
+
     def synthesize(self,text: str,output_wav: Path) -> float:
         paths=[];seconds=0
         raw_bitrate=str(getattr(self.args,'bitrate','64k'))
         bits=int(raw_bitrate[:-1])*1000 if raw_bitrate.lower().endswith('k') else int(raw_bitrate)
         if bits<=0:raise ValueError('audio bitrate must be positive')
-        for index,chunk in enumerate(narration_chunks(text)):
-            part=self._part(chunk,seed=42+index if self.mlx else None);paths.append(part)
+        for part in self._article_parts(text):
+            paths.append(part)
             with wave.open(str(part),'rb') as source:seconds+=source.getnframes()/source.getframerate()+.14
             if seconds*bits/8 > MAX_ITEM_BYTES-64_000:
                 raise ItemCapacityExceeded('complete narration would exceed per-article capacity')
@@ -788,16 +894,34 @@ def published_capacity(site_root: Path, published_ref: str) -> dict:
             'published_ref':published_ref,'files':files}
 
 
+def cooling_job_ids(cache_dir: Path, pending: tuple[str, ...]) -> tuple[str, ...]:
+    """Only current, validated checkpoints may be demoted; oldest retry first."""
+    now = utc_now()
+    cooling = []
+    for event_id in pending:
+        try:
+            record = json.loads((cache_dir.expanduser() / 'pending' / f'{event_id}.json').read_text())
+            retry = datetime.fromisoformat(record.get('retry_after', ''))
+            if now < retry <= now + timedelta(hours=12):
+                cooling.append((retry, event_id))
+        except (OSError, ValueError, TypeError, AttributeError):
+            continue
+    return tuple(key for _, key in sorted(cooling))
+
+
 def resumable_job_ids(cache_dir: Path,events: list[dict],manifest: dict,site_root: Path,
-                      voice_version: str,maximum: int,signature: str,record_dir: str='pending') -> tuple[str,...]:
+                      voice_version: str,maximum: int,signature: str,record_dir: str='pending',prior_signature: str='') -> tuple[str,...]:
     """FIFO unfinished work only when current source and synthesis still match."""
     records=[]
     for path in (cache_dir.expanduser()/record_dir).glob('*.json'):
         try:
             record=json.loads(path.read_text());event_id=record.get('event_id','')
-            if not re.fullmatch(r'[a-f0-9]{12}',event_id) or record.get('synthesis_signature')!=signature:continue
+            if not re.fullmatch(r'[a-f0-9]{12}',event_id):continue
+            recorded = record.get('synthesis_signature')
+            if recorded != signature and not (prior_signature and recorded == prior_signature):
+                continue
             jobs=select_jobs(events,manifest,site_root,voice_version,maximum,1,
-                profile='source-v2',event_ids=(event_id,),synthesis_signature=signature)
+                profile='source-v2',event_ids=(event_id,),synthesis_signature=recorded)
             if jobs and jobs[0].content_hash==record.get('content_hash') and jobs[0].source_hash==record.get('source_hash'):
                 records.append((record.get('started_at') or '',event_id))
         except (OSError,ValueError,TypeError):continue
@@ -929,6 +1053,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--cache-dir',type=Path,default=Path(os.getenv('TTS_CACHE_DIR',str(DEFAULT_CACHE_DIR))))
     parser.add_argument('--max-runtime-seconds',type=int,default=2400)
     parser.add_argument('--published-ref',default='origin/gh-pages')
+    parser.add_argument('--backfill-limit', type=int, choices=(1200, 1300, 1400, 1500),
+                        help='Optional passage budget for explicitly selected backlog items only')
     parser.add_argument('--approved-plans',type=Path)
     parser.add_argument('--run-status',type=Path)
     return parser.parse_args()
@@ -949,6 +1075,8 @@ def main() -> int:
     if raw_ids and not re.fullmatch(r'[a-f0-9]{12}(?:,[a-f0-9]{12}){0,3}',raw_ids):
         raise SystemExit('--event-ids requires one to four comma-separated 12-hex event IDs')
     event_ids=tuple(dict.fromkeys(raw_ids.split(','))) if raw_ids else ()
+    if getattr(args, 'backfill_limit', None) and not event_ids:
+        raise SystemExit('--backfill-limit requires explicit article IDs')
     deadline=time.monotonic()+min(2400,max(30,getattr(args,'max_runtime_seconds',2400)))
     cache_dir = getattr(args, 'cache_dir', DEFAULT_CACHE_DIR)
     status_path = getattr(args, 'run_status', None) or cache_dir.expanduser()/'resources'/f'run-{time.time_ns()}-{os.getpid()}.json'
@@ -1006,13 +1134,18 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
                 raise SystemExit('target event unavailable or ineligible; no audio changed')
             identity=synthesis_identity(args) if profile=='source-v2' else None
             signature=identity_hash(identity) if identity else ''
+            prior = prior_b_signature(identity) if identity else ''
             pending=resumable_job_ids(args.cache_dir,payload.get('events',[]),manifest,args.site_root,
-                args.voice_version,args.max_characters,signature) if identity and not event_ids else ()
+                args.voice_version,args.max_characters,signature,prior_signature=prior) if identity and not event_ids else ()
             deferred=resumable_job_ids(args.cache_dir,payload.get('events',[]),manifest,args.site_root,
-                args.voice_version,args.max_characters,signature,'deferred') if identity and not event_ids else ()
+                args.voice_version,args.max_characters,signature,'deferred',prior) if identity and not event_ids else ()
+            cooling = cooling_job_ids(cache_dir, pending)
+            if cooling:
+                print(f'[tts] rotating unfinished jobs: {",".join(cooling)}')
             jobs=select_jobs(payload.get('events',[]),manifest,args.site_root,args.voice_version,
                 maximum=args.max_characters,max_events=len(event_ids) if event_ids else args.max_events,
-                profile=profile,event_ids=event_ids,synthesis_signature=signature,pending_ids=pending,deferred_ids=deferred,
+                profile=profile,event_ids=event_ids,synthesis_signature=signature,pending_ids=pending,deferred_ids=deferred,cooling_ids=cooling,prior_signature=prior,
+                backfill_limit=getattr(args, "backfill_limit", None),
             )
             # Only compact narration plans are used after selection. Drop
             # the entire site corpus before admitting any model into RAM.

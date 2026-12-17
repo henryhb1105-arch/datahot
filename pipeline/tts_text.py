@@ -405,7 +405,70 @@ def _interview_extract(records: list[dict], target: int) -> tuple[list[dict], li
     return sorted(selected,key=lambda r:r['block']), mappings
 
 
-def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS) -> NarrationPlan:
+def _limit_long_excerpt(selected: list[dict], sections: list[dict], limit: int) -> list[dict]:
+    """Cover the beginning, middle and conclusion using intact source passages."""
+    if sum(len(row['text']) + 1 for row in selected) <= limit:
+        return selected
+    interview = any(section.get('unit') == 'whole_question_and_answer' for section in sections)
+    groups = []
+    heading = None
+    for row in selected:
+        if row['kind'] == 'heading':
+            heading = row
+            continue
+        # Never separate a list from its lead-in or answers from the question.
+        if (groups and heading is None and (row['kind'] == 'list' or
+                (interview and not _INTERVIEW_QUESTION.match(row['text'])))):
+            groups[-1].append(row)
+        else:
+            groups.append(([heading] if heading else []) + [row])
+        heading = None
+    if not groups:
+        return selected
+    # Farthest-first sampling distributes the budget across the article instead
+    # of abandoning later chapters. Keep each section heading with its opener.
+    order = [0, len(groups)-1]
+    intervals = [(0, len(groups)-1)]
+    for left, right in intervals:
+        if right - left > 1:
+            middle = (left + right) // 2
+            order.append(middle)
+            intervals.extend(((left, middle), (middle, right)))
+    chosen = set()
+    for i in dict.fromkeys(order):
+        cost = sum(len(r['text']) + 1 for r in groups[i])
+        if cost <= limit:
+            chosen.update(r['block'] for r in groups[i])
+            limit -= cost
+    if not chosen:
+        return selected  # No complete unit fits; keep the capacity guard authoritative.
+    for section in sections:
+        section['selected_blocks'] = [n for n in section['selected_blocks'] if n in chosen]
+    return [row for row in selected if row['block'] in chosen]
+
+
+def _without_publisher_tail(records: list[dict], omitted: list[dict]) -> list[dict]:
+    """Only strip explicit publisher notices at the end of the source."""
+    end = len(records)
+    ticket_notice = False
+    while end and records[end - 1]['kind'] == 'paragraph':
+        text = records[end - 1]['text']
+        if re.match(r'^[【（(]?(?:版权)?声明[:：].{0,100}(?:禁止转载|不得转载|版权所有)', text):
+            end -= 1
+        elif re.match(r'^(?:大会即将开幕|查看更多详情|扫码|请联系).{0,80}票务经理', text):
+            ticket_notice = True
+            end -= 1
+        elif ticket_notice and re.match(r'^\d{1,2}\s*月.{0,70}大会.{0,60}(?:举办|举行)', text):
+            end -= 1
+            break
+        else:
+            break
+    omitted.extend({'block': r['block'], 'id': r['id'], 'reason': 'publishing_metadata'}
+                   for r in records[end:])
+    return records[:end]
+
+
+def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *, excerpt_limit: int | None = None) -> NarrationPlan:
     """Select whole source passages with explicit full/excerpt/summary identity."""
     records, omitted = _source_records(event)
     canonical = {'title': event.get('zh_title'), 'summary': event.get('zh_summary'),
@@ -413,6 +476,7 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS) ->
                  'sources': [{k:item.get(k) for k in ('source','link')} for item in event.get('items',[]) if isinstance(item,dict)]}
     import json
     source_hash = hashlib.sha256(json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    records = _without_publisher_tail(records, omitted)
     body = '\n'.join(row['text'] for row in records)
     chinese = len(re.findall(r'[\u4e00-\u9fff]', body))
     latin = len(re.findall(r'[A-Za-z]', body))
@@ -438,6 +502,8 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS) ->
             selected = records
             for section in sections:
                 section['selected_blocks'] = section['source_blocks'][:]
+    if excerpt_limit:
+        selected = _limit_long_excerpt(selected, sections, excerpt_limit)
     kept = {row['block'] for row in selected}
     omitted += [{'block': row['block'], 'id': row['id'], 'reason': 'editorial_excerpt'}
                 for row in records if row['block'] not in kept]

@@ -182,24 +182,20 @@ def bounded_decode(tokenizer, audio_codes, mx):
             for layer in group:
                 hidden = layer(hidden)
                 mx.eval(hidden)
-        # Everything after DecoderInitialConv is causal. Split only the
-        # convolutional tail, *after* full-window attention and ConvNeXt.
-        # Last conv looks back 6. At each decoder block, residuals look
-        # back 6*(1+3+9)=78 samples, then going back through stride s
-        # of the 2*s transpose convolution needs ceil((n+78)/s)+1 inputs.
-        # Reversing strides 3,4,5 gives 6 -> 29 -> 28 -> 23. Use 32.
-        for part in (decoder.decoder[0], *decoder.decoder[1].block):
-            hidden = part(hidden)
-            mx.eval(hidden)
-        for begin in range(0, hidden.shape[1], 512):
-            lookback = min(begin, 32)
-            piece = hidden[:, begin-lookback:begin+512, :]
-            for index, layer in enumerate(decoder.decoder[2:], 2):
-                for part in (layer.block if index <= 4 else (layer,)):
+        # Tile after the complete attention and ConvNeXt window. The final
+        # convolution looks back 6 samples. Reversing the four upsamplers
+        # (3,4,5,8), each needs ceil((n+78)/stride)+1 input samples for
+        # its three causal residuals and overlap: 6 -> 29 -> 28 -> 23 -> 14.
+        # Include another 6 for the initial conv. Discard this warmup.
+        for begin in range(0, hidden.shape[1], 32):
+            lookback = min(begin, 24)
+            piece = hidden[:, begin-lookback:begin+32, :]
+            for index, layer in enumerate(decoder.decoder):
+                for part in (layer.block if 1 <= index <= 4 else (layer,)):
                     piece = part(piece)
                     mx.eval(piece)
             waveform = mx.clip(mx.transpose(piece, (0, 2, 1)), -1.0, 1.0)
-            first = max(context * 1920 - begin * 60, 0) + lookback * 60
+            first = max(context * 1920 - begin * 480, 0) + lookback * 480
             if first >= waveform.shape[2]:
                 continue
             waveform = waveform[..., first:].squeeze(1)

@@ -31,7 +31,9 @@ module.exports = async function(context, base, out, width) {
   const top = (await first.boundingBox()).y;
   assert(top < 220, `After reading, next article starts at ${top}px`);
   assert((await first.locator('.fm-why').textContent()).includes('关注范围之外'));
-  assert(!(await first.locator('.fm-signal-badge').textContent()).includes('优先推荐'));
+  const badges = await first.locator('.fm-signal-badge').allTextContents();
+  assert(badges.length > 0);
+  for (const badge of badges) assert(!badge.includes('优先推荐'));
   await page.screenshot({path:path.join(out, `${width}-for-you-continuation.png`)});
   const id = await first.getAttribute('data-event-id');
   await first.locator('[data-action="read"]').click();

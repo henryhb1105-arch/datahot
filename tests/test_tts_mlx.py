@@ -176,9 +176,9 @@ class MlxNarrationTests(unittest.TestCase):
             tiles = []
             mx.clip = lambda x,low,high: tiles.append(x.shape[2]) or x
             result=mlx_worker.bounded_decode(tokenizer,DecodeArray((1,frames,16)),mx)
-            self.assertLessEqual(max(tiles), (512+32)*60)
+            self.assertLessEqual(max(tiles), (32+24)*480)
             if frames == 17:
-                self.assertEqual(tiles, [512*60, 64*60])
+                self.assertEqual(tiles, [32*480, 56*480, 28*480])
             self.assertEqual(result.shape,(1,frames*1920))
             self.assertTrue(result.ready)
             self.assertEqual(windows,expected_windows)

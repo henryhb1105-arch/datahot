@@ -134,7 +134,7 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-lead .audio-source{order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
   /* Page insets already include the 16px gutter. Move the pill with the
      content, keeping the original 12px overhang and fixed inner padding. */
-  .audio-dock{left:calc(var(--mobile-page-left) - 12px);right:calc(var(--mobile-page-right) - 12px);border-radius:17px;padding:8px 16px}
+  .audio-dock{container:audio-player / inline-size;left:calc(var(--mobile-page-left) - 12px);right:calc(var(--mobile-page-right) - 12px);border-radius:17px;padding:8px 16px}
   .audio-dock-inner{grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:center}
   .audio-now{padding-right:8px}
   #audioNowTitle{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:14px;line-height:1.5}
@@ -166,10 +166,15 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-timeline input{height:36px}
   .audio-timeline{gap:8px}
 }
-@media(max-width:410px){
+@container audio-player (max-width:370px){
   .audio-dock:not(.is-expanded):not(.has-error):has(.audio-date-note) #audioExpand{height:60px;padding-bottom:34px}
   .audio-credit:has(.audio-date-note) #audioOrigin{display:block}
   .audio-dock:not(.is-expanded):not(.has-error) #audioOrigin .audio-date-note::before{display:none}
+}
+@container audio-player (max-width:329px){
+  .audio-credit{font-size:10.5px}
+  .audio-credit .audio-original{margin-left:5px}
+  .audio-dock:not(.is-expanded):not(.has-error) #audioOrigin :is(time,.audio-date-note)::before{margin-inline:3px}
 }
 @media(max-width:359px){
   .audio-heading{min-height:48px}
@@ -178,9 +183,6 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-lead .audio-kicker{font-size:10px;letter-spacing:0}
   .audio-kicker time::before{margin-inline:4px}
   .audio-row:not(.audio-lead) .audio-duration::before,.audio-row-meta time::before{margin-right:3px}
-  .audio-credit{font-size:10.5px}
-  .audio-credit .audio-original{margin-left:5px}
-  .audio-dock:not(.is-expanded):not(.has-error) #audioOrigin time::before{margin-inline:4px}
   .audio-library-head{margin-bottom:4px}
   .audio-row{gap:7px;grid-template-columns:39px minmax(0,1fr) 28px;padding:9px}
   .audio-row.audio-lead{padding:10px 12px;min-height:0}

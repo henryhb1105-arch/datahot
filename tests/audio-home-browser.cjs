@@ -94,6 +94,22 @@ module.exports = async function (context, base, out, width) {
     });
     assert(geometry.start < 120 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
       'Compact controls leave room for the queue without a gap above navigation');
+    // Exercise the widest common progress label even when the lead changes.
+    const fits = await page.evaluate(() => {
+      const clock = document.querySelector('#audioClock');
+      const link = document.querySelector('#audioOrigin .audio-original');
+      const date = document.querySelector('#audioOrigin time');
+      if (!link || !date) return true;
+      const saved = clock.textContent;
+      clock.textContent = '10:50 / 23:54';
+      const t = document.querySelector('#audioMiniTitle').getBoundingClientRect();
+      const r = link.getBoundingClientRect();
+      const time = date.getBoundingClientRect();
+      const button = document.querySelector('#audioToggle').getBoundingClientRect();
+      clock.textContent = saved;
+      return t.bottom <= time.top + 3 && Math.abs(r.top - time.top) < 5 && r.right <= button.left;
+    });
+    assert(fits, 'Long progress, date and original link share one row under the mini title');
     const metaOffset = await page.evaluate(() => {
       const lead = document.querySelector('.audio-lead');
       if (!lead || lead.querySelector('.audio-row-meta').offsetHeight > 28) return 0;

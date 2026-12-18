@@ -208,3 +208,21 @@ class RotationTests(unittest.TestCase):
                     self.backend._part('这段不适合分割。', depth=depth, seed=42)
                 self.assertEqual(synth.call_count, count)
                 self.assertEqual(list((self.cache/'segments').rglob('*.wav')), [])
+
+    def test_retry_can_split_after_a_short_complete_sentence(self):
+        self._setup_seed_retry()
+        first = '治理机制运行在智能体循环内部。'
+        second = '用量计划定义了每用户每日和每月配额、每分钟节流、每个智能体的上限以及每次会话预算。'
+        calls = []
+        def synth(payload, output):
+            calls.append(payload['text'])
+            if len(calls) == 1:
+                return 77, {}
+            output.write_bytes(b'audio')
+            return 0, {}
+        with patch.object(self.backend, '_mlx_synthesize', side_effect=synth), \
+                patch.object(t, '_join_wavs', side_effect=lambda files, out: out.write_bytes(b'joined')), \
+                patch.object(t, 'audio_info', side_effect=lambda path: dict(
+                    sample_rate=24000, duration_seconds=2, sha256=t.file_hash(path))):
+            self.backend._part(first + second, seed=52)
+        self.assertEqual(calls, [first + second, first, second])

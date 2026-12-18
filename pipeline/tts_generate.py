@@ -760,6 +760,11 @@ class CachedChunkBackend:
         # Reserve a separate deterministic seed for a token-limited,
         # indivisible MLX segment. Never label that WAV with the first seed.
         cuts = [cut for cut in safe_narration_cuts(text) if 16 <= cut <= len(text)-16]
+        if self.mlx and not cuts and depth == 0:
+            # Short complete sentences are preferable to resampling a long
+            # utterance. Keep the stricter minimum for commas and whitespace.
+            cuts = [i for i in safe_narration_cuts(text)
+                    if 12 <= i <= len(text)-12 and text[i-1] in '。！？!?']
         fallback_seed = (seed ^ (1 << 30)) if self.mlx and depth == 0 and not cuts else None
         if fallback_seed is not None:
             cached = self._part(text, depth=1, seed=fallback_seed, cache_only=True)

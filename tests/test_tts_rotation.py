@@ -226,3 +226,49 @@ class RotationTests(unittest.TestCase):
                     sample_rate=24000, duration_seconds=2, sha256=t.file_hash(path))):
             self.backend._part(first + second, seed=52)
         self.assertEqual(calls, [first + second, first, second])
+
+    def test_placeholder_page_needs_all_signals(self):
+        event = event_fixture()
+        event['content_blocks'] = [
+            dict(type=kind, children=[dict(type='text', text=text)]) for kind, text in (
+                ('paragraph', '谢谢！你的提交已收到！'),
+                ('paragraph', '哎呀！提交表单时出错了。'),
+                ('heading', '文章标题'),
+                ('paragraph', '欢迎加入使用数据库复制进行集中管理和转换的团队。' * 3))]
+        self.events = [event]
+        self.assertEqual(self.jobs(), [])
+        event['content_blocks'][2]['children'][0]['text'] = '提交表单的错误处理'
+        self.assertEqual(len(self.jobs()), 1)
+
+    def test_disclosures_require_corresponding_publisher_evidence(self):
+        from tts_text import _without_publisher_tail
+        def row(i, text, kind='paragraph'):
+            return dict(id=str(i), block=i, text=text, kind=kind)
+        body = [row(0, '文章结论。')]
+        disclosure = row(1, '当您通过我们文章中的链接购买时，我们可能会赚取少量佣金。')
+        popular = [row(2, '最受欢迎', 'heading'), row(3, '作者', 'list'),
+                   row(4, '标题', 'heading'), row(5, '作者', 'list'), row(6, '标题', 'heading')]
+        for tail in [[disclosure], popular, [row(1, '立即开始', 'heading')]]:
+            self.assertEqual(_without_publisher_tail(body+tail, [], []), body+tail)
+        for tail in [[disclosure]+popular, [row(1, '2026 InfoQ 技术大会 PPT 合集，限时领取。')],
+                     [row(1, '立即开始', 'heading'), row(2, '想知道 ClickHouse 的表现？ClickHouse Cloud 提供免费额度。')]]:
+            self.assertEqual(_without_publisher_tail(body+tail, [], []), body)
+        author = row(1, '作者是营销官。本文转载自作者的LinkedIn通讯。订阅现在。')
+        self.assertEqual(_without_publisher_tail(body+[author], [], [])[-1]['text'], '作者是营销官。')
+        self.assertIn('订阅现在', author['text'])
+        blocks = [dict(children=[dict(type='text', text='更多信息')])]
+        blocks.extend(dict(id=str(i), children=[dict(type='text', text='推荐', marks=[dict(type='link')])])
+                      for i in (1, 2))
+        self.assertEqual(_without_publisher_tail(body+[row(1, '推荐。')], [], blocks), body)
+
+    def test_google_category_needs_publisher_label_and_link(self):
+        from tts_text import _without_publisher_tail
+        records = [dict(block=0, id='a', kind='paragraph',
+                        text='运维成本随之降低。如需开始使用，请立即开始 Google Cloud 免费试用。'),
+                   dict(block=2, id='b', kind='list', text='数据分析。')]
+        blocks = [dict(children=[dict(type='text', text='发布于')]),
+                  dict(items=[dict(children=[dict(marks=[dict(type='link',
+                      href='https://cloud.google.com/blog/products/data-analytics')])])])]
+        cleaned = _without_publisher_tail(records, [], blocks)
+        self.assertEqual([r['text'] for r in cleaned], ['运维成本随之降低。'])
+        self.assertEqual(_without_publisher_tail(records, [], [])[1]['text'], '数据分析。')

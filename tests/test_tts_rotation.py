@@ -166,3 +166,63 @@ class RotationTests(unittest.TestCase):
         self.assertEqual(removed, [ids[1]])
         self.assertEqual([p.exists() for p in paths], [True, False, True])
         self.assertIn(ids[0], self.manifest['items'])
+
+    def _setup_seed_retry(self):
+        self.backend.args = SimpleNamespace(model_source='model', reference_audio='reference',
+            reference_text_file='transcript', device='mps')
+        self.backend.identity.update(mps_high_watermark='.65', mps_low_watermark='.50')
+
+    def test_unsplittable_limit_retries_once_and_caches_actual_seed(self):
+        import json
+        self._setup_seed_retry()
+        text = '原始记录不能悄悄跳过。'
+        calls = []
+        def synth(payload, output):
+            calls.append(payload)
+            if len(calls) == 1:
+                output.write_bytes(b'rejected')
+                return 77, {'reason': 'token_limit'}
+            output.write_bytes(b'complete')
+            return 0, {'status': 'ready', 'seed': payload['seed']}
+        def info(path):
+            return dict(sample_rate=24000, duration_seconds=2, sha256=t.file_hash(path))
+        with patch.object(self.backend, '_mlx_synthesize', side_effect=synth), \
+                patch.object(t, 'audio_info', side_effect=info):
+            output = self.backend._part(text, seed=42)
+            self.assertEqual(output, self.backend._part(text, seed=42))
+        self.assertEqual([c['text'] for c in calls], [text, text])
+        seed = calls[1]['seed']
+        self.assertNotEqual(seed, 42)
+        self.assertFalse(self.backend._cache_paths(text, 42)[0].exists())
+        wav, meta, _ = self.backend._cache_paths(text, seed)
+        self.assertEqual(output, wav)
+        self.assertEqual(wav.read_bytes(), b'complete')
+        self.assertEqual(json.loads(meta.read_text())['seed'], seed)
+
+    def test_seed_retry_rejects_second_failure_and_skips_other_codes_and_depths(self):
+        self._setup_seed_retry()
+        for code, depth, count in [(77, 0, 2), (77, 1, 1), (75, 0, 1), (124, 0, 1)]:
+            with self.subTest(code=code, depth=depth), patch.object(
+                    self.backend, '_mlx_synthesize', return_value=(code, {})) as synth:
+                with self.assertRaisesRegex(RuntimeError, f'exit {code}'):
+                    self.backend._part('这段不适合分割。', depth=depth, seed=42)
+                self.assertEqual(synth.call_count, count)
+                self.assertEqual(list((self.cache/'segments').rglob('*.wav')), [])
+
+    def test_retry_can_split_after_a_short_complete_sentence(self):
+        self._setup_seed_retry()
+        first = '治理机制运行在智能体循环内部。'
+        second = '用量计划定义了每用户每日和每月配额、每分钟节流、每个智能体的上限以及每次会话预算。'
+        calls = []
+        def synth(payload, output):
+            calls.append(payload['text'])
+            if len(calls) == 1:
+                return 77, {}
+            output.write_bytes(b'audio')
+            return 0, {}
+        with patch.object(self.backend, '_mlx_synthesize', side_effect=synth), \
+                patch.object(t, '_join_wavs', side_effect=lambda files, out: out.write_bytes(b'joined')), \
+                patch.object(t, 'audio_info', side_effect=lambda path: dict(
+                    sample_rate=24000, duration_seconds=2, sha256=t.file_hash(path))):
+            self.backend._part(first + second, seed=52)
+        self.assertEqual(calls, [first + second, first, second])

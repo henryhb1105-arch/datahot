@@ -757,6 +757,19 @@ class CachedChunkBackend:
                 if all(record.get(k)==v for k,v in expected.items()) and record.get('audio_sha256')==file_hash(output):
                     audio_info(output);self.hits+=1;return output
             except (OSError,ValueError,subprocess.SubprocessError):pass
+        # Reserve a separate deterministic seed for a token-limited,
+        # indivisible MLX segment. Never label that WAV with the first seed.
+        cuts = [cut for cut in safe_narration_cuts(text) if 16 <= cut <= len(text)-16]
+        if self.mlx and not cuts and depth == 0:
+            # Short complete sentences are preferable to resampling a long
+            # utterance. Keep the stricter minimum for commas and whitespace.
+            cuts = [i for i in safe_narration_cuts(text)
+                    if 12 <= i <= len(text)-12 and text[i-1] in '。！？!?']
+        fallback_seed = (seed ^ (1 << 30)) if self.mlx and depth == 0 and not cuts else None
+        if fallback_seed is not None:
+            cached = self._part(text, depth=1, seed=fallback_seed, cache_only=True)
+            if cached is not None:
+                return cached
         if cache_only:
             return None
         remaining=self.deadline-time.monotonic()
@@ -802,7 +815,10 @@ class CachedChunkBackend:
                 # Retry only at an existing clause/word boundary. Completed
                 # halves are independently cached if another run must resume.
                 # A token ceiling is never accepted as a complete sentence.
-                cuts=[cut for cut in safe_narration_cuts(text) if 16<=cut<=len(text)-16]
+                if code == 77 and fallback_seed is not None:
+                    # Re-enter all admission, timeout and validation checks.
+                    # Depth one precludes any further seed retry.
+                    return self._part(text, depth=1, seed=fallback_seed)
                 if cuts:
                     cut=min(cuts,key=lambda value:abs(value-len(text)/2))
                     left=self._part(text[:cut].strip(),depth+1,seed);right=self._part(text[cut:].strip(),depth+1,seed)

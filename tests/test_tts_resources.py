@@ -69,6 +69,20 @@ class ResourceTests(unittest.TestCase):
             sleep.assert_called_once_with(5)
             self.assertTrue(all(call.kwargs['startup'] for call in check.call_args_list))
 
+    def test_unloaded_grace_is_bounded_by_recovery_and_job_budget(self):
+        import tts_generate as generation
+        short = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 7*resources.GIB})
+        for deadline, expected in ((600, 24), (170, 4)):
+            clock = [0]
+            def advance(delay):
+                clock[0] += delay
+            with patch.object(generation.time, 'monotonic', side_effect=lambda: clock[0]), \
+                    patch.object(generation.time, 'sleep', side_effect=advance) as sleep, \
+                    patch.object(resources.ResourceGuard, 'check', side_effect=short):
+                with self.assertRaises(resources.ResourceDeferred):
+                    generation.wait_for_admission(resources.ResourceGuard([], Path('unused')), deadline)
+                self.assertEqual(sleep.call_count, expected)
+
     def test_admission_thresholds_and_invalid_readings_fail_closed(self):
         for startup, memory, disk in [(True,8,8),(False,3,4)]:
             value={**healthy(),'available_bytes':memory*resources.GIB,'disk_free_bytes':disk*resources.GIB}

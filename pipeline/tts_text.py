@@ -447,13 +447,82 @@ def _limit_long_excerpt(selected: list[dict], sections: list[dict], limit: int) 
     return [row for row in selected if row['block'] in chosen]
 
 
-def _without_publisher_tail(records: list[dict], omitted: list[dict]) -> list[dict]:
+def _without_publisher_tail(records: list[dict], omitted: list[dict], blocks: list[dict]) -> list[dict]:
     """Only strip explicit publisher notices at the end of the source."""
     end = len(records)
+    # A submission receipt, error message and placeholder heading on one
+    # short page are a failed extraction, not an article about form design.
+    headings = {r['text'] for r in records if r['kind'] == 'heading'}
+    if ('文章标题' in headings and len(records) <= 12
+            and any(re.match(r'^谢谢[！!].*(提交.*收到|收到.*提交)', r['text']) for r in records)
+            and any(re.search(r'提交表单时(?:出错了|出了点问题)', r['text']) for r in records)
+            and sum(len(r['text']) for r in records) <= 300):
+        end = 0  # The existing summary-only path excludes this from source-v2.
+    elif '最受欢迎' in headings:
+        # An affiliate disclosure alone may be a preface. Require the actual
+        # recommendations section with multiple linked headlines after it.
+        for i, row in enumerate(records):
+            if (i and row['kind'] == 'paragraph'
+                    and re.match(r'^当[您你]通过我们文章中的链接(?:进行)?购买时.{0,35}佣金', row['text'])):
+                tail = records[i+1:]
+                if (any(r['kind'] == 'heading' and r['text'] == '最受欢迎' for r in tail[:4])
+                        and sum(r['kind'] == 'heading' for r in tail) >= 3
+                        and sum(r['kind'] == 'list' for r in tail) >= 2):
+                    end = i
+                    break
+    # Unpunctuated linked titles and the label may already be absent from
+    # records. Use the original IDs, so sanitization cannot shift the cutoff.
+    if end and len(blocks) >= 3:
+        links = set()
+        for block in reversed(blocks):
+            if not isinstance(block, dict):
+                break
+            nodes = [n for n in block.get('children') or [] if isinstance(n, dict) and str(n.get('text', '')).strip()]
+            if len(links) >= 2 and _nodes_text(nodes) == '更多信息':
+                while end and records[end-1]['id'] in links:
+                    end -= 1
+                break
+            if (not nodes or not block.get('id') or not all(
+                    any(isinstance(mark, dict) and mark.get('type') == 'link' for mark in n.get('marks') or [])
+                    for n in nodes)):
+                break
+            links.add(block['id'])
+    if (end and len(blocks) >= 2 and records[end-1]['kind'] == 'list'
+            and records[end-1]['text'] == '数据分析。'
+            and isinstance(blocks[-2], dict) and isinstance(blocks[-1], dict)
+            and _nodes_text(blocks[-2].get('children')) == '发布于'
+            and any(isinstance(mark, dict) and mark.get('type') == 'link'
+                    and mark.get('href') == 'https://cloud.google.com/blog/products/data-analytics'
+                    for item in blocks[-1].get('items') or [] if isinstance(item, dict)
+                    for node in item.get('children') or [] if isinstance(node, dict)
+                    for mark in node.get('marks') or [])):
+        end -= 1
+        if end and re.fullmatch(r'准备好构建你自己的.{1,30}了吗？', records[end-1]['text']):
+            end -= 1
     ticket_notice = False
     while end and records[end - 1]['kind'] == 'paragraph':
         text = records[end - 1]['text']
-        if re.match(r'^[【（(]?(?:版权)?声明[:：].{0,100}(?:禁止转载|不得转载|版权所有)', text):
+        if (text.endswith('请点击此处。') and len(text) < 60 and blocks and isinstance(blocks[-1], dict)
+                and _nodes_text(blocks[-1].get('children')) == '[CTA_MODULE]'):
+            end -= 1
+        elif re.match(r'^\d{4}\s*InfoQ\s*技术大会\s*PPT\s*合集.{0,120}限时领取。$', text):
+            end -= 1
+            if (end and records[end-1]['kind'] == 'paragraph'
+                    and records[end-1]['text'].startswith('除此之外，本次大会还策划了')
+                    and '专题论坛' in records[end-1]['text']):
+                end -= 1
+        elif (end >= 2 and records[end-2]['kind'] == 'heading' and records[end-2]['text'] == '立即开始'
+              and re.match(r'^想知道\s*ClickHouse.{0,80}ClickHouse Cloud.{0,50}免费额度。$', text)):
+            end -= 2
+        elif re.search(r'。(?:本文转载自[^。]{1,100}LinkedIn\s*通讯[^。]*。订阅现在|如需开始[^。]*立即开始\s*Google Cloud\s*免费试用[^。]*)。$', text):
+            # Preserve the author's attribution and the original source hash.
+            kept = text[:max(text.rfind('。本文转载自'), text.rfind('。如需开始'))+1]
+            records = records.copy()
+            records[end-1] = {**records[end-1], 'text': kept}
+            omitted.append({'block': records[end-1]['block'], 'id': records[end-1]['id'],
+                            'reason': 'publishing_metadata', 'source_start': len(kept)})
+            break
+        elif re.match(r'^[【（(]?(?:版权)?声明[:：].{0,100}(?:禁止转载|不得转载|版权所有)', text):
             end -= 1
         elif re.match(r'^(?:大会即将开幕|查看更多详情|扫码|请联系).{0,80}票务经理', text):
             ticket_notice = True
@@ -476,7 +545,7 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
                  'sources': [{k:item.get(k) for k in ('source','link')} for item in event.get('items',[]) if isinstance(item,dict)]}
     import json
     source_hash = hashlib.sha256(json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
-    records = _without_publisher_tail(records, omitted)
+    records = _without_publisher_tail(records, omitted, event.get("content_blocks") or [])
     body = '\n'.join(row['text'] for row in records)
     chinese = len(re.findall(r'[\u4e00-\u9fff]', body))
     latin = len(re.findall(r'[A-Za-z]', body))
@@ -504,6 +573,19 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
                 section['selected_blocks'] = section['source_blocks'][:]
     if excerpt_limit:
         selected = _limit_long_excerpt(selected, sections, excerpt_limit)
+    # Some publishers encode example headings as short italic-bold paragraphs.
+    # Do not read a detached label if the example itself was omitted.
+    if excerpt_limit and selected:
+        labels = {b.get('id') for b in event.get('content_blocks') or []
+                  if isinstance(b, dict) and b.get('id') and b.get('type') == 'paragraph'
+                  and len(b.get('children') or []) == 1 and isinstance(b['children'][0], dict)
+                  and all(mark in (b['children'][0].get('marks') or []) for mark in ('em', 'strong'))}
+        original = {r['block'] for r in selected}
+        selected = [r for r in selected if r['id'] not in labels or len(r['text']) > 20
+                    or r['block'] + 1 in original]
+        retained = {r['block'] for r in selected}
+        for section in sections:
+            section['selected_blocks'] = [n for n in section['selected_blocks'] if n in retained]
     kept = {row['block'] for row in selected}
     omitted += [{'block': row['block'], 'id': row['id'], 'reason': 'editorial_excerpt'}
                 for row in records if row['block'] not in kept]

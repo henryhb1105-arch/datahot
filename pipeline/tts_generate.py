@@ -582,7 +582,9 @@ def _join_wavs(paths: list[Path], output: Path, pause_seconds: float = .14) -> f
 
 def wait_for_admission(guard, deadline):
     """While unloaded, let short-lived allocations drain under watchdog."""
-    until = min(deadline - 150, time.monotonic() + 20)
+    # The model process has already exited. macOS can take over a minute
+    # to reclaim headroom. Do not count that lag as a failed article.
+    until = min(deadline - 150, time.monotonic() + 120)
     while True:
         try:
             guard.check(startup=True)

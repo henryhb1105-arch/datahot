@@ -130,3 +130,39 @@ class RotationTests(unittest.TestCase):
         self.assertNotIn('票务经理', after.text)
         self.assertNotIn('AICon', after.text)
         self.assertEqual([x['reason'] for x in after.omitted[-3:]], ['publishing_metadata']*3)
+
+    def test_auto_prefers_depth_and_rotation_looks_past_short_news(self):
+        from copy import deepcopy
+        short = self.events[0]
+        long, medium = deepcopy(short), deepcopy(short)
+        long.update(event_id='111111111111', published='2026-08-11')
+        medium.update(event_id='222222222222', published='2026-08-10')
+        long['content_blocks'][1]['children'][0]['text'] *= 20
+        medium['content_blocks'][1]['children'][0]['text'] *= 9
+        self.events = [dict(short, event_id=f'{n:012x}') for n in range(10)] + [long, medium]
+        self.assertEqual(self.jobs()[0].event_id, long['event_id'])
+        cool = (self.events[0]['event_id'],)
+        self.assertEqual(self.jobs(cooling_ids=cool)[0].event_id, medium['event_id'])
+        self.assertEqual(self.jobs(event_ids=cool)[0].event_id, cool[0])
+        self.assertEqual(self.jobs(pending_ids=cool)[0].event_id, cool[0])
+        medium['published'] = '2026-07-01'
+        self.assertEqual(self.jobs(cooling_ids=cool)[0].event_id, long['event_id'])
+        self.events = self.events[:10]
+        self.assertEqual(self.jobs()[0].event_id, cool[0])
+
+    def test_cleanup_only_unlinks_expired_articles_missing_from_catalog(self):
+        now = t.utc_now()
+        ids = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc']
+        paths = []
+        for key, days in zip(ids, (90, 90, 1)):
+            rel = f'audio/2026/08/{key}-aaaaaaaaaaaaaaaa.mp3'
+            path = self.site/rel
+            paths.append(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'ready')
+            self.manifest['items'][key] = dict(status='ready', audio_path=rel,
+                generated_at=(now-timedelta(days=days)).isoformat())
+        removed = t.prune_expired(self.manifest, self.site, 30, now, active_ids=frozenset(ids[:1]))
+        self.assertEqual(removed, [ids[1]])
+        self.assertEqual([p.exists() for p in paths], [True, False, True])
+        self.assertIn(ids[0], self.manifest['items'])

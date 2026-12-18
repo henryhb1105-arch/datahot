@@ -193,6 +193,8 @@ def select_jobs(
                   and (profile != 'source-v2' or (event.get('translation_status') != 'failed'
                        and not promotion_review_required(event) and not is_pending_original(event)))]
     candidates.sort(key=_event_date, reverse=True)
+    automatic = profile == 'source-v2' and not event_ids
+    recent = _event_date(candidates[0]) - timedelta(days=6) if candidates else None
     if pending_ids:
         rank={event_id:index for index,event_id in enumerate(pending_ids)}
         candidates.sort(key=lambda event:rank.get(str(event.get('event_id')),len(rank)))
@@ -201,9 +203,23 @@ def select_jobs(
         cooled = {key: index + 1 for index, key in enumerate(cooling_ids)}
         candidates.sort(key=lambda event: cooled.get(event.get('event_id'), 0))
     jobs = []
-    # While a stalled article yields, prefer a tractable recent article over
-    # another very long one. Normal FIFO resumes outside the cooldown.
-    rotate = bool(cooling_ids and not event_ids)
+    # Scan past short news without retaining the entire corpus of plans.
+    # Stable ties preserve pending order and otherwise favor newer articles.
+    def priority(job):
+        if job.event_id in cooling_ids:
+            return (6, 0)
+        if job.event_id in pending_ids:
+            return (0, 0)
+        fresh = _event_date({'published': job.published}) >= recent
+        size = len(job.text)
+        if size < 700:
+            return (4 if fresh else 5, 0)
+        if not fresh:
+            return (3, 0)
+        if cooling_ids:
+            return (1 if size <= 1800 else 2, size)
+        return (1, 0)
+
     items = manifest.get("items", {})
     for event in candidates:
         event_id = str(event.get("event_id") or "")
@@ -259,20 +275,17 @@ def select_jobs(
             source_hash=plan.source_hash if plan else '', mode=plan.mode if plan else 'summary',
             text_version=version, plan=plan.to_dict() if plan else None,
         ))
-        if len(jobs) >= (max(8, limit) if rotate else limit):
-            break
-    if rotate and jobs:
-        dates = {job.event_id: _event_date({'published': job.published}) for job in jobs}
-        recent = max(dates.values()) - timedelta(days=6)
-        def priority(job):
-            if job.event_id in cooling_ids:
-                return (3, 0)
-            if job.event_id in pending_ids:
-                return (0, 0)
-            if dates[job.event_id] >= recent:
-                return (1, len(job.text))
-            return (2, 0)
-        jobs.sort(key=priority)
+        if automatic:
+            jobs.sort(key=priority)
+            del jobs[limit:]
+        if len(jobs) >= limit:
+            if not automatic or priority(jobs[-1])[0] == 0:
+                break
+            if not cooling_ids and priority(jobs[-1])[0] == 1:
+                break
+            # After pending jobs, candidates are published newest first.
+            if event_id not in pending_ids and _event_date(event) < recent and priority(jobs[-1])[0] <= 3:
+                break
     return jobs[:limit]
 
 
@@ -293,10 +306,13 @@ def prune_expired(
     site_root: Path,
     retention_days: int,
     now: datetime | None = None,
+    *, active_ids: frozenset[str] = frozenset(),
 ) -> list[str]:
     cutoff = (now or utc_now()) - timedelta(days=max(1, retention_days))
     removed = []
     for event_id, entry in list(manifest.get("items", {}).items()):
+        if event_id in active_ids:
+            continue
         try:
             generated = datetime.fromisoformat(str(entry.get("generated_at") or "").replace("Z", "+00:00"))
         except (TypeError, ValueError):
@@ -1149,6 +1165,8 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
             )
             # Only compact narration plans are used after selection. Drop
             # the entire site corpus before admitting any model into RAM.
+            active_ids = frozenset(str(event['event_id']) for event in payload.get('events', [])
+                                   if event.get('event_id'))
             del payload
             gc.collect()
             approved=getattr(args,'approved_plans',None)
@@ -1172,7 +1190,9 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
                     completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
                         bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest)
                 finally:backend.close()
-            removed=[] if args.no_cleanup else prune_expired(manifest,args.site_root,args.retention_days)
+            # Empty or missing input cannot establish which articles expired.
+            removed = [] if args.no_cleanup or not active_ids else prune_expired(
+                manifest, args.site_root, args.retention_days, active_ids=active_ids)
             if completed or removed:manifest['updated_at']=utc_now().isoformat()
             if identity:manifest['text_version']=SOURCE_TEXT_VERSION
             write_manifest(args.manifest,manifest)

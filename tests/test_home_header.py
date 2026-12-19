@@ -403,9 +403,9 @@ class HomeHeaderTests(unittest.TestCase):
             agent_css,
         )
         self.assertIn(
-            "@media(hover:hover) and (pointer:fine){{\n"
+            "@media(hover:hover) and (pointer:fine){\n"
             "  .article .back:hover,.meta-source-link:hover,.source-report:hover",
-            builder,
+            build_site.DETAIL_PAGE_CSS,
         )
 
         for unscoped_rule in (
@@ -413,8 +413,8 @@ class HomeHeaderTests(unittest.TestCase):
             "\n.crow:hover", "\n.fav-entry:hover{", "\n.load-more:hover{",
             "\n.weekly-teaser:hover{", "\n.weekly-waiting:hover{",
             "\n.weekly-evidence-row:hover", "\n.hrow:hover", "\n.tcard:hover{",
-            "\n.agent-copy:hover{", "\n.article .back:hover{{",
-            "\n.source-report:hover", "\n.cta:hover{{",
+            "\n.agent-copy:hover{", "\n.article .back:hover{",
+            "\n.source-report:hover", "\n.cta:hover{",
         ):
             self.assertNotIn(unscoped_rule, builder + agent_css)
 

@@ -1,7 +1,9 @@
+import io
 import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,9 +13,11 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 
 from release_guard import (  # noqa: E402
     PROTECTED_EVENT_IDS,
+    SITE_HEADROOM_WARNING_BYTES,
     ReleaseGuardError,
     assess_release,
     assess_site_capacity,
+    main as release_guard_main,
     quarantine_new_stored_chrome,
 )
 from quarantine_content import main as quarantine_main  # noqa: E402
@@ -339,6 +343,146 @@ class ReleaseGuardTests(unittest.TestCase):
             baseline_manifest={"source_sha": "same-sha"},
         )
         self.assertFalse(manifest["should_publish"])
+
+
+class CapacityHeadroomTests(unittest.TestCase):
+    def test_default_site_headroom_warning_is_100mb(self):
+        self.assertEqual(SITE_HEADROOM_WARNING_BYTES, 100_000_000)
+
+    def test_plenty_of_headroom_has_no_warnings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "audio").mkdir()
+            (root / "audio" / "a.mp3").write_bytes(b"a" * 70)
+            receipt = assess_site_capacity(
+                root, site_limit=100_000_000, audio_limit=50_000_000, item_limit=1000,
+                site_headroom_warning=1000, audio_headroom_warning=1000,
+            )
+        self.assertEqual(receipt["site_bytes"], 70)
+        self.assertEqual(receipt["audio_bytes"], 70)
+        self.assertEqual(receipt["site_headroom_bytes"], 99_999_930)
+        self.assertEqual(receipt["audio_headroom_bytes"], 49_999_930)
+        self.assertEqual(receipt["warnings"], [])
+        for key in (
+            "site_bytes", "audio_bytes", "site_limit_bytes",
+            "audio_limit_bytes", "audio_item_limit_bytes",
+        ):
+            self.assertIn(key, receipt)
+
+    def test_low_headroom_warns_without_raising_or_blocking(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "audio").mkdir()
+            (root / "audio" / "a.mp3").write_bytes(b"a" * 70)
+            (root / "media").mkdir()
+            (root / "media" / "image.bin").write_bytes(b"b" * 50)
+
+            at_threshold = assess_site_capacity(
+                root, site_limit=200, audio_limit=100, item_limit=100,
+                site_headroom_warning=80, audio_headroom_warning=30,
+            )
+            self.assertEqual(at_threshold["warnings"], [])
+
+            low = assess_site_capacity(
+                root, site_limit=200, audio_limit=100, item_limit=100,
+                site_headroom_warning=81, audio_headroom_warning=31,
+            )
+        self.assertEqual(low["site_bytes"], 120)
+        self.assertEqual(low["audio_bytes"], 70)
+        self.assertEqual(low["site_headroom_bytes"], 80)
+        self.assertEqual(low["audio_headroom_bytes"], 30)
+        self.assertEqual(len(low["warnings"]), 2)
+        self.assertTrue(low["warnings"][0].startswith("site_headroom_low:"))
+        self.assertTrue(low["warnings"][1].startswith("audio_headroom_low:"))
+
+    def test_exceeded_capacity_still_raises(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "audio").mkdir()
+            (root / "audio" / "a.mp3").write_bytes(b"a" * 70)
+            (root / "media").mkdir()
+            (root / "media" / "image.bin").write_bytes(b"b" * 50)
+            with self.assertRaises(ReleaseGuardError):
+                assess_site_capacity(
+                    root, site_limit=100, audio_limit=100, item_limit=100,
+                    site_headroom_warning=1, audio_headroom_warning=1,
+                )
+
+    def _release_fixture(self, root, *, big_site_bytes=0):
+        events = payload(*protected_events(), event("recent-a"))
+        baseline = root / "baseline"
+        baseline.mkdir()
+        (baseline / "latest.json").write_text(json.dumps(events), encoding="utf-8")
+        details = sorted(item["event_id"] for item in events["events"])
+        (baseline / "details.txt").write_text(
+            "\n".join(f"e/{event_id}.html" for event_id in details), encoding="utf-8",
+        )
+        site = root / "site"
+        (site / "data").mkdir(parents=True)
+        (site / "e").mkdir()
+        (site / "data" / "latest.json").write_text(json.dumps(events), encoding="utf-8")
+        for event_id in details:
+            (site / "e" / f"{event_id}.html").write_text("ok", encoding="utf-8")
+        if big_site_bytes:
+            (site / "media").mkdir()
+            with (site / "media" / "capacity.bin").open("wb") as handle:
+                handle.truncate(big_site_bytes)
+        args = [
+            "--baseline-latest", str(baseline / "latest.json"),
+            "--baseline-details", str(baseline / "details.txt"),
+            "--candidate-site", str(site),
+            "--source-sha", "candidate-sha",
+            "--run-id", "12345",
+            "--output", str(root / "release.json"),
+            "--github-output", str(root / "github-output.txt"),
+        ]
+        return site, args
+
+    def test_main_emits_warning_annotation_before_manifest_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            site, args = self._release_fixture(root, big_site_bytes=760_000_000)
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                code = release_guard_main(args)
+            self.assertEqual(code, 0)
+            lines = stdout.getvalue().strip().splitlines()
+            annotations = [
+                line for line in lines
+                if line.startswith("::warning title=DataHot 发布容量::")
+            ]
+            self.assertEqual(len(annotations), 1)
+            self.assertIn("site_headroom_low:", annotations[0])
+            self.assertTrue(lines[-1].startswith("{"))
+            self.assertLess(lines.index(annotations[0]), len(lines) - 1)
+
+            manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
+            self.assertTrue(manifest["should_publish"])
+            capacity = manifest["capacity"]
+            self.assertGreaterEqual(capacity["site_bytes"], 760_000_000)
+            self.assertEqual(
+                capacity["site_headroom_bytes"],
+                capacity["site_limit_bytes"] - capacity["site_bytes"],
+            )
+            self.assertLess(capacity["site_headroom_bytes"], 100_000_000)
+            self.assertEqual(len(capacity["warnings"]), 1)
+            self.assertTrue(capacity["warnings"][0].startswith("site_headroom_low:"))
+            self.assertIn("should_publish=true", (root / "github-output.txt").read_text())
+            self.assertTrue((site / "media" / "capacity.bin").exists())
+
+    def test_main_with_plenty_of_headroom_emits_no_annotation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, args = self._release_fixture(root)
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                code = release_guard_main(args)
+            self.assertEqual(code, 0)
+            lines = stdout.getvalue().strip().splitlines()
+            self.assertFalse(any(line.startswith("::warning ") for line in lines))
+            self.assertTrue(lines[-1].startswith("{"))
+            manifest = json.loads((root / "release.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["capacity"]["warnings"], [])
 
 
 class ReleaseWorkflowTests(unittest.TestCase):

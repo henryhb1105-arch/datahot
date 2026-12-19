@@ -15,13 +15,23 @@ from release_policy import PROTECTED_EVENT_IDS, event_recency_time
 EVENT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 DETAIL_PATH_RE = re.compile(r"(?:^|/)e/([A-Za-z0-9_-]+)\.html$")
 ISSUE_RE = re.compile(r"#\d+")
+SITE_HEADROOM_WARNING_BYTES = 100_000_000
+AUDIO_HEADROOM_WARNING_BYTES = 20_000_000
 
 
 class ReleaseGuardError(ValueError):
     pass
 
 
-def assess_site_capacity(site_root, *, site_limit=850_000_000, audio_limit=300_000_000, item_limit=12_000_000):
+def assess_site_capacity(
+    site_root,
+    *,
+    site_limit=850_000_000,
+    audio_limit=300_000_000,
+    item_limit=12_000_000,
+    site_headroom_warning=SITE_HEADROOM_WARNING_BYTES,
+    audio_headroom_warning=AUDIO_HEADROOM_WARNING_BYTES,
+):
     """Check the actual deploy tree, including unreferenced audio and media."""
     root=Path(site_root);total=audio=0;oversized=[]
     for path in root.rglob('*'):
@@ -32,7 +42,12 @@ def assess_site_capacity(site_root, *, site_limit=850_000_000, audio_limit=300_0
             if size>item_limit:oversized.append(path.relative_to(root).as_posix())
     if total>site_limit or audio>audio_limit or oversized:
         raise ReleaseGuardError(f'published tree capacity exceeded: site={total}/{site_limit}, audio={audio}/{audio_limit}, oversized_audio={len(oversized)}')
-    return {'site_bytes':total,'audio_bytes':audio,'site_limit_bytes':site_limit,'audio_limit_bytes':audio_limit,'audio_item_limit_bytes':item_limit}
+    site_headroom=site_limit-total;audio_headroom=audio_limit-audio;warnings=[]
+    if site_headroom<site_headroom_warning:
+        warnings.append(f'site_headroom_low: {site_headroom} bytes remaining (< {site_headroom_warning})')
+    if audio_headroom<audio_headroom_warning:
+        warnings.append(f'audio_headroom_low: {audio_headroom} bytes remaining (< {audio_headroom_warning})')
+    return {'site_bytes':total,'audio_bytes':audio,'site_limit_bytes':site_limit,'audio_limit_bytes':audio_limit,'audio_item_limit_bytes':item_limit,'site_headroom_bytes':site_headroom,'audio_headroom_bytes':audio_headroom,'warnings':warnings}
 
 
 def load_payload(path):
@@ -353,6 +368,9 @@ def main(argv=None):
     except (OSError, json.JSONDecodeError, ReleaseGuardError) as error:
         print(f"release guard blocked: {error}", file=sys.stderr)
         return 1
+
+    for warning in manifest['capacity']['warnings']:
+        print(f"::warning title=DataHot 发布容量::{warning}")
 
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)

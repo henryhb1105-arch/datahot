@@ -44,10 +44,37 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: 密钥泄露扫描（拦截含 API Key 的提交）
+      - name: 下载并校验 Gitleaks 8.24.0
+        timeout-minutes: 4
         run: |
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.0/gitleaks_8.24.0_linux_x64.tar.gz | tar xz gitleaks
-          ./gitleaks git --verbose --redact .
+          set -euo pipefail
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "开始下载 Gitleaks 8.24.0，单次最多 60 秒，最多重试两次"
+          curl -fsSL --connect-timeout 10 --max-time 60 --retry 2 --retry-delay 3 \
+            --write-out '下载 %{size_download} 字节，耗时 %{time_total} 秒\n' \
+            -o "$archive" https://github.com/gitleaks/gitleaks/releases/download/v8.24.0/gitleaks_8.24.0_linux_x64.tar.gz
+          echo "cb49b7de5ee986510fe8666ca0273a6cc15eb82571f2f14832c9e8920751f3a4  $archive" | sha256sum -c -
+          tar xzf "$archive" gitleaks
+          ./gitleaks version
+
+      - name: 密钥泄露扫描（完整 Git 历史）
+        timeout-minutes: 30
+        shell: python
+        run: |
+          import subprocess
+          import time
+
+          start = time.monotonic()
+          print("开始扫描完整 Git 历史，限时 30 分钟", flush=True)
+          with subprocess.Popen(["./gitleaks", "git", "--verbose", "--redact", "."]) as scan:
+              while True:
+                  try:
+                      status = scan.wait(timeout=60)
+                      break
+                  except subprocess.TimeoutExpired:
+                      print(f"扫描仍在运行，已用 {time.monotonic() - start:.0f} 秒", flush=True)
+          print(f"扫描结束，耗时 {time.monotonic() - start:.0f} 秒，退出码 {status}", flush=True)
+          raise SystemExit(status)
 
       - uses: actions/setup-python@v5
         with:

@@ -6,7 +6,6 @@ DataHot 更新管道 V1.1
 用法：python3 run_update.py
 LLM 配置：环境变量 LLM_API_KEY/LLM_BASE_URL/LLM_MODEL 优先，其次 pipeline/config.json
 """
-import copy
 import json, os, re, sys, html, socket, hashlib, urllib.request, urllib.error, urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
@@ -15,8 +14,6 @@ from concurrent.futures import ThreadPoolExecutor
 from llm_usage import LLMBudgetExceeded, LLMUsageTracker
 from candidate_cache import CandidateCache, candidate_content_hash
 from cluster_cache import ClusterDecisionCache, cluster_pair_key
-from pending_original import is_pending_original
-from content_metadata import repair_content_metadata
 from content_blocks import (
     apply_translations, blocks_plain_text,
     parse_html_blocks_with_report, sanitize_blocks, translation_nodes,
@@ -610,7 +607,7 @@ ENRICH_RULES = """你是一个数据领域垂直资讯站的编辑。本站只�
 - actionability_depth：是否讲清机制、边界和可采取的行动，而非只有结论
 
 输出 JSON（不要输出多余内容）：
-{"relevant": true或false, "zh_title": "中文标题(≤40字)", "zh_summary": "中文摘要3-4句，保留产品名与数字，不得编造原文没有的信息", "reason": "推荐理由：为什么数据从业者应关注，1-2句", "category": "agent|platform|bi|product|insight", "shelf": "news 或 evergreen（方法论/框架/深度实践/报告解读等半年后仍值得读的标 evergreen，发布/融资/版本更新等时效内容标 news）", "topics": ["从主题词表选0-2个：""" + "/".join(TOPIC_NAMES) + """，没有合适的就空数组，宁缺毋滥"], "work_tags": {"product_objects": [], "use_cases": [], "decision_concerns": []}, "vendors": ["提到的数据厂商，如Snowflake/Databricks/PowerBI/帆软等，没有则空数组"], "quality_breakdown": {"originality": 0-25整数, "evidence_density": 0-25整数, "information_gain": 0-25整数, "actionability_depth": 0-25整数}, "quality_score": 1-100整数, "importance": 与quality_score相同的兼容字段}"""
+{"relevant": true或false, "zh_title": "中文标题(≤40字)", "zh_summary": "中文摘要3-4句，保留产品名与数字，不得编造原文没有的信息", "reason": "推荐理由：1-2句，一句话点破核心启发或适用边界（带具体数字/机制/代价）；禁止以「对XX团队/从业者有（直接）参考价值」类模板句收尾，禁止空泛的「值得关注/有参考价值」", "category": "agent|platform|bi|product|insight", "shelf": "news 或 evergreen（方法论/框架/深度实践/报告解读等半年后仍值得读的标 evergreen，发布/融资/版本更新等时效内容标 news）", "topics": ["从主题词表选0-2个：""" + "/".join(TOPIC_NAMES) + """，没有合适的就空数组，宁缺毋滥"], "work_tags": {"product_objects": [], "use_cases": [], "decision_concerns": []}, "vendors": ["提到的数据厂商，如Snowflake/Databricks/PowerBI/帆软等，没有则空数组"], "quality_breakdown": {"originality": 0-25整数, "evidence_density": 0-25整数, "information_gain": 0-25整数, "actionability_depth": 0-25整数}, "quality_score": 1-100整数, "importance": 与quality_score相同的兼容字段}"""
 
 ENRICH_RULE_VERSION = f"enrich-v4-quality-split-{WORK_TAGS_VERSION}"
 INSIGHT_ENRICH_RULE_VERSION = f"enrich-insight-v3-quality-split-{WORK_TAGS_VERSION}"
@@ -668,9 +665,8 @@ def _candidate_cache_context(it, model):
 
 def _cached_enrichment(it, cached):
     enrichment = cached.get("enrichment") or {}
-    it["enrichment_status"] = "complete"
     for key in (
-        "enrichment_status", "zh_title", "zh_summary", "reason", "category", "category_label",
+        "zh_title", "zh_summary", "reason", "category", "category_label",
         "vendors", "topics", "work_tags", "shelf", "importance", "quality_score",
         "quality_breakdown", "trend_score", "heat",
     ):
@@ -694,7 +690,7 @@ def _cacheable_enrichment(it):
     return {
         key: it[key]
         for key in (
-            "enrichment_status", "zh_title", "zh_summary", "reason", "category", "category_label",
+            "zh_title", "zh_summary", "reason", "category", "category_label",
             "vendors", "topics", "work_tags", "shelf", "importance", "quality_score",
             "quality_breakdown", "trend_score", "heat",
         )
@@ -795,30 +791,21 @@ def llm_enrich(items, cfg, *, generate_fulltext=True):
     items = meaningful
     if not (key and base and model):
         safe = [item for item in items if not requires_editorial_review(item)]
-        for item in safe:
-            item["enrichment_status"] = "pending"
         dropped = len(items) - len(safe)
         print(f"[llm] 未配置 LLM，跳过 AI 加工；低精度候选关闭 {dropped} 条")
         return safe
 
     def enrich_one(it):
-        it = copy.deepcopy(it)  # Failed partial processing must not leak an AI verdict.
         content = f"标题：{it['title']}\n摘要：{it['summary'][:800]}"
         if it.get("article_text"):
             content += f"\n原文：{it['article_text'][:2200]}"
         note = "\n（注：该条目来自数据领域厂商官方博客，默认相关，除非明显是招聘/活动/公关软文）" if it.get("vendor_default") else ""
         out = llm_chat(
             base, key, model, ENRICH_RULES + "\n\n" + content + note,
-            max_tokens=1800, strict_object=True,
             purpose="enrich", source=it.get("source", ""), item_id=it.get("id", ""),
         )
         if out.get("relevant") is False:
             return None
-        if not (isinstance(out.get("zh_title"), str) and out["zh_title"].strip()
-                and isinstance(out.get("zh_summary"), str) and out["zh_summary"].strip()
-                and _contains_han(out["zh_title"] + out["zh_summary"])):
-            raise ValueError("enrichment_missing_chinese_metadata")
-        it["enrichment_status"] = "complete"
         it["zh_title"] = out.get("zh_title") or it["title"]
         it["zh_summary"] = out.get("zh_summary") or it["summary"][:300]
         it["reason"] = out.get("reason", "")
@@ -887,7 +874,6 @@ def llm_enrich(items, cfg, *, generate_fulltext=True):
                 print(f"[llm] 加工失败（{action}）: {e} | {it['title'][:40]}")
                 it["_enrich_error"] = type(e).__name__
                 if not fail_closed:
-                    it["enrichment_status"] = "pending"
                     kept.append(it)
                 CANDIDATE_CACHE.remember(
                     **context, status="error", error_type=type(e).__name__,
@@ -924,7 +910,6 @@ def llm_same_event(pairs, cfg):
                 "注意：月度汇总/盘点类文章与其中提到的单项功能发布不算同一事件，除非该功能就是这篇文章的主题。"
                 '只输出JSON {"same": true或false}。\n\n'
                 f"【A】{p[0][:400]}\n【B】{p[1][:400]}",
-                max_tokens=256, strict_object=True,
                 purpose="cluster", source="event-cluster", item_id=pair_id)
             same = out.get("same") is True
             CLUSTER_CACHE.remember(pair_key, CLUSTER_RULE_VERSION, same)
@@ -1577,28 +1562,6 @@ def _metadata_translation_record(event):
     return nested if isinstance(nested, dict) else {}
 
 
-def translation_retry_events(events):
-    """Keep old untranslated inventory untouched while retrying newly ingested work."""
-    since = os.getenv("CONTENT_TRANSLATION_SINCE", "").strip()
-    if not since:
-        return events
-    cutoff = parse_date(since)
-    if cutoff is None:
-        raise ValueError("Invalid CONTENT_TRANSLATION_SINCE; refusing unbounded backfill")
-    if cutoff.tzinfo is None:
-        cutoff = cutoff.replace(tzinfo=timezone.utc)
-    selected = []
-    for event in events:
-        seen = parse_date(event.get("first_seen"))
-        if seen is None:
-            continue
-        if seen.tzinfo is None:
-            seen = seen.replace(tzinfo=timezone.utc)
-        if seen >= cutoff:
-            selected.append(event)
-    return selected
-
-
 def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=30):
     """Repair recent non-Chinese list metadata without replacing or deleting events."""
     now = now or datetime.now(timezone.utc)
@@ -1619,12 +1582,9 @@ def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=
     cooldown_cutoff = now_utc - timedelta(hours=6)
     eligible = []
     for event in events:
-        pending = is_pending_original(event)
-        if event.get("enrichment_status") == "rejected":
+        if not event.get("items") or _event_time(event) < now_utc - timedelta(days=lookback_days):
             continue
-        if not event.get("items") or (not pending and _event_time(event) < now_utc - timedelta(days=lookback_days)):
-            continue
-        if not pending and _contains_han(event.get("zh_title")) and _contains_han(event.get("zh_summary")):
+        if _contains_han(event.get("zh_title")) and _contains_han(event.get("zh_summary")):
             continue
         previous = _metadata_translation_record(event)
         attempted_at = parse_date(previous.get("attempted_at"))
@@ -1638,12 +1598,10 @@ def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=
             if attempted_at.astimezone(timezone.utc) >= cooldown_cutoff:
                 continue
         eligible.append(event)
-    # Fair bounded retries: unseen/least recently attempted records first.
-    eligible.sort(key=lambda e: (str(_metadata_translation_record(e).get("attempted_at") or ""), -_event_time(e).timestamp()))
+    eligible.sort(key=_event_time, reverse=True)
     summary["eligible"] = len(eligible)
 
-    for original_event in eligible[:limit]:
-        event = copy.deepcopy(original_event)
+    for event in eligible[:limit]:
         primary = event["items"][0]
         original_title = primary.get("title") or event.get("zh_title") or ""
         original_summary = event.get("zh_summary") or ""
@@ -1666,15 +1624,10 @@ def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=
                 source=primary.get("source", ""), item_id=event.get("event_id", ""),
                 strict_object=True,
             )
-            if is_pending_original(event) and out.get("relevant") is False:
-                original_event["enrichment_status"] = "rejected"
-                summary["skipped"] += 1
-                continue
             zh_title = str(out.get("zh_title") or "").strip()
             zh_summary = str(out.get("zh_summary") or "").strip()
             if not (_contains_han(zh_title) and _contains_han(zh_summary)):
                 raise ValueError("metadata_translation_missing_chinese")
-            event["enrichment_status"] = "complete"
             event["zh_title"] = zh_title
             event["zh_summary"] = zh_summary
             event["reason"] = str(out.get("reason") or event.get("reason") or "").strip()
@@ -1710,8 +1663,6 @@ def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=
             record = dict(event.get("content_parse") or {})
             record["metadata_translation"] = nested
             event["content_parse"] = record
-            original_event.clear()
-            original_event.update(event)
             summary["complete"] += 1
             print(f"[metadata-backfill] {event.get('event_id')} | {zh_title[:40]}")
         except LLMBudgetExceeded:
@@ -1719,7 +1670,6 @@ def backfill_event_metadata(events, cfg, *, now=None, limit=None, lookback_days=
             summary["deferred_budget"] += 1
             break
         except Exception as exc:
-            event = original_event
             record = dict(event.get("content_parse") or {})
             record["metadata_translation"] = {
                 "run_id": LLM_USAGE.run_id,
@@ -1785,8 +1735,6 @@ def backfill_structured_content(
         )
         parser_debt = not processor_current and bool(event.get("content_blocks"))
         within_window = _event_time(event) >= now_utc - timedelta(days=lookback_days)
-        if os.getenv("CONTENT_TRANSLATION_SINCE", "").strip():
-            within_window = within_window or bool(translation_retry_events([event]))
         evergreen_debt = event.get("shelf") == "evergreen" and parser_debt
         if not within_window and not evergreen_debt:
             continue
@@ -2270,11 +2218,6 @@ def cluster_events(new_items, events, cfg, *, late_merge=True):
         for i in range(len(events)):
             for j in range(i + 1, len(events)):
                 a, b = events[i], events[j]
-                # Never merge unreviewed/rejected state into a different editorial verdict.
-                if (is_pending_original(a) or is_pending_original(b)
-                        or a.get("enrichment_status") == "rejected"
-                        or b.get("enrichment_status") == "rejected"):
-                    continue
                 if max_sim(event_titles(a), event_titles(b)) > 0.3:
                     if llm_same_event([(ev_desc(a), ev_desc(b))], cfg)[0]:
                         for sub in b["items"]:
@@ -2327,7 +2270,7 @@ def make_event(it):
         event["quality_breakdown"] = it["quality_breakdown"]
     for key in (
         "content_mode", "content_level", "source_language", "translation_status",
-        "source_content_hash", "content_parse", "body_chars", "enrichment_status",
+        "source_content_hash", "content_parse", "body_chars",
     ):
         if key in it:
             event[key] = it[key]
@@ -2352,8 +2295,6 @@ def recalc_event_heat(e, reference_time=None):
     e["star"] = quality >= 75
 
 def merge_into(e, it):
-    event_pending = is_pending_original(e)
-    item_pending = it.get("enrichment_status") == "pending"
     e["items"].append({"id": it["id"], "source": it["source"], "link": it["link"],
                        "published": it["published"], "ingested_at": it.get("ingested_at"), "title": it["title"]})
     if it["published"] and (not e["published"] or it["published"] < e["published"]):
@@ -2362,20 +2303,14 @@ def merge_into(e, it):
     if fs_new and (not e.get("first_seen") or fs_new < e["first_seen"]):
         e["first_seen"] = fs_new
     event_quality = int(e.get("quality_score", e.get("importance", 50)) or 50)
-    item_quality = event_quality if item_pending else int(it.get("quality_score", it.get("importance", 50)) or 50)
+    item_quality = int(it.get("quality_score", it.get("importance", 50)) or 50)
     if item_quality > event_quality and it.get("quality_breakdown"):
         e["quality_breakdown"] = it["quality_breakdown"]
     e["quality_score"] = max(event_quality, item_quality)
     e["importance"] = e["quality_score"]
     e["signal"] = max(e.get("signal", 0), it.get("signal", 0))
     recalc_event_heat(e)
-    if event_pending and not item_pending and it.get("enrichment_status") == "complete":
-        for field in ("zh_title", "zh_summary", "reason", "category", "category_label",
-                      "quality_score", "importance", "quality_breakdown", "enrichment_status"):
-            if field in it:
-                e[field] = copy.deepcopy(it[field])
-        recalc_event_heat(e)
-    elif not item_pending and len(it.get("zh_summary", "")) > len(e.get("zh_summary", "")):
+    if len(it.get("zh_summary", "")) > len(e.get("zh_summary", "")):
         e["zh_summary"], e["reason"] = it["zh_summary"], it.get("reason", e["reason"])
     if (
         it.get("content_mode") in {"original", "translated"}
@@ -2573,10 +2508,6 @@ def main():
         else:  # 旧版 items 结构迁移
             for i in old.get("items", []):
                 events.append(make_event(i))
-    # Persist legacy failure evidence before body retries can change parse status.
-    for event in events:
-        if is_pending_original(event):
-            event["enrichment_status"] = "pending"
     article_ui_cleanup_summary = normalize_catalog_article_ui(events)
     if article_ui_cleanup_summary["cleaned_events"]:
         print(
@@ -2782,13 +2713,13 @@ def main():
                         )
                 continue
             enrichment = _cacheable_enrichment(enriched)
-            if model and (enriched.get("_enrich_error") or enriched.get("enrichment_status") == "pending"):
+            if model and enriched.get("_enrich_error"):
                 for sibling in group:
                     if sibling is primary:
                         continue
                     CANDIDATE_CACHE.remember(
                         **_candidate_cache_context(sibling, model), status="error",
-                        error_type=enriched.get("_enrich_error", "unavailable"),
+                        error_type=enriched["_enrich_error"],
                     )
             elif model:
                 for sibling in group:
@@ -2834,10 +2765,9 @@ def main():
             f"降级 {body_state['fallback']} 个"
         )
 
-    retry_events = translation_retry_events(events)
-    metadata_backfill_summary = backfill_event_metadata(retry_events, cfg, now=now)
+    metadata_backfill_summary = backfill_event_metadata(events, cfg, now=now)
     backfill_summary = backfill_structured_content(
-        retry_events, cfg, now=now, feed_content_by_url=feed_content_by_url,
+        events, cfg, now=now, feed_content_by_url=feed_content_by_url,
         source_configs=source_configs,
     )
     media_refresh_summary = refresh_media_cache(events, source_configs)
@@ -2963,7 +2893,6 @@ def main():
     ]
     events.sort(key=lambda e: (e.get("first_seen") or e["published"] or ""), reverse=True)
 
-    repair_content_metadata(events)
     payload = {
         "generated_at": now.astimezone(TZ).isoformat(),
         "events": events, "top": top, "sources": source_status,

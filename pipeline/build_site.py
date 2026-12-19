@@ -7,8 +7,6 @@ from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from urllib.parse import quote, urlparse
-from article_time import TZ, article_time, fmt_date
-from audio_home import catalog as audio_catalog, body as audio_body
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
 from content_blocks import (
@@ -17,19 +15,13 @@ from content_blocks import (
 )
 from check_links import check_site_links, format_broken_links
 from feed import build_atom_feed, validate_atom_feed
-from information_value import promotion_review_required, reader_body_gap, suppress_from_lists
-from talk_preview import is_talk_preview, is_untranslated
-from pending_original import is_pending_original
-from editorial_picks import editorial_pick_event_ids
-from import_manual_batch import import_registered_batches
-from content_metadata import repair_content_metadata
 from lite_data import (
     DEFAULT_PAGE_SIZE, FIRST_PAGE_SOURCE_CAPS, HOME_WINDOW_DAYS,
-    build_lite_payload, pack_lite_payload, event_timestamp, find_forbidden_fields,
+    build_lite_payload, event_timestamp, find_forbidden_fields,
     is_list_eligible, rank_hot_events, rank_timeline_events,
     select_home_events, select_timeline_events,
 )
-from weekly_brief import valid_brief as valid_weekly_brief, weekly_schedule_notes
+from weekly_brief import valid_brief as valid_weekly_brief
 from taxonomy import CATEGORY_LABELS, normalize_category_labels
 from site_config import SITE_BASE_URL, SITE_HOST
 from social_cards import social_image_for_event
@@ -42,6 +34,7 @@ from design_studies import (
 )
 from case_readings import reading_path, render_reading_body
 from case_visuals import card_image
+from pangu import pangu
 from products import load_products, load_paths, render_product_index, render_product_body, render_paths_body
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -53,15 +46,13 @@ WEEKLY_DIR = SITE / "weekly"
 ANALYTICS_ASSET = ROOT / "pipeline" / "assets" / "analytics.js"
 CONTENT_FEEDBACK_ASSET = ROOT / "pipeline" / "assets" / "content-feedback.js"
 HOME_ASSET = ROOT / "pipeline" / "assets" / "home.js"
-AFFINITY_ASSET = ROOT / "pipeline" / "assets" / "content-affinity.js"
-READING_ASSET = ROOT / "pipeline" / "assets" / "reading-profile.js"
 FOR_ME_ASSET = ROOT / "pipeline" / "assets" / "for-me.js"
 FAVORITES_ASSET = ROOT / "pipeline" / "assets" / "favorites.js"
 DETAIL_ASSET = ROOT / "pipeline" / "assets" / "detail.js"
 CASES_ASSET = ROOT / "pipeline" / "assets" / "cases.js"
-THEME_ASSET = ROOT / "pipeline" / "assets" / "theme.css"
 TTS_ASSET = ROOT / "pipeline" / "assets" / "tts-player.js"
 TTS_MANIFEST = SITE / "data" / "tts-manifest.json"
+TZ = timezone(timedelta(hours=8))
 SITE_BASE = SITE_BASE_URL
 BLUESKY_DID = "did:plc:hw6oq3mktrtycjkskm4nokbl"
 BLUESKY_HANDLE = "datahot.xiahongbin.com"
@@ -79,9 +70,9 @@ CAT_LABEL = CATEGORY_LABELS
 WEEK_CN = "一二三四五六日"
 HEAT_FORMULA = "内容质量45% + 趋势55%（48小时半衰新鲜度、社区信号与多信源印证）"
 UPDATE_MECHANISM = (
-    "DataHot 计划在北京时间 02:17、08:17、14:17、20:17 启动内容更新。"
-    "信源采集、筛选去重、内容整理和发布需要时间，也可能延迟或失败；"
-    "内容是否已更新，以页面显示的实际内容时间为准。"
+    "DataHot 通常在北京时间 02:17、08:17、14:17、20:17 自动启动更新。"
+    "完成信源采集、筛选去重、AI 整理和静态发布后，页面时间才会变化，"
+    "因此可能比计划时间晚几分钟。"
 )
 
 ICONS = {
@@ -148,41 +139,25 @@ def src_display(name):
 
 
 def render_home_filter_chips(timeline_events):
-    """Keep common filters visible and group canonical topics in a disclosure."""
+    """Render stable home-filter order while preserving canonical filter values."""
     active_topics = {t for e in timeline_events for t in e.get("topics", [])}
-    names = [name for name in HOME_FILTER_TOPIC_ORDER if name in active_topics]
-    names += [t["name"] for t in TOPICS_META if t["name"] in active_topics and t["name"] not in names]
-    def chips(topics):
-        return "".join(f'<button class="fchip" type="button" aria-pressed="false" data-topic="{esc(name)}">'
-                       f'{esc(HOME_FILTER_TOPIC_LABELS.get(name, name))}</button>' for name in topics)
-    technical = chips([name for name in names if name not in TOPIC_BUSINESS_SCENES and name != "Data Agent"])
-    business = chips([name for name in names if name in TOPIC_BUSINESS_SCENES])
-    return f'''<div class="home-filters">
-  <div class="home-filterbar">
-    <div class="chiprow" id="chiprow" role="group" aria-label="筛选时间轴">
-      <button class="fchip on" type="button" aria-pressed="true" data-topic="all">全部</button>
-      <button class="fchip" type="button" aria-pressed="false" data-editorial="true">编辑精选</button>
-      <button class="fchip" type="button" aria-pressed="false" data-primary="true" data-topic="Data Agent">Agent</button>
-      <button class="fchip" type="button" aria-pressed="false" data-primary="true" data-category="platform">数据平台</button>
-      <button class="fchip" type="button" aria-pressed="false" data-primary="true" data-category="bi">分析应用</button>
-    </div>
-    <details class="filter-more" id="filterMore">
-      <summary aria-label="更多主题">更多 <span aria-hidden="true">⌄</span></summary>
-      <div class="filter-options">
-        <fieldset><legend>技术主题</legend><div class="filter-option-grid">{technical}</div></fieldset>
-        <fieldset><legend>业务场景</legend><div class="filter-option-grid">{business}</div></fieldset>
-        <fieldset><legend>内容类型</legend><div class="filter-option-grid">
-          <button class="fchip" type="button" aria-pressed="false" data-category="insight">AI分析</button>
-          <button class="fchip" type="button" aria-pressed="false" data-category="product">产品动态</button>
-        </div></fieldset>
-      </div>
-    </details>
-  </div>
-  <div class="timeline-result-tools" id="filterTools" hidden>
-    <p class="filter-selection" id="filterSelection"></p>
-    <button id="filterReset" class="timeline-reset" type="button" aria-label="清除搜索和筛选">重置</button>
-  </div>
-</div>'''
+    configured_topics = [topic["name"] for topic in TOPICS_META]
+    preferred = [name for name in HOME_FILTER_TOPIC_ORDER if name in active_topics]
+    remaining = [
+        name for name in configured_topics
+        if name in active_topics and name not in HOME_FILTER_TOPIC_ORDER
+    ]
+    parts = []
+    for name in (*preferred, *remaining):
+        parts.append(
+            f'<button class="fchip" type="button" aria-pressed="false" data-topic="{esc(name)}">'
+            f'{esc(HOME_FILTER_TOPIC_LABELS.get(name, name))}</button>'
+        )
+        if name == "Data Agent":
+            parts.append('<button class="fchip" type="button" aria-pressed="false" data-category="insight">AI分析</button>')
+    if "Data Agent" not in active_topics:
+        parts.insert(0, '<button class="fchip" type="button" aria-pressed="false" data-category="insight">AI分析</button>')
+    return "".join(parts)
 
 def src_badge(source_name):
     """信源类型标识：公众号/RSS/官网/HN/Bluesky/收录（参考 AI HOT 的信源标注）"""
@@ -251,7 +226,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 }
 .scard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:14px}
 .source-page{padding:30px 20px 60px;max-width:820px}
-.source-intro{position:static;margin-bottom:30px}
+.source-intro{margin-bottom:30px}
 .source-intro h1{font-size:27px;line-height:1.35;margin:0 0 10px}
 .source-intro p{font-size:14px;line-height:1.8;color:var(--txt2);margin:0;max-width:720px}
 .source-alert{margin-top:14px;padding:10px 12px;border-left:3px solid var(--amber);background:var(--soft);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.7;color:var(--txt2)}
@@ -327,7 +302,8 @@ main,.layout>*,.hotlist>*{min-width:0}
 .today-hot-row+.today-hot-row{border-top:1px solid var(--soft)}
 .today-hot-rank{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:5px;background:var(--soft);color:var(--sub);font-size:10px;font-weight:800;font-variant-numeric:tabular-nums}
 .today-hot-row.is-lead .today-hot-rank{background:var(--accent);color:#fff}
-.today-hot-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-hot-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:650}
+.today-hot-row.is-lead .today-hot-title{font-weight:750}
 .today-hot-heat{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;color:var(--accent);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .top-rank{flex:0 0 auto;border-radius:5px;padding:2px 6px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;line-height:1.3;white-space:nowrap}
 .vendor-card-head{justify-content:space-between}
@@ -348,6 +324,7 @@ main,.layout>*,.hotlist>*{min-width:0}
   .today-hot-more{font-size:11px}
   .today-hot-row{grid-template-columns:20px minmax(0,1fr) auto;gap:7px;min-height:34px;padding:0 10px}
   .today-hot-rank{width:18px;height:18px;font-size:9.5px}
+  .today-hot-title{font-size:12px}
   .today-hot-heat{font-size:10.5px}
   .top-rank{padding:2px 5px;font-size:9.5px}
 }
@@ -443,7 +420,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 @media(min-width:1200px){
   body.has-sb{padding-left:224px}
   body.has-sb>header{display:none}
-  .sidebar{display:flex;position:fixed;left:0;top:0;bottom:0;width:224px;flex-direction:column;overflow-y:auto;background:var(--card);border-right:1px solid var(--line);padding:22px 16px;z-index:40}
+  .sidebar{display:flex;position:fixed;left:0;top:0;bottom:0;width:224px;flex-direction:column;background:var(--card);border-right:1px solid var(--line);padding:22px 16px;z-index:40}
   .sidebar .slogo{font-size:20px;font-weight:800;margin-bottom:26px}
   .sidebar .slogo em{font-style:normal;color:var(--accent)}
   .sidebar .sidebar-nav{display:grid}
@@ -759,17 +736,6 @@ CASE_DETAIL_CSS = """
 """
 
 FOR_ME_CSS = """
-.fm-home-choice{margin:0 0 24px;padding:14px 0;border-block:1px solid var(--line);font-size:13px}
-#reading-settings{scroll-margin-top:72px}
-.fm-home-choice summary{cursor:pointer;min-height:44px;padding:10px 0;scroll-margin-top:72px}
-.fm-home-choice label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-.fm-home-choice p{color:var(--sub);margin:4px 0}
-.fm-setup-actions{display:flex;gap:16px;flex-wrap:wrap;margin-top:18px}
-#fmTaskStep h3,#fmFollowStep h3{font-size:16px;margin:22px 0 8px}
-#fmNotice{padding:12px;border:1px solid var(--line);margin-bottom:16px}
-.for-me-page [hidden]{display:none!important}
-.for-me-page summary{cursor:pointer;min-height:44px}
-
 .for-me-page{max-width:1040px;padding:34px 20px 72px}
 .fm-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;margin-bottom:18px}
 .fm-eyebrow{margin:0 0 8px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
@@ -799,11 +765,11 @@ FOR_ME_CSS = """
 .fm-feed-list,.fm-discovery-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .fm-signal{display:flex;min-width:0;flex-direction:column;padding:17px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .fm-signal.is-read{opacity:.7}
-.fm-signal-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;margin-bottom:6px}
-.fm-signal-badge,.fm-new{display:inline-flex;flex-shrink:0;white-space:nowrap;align-items:center;min-height:21px;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800}
+.fm-signal-top{display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:11px}
+.fm-signal-badge,.fm-new{display:inline-flex;align-items:center;min-height:21px;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800}
 .fm-new{background:var(--accent);color:#fff}
-.fm-date{flex-shrink:0;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sub);font-size:11px}
-.fm-source{margin-bottom:9px;overflow-wrap:anywhere;color:var(--sub);font-size:11px;line-height:1.5}
+.fm-source{min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sub);font-size:10.5px}
+.fm-signal-title{color:var(--ink);font-size:16px;font-weight:760;line-height:1.5;text-decoration:none}
 .fm-signal-summary{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;margin:9px 0 0;color:var(--txt2);font-size:12.5px;line-height:1.7}
 .fm-why{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:9px 10px;border-radius:9px;background:var(--soft);color:var(--txt2);font-size:11.5px;line-height:1.55}
 .fm-why-label{flex:0 0 auto;color:var(--accent);font-size:10px;font-weight:850}
@@ -852,38 +818,13 @@ FOR_ME_CSS = """
   .fm-action,.fm-watch-remove{min-height:44px}
   .fm-weekly{padding:16px}
 }
-/* Reading comes first; settings must never occupy the feed's first viewport. */
-.for-me-page .fm-hero{position:static;top:auto;z-index:auto;padding:0;border:0;background:transparent;backdrop-filter:none;align-items:center;gap:12px;margin:0 0 24px}
-.fm-hero h1{font-size:28px;line-height:1.2}
-.fm-subtitle{margin:5px 0 0;font-size:13px;line-height:1.5;color:var(--sub)}
-#fmMust{margin-top:0}
-#fmMust .fm-section-head{display:flex;align-items:center;gap:10px}
-#fmMust .fm-section-head h2{font-size:16px}
-#fmMust .fm-section-head p{text-align:right;font-size:11px}
-.fm-settings{box-sizing:border-box;margin:auto;width:min(640px,calc(100% - 32px));max-height:85dvh;padding:0 24px 24px;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
-.fm-settings::backdrop{background:rgba(15,23,42,.42)}
-body:has(#fmSettings[open]){overflow:hidden}
-.fm-settings-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-.fm-settings-head h2{font-size:19px;margin:0}
-.fm-settings-intro{font-size:13px;line-height:1.7;color:var(--sub);margin:16px 0}
-.fm-settings .fm-setup{padding:0;border:0;background:none;margin:20px 0}
-.fm-settings .fm-home-choice{margin-bottom:16px}
-.fm-settings-links{display:flex;gap:20px;font-size:13px;padding-top:8px}
-@media(max-width:600px){
-  .for-me-page{padding-top:18px}
-  .for-me-page .fm-hero{margin-bottom:20px}
-  .fm-hero h1{font-size:25px}
-  .fm-settings{width:100%;max-width:none;max-height:90dvh;margin:auto 0 0;border-radius:18px 18px 0 0;padding:0 18px max(22px,env(safe-area-inset-bottom));border-bottom:0}
-}
-
 """
 
 def sidebar(active, gen=None, prefix=""):
     """桌面端左侧菜单栏（≥1200px 显示，窄屏由底部 Tab 承担导航）"""
-    menu_active = active
-    items = [("音频", "headphones", "audio.html", "audio"),
-             ("最新", "clock", "index.html", "home"),
-             ("为你", "radar", "for-me.html", "for-me"),
+    menu_active = "home" if active == "hot" else active
+    items = [("最新", "flame", "index.html", "home"),
+             ("推荐", "radar", "for-me.html", "for-me"),
              ("案例", "image", "cases.html", "cases")]
     if weekly_brief_enabled():
         items.append(("周报", "calendar", "weekly.html", "weekly"))
@@ -899,37 +840,57 @@ def sidebar(active, gen=None, prefix=""):
         f'<a class="mi{" on" if active == "agent" else ""}" href="{prefix}agent.html">'
         f'{ic("sparkle",16)}接入 Agent</a></nav>'
     )
-    foot = (f'<div class="sfoot"><a href="{prefix}sources.html#updates" class="content-updated">'
-            f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time></a>'
-            f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></div>') if gen else ""
+    foot = f'更新 {gen.strftime("%m-%d %H:%M")}<br>' if gen else ""
     logo_label = ' aria-label="刷新 DataHot 首页" title="刷新首页"' if active == "home" else ""
     return ('<aside class="sidebar">'
-            f'<div class="slogo"><a href="{prefix}audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
+            f'<div class="slogo"><a href="{prefix}index.html" data-smart-home-return{logo_label} style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div>'
             + menu +
-            tools + foot + '</aside>')
+            tools +
+            f'<div class="sfoot">{foot}每 6 小时自动更新 · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub)">GitHub</a> · {BLUESKY_FOOTER_LINK}<br>数据领域 AI 资讯分享</div></aside>')
 
 
 def render_home_brand_update(gen):
-    """首页保留实际内容时间，更新机制在信源页集中说明。"""
-    return f'''<a class="logo home-logo" href="audio.html" aria-label="DataHot 音频首页">Data<em>Hot</em></a>
-  <a class="upd-time content-updated" href="sources.html#updates" aria-label="查看内容更新时间与更新说明">{ic("clock",12)} <time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time><span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></a>'''
-
-
-def site_footer(prefix=""):
-    return f'''<footer class="site-footer" aria-label="网站信息"><a href="{prefix}sources.html">信源与更新</a><a href="{prefix}privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a>{BLUESKY_FOOTER_LINK}</footer>'''
+    """首页品牌刷新入口与可交互的更新机制说明。"""
+    return f'''<a class="logo home-logo" href="index.html" data-home-refresh aria-label="刷新 DataHot 首页" title="刷新首页">Data<em>Hot</em><span class="tag">每 6 小时更新</span></a>
+  <details class="update-info" data-update-info>
+    <summary class="upd-time" aria-describedby="updateMechanism">{ic("clock",12)} {gen.strftime("%m-%d %H:%M")} 更新<span id="contentFreshness" data-generated-at="{esc(gen.isoformat())}" style="color:#e4b96e" hidden></span></summary>
+    <div class="update-popover" id="updateMechanism" role="tooltip"><b>页面如何更新</b>{esc(UPDATE_MECHANISM)}</div>
+  </details>'''
 
 
 def render_timeline_toolbar(total_count):
-    """Keep the search query readable and identify the result count explicitly."""
+    """首页时间轴工具栏：标题、搜索与数量在窄屏保持单行。"""
     return f'''<div class="section-title timeline-toolbar">
   <h2 id="timelineTitle">{ic("calendar",18)} <span data-timeline-title>时间轴</span></h2>
-  <span class="timeline-count" role="status" aria-live="polite" aria-atomic="true"><span id="rCount">{total_count}</span> <span id="rCountLabel">条资讯</span></span>
   <div class="timeline-searchbox">
-    <span class="timeline-search-icon" aria-hidden="true">{ic("search",18)}</span>
-    <input id="q" class="tlsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索标题、关键词…" aria-label="搜索时间轴" aria-controls="timeline" title="搜索范围：全部在站时间轴的标题、摘要与标签；多个关键词用空格分隔，不限词序">
+    <input id="q" class="tlsearch" placeholder="搜索" aria-label="搜索时间轴" title="搜索范围：全部在站时间轴的标题、摘要与标签">
     <button id="qClear" class="timeline-clear" type="button" style="display:none" aria-label="清除搜索" title="清除搜索">✕</button>
   </div>
+  <span class="timeline-count">（<span id="rCount">{total_count}</span>）</span>
 </div>'''
+
+
+def home_update_info_script():
+    return '''<script>
+(function(){
+  var info=document.querySelector('[data-update-info]');
+  if(!info) return;
+  var summary=info.querySelector('summary');
+  document.addEventListener('click',function(event){
+    if(!info.contains(event.target)) info.removeAttribute('open');
+  });
+  document.addEventListener('keydown',function(event){
+    if(event.key!=='Escape') return;
+    info.removeAttribute('open');
+    info.classList.add('is-dismissed');
+  });
+  info.addEventListener('pointerleave',function(){info.classList.remove('is-dismissed')});
+  if(summary){
+    summary.addEventListener('click',function(){info.classList.remove('is-dismissed')});
+    summary.addEventListener('blur',function(){info.classList.remove('is-dismissed')});
+  }
+})();
+</script>'''
 
 
 def analytics_head(prefix=""):
@@ -976,15 +937,15 @@ def weekly_brief_enabled():
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 def tabbar(active, prefix=""):
-    items = [("音频", ic("headphones",20), "audio.html", "audio"),
-             ("最新", ic("clock",20), "index.html", "home"),
-             ("为你", ic("radar",20), "for-me.html", "for-me"),
+    items = [("最新", ic("flame",20), "index.html", "home"),
+             ("推荐", ic("radar",20), "for-me.html", "for-me"),
+             ("案例", ic("image",20), "cases.html", "cases"),
              ("收藏", ic("star",20), "favorites.html", "favorites")]
     primary = "".join(
         f'<a href="{prefix}{u}" class="{"on" if k == active else ""}"'
-        f'{" data-home-top" if k == "home" else ""}{" aria-current=page" if k == active else ""}><span class="ico">{i}</span><span>{n}</span></a>'
+        f'{" data-home-top" if k == "home" else ""}><span class="ico">{i}</span><span>{n}</span></a>'
         for n, i, u, k in items)
-    more_items = [("案例", "image", "cases.html", "cases")]
+    more_items = []
     if weekly_brief_enabled():
         more_items.append(("每周简报", "calendar", "weekly.html", "weekly"))
     more_items += [
@@ -994,11 +955,10 @@ def tabbar(active, prefix=""):
         ("接入 Agent", "sparkle", "agent.html", "agent"),
         ("隐私说明", "file", "privacy.html", "privacy"),
     ]
-    more_keys = {item[3] for item in more_items}
+    more_keys = {item[3] for item in more_items if item[3] != "hot"}
     more_on = active in more_keys
     more_links = "".join(
-        f'<a class="more-link{" on" if key == active else ""}" href="{prefix}{url}"'
-        f'{" aria-current=page" if key == active else ""}>'
+        f'<a class="more-link{" on" if key == active else ""}" href="{prefix}{url}">'
         f'<span class="more-icon">{ic(icon,18)}</span><span>{name}</span></a>'
         for name, icon, url, key in more_items)
     return f'''<nav class="tabbar" aria-label="移动端主导航">
@@ -1019,7 +979,6 @@ def tabbar(active, prefix=""):
     var button=event.button==null?0:event.button;
     if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
     try{{
-      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
       var current=new URL(window.location.href);
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
@@ -1027,7 +986,6 @@ def tabbar(active, prefix=""):
       var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
       if(!sourceIsHome||window.history.length<=1) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
-      if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();
     }}catch(error){{}}
   }});
@@ -1101,59 +1059,8 @@ def _analytics_connect_origin():
     return f"{parsed.scheme}://{parsed.netloc}"
 
 
-def apply_site_theme(document):
-    """Load the shared, content-versioned theme after each page's component CSS."""
-    icon = re.search(r'<link rel="icon" href="((?:\.\./)*)favicon.ico"', document)
-    if not icon or 'id="datahot-theme"' in document:
-        return document
-    version = hashlib.sha256(THEME_ASSET.read_bytes()).hexdigest()[:12]
-    theme = f'<link id="datahot-theme" rel="stylesheet" href="{icon.group(1)}theme.css?v={version}">'
-    document = document.replace('</head>', theme + '\n</head>', 1)
-    return document.replace(
-        '<meta name="theme-color" content="#1a1d23">',
-        '<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)">'
-        '<meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">',
-    )
-
-
-DEFAULT_HOME_REDIRECT = r"""<script>
-try {
-  var readingParams = ['q', 'topic', 'category', 'view', 'page'];
-  var params = new URLSearchParams(location.search);
-  if (/\/$/.test(location.pathname) && !location.hash &&
-      !readingParams.some(function (key) { return params.has(key); })) {
-    location.replace('audio.html' + location.search);
-  }
-} catch (_) {}
-</script>"""
-
-
-def optimize_loading(document):
-    """Discover deferred scripts and follow data in the head, preserving script order."""
-    icon = re.search(r'<link rel="icon" href="((?:\.\./)*)favicon.ico"', document)
-    if not icon:
-        return document
-    prefix = icon.group(1)
-    # Default to listening before CSS, deferred scripts or body bytes.
-    # Explicit index.html and query/hash links must remain on the public feed.
-    if re.search(r'<script defer src="home\.js\?v=', document):
-        document = document.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">' + DEFAULT_HOME_REDIRECT, 1)
-    pattern = r'<script defer src="[^"]+"></script>'
-    scripts = re.findall(pattern, document)
-    document = re.sub(pattern, '', document)
-    nav_version = hashlib.sha256((ROOT / "pipeline/assets/navigation.js").read_bytes()).hexdigest()[:12]
-    scripts.append(f'<script defer src="{prefix}navigation.js?v={nav_version}"></script>')
-    preload = ''
-    config = re.search(r'id="forMeDataConfig" data-lite-url="([^"]+)"', document)
-    if config:
-        preload = f'<link rel="preload" as="fetch" href="{config.group(1)}" crossorigin="anonymous">'
-    return document.replace('</head>', preload + '\n' + '\n'.join(scripts) + '\n</head>', 1)
-
-
 def finalize_html_security(document):
     """Inject a restrictive CSP after all trusted inline scripts are finalized."""
-    document = optimize_loading(document)
-    document = apply_site_theme(document)
     if INLINE_EVENT_HANDLER_RE.search(document):
         raise ValueError("inline event handlers are forbidden by the site CSP")
     hashes = sorted({
@@ -1204,13 +1111,8 @@ def md(iso):
     d = datetime.fromisoformat(iso).astimezone(TZ)
     return f"{d.month:02d}-{d.day:02d}"
 
-def _mdhm(iso):
-    d = datetime.fromisoformat(iso).astimezone(TZ)
-    return f"{d.month:02d}-{d.day:02d} {d.strftime('%H:%M')}"
-
-
 def card_time(e):
-    """Label whether a list time is the source date or the collection date."""
+    """Show publication recency, or both selection and source dates for picks."""
     pub, fs = e.get("published"), e.get("first_seen")
     curated = e.get("curated_at") if e.get("editorial_pick") else None
     if e.get("source_date_label"):
@@ -1222,13 +1124,27 @@ def card_time(e):
             if pub else f"{md(curated)} 收录"
         )
     if pub:
-        return "原文 " + _mdhm(pub)
-    return f"收录 {_mdhm(fs)}" if fs else ""
+        dt = datetime.fromisoformat(pub).astimezone(TZ)
+        hrs = (datetime.now(TZ) - dt).total_seconds() / 3600
+        if hrs < 1:
+            return "刚刚"
+        if hrs < 24:
+            return f"{int(hrs)} 小时前"
+        if hrs < 24 * 7:
+            return f"周{WEEK_CN[dt.weekday()]} {dt.strftime('%H:%M')}"
+        return md(pub)
+    return f"收录 {md(fs)}" if fs else ""
 
 def fmt_time(iso):
     if not iso:
         return ""
     return datetime.fromisoformat(iso).astimezone(TZ).strftime("%H:%M")
+
+def fmt_date(iso):
+    if not iso:
+        return "未知"
+    d = datetime.fromisoformat(iso).astimezone(TZ)
+    return d.strftime("%Y-%m-%d %H:%M")
 
 def sitemap_date(iso, fallback):
     """Return a conservative Shanghai calendar date for sitemap lastmod."""
@@ -1302,29 +1218,20 @@ def favorite_button(e, *, class_name="favbtn", icon_size=15, label=""):
 
 def render_card(e, prefix="", top_rank=None):
     event_id = safe_event_id(e["event_id"])
-    pending = is_pending_original(e)
-    review_required = bool(reader_body_gap(e)) and not pending
-    status_label = "原文待处理" if pending else ("正文待核验" if review_required else ("编辑精选" if e.get("editorial_pick") else ""))
+    status_label = "编辑精选" if e.get("editorial_pick") else ""
     if not status_label and is_classic_review(e):
         status_label = "经典回顾"
-    status_class = " is-featured" if status_label and not review_required and not pending else ""
-    status_text = status_label if pending else (f"{status_label} {e['heat']}" if status_label else str(e["heat"]))
-    status_title = "中文标题、摘要和推荐理由待处理" if pending else f"热度分：{HEAT_FORMULA}"
-    status_icon = "" if pending else ic("flame", 13) + " "
-    # Count distinct displayed sources, not multiple entries from one publisher.
-    seen_sources = {str(e["items"][0].get("source") or "").strip().casefold()}
-    additional_sources = []
-    for item in e["items"][1:]:
-        source = str(item.get("source") or "").strip()
-        if source and source.casefold() not in seen_sources:
-            seen_sources.add(source.casefold())
-            additional_sources.append(source)
+    status_class = " is-featured" if status_label else ""
+    status_text = f"{status_label} {e['heat']}" if status_label else str(e["heat"])
+    n = len(e["items"])
     also = ""
-    if additional_sources:
-        names = " · ".join(esc(source) for source in additional_sources)
-        also = f'<div class="also">另有 <b>{len(additional_sources)} 家信源</b>报道：{names}</div>'
-    reason = (f'<details class="why" open><summary>{"收录理由（正文待核验）" if review_required else "为什么值得关注"}</summary>'
-              f'<p>{esc(clean_reason(e["reason"]))}</p></details>') if e.get("reason") and not pending else ""
+    if n > 1:
+        names = " · ".join(esc(s["source"]) for s in e["items"][1:])
+        also = f'<div class="also">另有 <b>{n-1} 家信源</b>报道：{names}</div>'
+    reason = (f'<div class="why"><span><span class="w">{ic("sparkle",13)} 推荐理由：</span>'
+              f'{esc(pangu(clean_reason(e["reason"])))}</span></div>') if e.get("reason") else ""
+    lang_label = '<span class="card-lang">英文原文</span>' if (
+        e.get("content_mode") == "original" and e.get("source_language") != "zh") else ""
     tchips = "".join(
         f'<a class="chip" href="{prefix}topics/{TOPIC_SLUG[t]}.html">{esc(t)}</a>'
         for t in e.get("topics", []) if t in TOPIC_SLUG)
@@ -1333,30 +1240,20 @@ def render_card(e, prefix="", top_rank=None):
     url = prefix + detail_url(e)
     rank_html = (
         f'<span class="top-rank" aria-label="热点第 {int(top_rank)} 名">TOP {int(top_rank)}</span>'
-        if top_rank and not pending else ""
+        if top_rank else ""
     )
-    flags = []
-    if is_talk_preview(e):
-        flags.append("会议预告")
-    if is_untranslated(e) and not pending:
-        flags.append("未翻译")
-    flag_spans = "".join('<span class="vtag">%s</span>' % esc(flag) for flag in flags)
-    flag_html = f'<div class="card-flags">{flag_spans}</div>' if flag_spans else ""
-    return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
-      <h3><a href="{url}">{esc(e["zh_title"])}</a></h3>
-      {flag_html}
-      <p class="sum">{esc(e["zh_summary"])}</p>
-      {reason}
-      <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span></span>
+    return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick"))).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
+      <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span>{lang_label}</span>
       {rank_html}
-      <span class="heatnum{status_class}" title="{esc(status_title)}">{status_icon}{esc(status_text)}</span>
+      <span class="heatnum{status_class}" title="综合评分 {esc(status_text)} · 热度分：{HEAT_FORMULA}" aria-label="综合评分 {esc(status_text)}">{ic("flame",13)} {esc(status_text)}</span>
       {favorite_button(e)}</div>
-      {vbox}{also}
+      <h3><a href="{url}">{esc(pangu(e["zh_title"]))}</a></h3>
+      <p class="sum">{esc(pangu(e["zh_summary"]))}</p>{also}{reason}{vbox}
     </div>'''
 
 
 def render_today_hot(events):
-    """Give the leading story a short introduction, with two secondary headlines."""
+    """Render a compact TOP 3 index; full cards remain in the timeline."""
     ranked = list(events or [])[:3]
     if not ranked:
         return ""
@@ -1364,14 +1261,9 @@ def render_today_hot(events):
     for rank, event in enumerate(ranked, 1):
         event_id = safe_event_id(event["event_id"])
         lead_class = " is-lead" if rank == 1 else ""
-        intro = str(event.get("zh_summary") or "").strip()
-        # A short excerpt from existing copy; never invent a separate headline/claim.
-        if len(intro) > 140:
-            intro = intro[:140].rstrip() + "…"
-        intro_html = f'<span class="today-hot-intro">{esc(intro)}</span>' if rank == 1 and intro else ""
         rows.append(f'''<a class="today-hot-row{lead_class}" href="{detail_url(event)}" data-event-id="{event_id}" data-analytics="today_hot" aria-label="TOP {rank}：{esc(event["zh_title"])}，热度 {int(event.get("heat") or 0)}">
     <span class="today-hot-rank" aria-hidden="true">{rank}</span>
-    <span class="today-hot-copy"><span class="today-hot-title">{esc(event["zh_title"])}</span>{intro_html}</span>
+    <span class="today-hot-title">{esc(event["zh_title"])}</span>
     <span class="today-hot-heat">{ic("flame",11)} {int(event.get("heat") or 0)}</span>
   </a>''')
     return f'''<section class="today-hot" aria-labelledby="todayHotTitle">
@@ -1422,10 +1314,7 @@ def related_event_score(event, candidate):
 def select_related_events(event, all_events, limit=3):
     scored = []
     for candidate in all_events:
-        if (candidate.get("enrichment_status") == "rejected"
-                or is_pending_original(candidate) or suppress_from_lists(candidate)
-                or promotion_review_required(candidate)
-                or candidate.get("event_id") == event.get("event_id")):
+        if candidate.get("event_id") == event.get("event_id"):
             continue
         score = related_event_score(event, candidate)
         if score is not None:
@@ -1514,17 +1403,14 @@ def render_tts_ui(item):
         duration = max(0, int(round(float(item.get("duration_seconds") or 0))))
     except (TypeError, ValueError):
         duration = 0
-    mode = item.get('narration_mode', 'legacy-summary')
-    label = {'full': '正文朗读', 'excerpt': '原文选读', 'summary': '摘要朗读'}.get(mode, '摘要朗读')
-    note = ' · 图表请查看原文' if mode in {'full', 'excerpt'} else ''
     button = (
         '<button class="sbtn ghost tts-open" type="button" data-tts-open '
-        'aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读">'
-        f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>朗读</span></button>'
+        'aria-expanded="false" aria-controls="ttsPlayer" aria-label="速听" title="速听">'
+        f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>速听</span></button>'
     )
-    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-duration="{duration}" hidden aria-label="{label}">
+    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-duration="{duration}" hidden aria-label="文章精华朗读">
   <audio data-tts-audio preload="none" src="../{esc(audio_path)}"></audio>
-  <div class="tts-copy"><b>{label}</b><span data-tts-status>约 {max(1, round(duration / 60))} 分钟{note}</span></div>
+  <div class="tts-copy"><b>DataHot 主播</b><span data-tts-status>约 {max(1, round(duration / 60))} 分钟精华朗读</span></div>
   <button class="tts-toggle" type="button" data-tts-toggle aria-label="播放朗读">播放</button>
   <input class="tts-progress" type="range" data-tts-progress min="0" max="{duration}" value="0" step="0.1" aria-label="朗读进度">
   <span class="tts-time" data-tts-time>0:00 / {duration // 60}:{duration % 60:02d}</span>
@@ -1657,8 +1543,7 @@ def render_product_case_breakdown(product_case):
 
 def render_detail(e, all_events, css, tts_item=None, product_case=None, site_root=None):
     event_id = safe_event_id(e["event_id"])
-    pending = is_pending_original(e)
-    tts_button, tts_player, tts_script = render_tts_ui(None if pending else tts_item)
+    tts_button, tts_player, tts_script = render_tts_ui(tts_item)
     related = select_related_events(e, all_events)
     rel_html = "".join(
         f'<a class="vendor-row" href="../{detail_url(x)}">'
@@ -1705,7 +1590,6 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
   </div>
 </section>'''
-    article_stamp = article_time(e)
     main_source_meta = (
         f'<a class="meta-source-link" href="{main_link}" target="_blank" '
         f'rel="noopener noreferrer" data-analytics="outbound" data-source="{main_src}" '
@@ -1791,8 +1675,8 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     elif content_mode == "original":
         content_title = "原文"
         content_badge = ""
-        content_note = "当前直接显示原文，自动翻译暂不可用；未进行 AI 摘写或重组"
-        meta_mode_label = "原文 · 未翻译"
+        content_note = "当前直接显示英文原文，未进行 AI 摘写或重组"
+        meta_mode_label = "英文原文"
     elif content_mode == "ai_fallback":
         content_title = "内容摘要"
         content_badge = "原文不可用 · 降级展示"
@@ -1821,40 +1705,12 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   <div class="fulltext">{full_paras}</div>
   {footer_html}
 </section>'''
-    body_gap = reader_body_gap(e)
-    review_required = bool(body_gap) and not pending
-    review_note = (
-        '<aside class="article-review-note" aria-label="正文状态">'
-        f'<strong>正文待核验</strong><p>{esc(body_gap)}'
-        '已有原文或译文仍保留。</p>'
-        + (f'<a href="{main_link}" target="_blank" rel="noopener noreferrer" data-analytics="outbound">对照原文 →</a>' if main_url else '')
-        + '</aside>'
-        if body_gap else ''
-    )
-    preview_note = (
-        '<aside class="article-review-note" aria-label="内容类型">'
-        '<strong>会议预告</strong><p>原文是会前发布的预告，不是会后实录。正文保留大会介绍、提纲和原文里的票务信息；活动是否已举行，以主办方信息为准。</p>'
-        '</aside>'
-        if is_talk_preview(e) else ''
-    )
-    pending_note = (
-        '<aside class="article-review-note article-pending-note" aria-label="AI 处理状态">'
-        '<strong>原文待处理</strong><p>中文标题、摘要和推荐理由仍待 AI 处理；'
-        '当前保留来源标题、摘要和可用原文。</p>'
-        + (f'<a href="{main_link}" target="_blank" rel="noopener noreferrer" data-analytics="outbound">查看原文 →</a>' if main_url else '')
-        + '</aside>'
-        if pending else ''
-    )
-    brief_reason = "" if pending else clean_reason(e.get("reason", ""))
-    brief_reason_label = "原收录理由（待核验）：" if review_required else "为什么值得关注："
-    brief_open = " open" if is_untranslated(e) and e.get("zh_summary") else ""
-    brief_html = f'''<details class="article-brief"{brief_open}>
-  <summary>{"来源摘要" if pending else "DataHot 速览"}</summary>
+    brief_reason = clean_reason(e.get("reason", ""))
+    brief_html = f'''<details class="article-brief" open>
+  <summary>DataHot 速览</summary>
   <div class="article-brief-body"><p>{esc(e["zh_summary"])}</p>
-  {f'<p class="brief-why"><b>{brief_reason_label}</b>{esc(brief_reason)}</p>' if brief_reason else ''}</div>
+  {f'<p class="brief-why"><b>为什么值得关注：</b>{esc(brief_reason)}</p>' if brief_reason else ''}</div>
 </details>'''
-    if pending and not e.get("zh_summary"):
-        brief_html = ""
     topic_html = (
         f'<div class="vendors article-tags" aria-label="文章主题">{vtags}</div>'
         if vtags else ""
@@ -1879,11 +1735,6 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     }
     if not e.get("published"):
         jsonld_payload.pop("datePublished")
-    if pending:
-        if e.get("source_language"):
-            jsonld_payload["inLanguage"] = e["source_language"]
-        else:
-            jsonld_payload.pop("inLanguage")
     if main_url:
         jsonld_payload["isBasedOn"] = main_url
     if social_image:
@@ -1909,8 +1760,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 {analytics_head("../")}
 {favorites_head("../")}
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v={hashlib.sha256(DETAIL_ASSET.read_bytes()).hexdigest()[:12]}"></script>
-<script defer src="../reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
+<script defer src="../detail.js"></script>
 <script type="application/ld+json">{jsonld}</script>
 <style>{css}
 {SHARED_CSS}
@@ -2026,7 +1876,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 .cta{{display:inline-block;background:var(--accent);color:#fff;font-size:14px;font-weight:700;border-radius:10px;padding:11px 26px;margin:6px 0 4px}}
 .fulltext h5.fh{{font-size:15px;font-weight:800;color:var(--ink);margin:20px 0 8px;padding-left:10px;border-left:3px solid var(--accent)}}
 .fulltext p.fwarn{{font-size:12.5px;color:var(--amber);background:var(--accent-soft);border-radius:8px;padding:8px 12px}}
-.fulltext p,.fulltext li{{font-size:16px;line-height:1.86;color:var(--txt3);overflow-wrap:anywhere}}
+.fulltext p,.fulltext li{{font-size:16px;line-height:1.86;color:var(--txt3)}}
 .tts-player{{display:grid;grid-template-columns:auto auto minmax(120px,1fr) auto auto;align-items:center;gap:10px 12px;background:linear-gradient(135deg,var(--card),var(--soft));border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:2px 0 18px}}
 .tts-player[hidden]{{display:none}}
 .tts-copy{{display:flex;flex-direction:column;min-width:112px;line-height:1.35}}
@@ -2045,9 +1895,6 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 }}
 .content-footer{{max-width:700px;display:flex;align-items:center;justify-content:flex-end;gap:12px;border-top:1px dashed var(--line);padding-top:10px;margin:20px auto 0}}
 .disclaimer{{flex:1;font-size:12px;color:var(--sub)}}
-.article-review-note{{margin:18px 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;font-size:13px;color:var(--txt2)}}
-.article-review-note p{{margin:5px 0;line-height:1.7}}
-.article-review-note a{{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}}
 .original-footer-link{{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 12px;border-radius:99px;color:var(--blue);font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}}
 .original-footer-link:focus-visible,.meta-source-link:focus-visible,.article-toc-mobile summary:focus-visible,.article-toc-mobile a:focus-visible,.article-toc-rail a:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
 @media(max-width:1199px){{.article-layout.has-toc{{display:block}}.article-layout.has-toc .article-content{{margin:0 auto}}.article-toc-rail{{display:none}}.article-toc-mobile{{display:block}}}}
@@ -2055,7 +1902,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 </style></head><body class="has-sb mobile-detail" data-page="detail" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{main_src}">
 {sidebar("cases" if product_case else "home", prefix="../")}
 <header class="detail-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+  <div class="logo"><a href="../index.html" data-smart-home-return>Data<em>Hot</em></a><span class="tag">每 6 小时更新</span></div>
 </div></header>
 <div class="article">
   <div class="topbar detail-context">
@@ -2070,24 +1917,20 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   </div>
   <div class="article-layout{' has-toc' if toc_entries else ''}">
   <main class="article-content">
-  <h1>{esc(e["zh_title"])}</h1>
   <div class="meta">
+    <span class="srcbadge">{src_badge(main_src_name)}</span>
     {main_source_meta}
     <span class="meta-content-mode">{esc(meta_mode_label)}</span>
-    {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
-    <span title="{article_stamp.title}">{esc(article_stamp.full)}</span>
-    {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
+    {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") else ''}
+    <span title="{'来源日期' if e.get('source_date_label') else '发布时间'}">{esc(e["source_date_label"]) if e.get("source_date_label") else (("发布 " + fmt_date(e["published"])) if e.get("published") else "收录 " + fmt_date(e.get("first_seen")))}</span>
+    {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
   </div>
-  {pending_note}
-  {preview_note}
-  {review_note}
+  <h1>{esc(e["zh_title"])}</h1>
 {("  " + tts_player) if tts_player else ""}
-  {f'<a class="jump-to-body" href="#articleBodyTitle">直接阅读{content_title} <span aria-hidden="true">↓</span></a>' if full_paras else ''}
   {case_breakdown_html}
   {brief_html}
   {toc_mobile_html}
   {full_block}
-  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   {topic_html}
 {supplement_sources}
   {feedback_html}
@@ -2096,7 +1939,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   {toc_rail_html}
   </div>
 </div>
-{site_footer("../")}
+<footer>DataHot，数据领域AI资讯分享 · <a href="../privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
 {tabbar("cases" if product_case else "home", "../")}
 {tts_script}
 </body></html>'''
@@ -2110,12 +1953,10 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 
 def share_ui(e, page_url):
     """详情页分享组件：Action Sheet（复制链接/海报/系统分享）+ Canvas 海报生成。普通字符串，非 f-string"""
-    pending = is_pending_original(e)
     ev_json = json_for_html({
         "title": e["zh_title"], "summary": e.get("zh_summary", ""),
-        "reason": "" if pending else e.get("reason", ""), "topic": (e.get("topics") or [""])[0],
-        "heat": None if pending else e["heat"], "source": src_display(detail_primary_item(e)["source"]),
-        "status": "原文待处理" if pending else "",
+        "reason": e.get("reason", ""), "topic": (e.get("topics") or [""])[0],
+        "heat": e["heat"], "source": src_display(detail_primary_item(e)["source"]),
         "date": (e.get("published") or e.get("first_seen") or "")[:10], "url": page_url,
         "qr": f'../qr/{safe_event_id(e["event_id"])}.png',
     })
@@ -2261,15 +2102,15 @@ function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
 }
 function posterPalette(dark){
   return dark ? {
-    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
-    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
-    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
-    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+    bg:['#1a1d23','#231d17','#33200f'], title:'#ffffff', sum:'#c9cdd4',
+    reasonBg:'rgba(217,79,43,.14)', reasonHd:'#f5b48a', reasonTxt:'#f0d9cf',
+    meta:'#8b919b', dash:'rgba(255,255,255,.18)', name:'#ffffff', foot:'#c9cdd4',
+    qrBox:'#ffffff', qrBorder:null, topic:'#f5b48a', topicBd:'rgba(245,180,138,.7)'
   } : {
-    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
-    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
-    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
-    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+    bg:['#ffffff','#fdf8f4','#fdf0e9'], title:'#1a1d23', sum:'#4b5563',
+    reasonBg:'rgba(217,79,43,.07)', reasonHd:'#d94f2b', reasonTxt:'#7c3a24',
+    meta:'#6b7280', dash:'rgba(0,0,0,.15)', name:'#1a1d23', foot:'#6b7280',
+    qrBox:'#ffffff', qrBorder:'rgba(0,0,0,.12)', topic:'#d94f2b', topicBd:'rgba(217,79,43,.5)'
   };
 }
 function posterLayout(x,W,P,qrImg){
@@ -2277,7 +2118,7 @@ function posterLayout(x,W,P,qrImg){
   var g=x.createLinearGradient(0,0,W,2000);
   g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
   x.fillStyle=g;x.fillRect(0,0,W,2000);
-  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#d94f2b';x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
   x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
   x.fillText('D',88,98);
   x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
@@ -2304,7 +2145,7 @@ function posterLayout(x,W,P,qrImg){
     var boxH=56+reasonLines*44+22;
     var ry=y+8;
     x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
-    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle='#d94f2b';x.fillRect(64,ry,8,boxH);
     x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
     x.fillText('推荐理由',92,ry+26);
     x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
@@ -2312,7 +2153,7 @@ function posterLayout(x,W,P,qrImg){
     y=ry+boxH+30;
   }
   x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
-  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  x.fillText('热度 '+SH_EV.heat+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
   y=y+4+56;
   // 分隔线 + 二维码区（紧跟内容，不再锚底）
   x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
@@ -2421,12 +2262,6 @@ def _topic_event_source(event):
     return src_display(items[0].get("source", "")) if items else ""
 
 
-def _topic_event_status(event):
-    if is_pending_original(event):
-        return " · 原文待处理"
-    return " · 正文待核验" if reader_body_gap(event) else ""
-
-
 def render_topics_map(events, css, reference_time=None):
     """主题地图页：稳定呈现技术主线，业务场景作为第二层导航。"""
     reference_time = _topic_reference_time(events, reference_time)
@@ -2482,7 +2317,7 @@ def render_topics_map(events, css, reference_time=None):
 
     body = f'''
 <main class="wrap topic-map-page">
-  <div class="section-title"><h1 class="topic-map-title">{ic("map",18)} 主题地图</h1><span>理解长期变化 · 按议题持续追踪</span></div>
+  <div class="section-title"><h1 style="font-size:20px">{ic("map",18)} 主题地图</h1><span>理解长期变化 · 按议题持续追踪</span></div>
   <p class="topic-map-intro">按长期议题理解数据与 AI 的变化，在业务场景中找到与你有关的内容。</p>
   <section class="topic-family" aria-labelledby="techMainlines">
     <div class="topic-family-head"><h2 id="techMainlines">技术主线</h2><p>稳定的长期议题，不按短期热度排名</p></div>
@@ -2510,7 +2345,7 @@ def render_topic_page(t, events, css, reference_time=None):
 
     recent_cards = "".join(f'''<article class="topic-recent-wrap" data-event-id="{safe_event_id(event["event_id"])}">
   <a class="topic-recent-card" href="../{detail_url(event)}">
-  <span class="topic-recent-meta">{_topic_event_date(event)} · {esc(_topic_event_source(event))}{_topic_event_status(event)}</span>
+  <span class="topic-recent-meta">{_topic_event_date(event)} · {esc(_topic_event_source(event))}</span>
   <h3>{esc(event["zh_title"])}</h3>
   <p>{esc(event.get("zh_summary", ""))}</p>
 </a>
@@ -2522,7 +2357,7 @@ def render_topic_page(t, events, css, reference_time=None):
     )
 
     reading = sorted(
-        (event for event in topic_events if event.get("shelf") == "evergreen" and not is_pending_original(event)),
+        (event for event in topic_events if event.get("shelf") == "evergreen"),
         key=lambda event: (
             not event.get("pinned"),
             -int(event.get("importance", 50) or 50),
@@ -2533,7 +2368,7 @@ def render_topic_page(t, events, css, reference_time=None):
     if reading:
         rows = "".join(f'''<a class="crow" href="../{detail_url(event)}">
   <span class="cpin">{"📌" if event.get("pinned") else ""}</span>
-  <span class="ctitle">{esc(event["zh_title"])}{_topic_event_status(event)}</span>
+  <span class="ctitle">{esc(event["zh_title"])}</span>
   <span class="cmeta">{_topic_event_date(event)}</span>
 </a>''' for event in reading)
         reading_html = f'''
@@ -2547,7 +2382,7 @@ def render_topic_page(t, events, css, reference_time=None):
         extra_class = " is-extra" if index >= TOPIC_UPDATE_PAGE_SIZE else ""
         update_rows.append(f'''<a class="topic-update-row{extra_class}" data-topic-update href="../{detail_url(event)}">
   <time class="topic-update-date">{_topic_event_date(event)}</time>
-  <span class="topic-update-title">{esc(event["zh_title"])}{_topic_event_status(event)}</span>
+  <span class="topic-update-title">{esc(event["zh_title"])}</span>
   <span class="topic-update-source">{esc(_topic_event_source(event))}</span>
 </a>''')
     visible_count = min(TOPIC_UPDATE_PAGE_SIZE, len(topic_events))
@@ -2599,8 +2434,8 @@ document.addEventListener('DOMContentLoaded',function(){
     <a class="topic-back" href="../topics.html">← 主题地图</a>
     <h1>{esc(t["name"])}</h1>
     <p class="topic-hero-desc">{esc(t["desc"])}</p>
-    <a class="topic-follow" href="../for-me.html?follow=topic:{quote(t['name'], safe='')}">＋ 关注此主题，在为你查看</a>
-    <div class="topic-counts"><span class="recent">近 7 天新增 {len(recent)}</span><span class="total">累计 {len(topic_events)}</span></div>
+    <a class="topic-follow" href="../for-me.html?follow=topic:{quote(t['name'], safe='')}">＋ 关注此主题，在 For Me 查看</a>
+    <div class="topic-counts"><span class="recent">近 7 天新增 {len(recent)}</span><span class="total">累计 {len(topic_events)} · 每 6 小时更新</span></div>
     {parent_html}
   </header>
   <section class="topic-section" aria-labelledby="recentProgress">
@@ -2652,10 +2487,10 @@ def page_shell(
 </style></head><body class="has-sb mobile-section" data-nav-active="{esc(active)}">
 {sidebar(active, prefix=prefix)}
 <header class="section-brand-header"><div class="wrap nav">
-  <div class="logo"><a href="{prefix}audio.html" style="text-decoration:none">Data<em>Hot</em></a></div>
+  <div class="logo"><a href="{prefix}index.html" style="text-decoration:none">Data<em>Hot</em></a><span class="tag">每 6 小时更新</span></div>
 </div></header>
 {body}
-{site_footer(prefix)}
+<footer>DataHot，数据领域AI资讯分享 · <a href="{prefix}privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
 {tabbar_html}
 </body></html>''')
 
@@ -2847,29 +2682,6 @@ def render_cases_page(product_cases, events, css, studies=(), site_root=None):
     )
 
 
-def source_health_text(row):
-    """Say what failed and when collection last succeeded."""
-    fails = int((row or {}).get("fails") or 0)
-    if not fails:
-        return ""
-    error = str((row or {}).get("error") or "")
-    if "429" in error:
-        label = "抓取被限流"
-    elif "404" in error:
-        label = "抓取地址返回 404"
-    elif error:
-        label = "抓取失败"
-    else:
-        label = "暂时异常" if fails >= 2 else "更新延迟"
-    last_ok = (row or {}).get("last_ok")
-    if last_ok:
-        try:
-            label += " · 上次成功 " + md(last_ok)
-        except (TypeError, ValueError):
-            pass
-    return label
-
-
 def render_sources_page(events, payload, css):
     """公开信源页：信源目录、异常提示与单一推荐入口。"""
     ss_path = SITE / "data" / "sources_status.json"
@@ -2905,7 +2717,7 @@ def render_sources_page(events, payload, css):
         focus_html = f'<span class="source-focus">{esc(focus)}</span>' if focus else ""
         fails = int((ss.get(source["name"]) or {}).get("fails", 0) or 0)
         health_html = (
-            f'<span class="source-health">{esc(source_health_text(ss.get(source["name"]) or {}))}</span>'
+            f'<span class="source-health">{"暂时异常" if fails >= 2 else "更新延迟"}</span>'
             if fails else ""
         )
         return f'<div class="source-row">{name_html}{focus_html}{health_html}</div>'
@@ -2946,18 +2758,12 @@ def render_sources_page(events, payload, css):
 </details>'''
 
     body = f'''
-<main class="wrap source-page">
+<div class="wrap source-page">
   <header class="source-intro">
     <h1>信源</h1>
-    <p>DataHot 当前监控 {len(enabled_sources)} 个信源，覆盖 Data Agent、AI 数据平台、BI、数据产品和 AI 分析。</p>
+    <p>DataHot 当前监控 {len(enabled_sources)} 个信源，覆盖 Data Agent、AI 数据平台、BI、数据产品和 AI分析，每 6 小时更新。最后更新 {gen.strftime("%m-%d %H:%M")}。</p>
     {alert_html}
   </header>
-
-  <section class="source-update" id="updates" aria-labelledby="sourceUpdateTitle">
-    <h2 id="sourceUpdateTitle">内容更新</h2>
-    <p><time datetime="{esc(gen.isoformat())}">{gen.strftime("%Y-%m-%d %H:%M")} 内容更新</time></p>
-    <p>{esc(UPDATE_MECHANISM)}</p>
-  </section>
 
   {''.join(group_html)}
   {disabled_html}
@@ -2970,34 +2776,37 @@ def render_sources_page(events, payload, css):
     <a class="source-cta" href="https://github.com/henryhb1105-arch/datahot/issues/new" target="_blank" rel="noopener noreferrer" data-analytics="outbound">推荐新信源</a>
   </section>
 
-  <p class="source-principle">DataHot 优先收录官方发布、工程实践和有明确数据行业价值的内容；提供摘要、可用的原文或译文及来源链接，正文状态以文章页说明为准。</p>
-</main>
+  <p class="source-principle">DataHot 优先收录官方发布、工程实践和有明确数据行业价值的内容；本站仅提供摘要与原文链接。</p>
+</div>
 '''
     return page_shell("信源 · DataHot", "DataHot 正在监控的公开信源与选源原则", css, body,
                       tabbar("sources"), prefix="", active="sources", canonical_path="sources.html")
 
 def render_hot_page(events, css, reference_time=None):
-    """热度排序沿用主阅读流的文章语法，完整显示标题与阅读价值。"""
+    """完整榜单：热度 TOP 9"""
     top = rank_hot_events(
         events, limit=9, source_cap=2, reference_time=reference_time,
     )
     row_parts = []
     for i, event in enumerate(top, 1):
+        source = src_display(event["items"][0]["source"])
+        extra = f' · 另有{len(event["items"]) - 1}家' if len(event["items"]) > 1 else ""
         top_class = " is-top" if i <= 3 else ""
-        row_parts.append(f'''<article class="rank-entry">
+        row_parts.append(f'''<a class="rank-row" href="{detail_url(event)}">
   <span class="rank-no{top_class}">{i}</span>
-  <div class="rank-story">{render_card(event)}</div>
-</article>''')
+  <span class="rank-title">{esc(event["zh_title"])}</span>
+  <span class="rank-meta"><span class="rank-source">{esc(source)}{extra}</span><span class="rank-heat">{ic("flame",12)} {event["heat"]}</span></span>
+</a>''')
     rows = "".join(row_parts)
     body = f"""
 <main class="wrap rank-page">
-  <header class="rank-head"><div><p class="reading-eyebrow">值得关注的变化</p><h1>本周热榜</h1><p>近 7 天，按内容质量与趋势排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
+  <header class="rank-head"><h1>{ic("flame",20)} 完整榜单</h1><p>近 7 天 · TOP 9 · 同源最多 2 条</p></header>
   <div class="rank-list">{rows}</div>
-  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。会前发布的演讲或活动预告不占前面的名次。</p></details>
+  <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。</p></details>
 </main>"""
     return page_shell(
         "完整榜单 · DataHot", "数据领域近 7 天热度 TOP 9", css, body,
-        tabbar("hot"), prefix="", active="hot", canonical_path="hot.html",
+        tabbar("home"), prefix="", active="hot", canonical_path="hot.html",
     )
 
 def write_research_pages(events, product_cases, studies, css):
@@ -3065,66 +2874,59 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
 <div id="forMeDataConfig" data-lite-url="{esc(data_url)}" hidden></div>
 <main class="wrap for-me-page">
   <header class="fm-hero">
-    <div><h1>为你</h1><p class="fm-subtitle">值得读的变化，打开就看</p></div>
-    <button class="fm-customize" id="fmCustomize" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fmSettings">推荐设置</button>
+    <div>
+      <p class="fm-eyebrow">Your signal radar</p>
+      <h1>For Me</h1>
+      <p class="fm-subtitle">只看与你相关的重要变化</p>
+      <div class="research-shortcuts" style="display:flex;gap:18px;flex-wrap:wrap;font-size:12px;margin-top:14px"><a href="products.html">浏览产品雷达 →</a><a href="paths.html">实施参考路径 →</a></div>
+    </div>
+    <button class="fm-customize" id="fmCustomize" type="button" aria-expanded="false" aria-controls="fmSetup">调整关注</button>
+    <div class="fm-visit"><span id="fmVisit">正在读取上次访问…</span><strong><span id="fmNewCount">—</span> 条未读变化</strong></div>
   </header>
-  <dialog id="fmSettings" class="fm-settings" aria-labelledby="fmSettingsTitle">
-    <div class="fm-settings-head"><h2 id="fmSettingsTitle">推荐设置</h2><button type="button" class="fm-customize" id="fmCloseSettings" autofocus>完成</button></div>
-    <p class="fm-settings-intro">按需调整，选择即时保存。也可以直接阅读，让推荐逐渐了解你。</p>
-  <section class="fm-setup" id="fmSetup" hidden aria-labelledby="fmSetupTitle">
+
+  <section class="fm-setup" id="fmSetup" aria-labelledby="fmSetupTitle">
     <div class="fm-setup-head">
-      <div><h2 id="fmSetupTitle">让内容与你的工作相关</h2><p>选择工作和关注对象，帮助推荐更贴近你</p></div>
+      <div><h2 id="fmSetupTitle">先选择你关心的内容</h2><p>产品、主题和厂商可以混选，关注 1 个即可开始</p></div>
       <span class="fm-progress" id="fmProgress">选择一个关注对象</span>
     </div>
-    <div id="fmTaskStep"><h3>1 · 你正在做什么？</h3><p>可多选，先选当前最重要的工作。</p><div class="fm-suggestions" id="fmTasks"></div><button type="button" class="fm-customize" id="fmNext">下一步：选择关注对象 →</button></div>
-    <div id="fmFollowStep" hidden><h3>2 · 你关心哪些产品和主题？</h3><div class="fm-suggestions" id="fmSuggestions" aria-label="可关注的产品、主题与厂商"></div><div class="fm-setup-actions"><button type="button" class="fm-action" id="fmBack">上一步</button><button type="button" class="fm-customize" id="fmDone">查看为你推荐</button></div></div>
-    <div class="fm-setup-actions"><button type="button" class="fm-action" id="fmSkip">返回阅读</button><button type="button" class="fm-action" id="fmReset">重置工作与关注</button></div>
-    <p class="fm-privacy">工作选择、关注和已读保存在当前浏览器，不需要登录；换设备不会自动同步。</p>
+    <div class="fm-suggestions" id="fmSuggestions" aria-label="可关注的产品、主题与厂商"></div>
+    <p class="fm-privacy">关注、已读和反馈只保存在这台设备，不需要登录，也不会上传。</p>
   </section>
 
-
-  <details class="fm-home-choice" id="reading-settings"><summary>浏览行为推荐 · 仅保存在当前浏览器</summary><label><input type="checkbox" id="fmBehaviorEnabled" checked> 用浏览行为改善推荐</label><p id="fmBehaviorStatus" role="status">正在读取本地阅读记录…</p><p>依据有效阅读文章的标题与内容介绍匹配具体问题，收藏与反馈权重更高；不上传阅读历史。最多保留 200 篇、90 天，旧兴趣逐渐减弱。</p><button type="button" class="fm-action" id="fmClearReading">清除阅读记录</button></details>
-    <nav class="fm-settings-links" aria-label="更多发现"><a href="products.html">产品雷达 →</a><a href="paths.html">实施参考 →</a></nav>
-  </dialog>
-  <div id="fmNotice" role="status" hidden><span></span> <button type="button" class="fm-action">撤销</button></div>
   <div class="fm-loading" id="fmLoading" role="status">正在整理与你相关的变化…</div>
   <div class="fm-error" id="fmError" hidden>暂时无法读取最新内容。<br><button type="button">重新加载</button></div>
 
   <div id="fmContent" hidden>
     <section class="fm-section" id="fmMust" aria-labelledby="fmMustTitle">
-      <div class="fm-section-head"><h2 id="fmMustTitle">今天优先看</h2><p>近 7 天 · 最多 3 条</p></div>
+      <div class="fm-section-head"><div><h2 id="fmMustTitle">必须知道</h2><p>与你的关注最相关，最多 3 条</p></div></div>
       <div class="fm-must-list" id="fmMustList"></div>
     </section>
-    <div class="fm-empty" id="fmEmpty" hidden>近期没有更多与你相关的未读重点。可以查看工作参考、调整兴趣，或浏览最新资讯。</div>
+    <div class="fm-empty" id="fmEmpty" hidden>暂时没有与你关注对象匹配的变化。可以调整关注，或稍后回来看看。</div>
 
     <section class="fm-section" id="fmFeed" aria-labelledby="fmFeedTitle">
-      <div class="fm-section-head"><h2 id="fmFeedTitle">你关注的新收录</h2><p><span id="fmVisit">近 7 天</span> · <span id="fmNewCount">—</span> 条未读</p></div>
+      <div class="fm-section-head"><h2 id="fmFeedTitle">关注动态</h2><p>按内容质量、近期趋势和与你的适合度排序</p></div>
       <div class="fm-feed-list" id="fmFeedList"></div>
     </section>
 
-    <section class="fm-section" id="fmWork" aria-labelledby="fmWorkTitle"><div class="fm-section-head"><h2 id="fmWorkTitle">对你的工作有用</h2><p>匹配工作任务的内容与实践参考 · <a href="cases.html">浏览案例库 →</a></p></div><div class="fm-feed-list" id="fmWorkList"></div></section>
     <section class="fm-section" aria-labelledby="fmWatchTitle">
       <div class="fm-section-head"><h2 id="fmWatchTitle">持续关注</h2><p>你的关注对象与当前覆盖</p></div>
       <div class="fm-watch-list" id="fmWatch"></div>
     </section>
 
     <section class="fm-section" id="fmDiscovery" aria-labelledby="fmDiscoveryTitle" hidden>
-      <div class="fm-section-head"><h2 id="fmDiscoveryTitle">顺便看看</h2><p>关注范围外，最多 2 条</p></div>
+      <div class="fm-section-head"><h2 id="fmDiscoveryTitle">可能影响你</h2><p>关注范围外，最多 2 条</p></div>
       <div class="fm-discovery-list" id="fmDiscoveryList"></div>
     </section>
 
-    <details class="fm-section"><summary>已读内容（最近排序最多 12 条）</summary><div class="fm-feed-list" id="fmReadList"></div></details>
-    <section class="fm-section" aria-label="每周回顾">
-      <a class="fm-weekly" href="{weekly_href}"><span><b>每周回顾</b><span id="fmWeeklyCount">查看最新已发布周报</span> · {weekly_label}</span><span class="fm-weekly-arrow" aria-hidden="true">→</span></a>
+    <section class="fm-section" aria-label="本周回顾">
+      <a class="fm-weekly" href="{weekly_href}"><span><b>For Me · 本周回顾</b><span id="fmWeeklyCount">正在整理本周变化</span> · {weekly_label}</span><span class="fm-weekly-arrow" aria-hidden="true">→</span></a>
     </section>
   </div>
-  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯、主题和周报。</div></noscript>
+  <noscript><div class="fm-error">For Me 需要浏览器 JavaScript 来保存本地关注。你仍可继续使用热榜、主题和周报。</div></noscript>
 </main>
-<script defer src="content-affinity.js?v={hashlib.sha256(AFFINITY_ASSET.read_bytes()).hexdigest()[:12]}"></script>
-<script defer src="reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="for-me.js?v={hashlib.sha256(FOR_ME_ASSET.read_bytes()).hexdigest()[:12]}"></script>'''
     return page_shell(
-        "为你 · DataHot", "只看与你相关的数据与 AI 重要变化",
+        "For Me · DataHot", "只看与你相关的数据与 AI 重要变化",
         css + FOR_ME_CSS, body, tabbar("for-me"), prefix="", active="for-me",
         indexable=False,
     )
@@ -3197,29 +2999,12 @@ def render_weekly_brief_page(
         if archives:
             brief = max(archives, key=lambda item: str(item.get("week_id") or ""))
             latest_published = True
-    published_ids = [
-        str(item.get("week_id") or "") for item in (archives or [])
-    ]
-    if brief and brief.get("week_id"):
-        published_ids.append(str(brief.get("week_id")))
-    failures = {}
-    cache_path = SITE / "data" / "weekly_brief_cache.json"
-    if cache_path.exists():
-        try:
-            failures = json.loads(cache_path.read_text(encoding="utf-8")).get("failures") or {}
-        except (OSError, json.JSONDecodeError, AttributeError):
-            failures = {}
-    schedule_notes = "".join(
-        f'<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">{esc(note)}</p>'
-        for note in weekly_schedule_notes(published_ids, failures, datetime.now(TZ))
-    )
     if not brief:
-        body = f'''
-<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
-  <div class="section-title"><h1>每周简报</h1><span>每周一 08:00 计划发布</span></div>
-  {schedule_notes}
-  <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
-</main>'''
+        body = '''
+<div class="wrap" style="padding:28px 20px 60px;max-width:860px">
+  <div class="section-title"><h2>每周简报</h2><span>每周一发布</span></div>
+  <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">第一期周报正在整理。你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
+</div>'''
         return page_shell(
             "每周简报 · DataHot", "DataHot 每周数据 AI 高价值事件简报", css, body,
             tabbar("weekly", prefix), prefix=prefix, active="weekly",
@@ -3301,14 +3086,13 @@ def render_weekly_brief_page(
     )
     publication_note = (
         '<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">'
-        '以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
+        '新一期仍在整理，以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
         if latest_published else ""
     )
     body = f'''
-<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
+<div class="wrap" style="padding:28px 20px 60px;max-width:860px">
   <div class="section-title"><h2>{ic("calendar",18)} 每周情报</h2><span>{esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))} · 每周一次</span></div>
   {publication_note}
-  {schedule_notes}
   {archive_nav}
   <div class="scard weekly-summary">
     <div class="weekly-kicker">DATAHOT WEEKLY · {esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))}</div>
@@ -3325,7 +3109,7 @@ def render_weekly_brief_page(
     <div class="scard"><b>下周验证问题</b>{esc(brief.get("next_week_question"))}</div>
   </div>
   {f'<div class="section-title"><h2>证据</h2><span>标题仅在索引中出现</span></div>{evidence_section}' if evidence_section else ''}
-</main>'''
+</div>'''
     return page_shell(
         f"{brief.get('week_id')} 每周情报 · DataHot", brief.get("bottom_line") or "DataHot 每周情报",
         css, body, tabbar("weekly", prefix), prefix=prefix, active="weekly",
@@ -3345,21 +3129,20 @@ def render_legacy_daily_redirect():
 
 def render_privacy_page(css):
     body = f'''
-<main class="wrap privacy-page" style="padding:28px 20px 60px;max-width:760px">
-  <div class="section-title"><h1>{ic("file",18)} 隐私与匿名统计</h1><span>最小化 · 可关闭 · 不跨站</span></div>
+<div class="wrap" style="padding:28px 20px 60px;max-width:760px">
+  <div class="section-title"><h2>{ic("file",18)} 隐私与匿名统计</h2><span>最小化 · 可关闭 · 不跨站</span></div>
   <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.85">
     <p>DataHot 的匿名行为统计默认关闭，只有站点配置了 HTTPS 第一方接收端后才会启用。启用时仅记录页面类型、事件 ID、分类、来源、匿名会话与 30 天轮换的随机设备 ID。</p>
     <p style="margin-top:10px"><b>不会采集：</b>正文内容、完整搜索词、Cookie、姓名/邮箱、API Key、浏览器指纹、精确位置或跨站行为。浏览器的 Global Privacy Control / Do Not Track 会被自动尊重。</p>
     <p style="margin-top:10px"><b>搜索：</b>只记录长度区间（1–3 / 4–8 / 9+）和结果数量，不发送输入文字。</p>
-    <p style="margin-top:10px"><b>本地阅读推荐：</b>有效阅读的文章 ID 与日期只保存在当前浏览器，不上传。最多保留 200 篇、90 天；后台与闲置时间不计。你可以在「为你」暂停或清除阅读记录；收藏、反馈及主动关注单独保留。换设备不会同步。</p>
-    <p style="margin-top:10px"><b>为你、收藏与内容反馈：</b>工作任务、默认首页、关注、已读、收藏和文章反馈默认保存在本机，用于立即调整个人排序。匿名统计启用时，文章反馈只会发送事件 ID、“有用/没用”和预设原因，不发送评价文字或正文；关闭匿名统计后不上传。</p>
+    <p style="margin-top:10px"><b>For Me、收藏与内容反馈：</b>关注、已读、收藏和文章反馈默认保存在本机，用于立即调整个人排序。匿名统计启用时，文章反馈只会发送事件 ID、“有用/没用”和预设原因，不发送评价文字或正文；关闭匿名统计后不上传。</p>
   </div>
   <div class="scard">
     <div data-analytics-status style="font-size:13px;color:var(--txt2);margin-bottom:12px">读取状态中…</div>
     <button class="privacy-btn" data-analytics-opt-out>关闭匿名统计并删除本机随机 ID</button>
     <button class="privacy-btn ghost" data-analytics-opt-in>恢复匿名统计</button>
   </div>
-</main>'''
+</div>'''
     return page_shell(
         "隐私与匿名统计 · DataHot", "DataHot 的隐私友好匿名统计说明与关闭开关",
         css, body, tabbar("privacy"), prefix="", active="privacy", canonical_path="privacy.html",
@@ -3446,39 +3229,15 @@ def write_bluesky_handle_verification(site_root=SITE):
     return path
 
 
-def build_subscription_feed(events, generated_at):
-    """Retain dated reviewed entries independently of the homepage hot window."""
-    qualified = [event for event in events if is_list_eligible(event)]
-    return build_atom_feed(qualified, generated_at, site_base=SITE_BASE)
-
-
-def load_build_catalog(latest_path):
-    """Materialize missing approved picks before all build/release checks.
-
-    A registry-only editorial change must build the same catalog in PR checks
-    and publication. Existing catalogs are untouched when no pick is missing.
-    """
-    payload = json.loads(Path(latest_path).read_text(encoding="utf-8"))
-    present = {event.get("event_id") for event in payload["events"]}
-    if editorial_pick_event_ids() - present:
-        import_registered_batches(Path(latest_path))
-        payload = json.loads(Path(latest_path).read_text(encoding="utf-8"))
-    return payload
-
-
 def main():
     SITE.mkdir(parents=True, exist_ok=True)
     remove_retired_public_pages()
     write_bluesky_handle_verification()
-    if not all(asset.exists() for asset in (ANALYTICS_ASSET, CONTENT_FEEDBACK_ASSET, HOME_ASSET, AFFINITY_ASSET, READING_ASSET, FOR_ME_ASSET, FAVORITES_ASSET, DETAIL_ASSET, CASES_ASSET, TTS_ASSET)):
+    if not all(asset.exists() for asset in (ANALYTICS_ASSET, CONTENT_FEEDBACK_ASSET, HOME_ASSET, FOR_ME_ASSET, FAVORITES_ASSET, DETAIL_ASSET, CASES_ASSET, TTS_ASSET)):
         raise FileNotFoundError("missing browser asset")
-    shutil.copyfile(THEME_ASSET, SITE / "theme.css")
-    shutil.copyfile(ROOT / "pipeline/assets/navigation.js", SITE / "navigation.js")
     shutil.copyfile(ANALYTICS_ASSET, SITE / "analytics.js")
     shutil.copyfile(CONTENT_FEEDBACK_ASSET, SITE / "content-feedback.js")
     shutil.copyfile(HOME_ASSET, SITE / "home.js")
-    shutil.copyfile(AFFINITY_ASSET, SITE / "content-affinity.js")
-    shutil.copyfile(READING_ASSET, SITE / "reading-profile.js")
     shutil.copyfile(FOR_ME_ASSET, SITE / "for-me.js")
     shutil.copyfile(FAVORITES_ASSET, SITE / "favorites.js")
     shutil.copyfile(DETAIL_ASSET, SITE / "detail.js")
@@ -3486,13 +3245,8 @@ def main():
     shutil.copyfile(ROOT / "pipeline/assets/design-studies.js", SITE / "design-studies.js")
     shutil.copytree(ROOT / "pipeline/assets/case-media", SITE / "case-media", dirs_exist_ok=True)
     shutil.copyfile(TTS_ASSET, SITE / "tts-player.js")
-    shutil.copyfile(ROOT / "pipeline/assets/audio-home.js", SITE / "audio-home.js")
-    payload = load_build_catalog(SITE / "data" / "latest.json")
+    payload = json.load(open(SITE / "data" / "latest.json"))
     all_events = payload["events"]
-    if repair_content_metadata(all_events):
-        # Keep raw/lite feeds, social metadata and detail pages consistent.
-        with open(SITE / "data" / "latest.json", "w", encoding="utf-8") as output:
-            json.dump(payload, output, ensure_ascii=False, indent=1)
     normalize_category_labels(all_events)
     for event in all_events:
         safe_event_id(event.get("event_id"))
@@ -3545,10 +3299,6 @@ def main():
         raise RuntimeError(f"latest-lite.json must be smaller than latest.json ({len(lite_bytes)} >= {full_bytes})")
     lite_path.write_bytes(lite_bytes)
     lite_data_url = "data/latest-lite.json?v=" + hashlib.sha256(lite_bytes).hexdigest()[:12]
-    # Keep the public object payload and all other consumers unchanged.
-    column_bytes = (json.dumps(pack_lite_payload(lite_payload), ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-    (SITE / "data" / "latest-lite-columns.json").write_bytes(column_bytes)
-    for_me_data_url = "data/latest-lite-columns.json?v=" + hashlib.sha256(column_bytes).hexdigest()[:12]
     reduction = round((1 - len(lite_bytes) / full_bytes) * 100, 1)
     print(f"[lite] latest.json {full_bytes:,} B → latest-lite.json {len(lite_bytes):,} B（减少 {reduction}%）")
 
@@ -3580,7 +3330,7 @@ def main():
     # ── Atom 1.0 Feed：只包含 DataHot 摘要与稳定站内详情链接 ──
     feed_path = SITE / "feed.xml"
     if feed_enabled():
-        feed_payload = build_subscription_feed(all_events, payload["generated_at"])
+        feed_payload = build_atom_feed(hot_window_events, payload["generated_at"], site_base=SITE_BASE)
         feed_errors = validate_atom_feed(feed_payload, site_base=SITE_BASE, site_root=SITE)
         if feed_errors:
             raise RuntimeError(f"invalid Atom feed: {', '.join(feed_errors)}")
@@ -3626,6 +3376,19 @@ def main():
         )
         timeline += "</div>"
 
+    # ── 厂商热榜 ──
+    vendor_count = defaultdict(int)
+    for e in hot_window_events:
+        for v in e.get("vendors", []):
+            vendor_count[v] += 1
+    vrows = "".join(
+        f'<a class="vendor-row" href="index.html?q={quote(v, safe="")}" '
+        f'aria-label="查看 {esc(v)} 的相关事件"><span class="n">{n}</span>'
+        f'<span>{esc(v)}</span><span class="count">{c} 条</span></a>'
+        for n, (v, c) in enumerate(sorted(vendor_count.items(), key=lambda x: -x[1])[:8], 1))
+    if not vrows:
+        vrows = '<div style="font-size:12.5px;color:var(--sub)">暂无数据</div>'
+
     # 首页筛选顺序保持稳定；短名称只用于显示，底层筛选值继续兼容旧 URL。
     topic_fchips = render_home_filter_chips(timeline_events)
     weekly_teaser = render_weekly_brief_teaser(
@@ -3651,15 +3414,15 @@ def main():
     page = f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>DataHot · AI 与数据的新变化</title>
-<meta name="description" content="发现 Data Agent、AI 数据平台、BI、数据产品与 AI 分析的新变化，阅读中文摘要、价值说明及可追溯来源。">
-<meta property="og:title" content="DataHot · AI 与数据的新变化">
-<meta property="og:description" content="从 AI 与数据的新进展到真实实践，帮你判断什么值得关注。">
+<title>DataHot · 数据领域 AI 热榜</title>
+<meta name="description" content="过滤噪音，只留 AI 与数据栈的一线实践与架构变化。多信源聚簇 + AI 中文摘要与推荐理由，每 6 小时更新。">
+<meta property="og:title" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:description" content="Data Agent / AI 数据平台 / BI / 数据产品 / AI分析的热点，每 6 小时自动更新。">
 <meta property="og:type" content="website">
-<meta property="og:url" content="{SITE_BASE}/index.html">
+<meta property="og:url" content="{SITE_BASE}/">
 <meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
 <meta name="twitter:card" content="summary">
-<link rel="canonical" href="{SITE_BASE}/index.html">
+<link rel="canonical" href="{SITE_BASE}/">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3688,23 +3451,24 @@ def main():
 </div></header>
 
 <div class="wrap"><div class="layout"><main>
-  <section class="home-intro" aria-labelledby="homeTitle">
-    <p class="reading-eyebrow">AI × 数据 · 值得读的变化</p>
-    <h1 id="homeTitle">发现变化，读懂价值。</h1>
-    <p class="home-promise">从新进展到真实实践，帮你判断什么值得关注。</p>
-    <a class="reading-view-link" href="hot.html">看本周热榜 <span aria-hidden="true">↗</span></a>
-  </section>
-  <section class="timeline-panel" aria-label="资讯时间轴">
+  {weekly_teaser}
+  {render_today_hot(top_events)}
   {render_timeline_toolbar(len(timeline_events))}
-  {topic_fchips}
+  <div class="chiprow" id="chiprow" role="group" aria-label="筛选时间轴">
+    <button class="fchip on" type="button" aria-pressed="true" data-topic="all">全部</button>
+    <button class="fchip" type="button" aria-pressed="false" data-editorial="true">编辑精选</button>
+    {topic_fchips}
+  </div>
   {timeline_html}
   {load_more}
-  </section>
-  <div class="home-secondary">{weekly_teaser}<a class="reading-view-link" href="sources.html">全部信源 →</a></div>
 </main>
+
+<aside>
+  <div class="card vendor-rank-card"><h4 class="vendor-card-head"><span class="vendor-card-title">{ic("building")} 厂商榜 <span style="font-size:11px;color:var(--sub);font-weight:400">近7天</span></span><a class="vendor-card-link" href="sources.html">全部信源 →</a></h4>{vrows}</div>
+</aside>
 </div></div>
 
-{site_footer()}
+<footer>DataHot，数据领域AI资讯分享 · <a href="privacy.html">隐私</a> · <a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer" style="color:var(--sub);text-decoration:underline">GitHub 开源</a> · {BLUESKY_FOOTER_LINK}</footer>
 <button id="backToTop" class="back-to-top" type="button" aria-label="回到顶部" title="回到顶部" aria-hidden="true" tabindex="-1"><span aria-hidden="true">↑</span></button>
 {tabbar("home")}
 
@@ -3729,9 +3493,9 @@ function applyFilter(pred){{
   if(rc)rc.textContent=total;
 }}
 // 主题筛选条（支持再点取消）
-document.querySelectorAll('.home-filters .fchip').forEach(c=>c.addEventListener('click',()=>{{
+document.querySelectorAll('#chiprow .fchip').forEach(c=>c.addEventListener('click',()=>{{
   const wasOn=c.classList.contains('on');
-  document.querySelectorAll('.home-filters .fchip').forEach(x=>{{x.classList.remove('on');x.setAttribute('aria-pressed','false');}});
+  document.querySelectorAll('#chiprow .fchip').forEach(x=>{{x.classList.remove('on');x.setAttribute('aria-pressed','false');}});
   const title=document.querySelector('[data-timeline-title]');
   if(!wasOn&&c.dataset.editorial==='true'){{
     c.classList.add('on');
@@ -3762,7 +3526,7 @@ if(qClear)qClear.addEventListener('click',()=>{{qEl.value='';doSearch();}});
 // 整卡可点：进入站内详情页
 document.querySelectorAll('.item,.hot').forEach(el=>{{
   el.addEventListener('click',e=>{{
-    if(e.target.closest('a,button,details,summary')) return;
+    if(e.target.closest('a')||e.target.closest('button')) return;
     const url=el.dataset.link;
     if(url) location.href=url;
   }});
@@ -3797,18 +3561,10 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
   }},{{passive:true}});
 }})();
 </script>
+{home_update_info_script()}
 </body></html>'''
 
     page = finalize_html_security(page)
-    audio_records = audio_catalog(all_events, load_tts_manifest(), SITE)
-    audio_version = hashlib.sha256((ROOT / "pipeline/assets/audio-home.js").read_bytes()).hexdigest()[:12]
-    audio_page = page_shell(
-        "音频 · DataHot", "用听的理解 AI 与数据的新变化。已发布的原文选读、正文朗读和摘要，点开就听。",
-        css + (ROOT / "pipeline/assets/audio-home.css").read_text(encoding="utf-8"),
-        audio_body(audio_records, audio_version), tabbar("audio"), active="audio", canonical_path="audio.html",
-    )
-    (SITE / "audio.html").write_text(audio_page, encoding="utf-8")
-    print(f"[audio] 可播放音频 {len(audio_records)} 篇")
     (SITE / "sources.html").write_text(render_sources_page(timeline_events, payload, css), encoding="utf-8")
     (SITE / "cases.html").write_text(render_cases_page(product_cases, all_events, css, design_studies, site_root=SITE), encoding="utf-8")
     study_css = css + (ROOT / "pipeline/assets/design-studies.css").read_text(encoding="utf-8")
@@ -3842,7 +3598,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     )
     favorite_data_url = lite_data_url if lite_enabled else "data/latest.json"
     (SITE / "favorites.html").write_text(render_favorites_page(css, favorite_data_url), encoding="utf-8")
-    (SITE / "for-me.html").write_text(render_for_me_page(css, for_me_data_url), encoding="utf-8")
+    (SITE / "for-me.html").write_text(render_for_me_page(css, lite_data_url), encoding="utf-8")
     research_paths = write_research_pages(all_events, product_cases, design_studies, css)
     (SITE / "weekly.html").write_text(
         render_weekly_brief_page(
@@ -3891,7 +3647,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         valid_ids, valid_topic_slugs, valid_weekly_pages,
         weekly_enabled=weekly_enabled,
     )
-    sitemap_paths = (*sitemap_paths, "audio.html", *research_paths, *(study_path(study) for study in design_studies),
+    sitemap_paths = (*sitemap_paths, *research_paths, *(study_path(study) for study in design_studies),
                      *(reading_path(case) for case in reference_cases), "cases/compare.html")
     sitemap_day = gen.astimezone(TZ).date().isoformat()
     sitemap_lastmod = {path: sitemap_day for path in sitemap_paths}

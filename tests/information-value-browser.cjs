@@ -25,7 +25,7 @@ module.exports = async function(context, base, out, width) {
       assert(detail.ok(), 'Suppressed items must retain their detail page');
     }
     await page.goto(new URL('hot.html', base).href, {waitUntil:'domcontentloaded'});
-    const hotFlag = page.locator('.rank-story .card-flags').filter({hasText:'未翻译'}).first();
+    const hotFlag = page.locator('.rank-story .card-meta .vtag').filter({hasText:'英文原文'}).first();
     const hotFlagPresent = await hotFlag.count();
     if (hotFlagPresent) {
       await hotFlag.waitFor({state:'visible'});
@@ -38,7 +38,7 @@ module.exports = async function(context, base, out, width) {
     if (untranslated) {
       await page.goto(new URL('index.html?q=' + encodeURIComponent(untranslated.zh_title), base).href, {waitUntil:'domcontentloaded'});
       const listCard = page.locator('.item[data-event-id="' + untranslated.event_id + '"]');
-      const listFlag = listCard.locator('.card-flags').filter({hasText:'未翻译'});
+      const listFlag = listCard.locator('.card-meta .vtag').filter({hasText:'英文原文'});
       await listFlag.waitFor({state:'visible'});
       if (width <= 600) assert.equal(await listCard.locator('.vendors:visible').count(), 0, 'Vendor tags stayed collapsed');
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));

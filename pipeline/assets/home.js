@@ -393,20 +393,20 @@
     };
     var flags = [];
     if (event.talk_preview === true) flags.push("会议预告");
-    if (event.untranslated === true && !pending) flags.push("未翻译");
-    var flagHtml = flags.length ? '<div class="card-flags">' + flags.map(function (flag) {
+    if (event.untranslated === true && !pending) flags.push("英文原文");
+    var flagHtml = flags.map(function (flag) {
       return '<span class="vtag">' + escapeHtml(flag) + "</span>";
-    }).join("") + "</div>" : "";
+    }).join("");
     return '<div class="item" data-cat="' + escapeHtml(event.category) + '" data-topics="' +
       escapeHtml((event.topics || []).join("|")) + '" data-editorial="' +
       (event.editorial_pick && !pending ? "true" : "false") + '" data-link="' + url +
       '" data-analytics-list="1" data-event-id="' + escapeHtml(event.event_id) +
       '" data-category="' + escapeHtml(event.category) + '" data-source="' + escapeHtml(source) + '">' +
-      '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" + flagHtml +
+      '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" +
       '<p class="sum">' + escapeHtml(event.zh_summary) + "</p>" + reason +
       '<div class="top card-meta"><span class="card-source"><span class="srcbadge">' + escapeHtml(sourceBadge) +
       '</span><span class="card-source-name">' + escapeHtml(source) + '</span><span class="card-time">' +
-      escapeHtml(cardTime(event)) + '</span></span>' + topRankHtml + '<span class="heatnum' + (status && !reviewRequired && !pending ? ' is-featured' : '') +
+      escapeHtml(cardTime(event)) + '</span>' + flagHtml + '</span>' + topRankHtml + '<span class="heatnum' + (status && !reviewRequired && !pending ? ' is-featured' : '') +
       '" title="' + statusTitle + '">' + (pending ? '' : flameIcon + ' ') + escapeHtml(heatLabel) + '</span><button class="favbtn" data-fav="' +
       escapeHtml(event.event_id) + '" data-fav-record="' + escapeHtml(JSON.stringify(favoriteRecord)) +
       '" type="button" title="收藏" aria-label="收藏" aria-pressed="false">' + bookmarkIcon + '</button></div>' +

@@ -42,6 +42,7 @@ from design_studies import (
 )
 from case_readings import reading_path, render_reading_body
 from case_visuals import card_image
+from pangu import pangu
 from products import load_products, load_paths, render_product_index, render_product_body, render_paths_body
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -881,9 +882,9 @@ body:has(#fmSettings[open]){overflow:hidden}
 def sidebar(active, gen=None, prefix=""):
     """桌面端左侧菜单栏（≥1200px 显示，窄屏由底部 Tab 承担导航）"""
     menu_active = active
-    items = [("音频", "headphones", "audio.html", "audio"),
-             ("最新", "clock", "index.html", "home"),
-             ("为你", "radar", "for-me.html", "for-me"),
+    items = [("最新", "clock", "index.html", "home"),
+             ("推荐", "radar", "for-me.html", "for-me"),
+             ("音频", "headphones", "audio.html", "audio"),
              ("案例", "image", "cases.html", "cases")]
     if weekly_brief_enabled():
         items.append(("周报", "calendar", "weekly.html", "weekly"))
@@ -976,9 +977,9 @@ def weekly_brief_enabled():
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 def tabbar(active, prefix=""):
-    items = [("音频", ic("headphones",20), "audio.html", "audio"),
-             ("最新", ic("clock",20), "index.html", "home"),
-             ("为你", ic("radar",20), "for-me.html", "for-me"),
+    items = [("最新", ic("clock",20), "index.html", "home"),
+             ("推荐", ic("radar",20), "for-me.html", "for-me"),
+             ("音频", ic("headphones",20), "audio.html", "audio"),
              ("收藏", ic("star",20), "favorites.html", "favorites")]
     primary = "".join(
         f'<a href="{prefix}{u}" class="{"on" if k == active else ""}"'
@@ -1309,7 +1310,7 @@ def render_card(e, prefix="", top_rank=None):
         status_label = "经典回顾"
     status_class = " is-featured" if status_label and not review_required and not pending else ""
     status_text = status_label if pending else (f"{status_label} {e['heat']}" if status_label else str(e["heat"]))
-    status_title = "中文标题、摘要和推荐理由待处理" if pending else f"热度分：{HEAT_FORMULA}"
+    status_title = "中文标题、摘要和推荐理由待处理" if pending else f"综合评分 {e['heat']} · 热度分：{HEAT_FORMULA}"
     status_icon = "" if pending else ic("flame", 13) + " "
     # Count distinct displayed sources, not multiple entries from one publisher.
     seen_sources = {str(e["items"][0].get("source") or "").strip().casefold()}
@@ -1324,7 +1325,7 @@ def render_card(e, prefix="", top_rank=None):
         names = " · ".join(esc(source) for source in additional_sources)
         also = f'<div class="also">另有 <b>{len(additional_sources)} 家信源</b>报道：{names}</div>'
     reason = (f'<details class="why" open><summary>{"收录理由（正文待核验）" if review_required else "为什么值得关注"}</summary>'
-              f'<p>{esc(clean_reason(e["reason"]))}</p></details>') if e.get("reason") and not pending else ""
+              f'<p>{esc(pangu(clean_reason(e["reason"])))}</p></details>') if e.get("reason") and not pending else ""
     tchips = "".join(
         f'<a class="chip" href="{prefix}topics/{TOPIC_SLUG[t]}.html">{esc(t)}</a>'
         for t in e.get("topics", []) if t in TOPIC_SLUG)
@@ -1339,15 +1340,14 @@ def render_card(e, prefix="", top_rank=None):
     if is_talk_preview(e):
         flags.append("会议预告")
     if is_untranslated(e) and not pending:
-        flags.append("未翻译")
+        flags.append("英文原文")
     flag_spans = "".join('<span class="vtag">%s</span>' % esc(flag) for flag in flags)
-    flag_html = f'<div class="card-flags">{flag_spans}</div>' if flag_spans else ""
+    flag_html = flag_spans
     return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
-      <h3><a href="{url}">{esc(e["zh_title"])}</a></h3>
-      {flag_html}
-      <p class="sum">{esc(e["zh_summary"])}</p>
+      <h3><a href="{url}">{esc(pangu(e["zh_title"]))}</a></h3>
+      <p class="sum">{esc(pangu(e["zh_summary"]))}</p>
       {reason}
-      <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span></span>
+      <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span>{flag_html}</span>
       {rank_html}
       <span class="heatnum{status_class}" title="{esc(status_title)}">{status_icon}{esc(status_text)}</span>
       {favorite_button(e)}</div>
@@ -1791,8 +1791,8 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     elif content_mode == "original":
         content_title = "原文"
         content_badge = ""
-        content_note = "当前直接显示原文，自动翻译暂不可用；未进行 AI 摘写或重组"
-        meta_mode_label = "原文 · 未翻译"
+        content_note = "当前直接显示英文原文，未进行 AI 摘写或重组"
+        meta_mode_label = "英文原文"
     elif content_mode == "ai_fallback":
         content_title = "内容摘要"
         content_badge = "原文不可用 · 降级展示"
@@ -3652,7 +3652,7 @@ def main():
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>DataHot · AI 与数据的新变化</title>
-<meta name="description" content="发现 Data Agent、AI 数据平台、BI、数据产品与 AI 分析的新变化，阅读中文摘要、价值说明及可追溯来源。">
+<meta name="description" content="过滤噪音，只留 AI 与数据栈的一线实践与架构变化。中文摘要、价值说明及可追溯来源。">
 <meta property="og:title" content="DataHot · AI 与数据的新变化">
 <meta property="og:description" content="从 AI 与数据的新进展到真实实践，帮你判断什么值得关注。">
 <meta property="og:type" content="website">
@@ -3691,7 +3691,7 @@ def main():
   <section class="home-intro" aria-labelledby="homeTitle">
     <p class="reading-eyebrow">AI × 数据 · 值得读的变化</p>
     <h1 id="homeTitle">发现变化，读懂价值。</h1>
-    <p class="home-promise">从新进展到真实实践，帮你判断什么值得关注。</p>
+    <p class="home-promise">过滤噪音，只留 AI 与数据栈的一线实践与架构变化。</p>
     <a class="reading-view-link" href="hot.html">看本周热榜 <span aria-hidden="true">↗</span></a>
   </section>
   <section class="timeline-panel" aria-label="资讯时间轴">

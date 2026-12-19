@@ -610,7 +610,7 @@ ENRICH_RULES = """你是一个数据领域垂直资讯站的编辑。本站只�
 - actionability_depth：是否讲清机制、边界和可采取的行动，而非只有结论
 
 输出 JSON（不要输出多余内容）：
-{"relevant": true或false, "zh_title": "中文标题(≤40字)", "zh_summary": "中文摘要3-4句，保留产品名与数字，不得编造原文没有的信息", "reason": "推荐理由：为什么数据从业者应关注，1-2句", "category": "agent|platform|bi|product|insight", "shelf": "news 或 evergreen（方法论/框架/深度实践/报告解读等半年后仍值得读的标 evergreen，发布/融资/版本更新等时效内容标 news）", "topics": ["从主题词表选0-2个：""" + "/".join(TOPIC_NAMES) + """，没有合适的就空数组，宁缺毋滥"], "work_tags": {"product_objects": [], "use_cases": [], "decision_concerns": []}, "vendors": ["提到的数据厂商，如Snowflake/Databricks/PowerBI/帆软等，没有则空数组"], "quality_breakdown": {"originality": 0-25整数, "evidence_density": 0-25整数, "information_gain": 0-25整数, "actionability_depth": 0-25整数}, "quality_score": 1-100整数, "importance": 与quality_score相同的兼容字段}"""
+{"relevant": true或false, "zh_title": "中文标题(≤40字)", "zh_summary": "中文摘要3-4句，保留产品名与数字，不得编造原文没有的信息", "reason": "推荐理由：1-2句，一句话点破核心启发或适用边界（带具体数字/机制/代价）；禁止以「对XX团队/从业者有（直接）参考价值」类模板句收尾，禁止空泛的「值得关注/有参考价值」", "category": "agent|platform|bi|product|insight", "shelf": "news 或 evergreen（方法论/框架/深度实践/报告解读等半年后仍值得读的标 evergreen，发布/融资/版本更新等时效内容标 news）", "topics": ["从主题词表选0-2个：""" + "/".join(TOPIC_NAMES) + """，没有合适的就空数组，宁缺毋滥"], "work_tags": {"product_objects": [], "use_cases": [], "decision_concerns": []}, "vendors": ["提到的数据厂商，如Snowflake/Databricks/PowerBI/帆软等，没有则空数组"], "quality_breakdown": {"originality": 0-25整数, "evidence_density": 0-25整数, "information_gain": 0-25整数, "actionability_depth": 0-25整数}, "quality_score": 1-100整数, "importance": 与quality_score相同的兼容字段}"""
 
 ENRICH_RULE_VERSION = f"enrich-v4-quality-split-{WORK_TAGS_VERSION}"
 INSIGHT_ENRICH_RULE_VERSION = f"enrich-insight-v3-quality-split-{WORK_TAGS_VERSION}"

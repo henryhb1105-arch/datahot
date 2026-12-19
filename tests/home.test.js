@@ -659,7 +659,8 @@ test("pending source verification is visible on dynamically rendered timeline ca
 test("talk previews and untranslated originals are labeled on the card", () => {
   const html = home.renderTimeline([{ ...event(97), talk_preview: true, untranslated: true, zh_summary: "中文摘要" }]);
   assert.match(html, /会议预告/);
-  assert.match(html, /未翻译/);
+  assert.match(html, /英文原文/);
+  assert.doesNotMatch(html, /未翻译/);
   assert.match(html, /中文摘要/);
   const collected = home.renderTimeline([{ ...event(96), published: "", first_seen: "2026-08-11T12:00:00+08:00" }]);
   assert.match(collected, /收录 08-11 12:00/);

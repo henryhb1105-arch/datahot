@@ -41,3 +41,30 @@ LITE_HOME_ENABLED=false python3 pipeline/build_site.py
 ```
 
 该次构建会恢复完整静态时间轴、原有前端筛选和收藏页读取 `latest.json` 的路径；数据和详情页无需迁移。恢复默认只需移除变量或设为 `true`。
+
+## 发布树容量
+
+`gh-pages` 发布树有硬上限：站点总计 850 MB、`audio/` 300 MB、媒体缓存 250 MB。上限用于保护 Pages 发布和仓库体积，**均不可擅自调高**；触及上限时应先治理增长来源，确需调整须经明确决策。
+
+| 项目 | 预算 | 2026-12-19 线上实测 |
+|---|---:|---:|
+| 站点发布树 | 850 MB | 795.9 MB |
+| 音频 `audio/` | 300 MB | 235.7 MB |
+| 媒体缓存 `media/` | 250 MB | 250.0 MB（已顶到上限） |
+
+媒体缓存满额后，更新会按 `cache_total_limit` 停止缓存新图；当日有 1,015 张 figure 因此降级，不再下载到同站缓存。这是待另立任务处理的已知风险。
+
+### 详情页共享样式外置
+
+详情页此前在每页 `<head>` 内联同一份完整样式（`ui-mockup` 基础 CSS、`SHARED_CSS`、`CASE_DETAIL_CSS`、详情页静态样式和分享组件样式，约 67 KB/页）。1,064 个详情页重复内联约 72 MB。
+
+构建改为生成一份内容哈希版本化的 `site/detail.css`（约 70 KB），详情页只引用 `<link rel="stylesheet" href="../detail.css?v=<sha256 前 12 位>">`；`render_detail` 未传外置 URL 时仍保持原内联行为，供既有单测和独立调用使用。该改动只减少重复下载体积，不改变页面样式层叠顺序。本地同数据构建实测：1,064 个详情页的 `site/e` 从 130,508,291 B 降到 58,295,481 B（减少 72,212,810 B，约 72 MB），新增 `detail.css` 70,641 B；按线上增长历史，这是一次性释放，站点持续增长仍需关注。
+
+### 余量预警
+
+`pipeline/release_guard.py` 在硬上限之外输出非阻断预警：
+
+- `SITE_HEADROOM_WARNING_BYTES = 100_000_000`：站点余量低于 100 MB 时写入 `site_headroom_low`；
+- `AUDIO_HEADROOM_WARNING_BYTES = 20_000_000`：音频余量低于 20 MB 时写入 `audio_headroom_low`。
+
+预警写入 `release.json` 的 `capacity.warnings`，并在发布任务 stdout 输出 `::warning title=DataHot 发布容量::...`，不改变退出码和 `should_publish`。超限仍按原逻辑直接阻断发布。按 2026-12-19 实测，站点余量仅约 54 MB，下次发布前即会触发预警；音频余量约 64 MB，仍以增长监控为主，媒体缓存满额问题需另立任务。

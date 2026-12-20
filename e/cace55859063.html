@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-ZKhx9m234csHMctZo77DR8FJg4PYILDC2zU92TwUT1I=' 'sha256-k2GJYt44cgIyfr7vHEQT7RevQCgQmfh1lk2N5VDGTqI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-HY2DO+8AzHhnsiaKxmnm510C2t/kWrvvBujp945Oe/g=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-k2GJYt44cgIyfr7vHEQT7RevQCgQmfh1lk2N5VDGTqI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Lakebase Postgres 上线切换 Paxos 仲裁节点，不中断提交 · DataHot</title>
@@ -184,7 +184,7 @@
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"Lakebase Postgres 上线切换 Paxos 仲裁节点，不中断提交","summary":"Lakebase Postgres 的每次提交都要写入至少三个跨可用区 safekeeper 组成的 quorum，节点丢失后需在线替换以恢复冗余。文章解释为何在 Raft/Multi-Paxos 体系里变更成员通常要经共识 leader，而 Lakebase 中 leader 是可能缩容到零的 Postgres compute，因此无法为换机而唤醒全部数据库。团队改为把成员变更从共识日志路径中剥离，在事务持续提交的同时切换投票权，避免出现两个都自认达到 quorum 的写入方。","reason":"这是对分布式存储 quorum 成员变更难题的第一方技术实践，涉及在线换机、网络分区与双写冲突等边界，对做高可用数仓/数据库的从业者有直接参考价值。","topic":"湖仓","heat":48,"source":"Databricks Blog","status":"","date":"2026-12-18","url":"https://datahot.xiahongbin.com/e/cace55859063.html","qr":"../qr/cace55859063.png"};
+var SH_EV = {"title":"Lakebase Postgres 上线切换 Paxos 仲裁节点，不中断提交","summary":"Lakebase Postgres 的每次提交都要写入至少三个跨可用区 safekeeper 组成的 quorum，节点丢失后需在线替换以恢复冗余。文章解释为何在 Raft/Multi-Paxos 体系里变更成员通常要经共识 leader，而 Lakebase 中 leader 是可能缩容到零的 Postgres compute，因此无法为换机而唤醒全部数据库。团队改为把成员变更从共识日志路径中剥离，在事务持续提交的同时切换投票权，避免出现两个都自认达到 quorum 的写入方。","reason":"这是对分布式存储 quorum 成员变更难题的第一方技术实践，涉及在线换机、网络分区与双写冲突等边界，对做高可用数仓/数据库的从业者有直接参考价值。","topic":"湖仓","heat":47,"source":"Databricks Blog","status":"","date":"2026-12-18","url":"https://datahot.xiahongbin.com/e/cace55859063.html","qr":"../qr/cace55859063.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

@@ -1,16 +1,16 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-20T05:10:58.317712+00:00
-- 本轮原始发现：20
-- 未收录文章候选：47
-- 新信源候选：118
+- 生成时间：2026-12-21T05:57:00.761541+00:00
+- 本轮原始发现：21
+- 未收录文章候选：46
+- 新信源候选：119
 - 已收录链接去重：1
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 1 条
+- hn_official: ok · 2 条
 - accepted_link_graph: ok · 19 条
 
 ## 优先检查的新信源
@@ -33,8 +33,8 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 132 次
-- **极客公园** · DEGRADED · 连续失败 9 次
+- **Visier Blog** · DEGRADED · 连续失败 136 次
+- **极客公园** · DEGRADED · 连续失败 13 次
 
 ## 优先检查的文章
 
@@ -52,8 +52,8 @@
 - [Lions' Commentary on Unix: Why It Was Secretly Copied for 20 Years](https://fosscomics.com/posts/17.%20Lions%27%20Commentary%20on%20Unix) · hn
 - [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [FBI reportedly investigating apparent hack of its criminal database](https://www.bbc.com/news/articles/cvze7de86pk3o) · hn
+- [Luxir: Open-source, Full-text, vector and faceted search with analytics engine](https://luxir.org/) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
-- [Show HN: Fast deterministic natural language search for OpenStreetMap data](https://hippomaps.ch/?q=cafes+by+the+Limmat+100+m+from+the+lake+in+zurich) · hn
 - [Predicting LoRA size for any dataset](https://engram.com/blog/lora-size) · hn
 - [Backblaze customers worried of personal data sale/sharing after policy update](https://www.neowin.net/news/backblaze-customers-worried-of-personal-data-salesharing-after-policy-update) · hn
 - [Show HN: Mason – A lightweight Postgres read-replica, built on columnar storage](https://masondata.ai/) · hn

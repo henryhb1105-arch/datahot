@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-HJynNhcRsbxSnmRPp9/T+3PPdJNIGKro3eHeHKQo+eM=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-l6Oe6K/FdY5i0z5J+FFJvdU9XAm4b11NjHW8xy0Y11g='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-A+l1Pvfdr166/kQzwUveVziLBmnsOU7iI4z02rivgao=' 'sha256-HJynNhcRsbxSnmRPp9/T+3PPdJNIGKro3eHeHKQo+eM=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Dataflow 流式引擎重构 Shuffle 与状态提交机制 · DataHot</title>
@@ -184,7 +184,7 @@
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"Dataflow 流式引擎重构 Shuffle 与状态提交机制","summary":"Google Cloud 工程团队重构了 Dataflow Streaming Engine 的两个核心组件：后端 worker 间的 shuffle 消息 RPC 投递方式，以及状态提交机制。前者用长连接流式 RPC 替代按 bundle 发起的 RPC，减少 RPC 记账、重试循环和后端内存压力；后者引入子分片状态提交，把慢键和慢存储写入隔离在单个子分片内，降低同一范围其他键的队头阻塞。两项改动已对 Streaming Engine 管道默认开启，用户无需修改代码或配置，可降低 shuffle 开销、缓解负载下的内存尖峰，并改善尾延迟与资源占用。","reason":"官方第一方架构改造说明，涉及流式数仓/实时分析中 shuffle 与状态一致性两大核心机制的工程细节，对实时数据处理平台的性能与稳定性优化有直接参考价值。","topic":"实时分析","heat":37,"source":"Google Cloud Data Analytics Blog","status":"","date":"2026-12-15","url":"https://datahot.xiahongbin.com/e/5240cdc467ce.html","qr":"../qr/5240cdc467ce.png"};
+var SH_EV = {"title":"Dataflow 流式引擎重构 Shuffle 与状态提交机制","summary":"Google Cloud 工程团队重构了 Dataflow Streaming Engine 的两个核心组件：后端 worker 间的 shuffle 消息 RPC 投递方式，以及状态提交机制。前者用长连接流式 RPC 替代按 bundle 发起的 RPC，减少 RPC 记账、重试循环和后端内存压力；后者引入子分片状态提交，把慢键和慢存储写入隔离在单个子分片内，降低同一范围其他键的队头阻塞。两项改动已对 Streaming Engine 管道默认开启，用户无需修改代码或配置，可降低 shuffle 开销、缓解负载下的内存尖峰，并改善尾延迟与资源占用。","reason":"官方第一方架构改造说明，涉及流式数仓/实时分析中 shuffle 与状态一致性两大核心机制的工程细节，对实时数据处理平台的性能与稳定性优化有直接参考价值。","topic":"实时分析","heat":36,"source":"Google Cloud Data Analytics Blog","status":"","date":"2026-12-15","url":"https://datahot.xiahongbin.com/e/5240cdc467ce.html","qr":"../qr/5240cdc467ce.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

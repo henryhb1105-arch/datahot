@@ -2,301 +2,248 @@
  "schema_version": 3,
  "kind": "weekly",
  "status": "ready",
- "week_id": "2026-W50",
- "period_start": "2026-12-07",
- "period_end": "2026-12-13",
- "generated_at": "2026-12-14T22:13:44.785208+08:00",
+ "week_id": "2026-W51",
+ "period_start": "2026-12-14",
+ "period_end": "2026-12-20",
+ "generated_at": "2026-12-21T13:57:03.671818+08:00",
  "mode": "ai",
  "ai_assisted": true,
  "fallback_reason": "",
- "content_fingerprint": "453312429ec64681d7c0fa586eba7a3282833c02633d5081ec36ae1622c7f0d9",
- "input_hash": "34d052f2009772a206fe26b1655e3b25ab95c9e2262b29f555d301c9b93d2ff2",
- "baseline_hash": "c4b070012f9be76100ad708bdaf53024afa5581900507af63ae2e7e50be7c3b6",
+ "content_fingerprint": "a746f6cfd32e68a8bf1a0f5df50aba5c9baf18fad0244e0ccdd33fc72b028cb6",
+ "input_hash": "4d4dba10b28c34e5fdc4f6bdd97f8fc5f29c65ad65a9e4026e53fd9d9d4a345f",
+ "baseline_hash": "22fd281de2aa393ebf0fccb44c8621cd3afd8b1afa911d6f3a3948c5c2c5cbcc",
  "prompt_version": "weekly-personal-v4",
  "signal_prompt_version": "weekly-signals-v4",
  "model": "deepseek-v4-flash",
- "public_signals_fingerprint": "f66ca79d03970b035cb6491f46a2d119dff26474eb6a29f2fa470255764a9943",
+ "public_signals_fingerprint": "20e3849098e4fb25c493cc54581951ed9a52d232a2de5a3b7c48025518581951",
  "baseline": {
   "requested_weeks": 4,
   "requested_week_ids": [
+   "2026-W50",
    "2026-W49",
    "2026-W48",
-   "2026-W47",
-   "2026-W46"
+   "2026-W47"
   ],
   "available_weeks": 4,
   "available_week_ids": [
+   "2026-W50",
    "2026-W49",
    "2026-W48",
-   "2026-W47",
-   "2026-W46"
+   "2026-W47"
   ],
   "coverage": "complete"
  },
  "signals": [
   {
-   "signal_id": "data-agent-semantic-guardrails",
-   "title": "数据Agent以语义/本体约束口径",
-   "change_type": "strengthening",
+   "signal_id": "mcp-agent-identity-governance",
+   "title": "数据Agent身份与凭证治理加深",
+   "change_type": "early_signal",
    "confidence": "medium",
-   "confidence_reason": "Databricks与Google两家独立供应商及Aloudata第三方观点方向一致，且延续W47/W49的语义上下文主线；但均为厂商自述，缺少客户侧独立验证。",
-   "anchor": "Databricks称Genie接入SNOMED CT后原漏掉的90名患者全部可识别；Genie for Financial Services提供5个Context Engine；Google发布OKF v0.3+Apache Ossie指南约束Agent口径；Aloudata主张统计周期/去重粒度/关联路径应参与SQL编译。",
-   "mechanism": "把指标定义之外的业务背景、本体层级与计算规则前移为Agent可读的结构化约束，使口径选择与计算确定化，而非依赖模型自由推断。",
-   "baseline_comparison": "延续W47（Genie One指标口径冲突、SAP业务语义断层）与W49（Unity Catalog查询时组合指标、AWS Context、Spotter）的语义层主线，本周新增医疗本体与行业Context Engine两类结构化输入。",
+   "confidence_reason": "ClickHost单一供应商claim与信息治理runbooks相互补充，但均非历史基线内同一产品的连续验证",
+   "anchor": "ClickStack MCP新增API Key认证，无值守AI SRE Agent可持独立服务凭证查询日志/指标/链路；隐私runbook提出六阶段管控与CI canary PII测试",
+   "mechanism": "MCP服务器接入身份分离与最小权限凭证，使无值守Agent能独立取证而不依赖个人账号；隐私runbook从默认值、响应schema与日志脱敏约束同一运行时",
+   "baseline_comparison": "W47和W50有MCP网关与工具治理实践（Uber、PayPal），但本期新增的是MCP服务器端独立凭证与隐私默认值管控，非同一产品的延续",
    "evidence_ids": [
-    "6db22b43b21e",
-    "da5e9c451d10",
-    "a9600b09d157",
-    "9327b52c680f"
+    "473c0775e205",
+    "3551092800ab"
    ],
-   "counter_evidence": "全部为vendor_claim；行业本体对准确率的通用效果、跨行业复现性未披露，且Databricks多篇文章同源，不构成独立证据。"
+   "counter_evidence": "两项证据机制不同（服务凭证vs隐私默认值），且点击案例为厂商演示，缺少生产规模与失败率数据"
   },
   {
-   "signal_id": "data-agent-eval-cicd-gates",
-   "title": "分析Agent引入离线评测与CI/CD门禁",
-   "change_type": "strengthening",
-   "confidence": "medium",
-   "confidence_reason": "Uber工程博客、Hex产品发布与Google AgentOps蓝图来自三个独立来源，机制指向“把Agent配置/行为变成可测试、可版本化产物”，与此前评测类证据同向。",
-   "anchor": "Uber称带技能在数仓查询测试中赢87%对比、工具错误少6倍；Hex Evals可按参考SQL校验并用thread judge审查工具调用与是否拒答；Google蓝图将BigQuery数据Agent配置导出为Git声明式JSON，经Cloud Build校验并晋级DEV/STG/PRD。",
-   "mechanism": "把Agent的提示词、技能、语义模型与数据访问配置视为可版本化、可回归测试、可发布门禁的工程产物，用参考答案与过程评审替代主观验收。",
-   "baseline_comparison": "延续W49微软Foundry优化闭环与Hex Knowledge Engine、W48 SAR双层评估与发布门禁，本周从“评测单点”扩展到CI/CD与环境晋级流水线及技能级对照实验。",
-   "evidence_ids": [
-    "c8cc6a7a2b09",
-    "5c1e86b3b6a5",
-    "e89ca4de5eec"
-   ],
-   "counter_evidence": "Uber数据为内部单一公司案例；Hex与Google均为厂商自述且处于新发布阶段，尚无第三方复现或长期维护证据。"
-  },
-  {
-   "signal_id": "agent-workload-elastic-runtime",
-   "title": "Agent工负载驱动实时弹性与在线服务合并",
+   "signal_id": "semantic-cache-low-latency",
+   "title": "语义模型缓存成为数据Agent降本层",
    "change_type": "early_signal",
    "confidence": "low",
-   "confidence_reason": "两项证据均为单一供应商的架构与厂商案例自述，机制相关度较高（Agent并发突发→实时弹性运行时），但缺少独立客户验证，故仅列为早期信号。",
-   "anchor": "Placer.ai迁移10天进生产、5周迁13个负载，p50延迟提升约5-6倍（18.3秒→3.2秒），成本周均降约8%，500并发p50<500毫秒；BigQuery fluid scaling称Agent负载并行查询、突发并行计算、推理时暂停再爆发，计存算解耦实现毫秒级扩缩容。",
-   "mechanism": "将AI Agent与嵌入式看板、在线分析合并到受治理的实时计算服务上，用弹性解耦运行时承接Agent的非稳态并发，替代多套预计算副本与集群编排。",
-   "baseline_comparison": "与W48“批处理数仓撑不住Agent并发”的论述、W49 WAL实时同步及基因泰克ClickHouse秒级查询指向同一压力来源，本周首次出现厂商披露的生产迁移数据与大厂弹性架构细节。",
+   "confidence_reason": "仅ThoughtSpot单一供应商发布，无第二独立证据；语义层Agent降本方向在W49已有指标语义实践但机制不连续",
+   "anchor": "ThoughtSpot Data Cache可一键缓存常用语义模型数据，Spotter、Liveboard与AI Agent常见问题优先生效，官方称最多削减70%数仓开销并继承ABAC",
+   "mechanism": "以语义模型为边界将高频查询结果缓存在Agent与数仓之间，并在缓存层沿用行级/列级/属性访问控制，减少Agent重复扫描",
+   "baseline_comparison": "W50-Databricks向量优化与W48实时数仓讨论降低Agent查询成本，但缓存语义模型不等于这些机制",
    "evidence_ids": [
-    "9de93d13c3b8",
-    "89254e9f080b"
+    "382cff30dd5a"
    ],
-   "counter_evidence": "Placer.ai是Databricks单客户案例，BigQuery为架构自述，均无独立基准；延迟与成本收益是否可归因于该机制未做对照。"
+   "counter_evidence": "单一供应商claim，70%为计入缓存刷新成本后的官方估算，缺少客户实测与语义变更失效策略细节"
+  },
+  {
+   "signal_id": "nonstructured-into-dag",
+   "title": "非结构化数据进入dbt DAG建模",
+   "change_type": "early_signal",
+   "confidence": "low",
+   "confidence_reason": "dbt单一供应商主张与Fivetran自身财务实践同为渠道内容，缺乏独立客户验证",
+   "anchor": "dbt主张将Gong通话记录、Zendesk工单等文本纳入DAG建模、测试与治理，对客户通话全量LLM分析约3000美元/次，故将结果沉淀为可复用上下文层存入数据湖",
+   "mechanism": "将非结构化记录建模为受治理的数据产品并缓存LLM分析结果，供Agent复用，避免每次查询重复推理和扫描文本",
+   "baseline_comparison": "W47-Underdog以dbt项目作为Hex语义上下文层属相似方向，但本期新增的是非结构化文本纳入DAG而非语义层引用",
+   "evidence_ids": [
+    "0c25731dbc8f",
+    "852ccbaeb8d1"
+   ],
+   "counter_evidence": "两项均为dbt相关厂商内容，且Fivetran案例核心是财务模型而非文本建模，机制关联弱"
   }
  ],
- "title": "Data Agent确定性内核",
- "bottom_line": "Data Agent竞争重点从生成SQL转向三重确定性：语义口径约束、评测门禁、弹性运行时，前两者需纳入方案评估。",
+ "title": "数据Agent的凭证与权限边界在收紧",
+ "bottom_line": "本周有行动价值的是MCP独立凭证与隐私默认值约束；缓存降本与文本入DAG仍是单一厂商主张。",
  "for_you": [
   {
-   "signal_id": "data-agent-semantic-guardrails",
+   "signal_id": "mcp-agent-identity-governance",
    "priority": "安排测试",
-   "insight": "把本体层级与计算规则前移为Agent可读的结构化约束，使口径选择确定化，而非依赖模型自由推断。Databricks称接入SNOMED CT后原漏掉的90名患者全部可识别，金融方案提供5个Context Engine；Google发布OKF v0.3与指南约束Agent口径，Aloudata主张统计周期、去重粒度、关联路径参与SQL编译。对你，这直接关系数据Agent的业务上下文与口径一致性。",
-   "why_it_matters": "你关注的权限与业务上下文正是此类约束的落点：本体与计算规则决定了Agent能否在正确粒度上取数。近期证据仍以厂商自述为主，缺乏客户侧独立验证与跨行业复现，不能据此判断准确率提升的通用幅度。",
-   "action": "选一个口径冲突明确的指标，用本体或计算规则约束重跑同组问题，与自由推断结果对照，记录口径一致性差异。"
+   "insight": "本期两条证据从不同侧面指向同一前提：数据Agent要独立取证，需有独立身份与隐私边界。ClickStack MCP新增API Key，让无值守Agent用服务凭证查日志、指标与链路，不借个人账号；隐私runbook把约束落在运行时默认值、响应schema与日志脱敏，并以CI canary检查PII。一个管身份分离，一个管数据出口，但都要求Agent可审计、可脱敏、可验证。目前仅为单一供应商演示与工程指南，缺少生产规模与失败率。",
+   "why_it_matters": "这落在你最关心的权限与业务上下文上。Agent无值守运行时，个人账号既难溯源也难按最小权限收敛；日志与链路常混有个人信息，响应不设边界就会带出。身份与脱敏是把它交给Agent调查告警的前置条件。",
+   "action": "挑一个只读调查场景测试：用独立服务凭证替代个人账号，限定可查数据源与时序，检查响应schema是否过滤敏感字段，并保留可回溯调用记录。做不到就先不投入无值守流程。"
   },
   {
-   "signal_id": "data-agent-eval-cicd-gates",
-   "priority": "安排测试",
-   "insight": "把Agent的提示词、技能、语义模型与数据访问配置变成可版本化、可回归测试、可发布门禁的工程产物，用参考SQL与过程评审替代主观验收。Uber称带技能在数仓查询测试中赢87%对比、工具错误少6倍；Hex Evals可按参考SQL校验并审查工具调用与是否拒答；Google蓝图将BigQuery数据Agent配置导出为Git声明式JSON，经校验后晋级DEV/STG/PRD。",
-   "why_it_matters": "你关注的评测方法由此从单点评测扩展到环境晋级流水线与技能级对照实验。但Uber为内部单一公司案例，Hex与Google均为厂商自述且处于新发布阶段，尚无第三方复现或长期维护证据。",
-   "action": "挑一个高频分析问题集，先建立参考SQL与拒答用例作为回归基线，再决定是否引入版本化配置与发布门禁。"
+   "signal_id": "semantic-cache-low-latency",
+   "priority": "继续观察",
+   "insight": "ThoughtSpot称Data Cache可缓存常用语义模型数据，Spotter、Liveboard与AI Agent高频问题优先生效，官方估算最多削减70%数仓开销，并沿用行级、列级与属性访问控制。机制是按语义模型边界缓存结果，减少重复扫描。但为单一供应商发布，70%含刷新成本，语义变更后如何失效没有细节。",
+   "why_it_matters": "若Agent重复查询是主要成本，语义层缓存比单纯优化数仓更贴近你的场景，因为复用业务口径而非SQL。但命中率取决于问题分布，也取决于权限继承是否完整，两点都没有客户侧数据。",
+   "action": "暂时无需行动。等第二家厂商或客户披露命中率、失效策略与权限继承实测，再判断是否在自己语义层试点。"
+  },
+  {
+   "signal_id": "nonstructured-into-dag",
+   "priority": "暂时忽略",
+   "insight": "dbt主张把Gong通话记录、Zendesk工单等文本纳入DAG建模、测试与治理，理由是全量LLM分析通话约3000美元一次，故把结果沉淀为可复用上下文层存入数据湖。Fivetran案例核心是财务模型，与文本建模关联弱，两条均为厂商内容。",
+   "why_it_matters": "方向与你在语义层沉淀业务上下文一致，但文本入DAG会带来抽取口径、更新频率与质量测试问题，目前没有客户侧证据说明成本与维护负担。",
+   "action": "暂时无需行动。留意是否有客户披露文本字段在DAG中的测试方式与更新成本，再决定是否跟进。"
   }
  ],
- "what_not_to_overread": "两项信号confidence均为medium且多为厂商自述，Databricks多篇文章同源；弹性运行时仅为低置信度早期信号，不应据此推断Agent并发承载能力或成本收益已被验证。",
- "uncertainty": "多数证据来自Databricks与Google单一供应商，缺乏客户侧独立复现、跨厂商可比基准，以及行业本体与Context Engine对准确率提升的通用性证据。",
- "next_week_question": "下周是否出现非Databricks/Google来源的客户独立验证，或口径一致性与评测门禁带来可量化提升的对照案例？",
+ "what_not_to_overread": "MCP凭证与隐私runbook是两套机制的组合，不是同一产品的连续验证；70%为官方估算且未披露失效策略；非结构化入DAG案例以财务模型为主，不能当作文本建模已成熟的证据。",
+ "uncertainty": "本周新增机制多为单一供应商claim或工程指南，缺少独立客户生产数据；MCP独立服务凭证与隐私默认值是否已在多组织落地、语义缓存的实际命中与成本变化均无法确认。",
+ "next_week_question": "是否有第二家独立企业披露MCP独立服务凭证、语义缓存命中率或文本入DAG的实测成本？",
  "evidence_index": [
   {
-   "event_id": "6db22b43b21e",
-   "title": "Google发布OKF+Apache Ossie指南：为业务指标补齐语义模型上下文"
+   "event_id": "473c0775e205",
+   "title": "ClickStack MCP 新增 API Key 认证，让无值守 AI SRE Agent 自主调查告警"
   },
   {
-   "event_id": "da5e9c451d10",
-   "title": "Genie Agents 接入 SNOMED CT 等行业本体，提升队列筛选准确率"
+   "event_id": "3551092800ab",
+   "title": "MCP服务器隐私实践：六阶段工程runbook"
   },
   {
-   "event_id": "a9600b09d157",
-   "title": "Databricks推出面向金融行业的Genie解决方案"
+   "event_id": "382cff30dd5a",
+   "title": "ThoughtSpot推出Data Cache：语义模型缓存降本70%"
   },
   {
-   "event_id": "9327b52c680f",
-   "title": "从黎曼猜想到指标语义层：AI问数的确定性内核"
+   "event_id": "0c25731dbc8f",
+   "title": "把非结构化数据纳入 DAG：dbt 建模通话记录与工单"
   },
   {
-   "event_id": "c8cc6a7a2b09",
-   "title": "Uber如何评测Agent技能是否真正提升效果"
-  },
-  {
-   "event_id": "5c1e86b3b6a5",
-   "title": "Hex 推出 Evals：为分析 Agent 建立可评测的测试体系"
-  },
-  {
-   "event_id": "e89ca4de5eec",
-   "title": "为BigQuery数据Agent构建CI/CD流水线"
+   "event_id": "852ccbaeb8d1",
+   "title": "Fivetran财务团队：用AI+dbt把财务模型搬进数仓"
   }
  ],
  "items": [
   {
-   "event_id": "6db22b43b21e",
-   "title": "Google发布OKF+Apache Ossie指南：为业务指标补齐语义模型上下文",
-   "summary": "Google Cloud 发布 OKF v0.3 的首个用例指南，演示如何将 Open Knowledge Format（OKF）与开源语义模型交换格式 Apache Ossie（原 OSI）配合使用。核心观点是语义模型负责精确计算口径，OKF 补充指标定义缘由、易误导的拆分维度、隐私限制字段与审批人等上下文和护栏，从而约束 Agent 在口径不明时的自由发挥。文中提出业务知识的三级严谨度：无数字的业务背景、仅有文字描述的口径、以及在语义模型中精确定义的口径，其中“描述型指标”最易被 Agent 自行编造关联与阈值。",
+   "event_id": "473c0775e205",
+   "title": "ClickStack MCP 新增 API Key 认证，让无值守 AI SRE Agent 自主调查告警",
+   "summary": "ClickHouse 宣布 ClickStack MCP 服务器支持 API Key 认证，此前仅支持 OAuth，无值守 Agent 只能依赖个人账号权限。文中演示了用具备独立服务凭证的 AI SRE Agent 连接 ClickHouse Observability，自动调查 Slack 告警中的支付服务故障，通过 MCP 查询日志、指标、链路及 SQL 完成取证，并用 Observability Apps 生成针对该事件的可交互调查记录。",
    "category": "agent",
-   "source": "Google Cloud Data Analytics Blog",
-   "source_family": "googleclouddataanalytics",
+   "source": "ClickHouse Blog",
+   "source_family": "clickhouse",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://cloud.google.com/blog/products/data-analytics/using-okf-with-apache-ossie-to-model-business-metrics",
-   "published": "2026-12-10T08:00:00+08:00",
-   "heat": 43,
-   "importance": 76,
+   "source_url": "https://clickhouse.com/blog/building-headless-ai-sre-agents-with-clickstack-mcp-api-keys",
+   "published": "2026-12-17T08:00:00+08:00",
+   "heat": 44,
+   "importance": 78,
    "vendors": [
-    "Google",
-    "Google Cloud"
+    "ClickHouse"
    ],
    "topics": [
-    "语义层",
     "Data Agent"
    ],
    "body_review_required": false,
-   "week_id": "2026-W50"
+   "week_id": "2026-W51"
   },
   {
-   "event_id": "da5e9c451d10",
-   "title": "Genie Agents 接入 SNOMED CT 等行业本体，提升队列筛选准确率",
-   "summary": "Databricks 官方博客介绍如何将 SNOMED CT 等医学行业本体集成到 Genie Agents 中。文中以 MedTech 厂商筛选腹部癌症患者队列为例：未接入本体时 Agent 漏掉全部 90 名应纳入患者，接入 SNOMED CT 后能识别腹部恶性肿瘤的所有子类型。博客量化了本体对准确率与 F1 的影响，说明仅有 SQL 生成能力不足以解决语义定义缺失问题。",
-   "category": "agent",
-   "source": "Databricks Blog",
-   "source_family": "databricks",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/power-genie-agents-snomed-ct-and-other-industry-ontologies",
-   "published": "2026-12-11T06:00:00+08:00",
-   "heat": 44,
-   "importance": 71,
-   "vendors": [
-    "Databricks"
-   ],
-   "topics": [
-    "Data Agent",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W50"
-  },
-  {
-   "event_id": "a9600b09d157",
-   "title": "Databricks推出面向金融行业的Genie解决方案",
-   "summary": "Databricks发布Genie for Financial Services，这是Genie for Industries系列的首个行业方案，在Databricks Marketplace上提供五个Genie Context Engine，覆盖信用风险、财务与资金管理、反洗钱、保险承保和投资研究工作流。每个Context Engine将Genie Agent与行业本体结合，可映射到企业自身的定义与受治理数据，确保答案可追溯到经过验证的流程和源数据。该系列后续将于2027年1月扩展至制造、零售、医疗和生命科学行业，并配套前置部署工程服务支持快速部署与定制。",
+   "event_id": "3551092800ab",
+   "title": "MCP服务器隐私实践：六阶段工程runbook",
+   "summary": "文章指出MCP服务器的隐私风险多源于设计默认值而非代码缺陷：工具返回结果会进入模型上下文、会话状态与日志，无法视为临时数据。作者提出六阶段runbook——分类、按用途限定工具、约束响应schema与上限、模型边界管控、审计日志脱敏、CI中加入canary PII测试，并以合成客服案例与参考实现演示如何降低数据暴露，建议分三阶段落地。",
    "category": "platform",
-   "source": "Databricks Blog",
-   "source_family": "databricks",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://www.databricks.com/blog/genie-for-financial-services",
-   "published": "2026-12-10T23:00:33+08:00",
-   "heat": 41,
-   "importance": 67,
-   "vendors": [
-    "Databricks"
-   ],
-   "topics": [
-    "Data Agent",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W50"
-  },
-  {
-   "event_id": "9327b52c680f",
-   "title": "从黎曼猜想到指标语义层：AI问数的确定性内核",
-   "summary": "文章借11月20日Levent Alpoge与Claude合作、借助Lean形式化验证系统证明黎曼猜想的热点，说明大模型负责生成探索、确定性内核负责规则校验的分工。作者把这一结构映射到企业AI问数：即便维护了指标定义，两套方案对同一指标仍可能算出不同结果，例如活跃会员按门店统计后再按区域汇总时去重粒度出错。结论是指标语义层应把统计周期、业务限定、实体主键、去重粒度和关联路径变成参与SQL编译的结构化规则，Agent负责问准、语义引擎负责算对与安全。",
-   "category": "agent",
-   "source": "Aloudata 博客",
-   "source_family": "aloudata",
-   "source_type": "vendor_claim",
-   "source_count": 1,
-   "source_url": "https://aloudata.com/blogs/riemann-hypothesis-and-semantic-layer",
-   "published": "2026-12-07T14:43:33+08:00",
-   "heat": 34,
-   "importance": 67,
-   "vendors": [
-    "Aloudata"
-   ],
-   "topics": [
-    "ChatBI",
-    "语义层"
-   ],
-   "body_review_required": false,
-   "week_id": "2026-W50"
-  },
-  {
-   "event_id": "c8cc6a7a2b09",
-   "title": "Uber如何评测Agent技能是否真正提升效果",
-   "summary": "Uber工程团队介绍了其Agent技能评测方法：在隔离环境中用相同提示分别带技能和不带技能运行，由不知情的评审模型对比择优。在数据仓库查询技能测试中，带技能的答案赢得87%的对比，不带技能时工具调用多13%、工具错误多6倍、耗时多31%。Uber还通过移除部分指令测试技能的哪些部分仍然有效，并区分“答案是否更好”与“Agent是否真正遵循流程”。公司共享目录已有超5000个技能，其中约100个属于全公司默认启用层级，团队技能只需一次同行评审和CI检查即可发布。",
-   "category": "agent",
    "source": "InfoQ（AI/数据工程）",
    "source_family": "infoq",
    "source_type": "media_report",
    "source_count": 1,
-   "source_url": "https://www.infoq.com/news/2026/12/uber-agent-skills/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
-   "published": "2026-12-09T19:40:00+08:00",
-   "heat": 45,
-   "importance": 84,
-   "vendors": [
-    "Uber"
-   ],
+   "source_url": "https://www.infoq.com/articles/privacy-aware-mcp-servers-runbook/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+   "published": "2026-12-16T17:00:00+08:00",
+   "heat": 43,
+   "importance": 80,
+   "vendors": [],
    "topics": [
     "Data Agent"
    ],
    "body_review_required": false,
-   "week_id": "2026-W50"
+   "week_id": "2026-W51"
   },
   {
-   "event_id": "5c1e86b3b6a5",
-   "title": "Hex 推出 Evals：为分析 Agent 建立可评测的测试体系",
-   "summary": "Hex 发布 Evals 功能，让数据团队为分析 Agent 构建测试用例，可按参考 SQL 校验答案，也可通过 thread judge 审查整个对话中 Agent 调用的工具、语义模型与行为。它强调评分对象不只是最终数字，还包括推理过程、是否主动澄清、是否识别数据差异、是否在上下文不足时拒答。适用于不能出错的业务问题，其余场景可借助 Knowledge Engine 观察 Agent 的推理过程。",
-   "category": "agent",
-   "source": "Hex Blog",
-   "source_family": "hex",
+   "event_id": "382cff30dd5a",
+   "title": "ThoughtSpot推出Data Cache：语义模型缓存降本70%",
+   "summary": "ThoughtSpot 发布 Data Cache 功能，可将常用语义模型背后的数据一键缓存，Spotter、Liveboard 和 AI Agent 的常见问题优先由缓存作答，仅需超出缓存范围的问题才查询数仓。官方分析称近 80% 的常见业务问题集中在少数数据集和最近几个月的数据，因此在计入缓存刷新成本后仍可削减最多 70% 的数仓计算开销。缓存数据继承行级、列级和基于属性的访问控制（ABAC），并支持按模型清除缓存或关闭功能。",
+   "category": "platform",
+   "source": "ThoughtSpot Blog",
+   "source_family": "thoughtspot",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://hex.tech/blog/evals/",
-   "published": "2026-12-08T08:00:00+08:00",
-   "heat": 33,
-   "importance": 64,
+   "source_url": "https://www.thoughtspot.com/blog/introducing-data-cache",
+   "published": "2026-12-15T12:45:22+08:00",
+   "heat": 34,
+   "importance": 65,
    "vendors": [
-    "Hex"
+    "ThoughtSpot"
    ],
    "topics": [
     "ChatBI",
-    "Data Agent"
+    "语义层"
    ],
    "body_review_required": false,
-   "week_id": "2026-W50"
+   "week_id": "2026-W51"
   },
   {
-   "event_id": "e89ca4de5eec",
-   "title": "为BigQuery数据Agent构建CI/CD流水线",
-   "summary": "Google Cloud 博客介绍了一套 AgentOps 蓝图：将 BigQuery Conversational Analytics 的无代码数据 Agent 配置导出为 Git 中的声明式 JSON 产物，结合 Conversational Analytics API 与 Cloud Build 触发器，实现配置校验、在 DEV/STG/PRD 环境间晋级以及注册到 Agent Registry 供多 Agent 发现。文章指出手工在控制台维护生产 Agent 会导致环境间配置漂移、未测试的提示词或 schema 变更以及数据访问控制不一致。",
-   "category": "agent",
-   "source": "Google Cloud Data Analytics Blog",
-   "source_family": "googleclouddataanalytics",
+   "event_id": "0c25731dbc8f",
+   "title": "把非结构化数据纳入 DAG：dbt 建模通话记录与工单",
+   "summary": "dbt 官方博客指出，AI 工作负载的真正差异化在于 Gong 通话记录、Zendesk 工单、Salesforce 销售交互等非结构化与半结构化数据，但 BARC 2026 年调研显示 70% 的数据与 AI 负责人认为其非结构化数据中可被 AI 或分析发现和使用的不足一半。文章主张将文本数据像结构化数据一样纳入 DAG，进行建模、测试与治理；并以自身实践举例，对全部客户通话做一次全量 LLM 分析约需 3000 美元，因此将单次分析结果沉淀为可复用的上下文层存入数据湖，供 Agent 回答客户满意度、流失、留存和产品缺陷问题。",
+   "category": "platform",
+   "source": "dbt Blog",
+   "source_family": "dbt",
    "source_type": "vendor_claim",
    "source_count": 1,
-   "source_url": "https://cloud.google.com/blog/products/data-analytics/how-to-build-cicd-pipelines-for-bigquery-data-agents",
-   "published": "2026-12-08T08:00:00+08:00",
-   "heat": 37,
-   "importance": 73,
+   "source_url": "https://www.getdbt.com/blog/unstructured-data-ai-dag",
+   "published": "2026-12-19T07:33:00+08:00",
+   "heat": 50,
+   "importance": 71,
    "vendors": [
-    "Google",
-    "Google Cloud",
-    "BigQuery"
+    "dbt Labs",
+    "Gong",
+    "Zendesk",
+    "Salesforce"
    ],
    "topics": [
     "Data Agent",
-    "平台AI化"
+    "语义层"
    ],
    "body_review_required": false,
-   "week_id": "2026-W50"
+   "week_id": "2026-W51"
+  },
+  {
+   "event_id": "852ccbaeb8d1",
+   "title": "Fivetran财务团队：用AI+dbt把财务模型搬进数仓",
+   "summary": "Fivetran财务团队分享自身实践：把销售、财务、HR、规划系统数据集中到数仓，用dbt构建可测试复用的模型，再通过dbt Wizard让财务人员自主建模、dbt Charts生成可共享的报表看板。作者认为AI只是让电子表格生成更快，仍会带来多标签页、硬编码、难追溯等问题，因此把核心财务模型直接建在共享数据之上；表格仅保留用于录入假设与情景测算。",
+   "category": "insight",
+   "source": "Fivetran Blog",
+   "source_family": "fivetran",
+   "source_type": "vendor_claim",
+   "source_count": 1,
+   "source_url": "https://wf.fivetran.com/blog/spreadsheets-are-dead",
+   "published": "2026-12-17T04:21:04+08:00",
+   "heat": 37,
+   "importance": 64,
+   "vendors": [
+    "Fivetran",
+    "dbt Labs"
+   ],
+   "topics": [
+    "平台AI化",
+    "财务经营"
+   ],
+   "body_review_required": false,
+   "week_id": "2026-W51"
   }
  ],
  "candidate_count": 60

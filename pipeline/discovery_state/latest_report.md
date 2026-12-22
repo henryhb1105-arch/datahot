@@ -1,16 +1,16 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-21T05:57:00.761541+00:00
-- 本轮原始发现：21
-- 未收录文章候选：46
-- 新信源候选：119
+- 生成时间：2026-12-22T14:12:59.472203+00:00
+- 本轮原始发现：20
+- 未收录文章候选：43
+- 新信源候选：120
 - 已收录链接去重：1
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
+- hn_official: ok · 1 条
 - accepted_link_graph: ok · 19 条
 
 ## 优先检查的新信源
@@ -33,19 +33,17 @@
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 136 次
-- **极客公园** · DEGRADED · 连续失败 13 次
+- **Visier Blog** · DEGRADED · 连续失败 139 次
+- **极客公园** · DEGRADED · 连续失败 16 次
 
 ## 优先检查的文章
 
 - [87% of the Anthropic power will come from gas and 11% from coal in 2028](https://betterdatacenterproject.com/2026/11/16/how-ai-is-powered-a-breakdown-of-byop-and-grid-power) · hn
 - [Forms at U.S. banks sending hashed data, including SSNs, to X or Reddit](https://www.melurna.com/research/psa-online-forms-can-collect-your-data-even-if-you-never-hit-submit) · hn
-- [Restricting AI agents in mobile operating systems platforms from capturing data](https://signal.org/blog/protecting-your-privacy) · hn
 - [Nvidia partners with SpaceX to launch datacenters into space](https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880) · hn
 - [British tax agency was hacked and never told 8.5M people their data was stolen](https://therecord.media/british-tax-agency-hacked-and-never-told-victims) · hn
 - [Redis confirms breach: 8.4 MB of backups from 26 customer databases taken](https://redis.io/blog/security-incident-redis-development-systems-122026) · hn
 - [ATProto's private data protocol is now in beta](https://atproto.com/blog/the-spaces-public-beta-is-now-live) · hn
-- [PostgreSQL 19](https://www.postgresql.org/docs/release/19.0) · hn
 - [Nearly 2B credentials exposed in a publicly accessible database](https://www.expressvpn.com/research/2billion-credentials-exposed) · hn
 - [Minipg: PostgreSQL as a Single Executable](https://progrium.github.io/minipg) · hn
 - [Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers) · hn
@@ -58,3 +56,5 @@
 - [Backblaze customers worried of personal data sale/sharing after policy update](https://www.neowin.net/news/backblaze-customers-worried-of-personal-data-salesharing-after-policy-update) · hn
 - [Show HN: Mason – A lightweight Postgres read-replica, built on columnar storage](https://masondata.ai/) · hn
 - [A Wave of Data Leaks in Japan Comes from a Single Marketing Tool](https://unseen-japan.com/karte-data-leak-japan-banks) · hn
+- [Loading the Dice in SQLite](https://philipotoole.com/loading-the-dice-in-sqlite) · hn
+- [A map of almost 40k places in the US that have been renamed](https://www.beautifulpublicdata.com/places-renamed) · hn

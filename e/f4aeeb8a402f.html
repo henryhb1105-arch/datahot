@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-/cEHF01/w4VyouLKPVOJ6N7+yD1mqfNt98SCli80LfE=' 'sha256-J8RvZTQ+0ch1l/wkgefoFQagMlH/0jAZ6CbrnXlv5xo=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践 · DataHot</title>
+<meta name="description" content="Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如&quot;哪些广告主有投放不足风险的订单项&quot;）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/f4aeeb8a402f.html">
+<meta property="og:title" content="Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践">
+<meta property="og:description" content="Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如&quot;哪些广告主有投放不足风险的订单项&quot;）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/f4aeeb8a402f.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践","description":"Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如\"哪些广告主有投放不足风险的订单项\"）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合","datePublished":"2026-12-22T02:20:37+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://netflixtechblog.com/building-a-real-time-ads-entity-graph-68e747e53371?source=rss----2615bd06b42e---4"}</script>
+<link rel="stylesheet" href="../detail.css?v=1e5ecd4abb99">
+<script defer src="../analytics.js?v=f661f724edb8"></script>
+<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../detail.js?v=4b1efacfae91"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=803bfc46260e"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d021be4ec0cb">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="f4aeeb8a402f" data-category="platform" data-source="Netflix Technology Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../weekly.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>周报</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="f4aeeb8a402f" data-fav-record="{&quot;event_id&quot;:&quot;f4aeeb8a402f&quot;,&quot;title&quot;:&quot;Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践&quot;,&quot;summary&quot;:&quot;Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如\&quot;哪些广告主有投放不足风险的订单项\&quot;）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合与搜索，使反向层级问题可在一次遍历中回答。&quot;,&quot;source&quot;:&quot;Netflix Technology Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-22T02:20:37+08:00&quot;,&quot;original_url&quot;:&quot;https://netflixtechblog.com/building-a-real-time-ads-entity-graph-68e747e53371?source=rss----2615bd06b42e---4&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/f4aeeb8a402f.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <h1>Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践</h1>
+  <div class="meta">
+    <a class="meta-source-link" href="https://netflixtechblog.com/building-a-real-time-ads-entity-graph-68e747e53371?source=rss----2615bd06b42e---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Netflix Technology Blog" aria-label="查看 Netflix Technology Blog 原文"><span>Netflix Technology Blog</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <span class="meta-content-mode">英文原文</span>
+    
+    <span title="原文日期">原文 2026-12-22 02:20</span>
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">直接阅读原文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief" open>
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如&quot;哪些广告主有投放不足风险的订单项&quot;）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合与搜索，使反向层级问题可在一次遍历中回答。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>用预计算图表示绕开联邦GraphQL的单向层级与N+1代价，把跨广告主-活动-订单项的反向聚合从&quot;难以实现&quot;变为一次遍历，是数据平台服务AI Agent与自助分析查询的典型架构取舍。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>8 节</span></summary><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">Building The Graph</a></li><li class="toc-level-4"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Real-time is a design constraint</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Entities and the model</a></li><li class="toc-level-4"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Source</a></li><li class="toc-level-4"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Enrichment</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">An End to End Example</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">What this bought us</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">Credits</a></li></ol></details>
+  <section class="content-section" aria-labelledby="articleBodyTitle">
+  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 原文</h2></div>
+  <div class="fulltext"><p>By: <em><a href="https://www.linkedin.com/in/thegerardtaylor/" target="_blank" rel="noopener noreferrer nofollow">Gerard Taylor</a></em><em>, </em><em><a href="https://www.linkedin.com/in/gpesma/" target="_blank" rel="noopener noreferrer nofollow">George Pesmazoglou</a></em><em>, </em><em><a href="https://www.linkedin.com/in/quesadaalejandro/" target="_blank" rel="noopener noreferrer nofollow">Alejandro Quesada</a></em><em> and </em><em><a href="https://www.linkedin.com/in/nathaniel-navarro/" target="_blank" rel="noopener noreferrer nofollow">Nathaniel Navarro</a></em></p><p>Everything in Netflix Ads today hangs off a chain of ~100M relationships between 245 entity types and ~65M entity instances. An advertiser buys through one or more ad accounts, each account holds campaigns (the contracts that say what the advertiser has bought), and each campaign breaks down into line items, the units that are targeted, priced and delivered. Any one of these entities is easy to describe on their own. Often the most important questions span across them:</p><ul><li><em>Which line items under this advertiser are pacing behind plan this quarter?</em></li><li><em>Which advertisers have line items at risk of under-delivering this quarter?</em></li><li><em>If a campaign changes, what else changes with it?</em></li></ul><p>These entities all live and are owned and operated by various teams contributing to Netflix’s <a href="https://netflixtechblog.com/how-netflix-scales-its-api-with-graphql-federation-part-1-ae3557c187e2" target="_blank" rel="noopener noreferrer nofollow">Federated GraphQL (GQL) Gateway</a>. This presents several advantages, but a few drawbacks as well. For example, if we want to be able to answer the aforementioned questions, we are bound by service boundary constraints and the unidirectional nature of GQL, which may make “<em>which advertisers have line items at risk of under-delivering this quarter</em>” difficult given its inversion of the entity hierarchy posed below.</p><p>For a client, or agent, to identify where to start can be challenging, compute intensive due to the N+1 associated with the query engine, and sometimes not possible without playing a metaphorical game of <a href="https://www.netflix.com/games/81984005" target="_blank" rel="noopener noreferrer nofollow">Boggle</a> or Twister (as depicted going from line item to advertiser). What we needed is a way to <em>traverse </em>our entities in any direction, filter, aggregate, and search across a precomputed graph representation of the Ads subgraph slice of our Federated GQL Gateway.</p><p>You may be asking yourself why we are prevented from extending advertisers with a line item reference or vice versa given the federated schema? While technically possible, in many cases, when entities are hops apart, the human coordination overhead, implied hidden layer contracts, and the new found couplings in storage and service can make this prohibitively expensive; and in an environment where the business evolves quickly, as our ads space does, the aforementioned way of expressing an intentional and usable ontology does not scale well and works against one of Netflix’s core tenets of being highly aligned and loosely coupled.</p><p>Enter Ads Entity Graph. It is an entity-centric platform that facilitates read and write over an <a href="https://aws.amazon.com/neptune/" target="_blank" rel="noopener noreferrer nofollow">Amazon Neptune</a> cluster with other bells and whistles (which we will explore in future blog posts — look forward!). Today the graph holds 245 entity types, ~65M<strong> </strong>vertices and ~100M<strong> </strong>edges (or ~165M graph elements), absorbing up to ~8k element upserts a second across all entities and staying seconds behind their sources; we anticipate it will grow 10x. Ads Entity Graph is a queryable mirror of the source-of-truth datastore rather than a replacement for them; it is optimized for traversal and secure access, similar to our <a href="https://netflixtechblog.com/how-netflix-content-engineering-makes-a-federated-graph-searchable-5c0c1c7d7eaf" target="_blank" rel="noopener noreferrer nofollow">solution in the search space</a>. This post is one of 2, and covers how we built the real-time graph. In our next post, we will cover the query layer on top of it that lets people and agents ask questions in natural language.</p><h3 class="cb-heading" id="article-section-1" data-article-heading><strong>Building The Graph</strong></h3><p>As mentioned we store our Ads Entity Graph in Amazon Neptune as a labeled property graph (LPG) and query it with <a href="https://tinkerpop.apache.org/gremlin.html" target="_blank" rel="noopener noreferrer nofollow">Gremlin</a>. Neptune has a single-writer architecture so it must scale vertically; its readers can scale horizontally to 15 read replicas. This fits our current workload and future forecast. Writes are a steady stream of CDC upserts with occasional backfill bursts, while reads come from many services and agents at once.</p><h4 class="cb-heading" id="article-section-2" data-article-heading><strong>Real-time is a design constraint</strong></h4><p>Ads decisions are made on short timelines and the grounding to derive an answer should reflect the current status as closely as possible. We leaned into an event-driven write pipeline rather than temporal batches. Changes propagate from source systems to being visible in the graph continuously, typically landing within ~3s end to end rather than hours. What this event-driven notion of “real-time” does and does not guarantee:</p><ul><li><strong>The graph is eventually consistent.</strong> Changes in the sources of truth take time to appear in the graph. When updates arrive faster than the pipeline can process them, a backlog builds, and the graph falls further behind (typically during a backfill). Given sufficient capacity and time the pipeline can catch up. In the example below, in this particular entity, we have observed that new changes arrive within a 3s P50 and 10s P99.</li></ul><ul><li><strong>The graph is not the source-of-truth.</strong> No entity in the graph is owned by the graph. This is a deliberate boundary: it lets us optimize the graph for traversal without taking on the responsibility of being the authoritative source. By extension, the graph is reconstructible from events. One challenge inherent to this mirror is that we must apply the same authorization rigor as the source of truth systems. To do so, the graph must contain a superset of the authoritative relations necessary to inform an authorization decision.</li></ul><h3 class="cb-heading" id="article-section-3" data-article-heading><strong>Entities and the model</strong></h3><p><a href="https://netflixtechblog.com/how-netflix-scales-its-api-with-graphql-federation-part-1-ae3557c187e2" target="_blank" rel="noopener noreferrer nofollow">Netflix runs much of its business on GraphQL</a>. Each team exposes its data through its own <a href="https://netflix.github.io/dgs/" target="_blank" rel="noopener noreferrer nofollow">GQL (DGS) service</a>, and a federation layer composes them into a single API, which is where an entity’s full, current state can be assembled across services. Netflix’s <a href="https://netflixtechblog.com/uda-unified-data-architecture-6a6aee261d8d" target="_blank" rel="noopener noreferrer nofollow">Unified Data Architecture (UDA)</a> lifts each of those service schemas into its own formal domain model, expressed in <a href="https://www.w3.org/TR/rdf11-concepts/" target="_blank" rel="noopener noreferrer nofollow">RDF</a>, that captures what each type is, how it is identified, and how it relates to other types. Once a type is modeled, it can be projected into whatever representation a system needs: the GQL query that fetches it, the Avro schema of the Iceberg table that stores its history, and the graph elements that represent it in the graph.</p><p>Federation already has a notion of an entity: a type with a key that lets any service resolve it. In the UDA model, each of these becomes a keyed concept, and that is what we mean by an entity in this post: a business object with its own identity, such as an advertiser, an ad account or a line item. Everything else in a schema hangs off entities. Some values have no key and only make sense inside their parent, like an address. We call these value types. Others are references to other entities, like the ad account a line item belongs to.</p><p>The entity is also the unit of ingestion. A pipeline ingests a small tree rooted at one entity: its own fields, its complex values in full, and only the keys of the entities it references. The full graph is many of these trees, joined wherever one entity’s reference matches another entity’s key. Every entity type in the Ads domain gets its own small, declarative pipeline on <a href="https://netflixtechblog.com/data-mesh-a-data-movement-and-processing-platform-netflix-1288bcab2873" target="_blank" rel="noopener noreferrer nofollow">Data Mesh</a>, instead of one monolithic ingestion job. A bad change to one entity’s projection cannot corrupt another’s. We can add, change or retire an entity type without touching the rest.</p><p>The same model drives every pipeline end to end. Once the entity is recognized as a subgraph of the model, we use it to programmatically create the enrichment query, the Iceberg table schema, the vertex and edge labels, the vertex and edge IDs, the fields the pipeline owns, and the names the read side queries by. Any concept in the model can be onboarded to the graph programmatically without affecting other pipelines, as we generate a completely new and independent pipeline.</p><p>What makes a type an entity is the fact that it has an identifier. GraphQL federation uses the @key annotation as a lookup key, but it is not enough to serve as the identifier as one type can have multiple keys. We created another annotation @primaryKey for this. The pipeline’s CDC source key, the GraphQLs enrichment query argument and the id of the nodes and edges in Neptune are all based on that primary key.</p><p>Here is an example subgraph with names shortened and fields trimmed. Two services own these types. The account service owns AdAccount, which is already in the graph and already lists its Campaigns. The campaign service owns Campaign, which is the type being onboarded. Flight has no @key and implicitly no identity of its own and only exists in relation to the Campaign that carries it, thus making it a value type.</p><pre><code class="language-"># Already in the graph: owned by the account service (other fields omitted)
+type AdAccount @key(fields: &quot;id&quot;) @primaryKey(fields: &quot;id&quot;) {
+  id: ID!
+  name: String
+  campaigns: [Campaign]
+}
+
+# Being onboarded: owned by the campaign service (other fields omitted)
+type Campaign @key(fields: &quot;id&quot;) @primaryKey(fields: &quot;id&quot;) {
+  id: ID!
+  name: String
+  flight: Flight
+}
+
+# Value Type
+type Flight {
+  startDateUTC: DateTime
+  endDateUTC: DateTime
+}</code></pre><p><strong>The domain model</strong></p><p>UDA lifts the schema into a domain model. The model below that represents a superset shape of our graph, is written in <a href="https://netflixtechblog.com/uda-unified-data-architecture-6a6aee261d8d" target="_blank" rel="noopener noreferrer nofollow">Upper</a>, a domain modelling language. UDA’s small upper vocabulary is for classes, keys, attributes and relationships whereas the graphql:name ties each concept back to the GQL schema it originated from.</p><pre><code class="language-">adscampaigns:Campaign
+      a              upper:DirectClass ;
+      graphql:name   &quot;Campaign&quot; ;
+      upper:primaryKey  ( adscampaigns:Campaign-id ) ;
+      upper:lookupKey ( adscampaigns:Campaign-id ) ;
+      upper:property adscampaigns:Campaign-id , adscampaigns:Campaign-name ,
+                     adscampaigns:Campaign-flight .
+
+  # id and name are defined the same way (flight points at Flight, below)
+
+  adscampaigns:Flight                         # no key: value type
+      a              upper:DirectClass ;
+      graphql:name   &quot;Flight&quot; ;
+      upper:property adscampaigns:Flight-startDateUTC, adscampaigns:Flight-endDateUTC .
+
+  # In the account model: AdAccount links to an entity owned by another model
+  adsaccounts:AdAccount-campaigns
+      a              upper:Relationship ;
+      graphql:name   &quot;campaigns&quot; ;
+      upper:class    adscampaigns:Campaign ;
+      upper:minCount 0 .</code></pre><h4 class="cb-heading" id="article-section-4" data-article-heading>Source</h4><p>To onboard an entity type, all we need is a change data capture (CDC) source that emits an entity’s key whenever it changes, and that is keyspace-complete: replaying it from the start emits every key at least once. That lets a new pipeline backfill by replay, and since upserts are idempotent, replays are safe to repeat.</p><h4 class="cb-heading" id="article-section-5" data-article-heading>Enrichment</h4><p>A GraphQL enrichment processor (Flink) hydrates each key with the source of truth data by running the entity’s enrichment query against the federated API. The query is a projection of the domain model. It expands value types inline and stops at any type that has its own key, selecting only that key. The generated GQL fragment for AdAccount below shows that the properties are enriched, but the associated Campaigns are <strong>not</strong> enriched.</p><pre><code class="language-">fragment AdAccountInstance on AdAccount {
+   __typename
+   id
+   name
+   # Generates Stubbed References to related Campaigns
+   campaigns { __typename id }
+}</code></pre><p>Campaigns are enriched with their own pipeline and associated enrichment fragment. The Campaign type has no understanding of the AdAccount that references it and is therefore completely decoupled.</p><pre><code class="language-">fragment CampaignInstance on Campaign {
+   __typename
+   id
+   name
+   # value type that is fully enriched on each campaign
+   flight { startDateUTC endDateUTC }
+}</code></pre><p><strong>The enriched record.</strong> When the CDC source emits the key c-1, the enrichment processor runs the query and produces this record. It travels as Avro and is shown here as JSON:</p><pre><code class="language-">{
+    &quot;__typename&quot;: &quot;Campaign&quot;,
+    &quot;id&quot;: &quot;c-1&quot;,
+    &quot;name&quot;: &quot;foo&quot;,
+    &quot;flight&quot;: { 
+      &quot;startDateUTC&quot;: &quot;2026-09-01T00:00:00Z&quot;, 
+      &quot;endDateUTC&quot;: &quot;2026-10-01T00:00:00Z&quot; 
+    }
+}</code></pre><p><strong>Sinks</strong></p><p>Data Mesh then passes the enriched output, as Avro records, to two sinks.</p><ol><li>The <a href="https://iceberg.apache.org/" target="_blank" rel="noopener noreferrer nofollow">Iceberg</a> sink writes it to the data warehouse for history, batch analysis and audits.</li><li>The Neptune sink is new: it converts each record from Avro into LPG graph elements, consulting the UDA model for the shape. Each record becomes one idempotent Gremlin request built from <a href="https://tinkerpop.apache.org/docs/current/reference/" target="_blank" rel="noopener noreferrer nofollow">mergeV and mergeE</a>, so replays need no coordination. In benchmarks the writer, on an r8g.24xlarge instance type, reached about 130k graph elements/s when running with a batch size of 50. If we were to regenerate the entire graph from scratch, given a steady ingestion rate of 130k elements/s and assume the ~165M ads elements and 0 upsert contention, it would take around ~21 minutes to re-populate the graph assuming 0 sink overhead.</li></ol><p>Both sinks receive the same records, so comparing the Iceberg tables with Neptune is a deterministic health check where we can validate compositional symmetry, while allowing leeway for inflight deltas. We are able to tune the frequency as necessary for a given entity, but default to checking every 30 minutes. Given the maturity of Data Mesh’s Iceberg sink, triage of gaps should start with the Neptune sink.</p><p><strong>From Avro to a property graph</strong></p><p>The Avro-to-LPG, or the Neptune sink, conversion is where most of the engineering went. For every record, the graph sink has to:</p><ul><li><strong>Give every vertex and edge a deterministic, unique ID</strong>. A keyed entity’s ID is built from its domain, type and key values and composed in the form of: urn:nflx:uda:&lt;domain&gt;:&lt;entity type&gt;:&lt;encoded key values&gt; (e.g. urn:nflx:uda:bfg_adscampaigns:Campaign:c-1). A value type’s ID is built from its parent and its position, or from a hash of its content when it sits in a list. An edge is named by its two endpoints and its label. Because IDs are deterministic, writes are idempotent: replaying an event changes nothing.</li><li><strong>Map each record onto the model</strong>. Every field is matched to the concept it represents, which determines vertex labels, property names and native types. Fields typed as a union or interface are resolved to their concrete type at runtime.</li><li><strong>Respect ownership and limits. </strong>Each sink rewrites only the fields and relationships the model says it owns, so a delete removes only what that pipeline wrote. A reference to another entity becomes an edge to a stub vertex that holds only the entity’s key. Writing a stub never overwrites an existing vertex, so it doesn’t matter whether the stub or the owner’s full vertex lands first. Since GraphQL types can be extended by other DGSes, those extensions get onboarded by separate pipelines. Updates need to disambiguate between a base type and its extension, and only upsert the relevant fields.</li><li><strong>Remove noise. </strong>Entity graph users may want to thin out the graph and remove noise, parts of the entity that are not of interest can be trimmed out or entire records may be not useful and can be dropped. UDA mints a unique uri for every concept or field in its model. Users can use that uri to specific field, and ask for it to be dropped, or the entire entity to be dropped if that field hold some value.</li></ul><h3 class="cb-heading" id="article-section-6" data-article-heading><strong>An End to End Example</strong></h3><p>To see how the pieces fit, here is a small example: one ad account, a-42, with two campaigns, c-1 and c-2. We onboard the account pipeline first and the campaign pipeline later, and watch what each one does to the graph. In production, the pipelines run side by side and handle 1000s of events/s. In this example the order is important as the account refers to the campaigns that have not been ingested yet.</p><p>Onboarding an entity is the same mechanical process every time. Teams can contribute a new pipeline from an existing CDC source and the entity’s model, and the enrichment query, schema, IDs and edges are all derived from the model. Stubs are filled in when the owner arrives, and nothing already running is touched. The physical composition of the Ads Entity Graph is the result of the contributions of those pipelines, but its value and potential for the business multiplies with the connections created.</p><h3 class="cb-heading" id="article-section-7" data-article-heading><strong>What this bought us</strong></h3><p>We now have a physically connected representation of the source-of-truth datastores across the Ads domain: 245 entity types from across numerous services, joined by their real relationships into one graph that typically stays within ~3s of source. Because every vertex and edge is derived from the same UDA model, the graph has a single, consistent shape, and because it is a mirror rather than a system of record, we can optimize it purely for traversal and authorization. Returning to our initial exemplar question: “<em>which line items under this advertiser are at risk of under-delivering this quarter”</em> — through GraphQL this requires at least 4 service calls (advertiser -&gt; account -&gt; campaign -&gt; line item). Through Ads Entity Graph the answer becomes 1 call. The inverted question, “<em>which advertisers have line items at risk of under-delivering this quarter” </em>cannot be expressed in GQL today, because the schema only points downward. Without having to ask owning teams to absorb additional complexity, the graph makes it a single traversal.</p><p>Through Ads Entity Graph a question’s cost no longer grows with the number of services, or teams, it crosses, so we can scale reads in one place. The trade-off is the graph becomes a shared dependency, and Neptune’s single writer is something we will keep an eye on.</p><p>In our next post, we will show how we built an expressive query layer on top of it, so people and agents can ask natural language questions without learning Gremlin or the schema itself.</p><h3 class="cb-heading" id="article-section-8" data-article-heading><strong>Credits</strong></h3><p>Thanks to <a href="https://www.linkedin.com/in/ahutter/" target="_blank" rel="noopener noreferrer nofollow">Alex Hutter</a>, <a href="https://www.linkedin.com/in/bartosz-balukiewicz/" target="_blank" rel="noopener noreferrer nofollow">Bartosz Balukiewicz</a>, <a href="https://www.linkedin.com/in/haoyuan-h-98b587134" target="_blank" rel="noopener noreferrer nofollow">Haoyuan He</a>, <a href="https://www.linkedin.com/in/clairezwang0612/" target="_blank" rel="noopener noreferrer nofollow">Claire Wang</a>, <a href="https://www.linkedin.com/in/maksimilian-pekarets/" target="_blank" rel="noopener noreferrer nofollow">Maksimilian Pekarets</a>, <a href="https://www.linkedin.com/in/suabass/" target="_blank" rel="noopener noreferrer nofollow">Suliaman Abass</a>, <a href="https://www.linkedin.com/in/dkyrii/" target="_blank" rel="noopener noreferrer nofollow">Dmytro Kyrii</a>, <a href="https://www.linkedin.com/in/razvan-gabriel-gatea/" target="_blank" rel="noopener noreferrer nofollow">Razvan-Gabriel Gatea</a>, <a href="https://www.linkedin.com/in/kelkaraditya/" target="_blank" rel="noopener noreferrer nofollow">Aditya Kelkar</a>, <a href="https://www.linkedin.com/in/stephenhuenneke/" target="_blank" rel="noopener noreferrer nofollow">Stephen Huenneke</a>, <a href="https://www.linkedin.com/in/ruoyunzheng/" target="_blank" rel="noopener noreferrer nofollow">Ruoyun Zheng</a>, <a href="https://www.linkedin.com/in/sebastian-buurman-95181665/" target="_blank" rel="noopener noreferrer nofollow">Sebastian Buurman</a>, <a href="https://www.linkedin.com/in/jeffbalis/" target="_blank" rel="noopener noreferrer nofollow">Jeff Balis</a>, <a href="https://www.linkedin.com/in/kartik894/" target="_blank" rel="noopener noreferrer nofollow">Kartik Sathyanarayanan</a>, <a href="https://www.linkedin.com/in/bertails/" target="_blank" rel="noopener noreferrer nofollow">Alexandre Bertails</a>, <a href="https://www.linkedin.com/in/ramprasad-srinivasan-6271ab24/" target="_blank" rel="noopener noreferrer nofollow">Ramprasad Srinivasan</a>, <a href="https://www.linkedin.com/in/czhao/" target="_blank" rel="noopener noreferrer nofollow">Charles Zhao</a></p><p><a href="https://netflixtechblog.com/building-a-real-time-ads-entity-graph-68e747e53371" target="_blank" rel="noopener noreferrer nofollow">Building a Real-Time Ads Entity Graph</a> was originally published in <a href="https://netflixtechblog.com" target="_blank" rel="noopener noreferrer nofollow">Netflix TechBlog</a> on Medium, where people are continuing the conversation by highlighting and responding to this story.</p></div>
+  <div class="content-footer"><div class="disclaimer">当前直接显示英文原文，未进行 AI 摘写或重组</div><a class="original-footer-link" href="https://netflixtechblog.com/building-a-real-time-ads-entity-graph-68e747e53371?source=rss----2615bd06b42e---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Netflix Technology Blog"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+</section>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/realtime.html">实时分析</a><span class="vtag">Netflix</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="f4aeeb8a402f" data-feedback-context="{&quot;topics&quot;:[&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;Netflix&quot;],&quot;source&quot;:&quot;Netflix Technology Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>8 节</span></div><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">Building The Graph</a></li><li class="toc-level-4"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Real-time is a design constraint</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Entities and the model</a></li><li class="toc-level-4"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Source</a></li><li class="toc-level-4"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Enrichment</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">An End to End Example</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">What this bought us</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">Credits</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../sources.html">信源与更新</a><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../weekly.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>每周简报</span></a><a class="more-link" href="../topics.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span>主题</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../sources.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span><span>信源</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
+      if(!sourceIsHome||window.history.length<=1) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"Netflix广告实时实体图谱：245类实体、1亿关系的反向查询实践","summary":"Netflix广告业务依赖245种实体类型、约6500万实体实例之间的约1亿条关系，实体分散在联邦GraphQL网关中，受服务边界和单向遍历限制，跨层级反向查询（如\"哪些广告主有投放不足风险的订单项\"）需N+1查询甚至无法完成。团队因此构建了预计算的广告子图实时实体图谱，支持任意方向遍历、过滤、聚合与搜索，使反向层级问题可在一次遍历中回答。","reason":"用预计算图表示绕开联邦GraphQL的单向层级与N+1代价，把跨广告主-活动-订单项的反向聚合从\"难以实现\"变为一次遍历，是数据平台服务AI Agent与自助分析查询的典型架构取舍。","topic":"实时分析","heat":67,"source":"Netflix Technology Blog","status":"","date":"2026-12-22","url":"https://datahot.xiahongbin.com/e/f4aeeb8a402f.html","qr":"../qr/f4aeeb8a402f.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

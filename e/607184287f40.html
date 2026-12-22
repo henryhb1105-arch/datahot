@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-6f5yhE90ASzalHnw1EYFAa/bKxIINHw/wUHaro51eNw=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-aGKuH6/cKFN1gH8FrmqKNnLaloNPFRNaPGwKJdy9TwQ='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>dbt Charts：为AI Agent设计的仪表盘语言 · DataHot</title>
+<meta name="description" content="dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/607184287f40.html">
+<meta property="og:title" content="dbt Charts：为AI Agent设计的仪表盘语言">
+<meta property="og:description" content="dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/607184287f40.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"dbt Charts：为AI Agent设计的仪表盘语言","description":"dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的","datePublished":"2026-12-23T03:17:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents"}</script>
+<link rel="stylesheet" href="../detail.css?v=1e5ecd4abb99">
+<script defer src="../analytics.js?v=f661f724edb8"></script>
+<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../detail.js?v=4b1efacfae91"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=803bfc46260e"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d021be4ec0cb">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="607184287f40" data-category="platform" data-source="dbt Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../weekly.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>周报</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="607184287f40" data-fav-record="{&quot;event_id&quot;:&quot;607184287f40&quot;,&quot;title&quot;:&quot;dbt Charts：为AI Agent设计的仪表盘语言&quot;,&quot;summary&quot;:&quot;dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的问题，数据变更后维护成本极高。dbt Charts围绕AI、BI、CI和开放数据基础设施四个维度设计，包含变量、查询、图表和布局四类主要属性。&quot;,&quot;source&quot;:&quot;dbt Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;BI变局&quot;,&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-23T03:17:00+08:00&quot;,&quot;original_url&quot;:&quot;https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/607184287f40.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <h1>dbt Charts：为AI Agent设计的仪表盘语言</h1>
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="dbt Blog" aria-label="查看 dbt Blog 原文"><span>dbt Blog</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">原文 2026-12-23 03:17</span>
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">直接阅读译文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的问题，数据变更后维护成本极高。dbt Charts围绕AI、BI、CI和开放数据基础设施四个维度设计，包含变量、查询、图表和布局四类主要属性。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把AI生成BI产物从散落的HTML/Python文件收敛为可review、可测试、可版本化的单一YAML，直指Agent时代指标血缘与治理的痛点，边界在于需依托dbt体系内的数据资产。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>8 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">AI 生成的仪表盘难以审计，也难以拥有</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">一种类似 Markdown 但用于仪表盘的语言</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">一个反向构建的 BI 工具</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">在 CI 中修复损坏的仪表盘，在它们进入生产环境之前</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">一个你拥有的开放标准</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">出色的设计应该成为默认</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">从游乐场到共享工作区</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">聊天现在是构建仪表板的正确方式</a></li></ol></details>
+  <section class="content-section" aria-labelledby="articleBodyTitle">
+  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 译文</h2> <span class="content-origin-badge">AI 逐段翻译</span></div>
+  <div class="fulltext"><p>我们有很多客户来找我们说他们想用 AI。他们公司内部的人已经在用了。他们正在做 <a href="https://claude.com/product/overview" target="_blank" rel="noopener noreferrer nofollow">Claude</a> 仪表盘、其他工件，以及凭感觉编程的 <a href="https://streamlit.io/" target="_blank" rel="noopener noreferrer nofollow">Streamlit</a> 应用。</p><p>自助式分析似乎终于到来了，这令人兴奋。然而数据团队不堪重负。你没法管理这些工件，也没法托管它们。它们很杂乱，维护它们是个问题。</p><p>需要有某种方式来管理这所有的混乱。传统 AI 并不是答案。于是我们创建了 <a href="https://www.getdbt.com/product/dbtcharts" target="_blank" rel="noopener noreferrer nofollow">dbt Charts</a>，一种为 AI 智能体和人类共同编写以创建仪表盘而生的语言。让一个使用 dbt Charts 的智能体给你做一个仪表盘，你会得到一个你拥有的 YAML 文件。</p><p>在本文中，我们将逐一介绍 dbt Charts 为之构建的四个 I：AI、商业智能（BI）、<a href="https://www.getdbt.com/blog/adopting-ci-cd-with-dbt-cloud" target="_blank" rel="noopener noreferrer nofollow">持续集成（CI）</a>，以及 <a href="https://www.getdbt.com/blog/what-is-open-data-infrastructure" target="_blank" rel="noopener noreferrer nofollow">开放数据基础设施（ODI）</a>。然后我们会看看让它在视觉上赏心悦目的设计系统。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>AI 生成的仪表盘难以审计，也难以拥有</h2><p>让 Claude 或 <a href="https://openai.com/codex/" target="_blank" rel="noopener noreferrer nofollow">Codex</a> 给你做一个仪表盘，它会创建任意数量的不同工件。有时是一个包含 JavaScript 的 HTML 页面。如果你希望它更具交互性，带有变量，就需要一个 Python 服务器。</p><p>结果就是一堆文件，你的数据散落在很多地方。这非常难以审计。你没法看着其中一个工件去追溯 <a href="https://www.getdbt.com/blog/what-is-data-lineage" target="_blank" rel="noopener noreferrer nofollow">一个数字从何而来</a>。它可能经过了任意数量的转换层，跨越多个文件。</p><p>如果你使用 dbt，你就知道数据一直在变。列名会变。新数据会进来。每次有变化就更新每一个文件，既混乱又几乎无法治理。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>一种类似 Markdown 但用于仪表盘的语言</h2><p>我们希望 AI 创建一个非常简单的工件。（我们称之为 chartifact。）dbt Charts 是一种类似 Markdown 的简单语言，但用于仪表盘。它有四种主要的属性类型：</p><ul><li>变量，即筛选器之类的交互元素</li><li>针对你的数据运行的查询</li><li>页面上的图表</li><li>布局</li></ul><p>每一种都有很多设置，但像 Markdown 一样，其语法被设计得非常简单。投入一点点，就能得到很多东西。它简单到人类一眼就能扫过，这也让它更容易被 AI 编写。</p><p>你在凭感觉编程仪表盘时会注意到，AI 有点像瞎子。它们不太擅长看图像，所以会做出标签重叠或尺寸不合适的图表。</p><p>dbt Charts 给 AI 提供大量反馈和警告，让它能更好地编写这门语言。如果一个智能体在很窄的宽度区域里放了太多柱形，它就会收到警告，说它为该空间请求了过多数据。这种反馈有助于 AI 快速且低成本地做出好得多的仪表盘。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>一个反向构建的 BI 工具</h2><p>处理 AI 工件的另一种方式是让 AI 改用 BI 工具。大多数 BI 工具是很多年前编写的，非常以用户界面（UI）为先，AI 是后来硬加上去的。你得到有限的输出，而没有 AI 提供的自由形态。</p><p>尽管如此，那些约束条件还是挺不错的。它们让仪表盘保持在你的主题和设置之上。它们也让公司内部的分享和协作集中在一个地方。</p><p>所以我们围绕这门语言构建了 UI 以及协作和分享体验。dbt Charts 的总经理 Dave Fowler 称之为反向构建 BI 工具，或者说语言优先的 BI 工具。</p><p>你可以直接在页面上编辑仪表盘，在设计面板中调整设置，或者与 AI 聊天来修改它。当我们向语言中添加内容时，UI 会在其之上生成，每一个设置都对你可用。</p><h2 class="cb-heading" id="article-section-4" data-article-heading>在 CI 中修复损坏的仪表盘，在它们进入生产环境之前</h2><p>在很多 BI 系统中，转换层和 BI 层相当割裂。你改了一个列名，然后去 <a href="https://tableau.com" target="_blank" rel="noopener noreferrer nofollow">Tableau</a> 或你用的任何工具里，追查所有损坏的仪表盘并手动修复它们。</p><p>这可能导致停机，对团队来说相当糟糕。它也让你畏惧那些你知道必须做的数据建模工作。</p><p>有了 dbt Charts，这一切都在 <a href="https://www.getdbt.com/blog/adopting-ci-cd-with-dbt-cloud" target="_blank" rel="noopener noreferrer nofollow">CI</a> 中完成。你图表的所有 YAML 都会保存到你的 dbt 仓库中一个新的 charts 文件夹里，紧挨着你的 <a href="https://docs.getdbt.com/docs/build/models" target="_blank" rel="noopener noreferrer nofollow">models</a> 文件夹。</p><p>图表和你的模型在同一个分支上运行，所以它们在推送至生产环境之前就被 <a href="https://docs.dbtcharts.com/guides/ci/" target="_blank" rel="noopener noreferrer nofollow">校验、测试</a> 和修复。可视化层与建模层之间的接缝现在非常贴近。</p><h2 class="cb-heading" id="article-section-5" data-article-heading>一个你拥有的开放标准</h2><p>在 Fivetran 和 dbt，我们非常重视 <a href="https://www.getdbt.com/blog/what-is-open-data-infrastructure" target="_blank" rel="noopener noreferrer nofollow">开放数据基础设施</a>。你的数据基础设施应该是开源的，并且建立在开放标准之上。</p><p>这就是我们在 dbt Charts 上所做的。我们希望它成为仪表盘的 Markdown：定义仪表盘的开放标准。</p><p>这门语言是 <a href="https://github.com/dbt-labs/dbt-charts" target="_blank" rel="noopener noreferrer nofollow">开源并以 Apache 2.0 许可的</a>。只有当你也选择我们进行托管时，我们才能赚钱。这套技术栈和这一标准将始终对所有人开放且免费。</p><h2 class="cb-heading" id="article-section-6" data-article-heading>出色的设计应该成为默认</h2><p>RJ Andrews 是 Fivetran 的高级首席数据图形设计师兼工程师，他把精细书籍出版领域的背景带到了 dbt Charts 背后的视觉库中。</p><p>有些人称之为图表和仪表盘最佳实践的东西，RJ 认为是基本实践。在他看来，大多数数字图表和仪表盘都没能做到这些。</p><p>“我不认为出色的设计应该是一种奢侈品，”他说，“那应该是基线。”因此 dbt Charts 在系统层面把基本功做对，然后添加 RJ 说在数字领域中从未出现过的功能。</p><p>RJ 在 <a href="https://dbtcharts.com/blog/charts-should-be-working-harder/" target="_blank" rel="noopener noreferrer nofollow">图表应该更努力地为你工作</a>一文中介绍了这样的示例：</p><ul><li><strong>布局：</strong> 图表坐落在网格上，每个图表周围没有边框。“它们足够强大，可以独立存在，”RJ 说。</li><li><strong>排版：</strong> 卡片标题和图表标题共用同一条基线。图表的图形标记“没有文字就没有那么有价值”。</li><li><strong>直接标签：</strong> 折线图和环形图直接用其名称标注每个系列。</li><li><strong>时间轴：</strong> 柱状图给每个月命名，并且只在需要时显示年份，即在图表开始处和年份变化处。</li><li><strong>数值放在右侧：</strong>纵轴标签默认位于右侧，时间序列会将最新、最重要的数据保留在那里。小数对齐让你可以顺着这一列进行公正的比较。</li><li><strong>支撑表格：</strong>在每一列上打印数值可能会分散你对各列所构成模式的注意。图表上方的一个迷你<a href="https://docs.dbtcharts.com/reference/chart-support-table/" target="_blank" rel="noopener noreferrer nofollow">支撑表格</a>承载了这些精细数值。</li><li><strong>左对齐标签：</strong>柱状图上的类别标签采用左对齐，以便你的眼睛可以向下扫视它们。整齐的左边缘也让图表“更像一个整体”。</li><li><strong>人类可读的时间：</strong>覆盖一天的图表会标注正午和午夜，而不是 12:00 PM 和 12:00 AM。“人们不会用 AM 和 PM 来思考午夜和正午，”RJ 说。</li></ul><p>这些只是开箱即用、自动生效的数十个细节中的一小部分。</p><h2 class="cb-heading" id="article-section-7" data-article-heading>从游乐场到共享工作区</h2><p>你可以在无需登录的情况下，在<a href="https://play.dbtcharts.com/" target="_blank" rel="noopener noreferrer nofollow">dbt Charts 游乐场</a>中尝试这种语法。一个简单的看板定义了一个区域变量、一个按该变量过滤并使用小型<a href="https://docs.getdbt.com/docs/build/jinja-macros" target="_blank" rel="noopener noreferrer nofollow">Jinja</a>宏的查询、一个图表及其布局。把“line”改成“bar”，你就得到了一个柱状图。<a href="https://docs.dbtcharts.com/themes/" target="_blank" rel="noopener noreferrer nofollow">主题</a>也同样快捷：切换到深色模式只需在 YAML 顶部改一行。</p><p><a href="https://dbtcharts.com/" target="_blank" rel="noopener noreferrer nofollow">dbtcharts.com</a>是托管解决方案。同步你的 Git 仓库，它就会渲染你的仪表板，并在其上叠加权限层和 UI 层。你可以用它来：</p><ul><li>打开 YAML，在其中选择图表会高亮显示其代码及其背后的查询</li><li>从历史记录中将仪表板还原到较早的版本</li><li>与团队和个人共享目录</li><li>在聊天界面中提问以实现对话式分析</li></ul><p>还有一个<a href="https://docs.dbtcharts.com/platform/claude-chatgpt-connector/" target="_blank" rel="noopener noreferrer nofollow">模型上下文协议 (MCP) 服务器</a>。使用你最喜欢的前沿 AI 模型进行一次身份验证，你公司里的每个人都可以在那里制作 dbt Charts 仪表板，并在他们选择时保存到你的 Git 仓库中。</p><p>观看：<a href="https://www.getdbt.com/resources/webinars/introducing-dbt-charts-dashboards-as-code" target="_blank" rel="noopener noreferrer nofollow">了解这一切在 dbt Charts 中端到端是如何运作的。</a></p><h2 class="cb-heading" id="article-section-8" data-article-heading>聊天现在是构建仪表板的正确方式</h2><p>自助分析不再意味着杂乱的一次性代码。你的智能体可以构建仪表板，而你的数据团队可以像对待其他代码一样对其进行审查、测试和版本控制。</p><p>聊天是构建仪表板最快的方式，而现在它也是正确的方式。</p><p>要开始使用，请前往<a href="https://dbtcharts.com/" target="_blank" rel="noopener noreferrer nofollow">dbtcharts.com</a>，或者把你的编程智能体交给<a href="https://github.com/dbt-labs/dbt-charts" target="_blank" rel="noopener noreferrer nofollow">开源语言</a>。我们每天都在发布新版本，所以请在 GitHub 上提交问题，或把功能请求带到<a href="https://www.getdbt.com/community/join-the-community" target="_blank" rel="noopener noreferrer nofollow">dbt Community Slack</a>中的 dbt Charts 频道。</p><p>观看：<a href="https://www.getdbt.com/resources/webinars/introducing-dbt-charts-dashboards-as-code" target="_blank" rel="noopener noreferrer nofollow">查看 dbt Charts 的实际运行。</a></p></div>
+  <div class="content-footer"><a class="original-footer-link" href="https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="dbt Blog"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+</section>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/bi-shift.html">BI变局</a><a class="chip" href="../topics/data-agent.html">Data Agent</a><span class="vtag">dbt Labs</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="607184287f40" data-feedback-context="{&quot;topics&quot;:[&quot;BI变局&quot;,&quot;Data Agent&quot;],&quot;vendors&quot;:[&quot;dbt Labs&quot;],&quot;source&quot;:&quot;dbt Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/bfde167efa74.html"><span class="n">›</span><span class="related-title">实验：dbt 项目对 AI Agent 究竟值多少</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/ea9a3a96fb86.html"><span class="n">›</span><span class="related-title">Agentic AI项目失败的原因与修复之道</span><span class="related-meta">AI分析</span></a><a class="vendor-row" href="../e/bbeb85e0d636.html"><span class="n">›</span><span class="related-title">六张图看懂语义层：从BI报表到Agent分析</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>8 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">AI 生成的仪表盘难以审计，也难以拥有</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">一种类似 Markdown 但用于仪表盘的语言</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">一个反向构建的 BI 工具</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">在 CI 中修复损坏的仪表盘，在它们进入生产环境之前</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">一个你拥有的开放标准</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">出色的设计应该成为默认</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">从游乐场到共享工作区</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">聊天现在是构建仪表板的正确方式</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../sources.html">信源与更新</a><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../weekly.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>每周简报</span></a><a class="more-link" href="../topics.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span>主题</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../sources.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span><span>信源</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
+      if(!sourceIsHome||window.history.length<=1) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"dbt Charts：为AI Agent设计的仪表盘语言","summary":"dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的问题，数据变更后维护成本极高。dbt Charts围绕AI、BI、CI和开放数据基础设施四个维度设计，包含变量、查询、图表和布局四类主要属性。","reason":"把AI生成BI产物从散落的HTML/Python文件收敛为可review、可测试、可版本化的单一YAML，直指Agent时代指标血缘与治理的痛点，边界在于需依托dbt体系内的数据资产。","topic":"BI变局","heat":65,"source":"dbt Blog","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/607184287f40.html","qr":"../qr/607184287f40.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-7OH6n7aWk3nXdPhRQgtIRIBug/IoMD2DoYwU5JNYOYk=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-W1xmNgqPKbRANTJ+3Epz928U++hG9TdFsP9B2vA3UNI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>StarRocks 4.2 发布：面向AI时代的湖仓分析引擎 · DataHot</title>
+<meta name="description" content="StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paim">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/ad8a4a76a1c3.html">
+<meta property="og:title" content="StarRocks 4.2 发布：面向AI时代的湖仓分析引擎">
+<meta property="og:description" content="StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paim">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/ad8a4a76a1c3.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"StarRocks 4.2 发布：面向AI时代的湖仓分析引擎","description":"StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paim","datePublished":"2026-12-23T11:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.starrocks.io/blog/starrocks-4.2-now-available.html"}</script>
+<link rel="stylesheet" href="../detail.css?v=1e5ecd4abb99">
+<script defer src="../analytics.js?v=f661f724edb8"></script>
+<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../detail.js?v=4b1efacfae91"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=803bfc46260e"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d021be4ec0cb">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="ad8a4a76a1c3" data-category="platform" data-source="StarRocks Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../weekly.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>周报</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="ad8a4a76a1c3" data-fav-record="{&quot;event_id&quot;:&quot;ad8a4a76a1c3&quot;,&quot;title&quot;:&quot;StarRocks 4.2 发布：面向AI时代的湖仓分析引擎&quot;,&quot;summary&quot;:&quot;StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paimon 引入原生 C++ reader 并计划在 4.2.1 支持写入。此外新增原生地理空间类型与函数，可直接分析数据湖中的位置数据。&quot;,&quot;source&quot;:&quot;StarRocks Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;,&quot;平台AI化&quot;],&quot;published&quot;:&quot;2026-12-23T11:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://www.starrocks.io/blog/starrocks-4.2-now-available.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/ad8a4a76a1c3.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <h1>StarRocks 4.2 发布：面向AI时代的湖仓分析引擎</h1>
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.starrocks.io/blog/starrocks-4.2-now-available.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="StarRocks Blog" aria-label="查看 StarRocks Blog 原文"><span>StarRocks Blog</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <span class="meta-content-mode">英文原文</span>
+    
+    <span title="原文日期">原文 2026-12-23 11:00</span>
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">直接阅读原文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief" open>
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paimon 引入原生 C++ reader 并计划在 4.2.1 支持写入。此外新增原生地理空间类型与函数，可直接分析数据湖中的位置数据。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把分桶决策交给引擎（range distribution 默认化）与在 SQL 层直接调用 LLM、做向量检索，说明分析引擎正为 AI Agent 与湖仓写入场景重做接口；对自建查询引擎的团队，Iceberg UPDATE/MERGE 和 Paimon C++ reader 是评估湖仓改造时最值得核对的实测项。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>11 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">1. Shared-data: create tables without designing buckets</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">2. AI functions: call LLMs directly in SQL</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">3. Vector search: now in shared-data clusters</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">4. Geospatial analytics: native GEOMETRY and GEOGRAPHY types</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">5. Lakehouse: UPDATE and MERGE INTO on Iceberg, faster Paimon reads, and Paimon writes</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">Iceberg: UPDATE and MERGE INTO</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Iceberg: metadata tables, table maintenance, and VARIANT</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">Paimon and Fluss</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">6. More improvements</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">Acknowledgements</a></li><li class="toc-level-2"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">Closing</a></li></ol></details>
+  <section class="content-section" aria-labelledby="articleBodyTitle">
+  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 原文</h2></div>
+  <div class="fulltext"><p> Publish date: Dec 22, 2026 7:00:00 PM </p><p>StarRocks 4.2 is now available.</p><p>AI is reshaping data analytics, and the change is happening at both ends.</p><p><strong>At one end, the analytics engine is being asked to do more.</strong> Engines used to work on structured numbers and strings, and they served analysts who wrote SQL. Today, text, images, vectors, and locations are all things to analyze. Large language models (LLMs) have become a step in the analytics pipeline, and a query may come from an AI agent as easily as from a person. The engine has to call models, search vectors, and handle many more data types natively. It also has to take over decisions that used to depend on experience, such as how to bucket a table.</p><p><strong>At the other end, data keeps growing, and it is converging on the data lake.</strong> The data that models and agents need and the data that the business keeps producing are both growing fast in volume and in variety, and open table formats such as Iceberg and Paimon are increasingly where that data lands. Once the data lives in the data lake, an engine cannot stop at querying it. It has to read it fast, change it, and write it.</p><p>StarRocks 4.0 set the Agent-ready direction. 4.1 let data distribution adapt as the data changes. 4.2 moves forward at both ends, with five highlights.</p><p><strong>Engine capabilities</strong></p><ul><li>Range distribution is the default in shared-data clusters. You no longer design buckets when you create a table; the system manages how data is distributed.</li><li>New AI functions let you manage and call LLMs in SQL.</li><li>Vector search is supported in shared-data clusters.</li><li>Native geospatial types and functions analyze location data in the data lake directly.</li></ul><p><strong>Lakehouse capabilities</strong></p><ul><li>Iceberg supports UPDATE and MERGE INTO. Paimon gets a native C++ reader, and write support starts in 4.2.1.</li></ul><p>The sections below cover each one.</p><h2 class="cb-heading" id="article-section-1" data-article-heading>1. Shared-data: create tables without designing buckets</h2><p>Choosing a bucketing key and a bucket count before you create a table is the step many users find hardest when they start with StarRocks. A poor choice leads to data skew and oversized tablets that get worse as data grows, and the fix is often to rebuild the table and reload the data.</p><p>Multi-tenant SaaS workloads make the choice harder. Tenant sizes are uneven by nature: a top tenant can hold thousands of times more data than a small one, and which tenants are large changes with the business. Bucket by tenant ID and a large tenant crowds into one tablet and becomes a hotspot. Bucket by another column and a query for one small tenant scans every tablet. No single choice serves large and small tenants well at the same time.</p><p>4.1 introduced range distribution and automatic tablet splitting, but you had to turn them on. 4.2 makes them the default in shared-data clusters:</p><ul><li><strong>Range distribution by default</strong>: you no longer estimate a bucketing key and bucket count, or worry about tablets growing too large or skewed. A table created with an explicit key or sort key but without <code>DISTRIBUTED BY</code> uses range distribution: data is divided into contiguous ranges by sort key, and tablets split automatically as data grows. Small adjacent tablets can also be merged automatically (off by default; set the FE configuration item <code>tablet_reshard_enable_tablet_merge</code> to turn it on). For multi-tenant SaaS workloads, put the tenant ID first in the sort key. A large tenant’s data is split across many tablets, and small tenants’ data is packed into a few. Each tenant’s layout follows its actual data volume, so you no longer bet on one bucketing strategy at table creation.</li><li><strong>More DDL</strong>: when the business changes, you alter the table directly instead of rebuilding and reloading it. Range-distributed tables support changing key columns and sort key columns, adding or dropping key columns, <code>ADD ROLLUP</code> with an independent sort key, synchronous materialized views, and online <code>ALTER MATERIALIZED VIEW ... ORDER BY</code>.</li><li><strong>Large batch loads are no longer limited by a single node</strong>: for tables with small partitions and few tablets, load speed is no longer capped by one node. Within one load, multiple compute nodes can write to the same tablet, and partitions created at runtime also spread writes across nodes. Large <code>INSERT</code> and Broker Load jobs into daily or hourly partitions can use the write capacity of several compute nodes. Stream Load and Routine Load still write each tablet from one node.</li><li><strong>Parallel scans of large tablets</strong>: with <code>enable_lake_prepared_physical_split_scan</code> turned on (off by default), a single large or skewed tablet can be split across multiple scan operators and processed in parallel, which speeds up scans of such tablets.</li><li><strong>Range distribution keeps filling in (4.2.1 and later)</strong>: more table layouts and operations can use range distribution. Tablets in different physical partitions can be split concurrently, so large tables split faster. Range-distributed colocate tables support rollups, synchronous materialized views, and sort key changes, so workloads that depend on colocate joins can move to range distribution. A new table property, <code>tablet_reshard_target_size</code>, sets the target size for splits and merges per table, so you can tune tablet granularity to the workload.</li><li><strong>Read-ahead from object storage (4.2.1 and later)</strong>: when data is not in the local cache, queries wait less for object storage. A new remote I/O scheduler prefetches subsequent data from object storage during scans in shared-data clusters.</li><li><strong>File bundling on by default for materialized views (4.2.1 and later)</strong>: this lowers the object storage API cost of materialized view refreshes. New asynchronous materialized views enable file bundling by default and bundle small data files when writing. Existing materialized views can change the property with <code>ALTER</code>.</li></ul><p>In a shared-data cluster, you now only choose the sort key when you create a table. The system takes care of how data is distributed.</p><p><strong>Special thanks</strong>: @luohaha, @xiangguangyxg, @stephen-shelby, @banmoy</p><h2 class="cb-heading" id="article-section-2" data-article-heading>2. AI functions: call LLMs directly in SQL</h2><p>4.2 adds AI functions. Model services are registered once in the cluster, and analysts call models on their data in SQL instead of exporting the data to run scripts. AI functions are experimental in 4.2.</p><ul><li><strong>Manage AI providers in SQL</strong>: model services are managed like database objects, so switching models or rotating an API key does not touch application SQL. Use <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>, <code>SHOW</code>, <code>DESC</code>, and <code>SET DEFAULT</code> to manage chat, embedding, and other types of model services. The endpoint, model, and API key are configured once. API keys are masked in <code>SHOW</code> and <code>DESC</code> output and in audit logs.</li><li><strong>Ready-to-use AI functions</strong>: without writing Python or exporting data, analysts can run sentiment analysis, classification, information extraction, summarization, translation, and redaction on text in SQL, and then join, aggregate, and report on the results alongside other columns. Classifying support tickets, analyzing product reviews, or extracting fields from contracts and logs each takes one SQL statement. The functions include the general-purpose <code>ai_complete</code> (text generation) and <code>ai_embed</code> (embeddings), and task-specific functions such as <code>ai_sentiment</code>, <code>ai_classify</code>, <code>ai_extract</code>, <code>ai_summarize</code>, <code>ai_translate</code>, <code>ai_filter</code>, and <code>ai_redact</code>.</li><li><strong>Multimodal input</strong>: unstructured data in the data lake, such as images, can go straight to a model. A new read-only <code>FILE</code> type is added. <code>BLOB</code> columns in Paimon tables are read as <code>FILE</code> and can be passed directly to <code>ai_complete</code>, and to <code>ai_embed</code> starting with 4.2.1.</li><li><strong>Images as model input (4.2.1 and later)</strong>: multimodal analysis such as recognizing product images or searching by image can be done in SQL. <code>to_file</code> wraps an image in object storage as a <code>FILE</code> value, which <code>ai_complete</code> can answer questions about with a prompt and <code>ai_embed</code> can turn into a vector. <code>get_presigned_url</code> and <code>get_presigned_file</code> generate time-limited presigned URLs for files in S3-compatible object storage, so the model service reads the file without an access key and your storage credentials stay with you. AI providers also add <code>dashscope</code>, the native protocol of Alibaba Cloud Model Studio, which <code>ai_embed</code> requires for image input.</li><li><strong>Built for production</strong>: AI calls are governed, observable, and cost-aware. AI functions and AI providers each have their own privileges, so administrators decide who can call which model. Query profiles and audit logs record call counts, latency, errors, and token usage, for troubleshooting and cost accounting. The optimizer pushes Top-N below AI functions, so for typical <code>ORDER BY ... LIMIT</code> queries the model is called only on the candidate rows, not on the whole table.</li></ul><p>For example, to label product reviews with a sentiment and a topic:</p><pre><code class="language-sql">-- Register a chat provider and make it the defaultCREATEAIPROVIDER my_chat TYPE chat
+PROPERTIES (
+    &quot;endpoint&quot; = &quot;https://&lt;your-endpoint&gt;/v1/chat/completions&quot;,
+    &quot;model&quot;    = &quot;&lt;model_name&gt;&quot;,
+    &quot;api_key&quot;  = &quot;&lt;api_key&gt;&quot;
+);
+SET my_chat ASDEFAULTAIPROVIDER;
+
+-- Call the model in a query-- ai_classify returns JSON, e.g. {&quot;labels&quot;:[&quot;shipping&quot;]}SELECT review_id,
+       ai_sentiment(content) AS sentiment,
+       ai_classify(content, [&#x27;shipping&#x27;, &#x27;quality&#x27;, &#x27;after-sales&#x27;]) AS topic
+FROM product_reviews
+LIMIT 100;</code></pre><p><strong>Special thanks</strong>: @mofansjk, @Smith-Cruise</p><h2 class="cb-heading" id="article-section-3" data-article-heading>3. Vector search: now in shared-data clusters</h2><p>Starting with 4.2, shared-data clusters support vector indexes. Combined with <code>ai_embed</code> from the previous section, generating vectors, building indexes, searching with filters, and hybrid search with full-text inverted indexes all happen inside StarRocks, which suits RAG, semantic search, and similarity recommendations. Vector indexes and full-text inverted indexes are currently in Beta. In 4.2.0, creating a full-text inverted index also requires the FE configuration item <code>enable_experimental_gin</code>.</p><p>Vector search therefore no longer needs a system of its own. Vectors live in the same table as business data, so there is no second copy to synchronize and no second set of permissions to manage, and one SQL statement handles filtering and similarity search together.</p><p><strong>Hybrid search is the scenario that stands out most.</strong> Vector search understands meaning, but it tends to miss content that must match character for character, such as order numbers, model numbers, and error codes. Keyword search matches exactly, but it cannot recognize the same idea expressed in different words. Support knowledge bases, e-commerce search, and enterprise RAG usually need both. The built-in full-text inverted index in StarRocks also supports shared-data clusters, so one table can carry both an inverted index and a vector index. One SQL statement filters precisely by keyword, ranks by vector similarity, and adds business conditions such as tenant and time. Applications no longer query a search engine and a vector database separately and merge the results themselves.</p><ul><li><strong>Vector indexes in shared-data clusters</strong>: if you already run shared-data, you do not need a separate vector database for vector search. Vectors and business data sit in the same table and are queried with the same SQL, with no synchronization between two systems. Indexes can be built synchronously or asynchronously: a synchronous build finishes during the write, and an asynchronous build runs in the background after the write, with queries falling back to brute-force search until it completes.</li><li><strong>Filtered search</strong>: real vector searches almost always carry conditions, such as finding similar items within one category, one time range, or one tenant. 4.2 supports filtering before the search (pre-filter). Approximate search also works when a condition cannot be pushed down to the index.</li><li><strong>Hybrid search with full-text inverted indexes</strong>: exact keyword matches and semantic matches from vector search work together in one query. One table can carry both an inverted index and a vector index, and one SQL statement can filter by keyword with <code>MATCH</code> and then rank by vector similarity.</li><li><strong>HNSW quantization and tuning</strong>: the same memory holds more vectors, which lowers the cost of large-scale vector search. HNSW indexes support SQ4, SQ8, and PQ quantization, which lowers index memory usage. Adaptive <code>ef_search</code> reduces manual tuning. Inner product is added as a distance metric, which fits more embedding models.</li><li><strong>Performance and observability</strong>: search is faster for online serving, and problems are easier to diagnose. HNSW queries support global late materialization and read the other columns only for the rows finally returned. A new vector index cache supports TTL eviction and asynchronous loading, which avoids loading an index repeatedly. Prepared statements can pass the query vector with <code>CAST(? AS ARRAY&lt;FLOAT&gt;)</code>, which suits high-concurrency application calls. Query profiles show vector index statistics.</li></ul><p><strong>Special thanks</strong>: @sevev, @srlch</p><h2 class="cb-heading" id="article-section-4" data-article-heading>4. Geospatial analytics: native GEOMETRY and GEOGRAPHY types</h2><p>Logistics, ride-hailing, local services, and IoT tracking all produce large amounts of location data. 4.2 adds native geospatial types and a full set of spatial functions, so StarRocks can run spatial analysis directly.</p><ul><li><strong>Native types</strong>: geospatial data already in the data lake can be analyzed in StarRocks without first converting it to strings or splitting it into latitude and longitude columns. The new <code>GEOMETRY</code> and <code>GEOGRAPHY</code> types query geospatial columns in Iceberg v3 tables (Parquet format) directly, including fields nested in ARRAY, MAP, and STRUCT. Conversion between SRID 4326 and 3857 makes it easy to move between latitude-longitude coordinates and map projections.</li><li><strong>Spatial functions</strong>: common spatial analysis is done in SQL, such as which orders fall inside a delivery zone, how many users are within a given distance of a store, or how much two regions overlap, without exporting data to a dedicated GIS system. The functions cover WKT and WKB construction and output; containment predicates such as <code>ST_Contains</code>, <code>ST_Within</code>, <code>ST_Covers</code>, and <code>ST_CoveredBy</code>; distance predicates; measurements such as area and length; polygon overlay operations such as <code>ST_Intersection</code>; <code>ST_Buffer</code> and <code>ST_SimplifyPreserveTopology</code>; and the window function <code>ST_CoverageSimplify</code>.</li><li><strong>H3 functions</strong>: aggregate large numbers of location points onto the H3 hexagonal grid for heat maps, supply-and-demand distribution, and regional statistics. This suits businesses that operate by area, such as ride-hailing and food delivery.</li></ul><p><strong>Preview</strong>: support for GEO columns in native StarRocks tables is in development. <code>GEOMETRY</code> and <code>GEOGRAPHY</code> columns will be stored in StarRocks tables directly, with no dependence on Iceberg. The storage-layer changes are already being merged, and the capability will first ship as an experimental feature in a later 4.2 release.</p><p><strong>Special thanks</strong>: @viktorgo86, @trueeyu</p><h2 class="cb-heading" id="article-section-5" data-article-heading>5. Lakehouse: UPDATE and MERGE INTO on Iceberg, faster Paimon reads, and Paimon writes</h2><h3 class="cb-heading" id="article-section-6" data-article-heading>Iceberg: UPDATE and MERGE INTO</h3><p>4.1 added DELETE on Iceberg tables. 4.2 adds UPDATE and MERGE INTO, and all three DML statements also work on Iceberg branches. Correcting data or merging CDC changes into a data lake table takes one SQL statement in StarRocks, with no separate Spark job.</p><p>UPDATE and MERGE INTO write in merge-on-read mode: position delete files and new data files are committed atomically in the same Iceberg snapshot. The example below merges a change table into a target table and handles deletes, updates, and inserts by the <code>op</code> column:</p><pre><code class="language-sql">MERGEINTO iceberg_catalog.db.customers AS t
+USING iceberg_catalog.db.customer_changes AS s
+ON t.id = s.id
+WHENMATCHEDAND s.op = &#x27;DELETE&#x27;THENDELETEWHENMATCHEDAND s.op = &#x27;UPDATE&#x27;THENUPDATESET name = s.name, level = s.level
+WHENNOTMATCHEDAND s.op &lt;&gt; &#x27;DELETE&#x27;THENINSERT (id, name, level) VALUES (s.id, s.name, s.level);</code></pre><p>Usage note: UPDATE and MERGE INTO currently support Iceberg tables with format-version 2 in Parquet format.</p><h3 class="cb-heading" id="article-section-7" data-article-heading>Iceberg: metadata tables, table maintenance, and VARIANT</h3><ul><li><strong>Metadata tables</strong>: when you need to find out why a table got slower or which files a write changed, you can query it in SQL instead of turning to Spark or the Iceberg command-line tools. The new <code>$properties</code>, <code>$entries</code>, and all-snapshots metadata tables show table properties and file-level changes.</li><li><strong>Table maintenance</strong>: table structure and partitioning can follow the business. <code>ALTER TABLE ... REPLACE PARTITION COLUMN</code> changes a partitioning scheme that no longer fits. Iceberg v3 tables can add a <code>NOT NULL</code> column with a default value, with no backfill of historical data. The new <code>add_equality_delete_files</code> procedure attaches equality delete files produced by other tools to a table. The Iceberg library is upgraded to 1.11.0.</li><li><strong>Shredded VARIANT</strong>: JSON-like semi-structured data stored in Iceberg gets close to columnar query performance. 4.1 supported the Iceberg v3 VARIANT type. 4.2 goes further and reads shredded VARIANT in Parquet, with typed-path reads, subfield pruning, and predicate pushdown based on shredded column statistics.</li><li><strong>New in 4.2.1</strong>: reading and writing Iceberg tables with format-version 4, keeping pace with the new Iceberg specification. Two new procedures, <code>rollback_to_timestamp</code> and <code>set_current_snapshot</code>, restore a table to a given point in time or snapshot in SQL after a bad write or a data error. The Iceberg library is upgraded to 1.12.0.</li></ul><h3 class="cb-heading" id="article-section-8" data-article-heading>Paimon and Fluss</h3><ul><li><strong>Native Paimon reader</strong>: queries on primary key tables no longer have to go through JNI to a Java reader, so they are faster and use fewer resources. 4.2 adds a native C++ reader for Paimon (paimon-cpp). In the default <code>AUTO</code> mode, append-only tables can be read as raw data files and keep using StarRocks’s own Parquet and ORC readers. Splits that cannot be read as raw files, such as uncompacted data in primary key tables, switch to paimon-cpp, and only splits that paimon-cpp cannot handle fall back to the JNI reader. No configuration change is needed. 4.2 also reads the Paimon VARIANT type, except in uncompacted primary key data. Deletion vector v2 and <code>TRUNCATE</code> are supported as well, and the Paimon library is upgraded to 2.0.0. Paimon catalogs are currently in Beta.</li><li><strong>Paimon writes (4.2.1 and later)</strong>: StarRocks can write to Paimon as well as query it. Cleaned and transformed results are written back to the data lake in SQL. Creating tables, writing, and querying all happen in StarRocks, and batch writes no longer need Spark or Flink. You can create and drop databases and tables in a Paimon catalog and write data with <code>INSERT INTO</code>, <code>INSERT OVERWRITE</code> (including partition overwrite), and <code>CREATE TABLE AS SELECT</code>. Writes to primary key tables require a fixed bucket count and the <code>deduplicate</code> merge engine. <code>DELETE</code> and <code>UPDATE</code> will follow in an upcoming patch release.</li><li><strong>Paimon Global Index (4.2.1 and later)</strong>: efficient point lookups come to Paimon tables. 4.2.1 supports BTREE global indexes on data evolution tables, which speed up point lookups and highly selective filters. ANN vector indexes, for vector search directly on Paimon tables, will follow in an upcoming patch release. A query uses the global index to locate matching rows instead of scanning many files. When the index cannot be used, the query falls back to a normal scan, and <code>EXPLAIN</code> shows whether the global index was used.</li><li><strong>Apache Fluss catalog</strong>: data in Fluss, a real-time streaming storage system, can be analyzed in SQL directly, which lowers the barrier to working with streaming data. The Fluss catalog reads Apache Fluss tables, currently those with <code>table.datalake.enabled</code> turned on and Paimon as the data lake storage. This feature is experimental.</li></ul><p><strong>Primary key table read performance</strong>: in a read-only test on the TPC-H SF300 lineitem primary key table (1.8 billion rows), paimon-cpp finished nine queries in 408.1 seconds in total and the JNI reader took 1942.3 seconds, a speedup of about 4.8x. Speedups on individual queries ranged from 3.2x to 6.6x. One reason is that the JNI reader spends much of its time waiting for data: in the test, on average only 11 of 32 cores were busy with JNI, against 27 with paimon-cpp.</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>Query (columns read)</th><th>paimon-cpp (s)</th><th>JNI (s)</th><th>Speedup</th></tr><tr><td>count(*)</td><td>30.8</td><td>127.2</td><td>4.1x</td></tr><tr><td>1 int column</td><td>29.4</td><td>97.1</td><td>3.3x</td></tr><tr><td>1 decimal column</td><td>31.2</td><td>111.2</td><td>3.6x</td></tr><tr><td>2 date columns</td><td>33.1</td><td>147.8</td><td>4.5x</td></tr><tr><td>2 dictionary-encoded string columns</td><td>39.2</td><td>125.0</td><td>3.2x</td></tr><tr><td>1 long string column</td><td>41.4</td><td>225.5</td><td>5.4x</td></tr><tr><td>4 numeric columns</td><td>41.1</td><td>173.4</td><td>4.2x</td></tr><tr><td>All 16 columns</td><td>107.9</td><td>577.5</td><td>5.4x</td></tr><tr><td>5 columns after filtering out 99% of rows</td><td>53.9</td><td>357.4</td><td>6.6x</td></tr><tr><td>Total</td><td>408.1</td><td>1942.3</td><td>4.8x</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>Test environment: a 32-core, 64 GB container with a 32 GB BE memory limit. TPC-H SF300 data stored in object storage. Data cache off. The median of three runs is reported for each query.</p><p><strong>Special thanks</strong>:</p><ul><li>Iceberg: @GavinMar, @dirtysalt, @HangyuanLiu, @osscm, @mixermt, @super-annie</li><li>Paimon and Fluss: @Smith-Cruise, @Joob1n, @duanyyyyyyy, @bryndenzh, @wxl24life, @dontknow9179, @vbabenkoru, @839224346</li></ul><h2 class="cb-heading" id="article-section-9" data-article-heading>6. More improvements</h2><p>Beyond the five highlights, 4.2 also improves the query engine, loading, SQL, and operations:</p><ul><li><strong>Query engine</strong>: with no SQL changes, queries with LIMIT, joins on skewed data, and complex reports run faster and more steadily. Global late materialization is on by default and fetches the remaining columns only for rows that survive filtering and sorting. Runtime filters are merged and delivered by multiple threads and can be pushed sideways, and a global runtime filter that would otherwise be lost degrades to pass-all, so scans do not keep waiting for it. One join can handle NULL skew and most-common-value (MCV) skew at the same time. <code>ROLLUP</code> is computed with cascading aggregation. Cardinality estimation is more accurate, which gives better plans. NEON and other instruction-set optimizations improve performance on ARM64.</li><li><strong>Loading and storage</strong>: more data can be loaded directly, load errors are easier to track down, and storage is smaller. Stream Load supports Apache Arrow, so Arrow data in Python and other applications loads without conversion to CSV or JSON. Debezium JSON can be loaded, which simplifies CDC ingestion, and so can compressed JSON files. Rejected rows can be written to a system table (with the BE configuration item <code>enable_rejected_record_sync</code> turned on), so you can query in SQL which rows failed and why. Large string columns and JSON columns support ZSTD compression with a shared dictionary, which saves storage.</li><li><strong>SQL syntax and functions</strong>: SQL is more convenient to write, and less needs to change when you migrate from other databases. 4.2 supports <code>GROUP BY ALL</code>, the PostgreSQL-style <code>::</code> cast, <code>STRING_AGG</code>, <code>RANGE</code> window frames with offsets, and named arguments for functions. New functions include <code>min_n</code>, <code>max_n</code>, <code>regexp_position</code>, the Apache DataSketches Theta Sketch functions (for approximate distinct counts and intersections across dimensions), and <code>http_request</code>, which sends HTTP requests from SQL. 4.2.1 adds the array higher-order function <code>none_match</code>.</li><li><strong>Materialized views</strong>: it is easier to find out why a materialized view was not refreshed or became inactive, and to avoid it. <code>EXPLAIN REFRESH</code> explains why no refresh plan was generated. An <code>OPTIMIZE</code> on the base table that only changes bucketing no longer inactivates its materialized views.</li><li><strong>Operations and security</strong>: backup, upgrade, resource isolation, and authentication take less effort. <code>BACKUP</code> supports <code>ttl</code>, so expired snapshots are cleaned up automatically, and <code>DROP SNAPSHOT</code> is added. In shared-nothing clusters, <code>ALTER SYSTEM TRANSFER LEADER</code> transfers FE leadership in place, which smooths FE upgrades and maintenance. With group-level query queues enabled and query queue v2 turned off, a resource group can stop admitting its queued queries once its memory usage reaches a set percentage, so large queries do not crowd out memory. The MySQL compression protocol speeds up large result sets over the network. FE and BE can be packaged as .deb for easier deployment on Ubuntu and Debian. Security integrations can read user groups from token claims, so privileges follow the enterprise identity system. Starting with 4.2.1, audit logs record read statistics for each scan, which makes heavy queries easier to locate; LDAP and JWT security integrations can sit in the same <code>authentication_chain</code>, so both sign-in methods work together (partially supported over the MySQL protocol); and the JWT <code>principal_field</code> supports nested claims.</li></ul><h2 class="cb-heading" id="article-section-10" data-article-heading>Acknowledgements</h2><p>From 4.1.0 to 4.2.0, 210 developers contributed 4,383 commits to the StarRocks community. Thank you to every contributor. (In alphabetical order.)</p><p>@2k124 @839224346 @a2l007 @acktsap @adios666 @admaing @aghamoh @aholowko @airene @albericliu0 @alvin-celerdata @alvin-phoenix-ai @aman-malviya @AmirNasCelerData @andyziye @AOKI123 @arin-mirza @arun-krishnan-1996 @arvindKandpal-ksolves @aurafin @avalon5666 @banmoy @beauuu-0826 @before-sunrise @behcetm @beinan @bingbingtong @brent-statsig @bryndenzh @cambyzju @carc-prathyush-shankar @cccaarr @chewbum @chris-celerdata @creatstar @crossoverJie @damienhostin @DanRoscigno @dirtysalt @dolfinus @dontknow9179 @duanyyyyyyy @earlbread @EdwardArchive @eshishki @EsoragotoSpirit @eubnara @fanglu-phoenix @farhad-celo @felix-gillich @FLAYhhh @fresh-borzoni @GavinMar @gengjun-git @geoheil @gfviegas @ghanwatsachin-svg @graysonzeng @gregjoiner-spec @gui13 @Guosmilesmile @HangyuanLiu @happycastle114 @henriqueng @hgupta-roblox @honma89 @huailiu1122 @hyper-ff @iatman @igor-raits @infowolfe @j1wonpark @JackWangCS @JacobZheng0927 @jaogoy @jasonqu1 @jasonqucode @jayakasadev @jelmerk @jenwitteng @jimmystewpot @jkim650 @jlon @Joob1n @jxWho @kaijianding @kaisenkang @kangkaisen @KarolGongolaCledar @kateshaowanjou @kaya-abdullah @kc-phxai @kevincai @kobihikri @krokayman @kyle-goodale-klaviyo @levin-kitty @limc5462 @linjiayu1025-collab @LiShuMing @liuhao0606 @liuzhao-lz @llphxd @love-star @luohaha @lxynov @martinr0x @MatthewH00 @meegoo @mervinsr @mesut-doner @metegenez @mindspank @miomiocat @mixermt @mofansjk @moweonlee @mukmookk @murphyatwork @neerav-sharma @njordan-hue @nshangyiming @nshangyimingCD @okayhooni @OliLay @osscm @panjwanirahul @PavitBath @permitroot @petrikoro @petrizhang @pushpavanthar @qihuajun @rad-pat @RatulDawar @remychantenay @rickxz @robd003 @rohitrs1983 @ronjay1827 @s4ch1n @satanson @save-my-heart @sd4324530 @Seaven @seokyun-ha-toss @sevev @sfwang218 @shivkhaira @shyundev @silverbullet233 @singer-bin @siqi-celonis @skaushik15 @smartlxh @Smith-Cruise @snobbydragon @sopel39 @spaces-X @srihithg @srlch @starrocks-xupeng @stdpain @stephen-shelby @sunghj1118 @super-annie @thethow @tim-dev-cel @tonywasson @tracymacding @trueeyu @TsukiokaKogane @vaibhav8a @vbabenkoru @vectorsss @vedantpuri @vijayshekhawat7 @vikaskurapati @viktorgo86 @wangruin @wangsimo0 @wangyang377 @wanpengfei-git @WeberNick @wenjun7j @wuwenchi @wuxueyang96 @wuyanxing @wxl24life @wyb @xhumanoid @xiangguangyxg @xiangran0327 @xiaoxiaobinin @xidlts @yakirgb @yanghy233 @ycra-dev @yingtingdong @yongbingwang @Youngwb @yushesp @zenoyang @zhan7236 @zhangheihei @zhangyaqi1989 @zhangyifan27 @zhaohehuhu @ZiheLiu @zyl891229</p><h2 class="cb-heading" id="article-section-11" data-article-heading>Closing</h2><p>The five highlights of StarRocks 4.2 answer the changes that AI brings to both ends of data analytics.</p><p>At the engine end, StarRocks can now call models, search vectors, and analyze locations, and it manages data distribution on its own. Text, vectors, locations, and business data are analyzed together in one SQL statement.</p><p>At the data lake end, StarRocks goes beyond querying to reading, changing, and writing. Iceberg tables take UPDATE and MERGE INTO directly, reads on Paimon primary key tables are about 4.8x as fast as with the JNI reader in our TPC-H SF300 test, and shredded VARIANT makes semi-structured data in the data lake more efficient to query.</p><p>Together, the two ends serve the goal the 4.x series has held from the start: getting the lakehouse ready for AI. Data stays in the data lake. Analytics, retrieval, and model calls run in one engine. People and agents share one entry point.</p><p>Upcoming patch releases will keep moving at both ends. On the engine side, GEO columns in native StarRocks tables. On the data lake side, UPDATE and DELETE on Paimon tables, and Paimon ANN vector indexes.</p><p>Upgrade to StarRocks 4.2 and tell us what you think in the community.</p><ul><li><a href="https://docs.starrocks.io/docs/release_notes/release-4.2/" target="_blank" rel="noopener noreferrer nofollow">Release notes</a></li><li><a href="https://www.starrocks.io/download/community/index.html" target="_blank" rel="noopener noreferrer nofollow">Download</a></li><li><a href="https://github.com/StarRocks/starrocks" target="_blank" rel="noopener noreferrer nofollow">GitHub</a></li></ul><p><strong>Want StarRocks without running it yourself?</strong> PhoenixAI offers a managed service from the original creators of StarRocks. <a href="https://cloud.celerdata.com/login?utm_source=starrocks&amp;utm_medium=website&amp;utm_campaign=FY26_PHX_CAMPAIGN_Web_Digital&amp;utm_content=starrocks-4-2-blog-cta" target="_blank" rel="noopener noreferrer nofollow">Start a free trial →</a></p></div>
+  <div class="content-footer"><div class="disclaimer">当前直接显示英文原文，未进行 AI 摘写或重组</div><a class="original-footer-link" href="https://www.starrocks.io/blog/starrocks-4.2-now-available.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="StarRocks Blog"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+</section>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><a class="chip" href="../topics/platform-ai.html">平台AI化</a><span class="vtag">StarRocks</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="ad8a4a76a1c3" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;,&quot;平台AI化&quot;],&quot;vendors&quot;:[&quot;StarRocks&quot;],&quot;source&quot;:&quot;StarRocks Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/c5aa24c377f1.html"><span class="n">›</span><span class="related-title">京东用 Apache Doris 统一湖仓分析引擎：日均百万级查询、PB级扫描</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/6d5cd61009b4.html"><span class="n">›</span><span class="related-title">Databricks 2026回顾：面向Agent时代的ML生产化</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>11 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">1. Shared-data: create tables without designing buckets</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">2. AI functions: call LLMs directly in SQL</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">3. Vector search: now in shared-data clusters</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">4. Geospatial analytics: native GEOMETRY and GEOGRAPHY types</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">5. Lakehouse: UPDATE and MERGE INTO on Iceberg, faster Paimon reads, and Paimon writes</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">Iceberg: UPDATE and MERGE INTO</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Iceberg: metadata tables, table maintenance, and VARIANT</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">Paimon and Fluss</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">6. More improvements</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">Acknowledgements</a></li><li class="toc-level-2"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">Closing</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../sources.html">信源与更新</a><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../weekly.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span>每周简报</span></a><a class="more-link" href="../topics.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span>主题</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../sources.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span><span>信源</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
+      if(!sourceIsHome||window.history.length<=1) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"StarRocks 4.2 发布：面向AI时代的湖仓分析引擎","summary":"StarRocks 4.2 正式发布，共享数据集群默认采用范围分布（range distribution），建表无需手动设计分桶；新增在 SQL 中管理和调用 LLM 的 AI 函数，并在共享数据集群中支持向量检索。湖仓能力方面，Iceberg 支持 UPDATE 与 MERGE INTO，Paimon 引入原生 C++ reader 并计划在 4.2.1 支持写入。此外新增原生地理空间类型与函数，可直接分析数据湖中的位置数据。","reason":"把分桶决策交给引擎（range distribution 默认化）与在 SQL 层直接调用 LLM、做向量检索，说明分析引擎正为 AI Agent 与湖仓写入场景重做接口；对自建查询引擎的团队，Iceberg UPDATE/MERGE 和 Paimon C++ reader 是评估湖仓改造时最值得核对的实测项。","topic":"湖仓","heat":63,"source":"StarRocks Blog","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/ad8a4a76a1c3.html","qr":"../qr/ad8a4a76a1c3.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

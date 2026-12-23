@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-DneREnGxPiebiCQIQCSxz+/RPBKwD4p/F+b4zSrzkYI=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-dJA7qnPJ/tD+/X1PxAghNvJ5DWKDchB8cYqeQ47qjrs='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-DneREnGxPiebiCQIQCSxz+/RPBKwD4p/F+b4zSrzkYI=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-ZaKuvMZF6OwTHPJOh62lfolaudCpFJF+j3MYlE5WskY='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ClickHouse托管Postgres的严格overcommit：Ruby升级踩坑与修复 · DataHot</title>
@@ -184,7 +184,7 @@
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"ClickHouse托管Postgres的严格overcommit：Ruby升级踩坑与修复","summary":"ClickHouse Managed Postgres启用vm.overcommit_memory=2严格内存overcommit，使超额分配只让单条查询失败而非杀掉后端；但同一VM上所有进程共享commit limit。Ubuntu 22.04升至26.04后Ruby从3.0.2升到3.3.8，启动峰值虚拟内存从77MB暴涨到472MB（驻留内存均为约11MB），其中一次384MiB可写私有mmap被全额计入commit，导致pg_stat_ch导出器和Ruby的分配被内核拒绝，指标采集中断15分钟。文中记录了MALLOC_ARENA_MAX=1/2无效、换jemalloc反而涨到480MiB等尝试。","reason":"揭示了严格overcommit的隐性代价：commit limit按虚拟地址空间而非驻留内存计费，一个384MiB的mmap就足以让采集进程启动失败，即便物理内存充足；排查手段（ruby -e 1对比、strace追mmap）可直接复用。","topic":"平台AI化","heat":71,"source":"ClickHouse Blog","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/bb93e6514a64.html","qr":"../qr/bb93e6514a64.png"};
+var SH_EV = {"title":"ClickHouse托管Postgres的严格overcommit：Ruby升级踩坑与修复","summary":"ClickHouse Managed Postgres启用vm.overcommit_memory=2严格内存overcommit，使超额分配只让单条查询失败而非杀掉后端；但同一VM上所有进程共享commit limit。Ubuntu 22.04升至26.04后Ruby从3.0.2升到3.3.8，启动峰值虚拟内存从77MB暴涨到472MB（驻留内存均为约11MB），其中一次384MiB可写私有mmap被全额计入commit，导致pg_stat_ch导出器和Ruby的分配被内核拒绝，指标采集中断15分钟。文中记录了MALLOC_ARENA_MAX=1/2无效、换jemalloc反而涨到480MiB等尝试。","reason":"揭示了严格overcommit的隐性代价：commit limit按虚拟地址空间而非驻留内存计费，一个384MiB的mmap就足以让采集进程启动失败，即便物理内存充足；排查手段（ruby -e 1对比、strace追mmap）可直接复用。","topic":"平台AI化","heat":68,"source":"ClickHouse Blog","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/bb93e6514a64.html","qr":"../qr/bb93e6514a64.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

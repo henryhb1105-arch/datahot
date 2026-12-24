@@ -1,17 +1,17 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-23T14:05:43.250376+00:00
+- 生成时间：2026-12-24T14:07:43.141243+00:00
 - 本轮原始发现：23
-- 未收录文章候选：44
-- 新信源候选：122
+- 未收录文章候选：43
+- 新信源候选：123
 - 已收录链接去重：1
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
-- accepted_link_graph: ok · 21 条
+- hn_official: ok · 1 条
+- accepted_link_graph: ok · 22 条
 
 ## 优先检查的新信源
 
@@ -25,20 +25,19 @@
 - **4906807.fs1.hubspotusercontent-na1.net** · PROBATION · 1 篇 · accepted_link_graph
 - **www.deloitte.com** · PROBATION · 1 篇 · accepted_link_graph
 - **www.vldb.org** · PROBATION · 1 篇 · accepted_link_graph
-- **betterdatacenterproject.com** · PROBATION · 1 篇 · hn
-- **openrouter.ai** · PROBATION · 1 篇 · hn
 - **progrium.github.io** · PROBATION · 1 篇 · hn
 - **fosscomics.com** · PROBATION · 1 篇 · hn
 - **careersatdoordash.com** · PROBATION · 1 篇 · accepted_link_graph
+- **www.expressvpn.com** · PROBATION · 1 篇 · hn
+- **techcommunity.microsoft.com** · PROBATION · 1 篇 · accepted_link_graph
 
 ## 现有信源健康提醒
 
-- **Visier Blog** · DEGRADED · 连续失败 142 次
-- **极客公园** · DEGRADED · 连续失败 19 次
+- **Visier Blog** · DEGRADED · 连续失败 145 次
+- **极客公园** · DEGRADED · 连续失败 22 次
 
 ## 优先检查的文章
 
-- [87% of the Anthropic power will come from gas and 11% from coal in 2028](https://betterdatacenterproject.com/2026/11/16/how-ai-is-powered-a-breakdown-of-byop-and-grid-power) · hn
 - [Forms at U.S. banks sending hashed data, including SSNs, to X or Reddit](https://www.melurna.com/research/psa-online-forms-can-collect-your-data-even-if-you-never-hit-submit) · hn
 - [Claude Opus 5.6 requires data retention by default](https://claude.com/changelog/claude-opus-5-6-data-retention) · hn
 - [Nvidia partners with SpaceX to launch datacenters into space](https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880) · hn
@@ -47,7 +46,6 @@
 - [ATProto's private data protocol is now in beta](https://atproto.com/blog/the-spaces-public-beta-is-now-live) · hn
 - [Nearly 2B credentials exposed in a publicly accessible database](https://www.expressvpn.com/research/2billion-credentials-exposed) · hn
 - [Minipg: PostgreSQL as a Single Executable](https://progrium.github.io/minipg) · hn
-- [Data Processing Incidents on Inference Providers](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers) · hn
 - [Lions' Commentary on Unix: Why It Was Secretly Copied for 20 Years](https://fosscomics.com/posts/17.%20Lions%27%20Commentary%20on%20Unix) · hn
 - [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [Luxir: Open-source, Full-text, vector and faceted search with analytics engine](https://luxir.org/) · hn
@@ -58,3 +56,5 @@
 - [Loading the Dice in SQLite](https://philipotoole.com/loading-the-dice-in-sqlite) · hn
 - [A map of almost 40k places in the US that have been renamed](https://www.beautifulpublicdata.com/places-renamed) · hn
 - [www.snowflake.com](https://www.snowflake.com/content/dam/snowflake-site/developers/blog/streamlit-chart-agents-data-viz/chartify_tool_calls.png?v=1da9b696) · accepted_link_graph
+- [www.snowflake.com](https://www.snowflake.com/en/blog/apache-ossie-open-semantic-interchange-incubator) · accepted_link_graph
+- [www.infoq.com](https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed) · accepted_link_graph

@@ -58,8 +58,8 @@ class ResourceTests(unittest.TestCase):
 
     def test_unloaded_wait_rechecks_startup_and_never_waits_through_warning(self):
         import tts_generate as generation
-        headroom = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 5*resources.GIB})
-        warning = resources.ResourceDeferred('memory_pressure', {'pressure': 2})
+        headroom = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 3*resources.GIB})
+        warning = resources.ResourceDeferred('memory_pressure', {'pressure': 2, 'available_bytes': 4*resources.GIB})
         with patch.object(generation.time, 'sleep') as sleep, \
                 patch.object(resources.ResourceGuard, 'check', side_effect=[headroom, None, warning]) as check:
             guard = resources.ResourceGuard([], Path('unused'))
@@ -71,7 +71,7 @@ class ResourceTests(unittest.TestCase):
 
     def test_unloaded_grace_is_bounded_by_recovery_and_job_budget(self):
         import tts_generate as generation
-        short = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 7*resources.GIB})
+        short = resources.ResourceDeferred('memory_headroom', {**healthy(), 'available_bytes': 3*resources.GIB})
         for deadline, expected in ((600, 24), (170, 4)):
             clock = [0]
             def advance(delay):
@@ -84,14 +84,22 @@ class ResourceTests(unittest.TestCase):
                 self.assertEqual(sleep.call_count, expected)
 
     def test_admission_thresholds_and_invalid_readings_fail_closed(self):
-        for startup, memory, disk in [(True,8,8),(False,3,4)]:
-            value={**healthy(),'available_bytes':memory*resources.GIB,'disk_free_bytes':disk*resources.GIB}
-            self.assertIsNone(resources.reason_for(value,startup))
-            self.assertEqual(resources.reason_for({**value,'available_bytes':memory*resources.GIB-1},startup),'memory_headroom')
-            self.assertEqual(resources.reason_for({**value,'disk_free_bytes':disk*resources.GIB-1},startup),'disk_headroom')
-        for pressure in [2,4]:
-            self.assertEqual(resources.reason_for({**healthy(),'pressure':pressure}),'memory_pressure')
-        self.assertEqual(resources.reason_for({**healthy(),'tts_rss_bytes':7*resources.GIB}),'tts_rss_budget')
+        for startup, memory, disk in [(True, resources.START_MEMORY, 8), (False, resources.RUN_MEMORY, 4)]:
+            value = {**healthy(), 'available_bytes': memory, 'disk_free_bytes': disk * resources.GIB}
+            self.assertIsNone(resources.reason_for(value, startup))
+            self.assertEqual(resources.reason_for({**value, 'available_bytes': memory - 1}, startup), 'memory_headroom')
+            self.assertEqual(resources.reason_for({**value, 'disk_free_bytes': disk * resources.GIB - 1}, startup), 'disk_headroom')
+        # Critical pressure (4) always defers regardless of available memory.
+        for startup in (True, False):
+            self.assertEqual(resources.reason_for({**healthy(), 'pressure': 4}, startup), 'memory_pressure')
+        # Warning pressure (2) defers below warn floors (5 GiB start / 3 GiB run), admits above.
+        for startup, warn_floor in [(True, resources.WARN_START_MEMORY), (False, resources.WARN_RUN_MEMORY)]:
+            self.assertIsNone(resources.reason_for({**healthy(), 'pressure': 2, 'available_bytes': warn_floor}, startup))
+            self.assertEqual(
+                resources.reason_for({**healthy(), 'pressure': 2, 'available_bytes': warn_floor - 1}, startup),
+                'memory_pressure',
+            )
+        self.assertEqual(resources.reason_for({**healthy(), 'tts_rss_bytes': resources.MAX_RSS}), 'tts_rss_budget')
         for invalid in [{},{'probe_error':True},{**healthy(),'pressure':9},
                         {**healthy(),'sampled_at':time.time()-10},
                         *[{**healthy(),'available_bytes':number} for number in [None,-1,float('nan'),float('inf'),'10',True]]]:
@@ -106,7 +114,7 @@ class ResourceTests(unittest.TestCase):
             self.assertTrue(resources.snapshot([ROOT]).get('probe_error')) if sys.platform=='darwin' else None
 
     def test_preflight_never_launches_monitor_when_unsafe(self):
-        with tempfile.TemporaryDirectory() as raw, patch.object(resources,'snapshot',return_value={**healthy(),'pressure':2}), patch.object(resources.subprocess,'Popen') as launch:
+        with tempfile.TemporaryDirectory() as raw, patch.object(resources,'snapshot',return_value={**healthy(),'pressure':4}), patch.object(resources.subprocess,'Popen') as launch:
             with self.assertRaises(resources.ResourceDeferred):
                 with resources.ResourceGuard([Path(raw)],Path(raw)/'status.json'):
                     self.fail('unsafe body entered')
@@ -184,7 +192,7 @@ time.sleep(60)
 from pathlib import Path
 sys.path.insert(0,{str(ROOT/'pipeline')!r})
 import tts_resources as r
-raise SystemExit(r.watch({parent.pid},{birth!r},[Path({raw!r})],Path({str(root/'pressure.json')!r}),sampler=lambda _:{{'pressure':2,'available_bytes':10*r.GIB,'disk_free_bytes':10*r.GIB}},interval=.05))
+raise SystemExit(r.watch({parent.pid},{birth!r},[Path({raw!r})],Path({str(root/'pressure.json')!r}),sampler=lambda _:{{'pressure':4,'available_bytes':10*r.GIB,'disk_free_bytes':10*r.GIB}},interval=.05))
 '''
                 started=time.monotonic();watcher=subprocess.Popen([sys.executable,'-I','-S','-c',source])
                 self.assertEqual(watcher.wait(timeout=15),78)

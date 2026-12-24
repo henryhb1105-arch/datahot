@@ -17,11 +17,13 @@ import threading
 import time
 
 GIB = 1024 ** 3
-START_MEMORY = 8 * GIB
-RUN_MEMORY = 3 * GIB
+START_MEMORY = int(4.5 * GIB)
+RUN_MEMORY = int(2.5 * GIB)
+WARN_START_MEMORY = 5 * GIB
+WARN_RUN_MEMORY = 3 * GIB
 START_DISK = 8 * GIB
 RUN_DISK = 4 * GIB
-MAX_RSS = 7 * GIB
+MAX_RSS = 5 * GIB
 INTERVAL = 2.0
 PROBE_TIMEOUT = 1.0
 GRACE_SECONDS = 2.0
@@ -96,8 +98,12 @@ def reason_for(value: dict, startup: bool = False) -> str | None:
             return 'resource_probe_unavailable'
         if 'sampled_at' in value and not 0 <= time.time() - value['sampled_at'] <= 5:
             return 'resource_probe_unavailable'
-        if value['pressure'] != 1:
+        if value['pressure'] == 4:
             return 'memory_pressure'
+        if value['pressure'] == 2:
+            warn_floor = WARN_START_MEMORY if startup else WARN_RUN_MEMORY
+            if value['available_bytes'] < warn_floor:
+                return 'memory_pressure'
         if value['available_bytes'] < (START_MEMORY if startup else RUN_MEMORY):
             return 'memory_headroom'
         if value['disk_free_bytes'] < (START_DISK if startup else RUN_DISK):

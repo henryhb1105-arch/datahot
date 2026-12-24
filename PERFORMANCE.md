@@ -52,7 +52,16 @@ LITE_HOME_ENABLED=false python3 pipeline/build_site.py
 | 音频 `audio/` | 300 MB | 235.7 MB |
 | 媒体缓存 `media/` | 250 MB | 250.0 MB（已顶到上限） |
 
-媒体缓存满额后，更新会按 `cache_total_limit` 停止缓存新图；当日有 1,015 张 figure 因此降级，不再下载到同站缓存。这是待另立任务处理的已知风险。
+媒体缓存满额后，更新会按 `cache_total_limit` 停止缓存新图；当日有 1,015 张 figure 因此降级，不再下载到同站缓存。
+
+### 媒体缓存 WebP 治理与水位淘汰（2026-12-24，#354）
+
+实测 `site/media/` 250.0 MB 中，未转码 `.png` 占 211.35 MB（84.5%），另有 268 个已被正文清洗或重解析淘汰的孤立文件（18.61 MB）。治理策略（不调高 250 MB 硬上限）：
+
+- 新入库 PNG/GIF 光栅图在清洗重编码时自动与 WebP（`quality=84, method=4`）比较体积，更小时存为 WebP；
+- 对存量 `site/media/` 执行安全转码并清理孤立文件（严格跳过 `case_visuals.json` 引用的 4 张局部预览原图），不删除任何现有文章配图；`site/media/` 从 **250.00 MB** 降至 **~77.1 MB**（释放约 **172.9 MB**，-69.1%）；
+- 将 `cache_total_limit` 纳入可重试原因并升级 `MEDIA_CACHE_POLICY_VERSION=source-cdn-v2`，使 11–12 月降级的新文章按时间优先补缓；
+- `run_update.py` 新增超水位安全淘汰（92% 触发、回落至 80%），按最旧非保护事件优先释放，严格保护编辑精选、案例库、设计研究、置顶与近 30 天文章。
 
 ### 详情页共享样式外置
 
@@ -67,4 +76,4 @@ LITE_HOME_ENABLED=false python3 pipeline/build_site.py
 - `SITE_HEADROOM_WARNING_BYTES = 100_000_000`：站点余量低于 100 MB 时写入 `site_headroom_low`；
 - `AUDIO_HEADROOM_WARNING_BYTES = 20_000_000`：音频余量低于 20 MB 时写入 `audio_headroom_low`。
 
-预警写入 `release.json` 的 `capacity.warnings`，并在发布任务 stdout 输出 `::warning title=DataHot 发布容量::...`，不改变退出码和 `should_publish`。超限仍按原逻辑直接阻断发布。按 2026-12-19 实测，站点余量仅约 54 MB，下次发布前即会触发预警；音频余量约 64 MB，仍以增长监控为主，媒体缓存满额问题需另立任务。
+预警写入 `release.json` 的 `capacity.warnings`，并在发布任务 stdout 输出 `::warning title=DataHot 发布容量::...`，不改变退出码和 `should_publish`。超限仍按原逻辑直接阻断发布。按 2026-12-19 实测，站点余量仅约 54 MB；经 `#349`（详情页 CSS 外置）与 `#354`（媒体缓存 WebP 治理与孤立文件清理）后，本地全量构建站点体积降至约 553 MB（余量约 297 MB，0 预警），音频余量约 64 MB 仍以增长监控为主。

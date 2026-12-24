@@ -223,9 +223,11 @@ class ProductionSourceConfigurationTests(unittest.TestCase):
             self.assertTrue(all("/" not in item and ":" not in item for item in source["media_hosts"]))
         self.assertNotIn("media_hosts", self.by_name["人人都是产品经理"])
 
-    def test_visier_uses_bounded_official_rss_for_insight_candidates(self):
+    def test_visier_uses_bounded_official_sitemap_for_insight_candidates(self):
         source = self.by_name["Visier Blog"]
-        self.assertEqual(source["url"], "https://www.visier.com/blog/rss.xml")
+        self.assertEqual(source["kind"], "sitemap")
+        self.assertEqual(source["urls"], ["https://www.visier.com/sitemap.xml"])
+        self.assertEqual(source["url_include"], "/blog/")
         self.assertEqual(source["fetch_interval_hours"], 24)
         self.assertEqual(source["max_candidates_per_run"], 4)
         self.assertIn("insight", source["focus_categories"])

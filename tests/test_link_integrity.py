@@ -132,7 +132,7 @@ class BuildPathRegressionTests(unittest.TestCase):
         self.assertIn("<span>收藏</span>", primary)
         self.assertIn("<span>更多</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
-        for label in ("每周简报", "主题", "完整榜单", "信源", "接入 Agent", "隐私说明"):
+        for label in ("主题", "完整榜单", "信源", "接入 Agent", "隐私说明"):
             self.assertIn(label, markup)
         self.assertNotIn("典藏", markup)
         self.assertNotIn("classics.html", markup)
@@ -160,11 +160,11 @@ class BuildPathRegressionTests(unittest.TestCase):
         primary = sidebar.split('<nav class="sidebar-nav" aria-label="主导航">', 1)[1].split("</nav>", 1)[0]
         tools = sidebar.split('<nav class="sidebar-tools" aria-label="工具">', 1)[1].split("</nav>", 1)[0]
 
-        labels = ("最新", "推荐", "音频", "案例", "周报", "主题", "收藏", "信源")
+        labels = ("最新", "推荐", "音频", "案例", "主题", "收藏", "信源")
         self.assertEqual(primary.count('<a class="mi'), len(labels))
         positions = [primary.index(f">{label}</a>") for label in labels]
         self.assertEqual(positions, sorted(positions))
-        for old_label in ("For Me", "每周简报", "我的收藏", "完整榜单", "典藏", "接入 Agent"):
+        for old_label in ("For Me", "周报", "每周简报", "我的收藏", "完整榜单", "典藏", "接入 Agent"):
             self.assertNotIn(old_label, primary)
         self.assertNotIn("classics.html", primary)
 

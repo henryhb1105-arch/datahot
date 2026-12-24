@@ -15,7 +15,6 @@ PUBLIC_ROOT_PAGES = (
     "cases.html",
     "topics.html",
     "sources.html",
-    "weekly.html",
     "agent.html",
 )
 
@@ -50,16 +49,12 @@ def absolute_public_url(path: str, site_base: str) -> str:
 
 
 def public_sitemap_paths(
-    detail_names=(), topic_names=(), weekly_names=(), *, weekly_enabled=True,
+    detail_names=(), topic_names=(),
 ):
     """Build the canonical allowlist from pages emitted in the current build."""
     paths = list(PUBLIC_ROOT_PAGES)
-    if not weekly_enabled:
-        paths.remove("weekly.html")
     paths.extend(f"e/{Path(name).name}" for name in detail_names)
     paths.extend(f"topics/{Path(name).name}" for name in topic_names)
-    if weekly_enabled:
-        paths.extend(f"weekly/{Path(name).name}" for name in weekly_names)
     return tuple(sorted({_normalize_path(path) for path in paths}, key=lambda value: (value != "", value)))
 
 

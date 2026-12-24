@@ -75,7 +75,7 @@ async function checkFavoriteEditing(browser, base, out, viewport, colorScheme) {
 // actual reading, search, recommendation and saved-state journeys.
 module.exports = async function(browser, base, out) {
   const result = {status:'RUNNING', loads:[], interactions:[]};
-  const routes = ['index.html','hot.html','for-me.html','cases.html','weekly.html',
+  const routes = ['index.html','hot.html','for-me.html','cases.html',
     'topics.html','favorites.html','sources.html','agent.html','privacy.html'];
   const views = [{width:320,height:720},{width:390,height:844},
     {width:844,height:390},{width:1440,height:900},{width:1440,height:390}];
@@ -92,6 +92,7 @@ module.exports = async function(browser, base, out) {
         const response = await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});
         assert.equal(response.status(),200,route);
         const state = await page.evaluate(() => ({
+          retiredLinks:document.querySelectorAll('a[href*="weekly/"],a[href$="weekly.html"],a[href$="daily.html"]').length,
           overflow:document.documentElement.scrollWidth>innerWidth+1,
           chrome:[...document.querySelectorAll('.sidebar,.logo,.topic-counts')].map(n=>n.textContent).join('\n'),
           sidebar:document.querySelector('.sfoot')?.textContent||'',
@@ -99,11 +100,12 @@ module.exports = async function(browser, base, out) {
           h1:document.querySelectorAll('h1').length,
           footer:[...document.querySelectorAll('.site-footer a')].map(n=>n.getAttribute('href'))
         }));
+        assert.equal(state.retiredLinks,0,`${route}: no retired brief links`);
         assert(!state.overflow,`${route} ${viewport.width}x${viewport.height} ${colorScheme}: horizontal overflow`);
         assert(!/每\s*6\s*小时/.test(state.chrome),`${route}: schedule promise in reading chrome`);
         assert(!/GitHub|Bluesky|资讯分享/.test(state.sidebar),`${route}: operational footer in fixed navigation`);
         assert(state.footer.includes('sources.html')&&state.footer.includes('privacy.html'),`${route}: public secondary routes remain discoverable`);
-        if (['weekly.html','sources.html','privacy.html'].includes(route)) {
+        if (['sources.html','privacy.html'].includes(route)) {
           assert.equal(state.main,1,`${route}: one main landmark`);
           assert.equal(state.h1,1,`${route}: one page headline`);
         }

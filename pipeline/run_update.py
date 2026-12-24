@@ -27,7 +27,6 @@ from media_cache import (
     cache_event_media, evict_media_cache, protected_media_paths,
     prune_media_cache, referenced_media_paths, same_site_media,
 )
-from weekly_brief import generate_weekly_brief
 from source_controls import (
     accepted_categories_by_source, prefilter_entries, source_candidate_limit,
     source_control_snapshot, source_due,
@@ -49,7 +48,7 @@ SITE = ROOT / "site"
 DATA = SITE / "data"
 ARCHIVE = DATA / "archive"
 KEEP_DAYS = 7
-EVENT_RETENTION_DAYS = 8  # 保留完整上周，供周一 08:17 生成周报；首页仍只展示近 7 天。
+EVENT_RETENTION_DAYS = 8  # 保持原有事件保留窗口；首页仍只展示近 7 天。
 PER_SOURCE_MAX = 20
 TZ = timezone(timedelta(hours=8))
 LLM_USAGE = LLMUsageTracker(DATA / "llm_usage.json")
@@ -388,7 +387,7 @@ def load_llm_config():
     return key, base, model
 
 def parse_llm_json_content(content, *, strict_object=False):
-    """Parse one model JSON response; weekly stages reject wrapper text."""
+    """Parse one model JSON response; strict mode rejects wrapper text."""
     text = str(content or "").strip()
     if strict_object:
         if not text.startswith("{") or not text.endswith("}"):
@@ -407,8 +406,8 @@ def llm_chat(base, key, model, prompt, timeout=120, max_tokens=None,
     payload = {"model": model, "messages": [{"role": "user", "content": prompt}]}
     if strict_object:
         # DeepSeek V4 defaults to thinking mode, whose reasoning tokens can
-        # exhaust max_tokens before ``message.content`` is emitted. Weekly
-        # stages need a compact machine-readable result, so request the
+        # exhaust max_tokens before ``message.content`` is emitted. Strict
+        # requests need a compact machine-readable result, so request the
         # provider's native JSON mode and explicitly disable thinking.
         payload["response_format"] = {"type": "json_object"}
         payload["thinking"] = {"type": "disabled"}
@@ -443,44 +442,6 @@ def llm_chat(base, key, model, prompt, timeout=120, max_tokens=None,
         )
         raise
 
-
-def generate_weekly_brief_for_events(
-    events, cfg, now, *, cache_path=None, output_path=None, archive_dir=None,
-):
-    """Generate the completed week's immutable brief before other paid work."""
-    enabled_value = os.getenv(
-        "WEEKLY_BRIEF_ENABLED", os.getenv("DAILY_BRIEF_ENABLED", "true"),
-    )
-    enabled = enabled_value.strip().lower() in {"1", "true", "yes", "on"}
-    if not enabled:
-        return None, "disabled"
-    key, base, model = cfg
-    configured_model = model if key and base and model else ""
-
-    def call(prompt, *, item_id):
-        source = "weekly_signals" if ":signals" in item_id else "weekly_personal"
-        return llm_chat(
-            base, key, model, prompt, max_tokens=3600, strict_object=True,
-            purpose="weekly_brief", source=source, item_id=item_id,
-        )
-
-    force_value = os.getenv(
-        "WEEKLY_BRIEF_FORCE", os.getenv("DAILY_BRIEF_FORCE", "false"),
-    )
-    force_requested = force_value.strip().lower() in {"1", "true", "yes", "on"}
-    # A forgotten repository variable must not turn four scheduled runs into
-    # four paid regenerations. Forced replacement is manual-dispatch only.
-    force = force_requested and os.getenv("GITHUB_EVENT_NAME", "") == "workflow_dispatch"
-    return generate_weekly_brief(
-        events,
-        now=now,
-        model=configured_model,
-        llm_generate=call if configured_model else None,
-        cache_path=cache_path or DATA / "weekly_brief_cache.json",
-        output_path=output_path or DATA / "weekly_brief.json",
-        archive_dir=archive_dir or DATA / "weekly",
-        force=force,
-    )
 
 # ── 全文编译引擎（忠实编译，非摘要）─────────────────────────
 COMPILE_RULES = """你是数据领域垂直资讯站的专业编译。把下面的原文编译为面向数据从业者的中文全文编译稿。要求：
@@ -2613,10 +2574,6 @@ def main():
     normalized_labels = normalize_category_labels(events)
     if normalized_labels:
         print(f"[taxonomy] 统一分类展示名 {normalized_labels} 条")
-    # 周报优先使用上轮已完成的一周数据并抢先占用极小预算，避免内容审核
-    # 与正文生成先耗尽单轮额度。周一 08:17 之前不会提前发布新一期。
-    _brief, brief_status = generate_weekly_brief_for_events(events, cfg, now)
-    print(f"[weekly-brief] {brief_status}")
     seen = {sub["id"] for e in events for sub in e["items"]}
     seen_urls = {norm_url(sub["link"]) for e in events for sub in e["items"]}
     url_to_event = {}

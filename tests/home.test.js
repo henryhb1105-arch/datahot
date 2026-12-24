@@ -73,47 +73,6 @@ test("home-top request is one-shot and safe when storage is unavailable", () => 
   }), false);
 });
 
-test("weekly dismissal applies only to the current week and falls back to session storage", () => {
-  const localValues = new Map();
-  const sessionValues = new Map();
-  const win = {
-    localStorage: {
-      getItem: (key) => localValues.get(key) || null,
-      setItem: () => { throw new Error("local storage blocked"); }
-    },
-    sessionStorage: {
-      getItem: (key) => sessionValues.get(key) || null,
-      setItem: (key, value) => sessionValues.set(key, value)
-    }
-  };
-  assert.equal(home.rememberWeeklyDismissal(win, "2026-W33"), true);
-  assert.equal(home.weeklyDismissed(win, "2026-W33"), true);
-  assert.equal(home.weeklyDismissed(win, "2026-W34"), false);
-});
-
-test("weekly close is isolated from navigation and hides safely without storage", () => {
-  let clickHandler = null;
-  let prevented = false;
-  let stopped = false;
-  const teaser = { dataset: { weekId: "2026-W33" }, hidden: false };
-  const dismiss = { addEventListener: (_name, handler) => { clickHandler = handler; } };
-  const win = {
-    document: {
-      getElementById: (id) => id === "weeklyTeaser" ? teaser : (id === "weeklyDismiss" ? dismiss : null)
-    },
-    get localStorage() { throw new Error("blocked"); },
-    get sessionStorage() { throw new Error("blocked"); }
-  };
-  assert.equal(home.initWeeklyTeaser(win), true);
-  clickHandler({
-    preventDefault: () => { prevented = true; },
-    stopPropagation: () => { stopped = true; }
-  });
-  assert.equal(prevented, true);
-  assert.equal(stopped, true);
-  assert.equal(teaser.hidden, true);
-});
-
 test("scroll behavior honors reduced motion and modified clicks remain native", () => {
   assert.equal(home.preferredScrollBehavior({ matchMedia: () => ({ matches: false }) }), "smooth");
   assert.equal(home.preferredScrollBehavior({ matchMedia: () => ({ matches: true }) }), "auto");
@@ -194,14 +153,14 @@ test("detail return accepts same-site reading entries and keeps home intent sepa
     "https://example.com/datahot/index.html?topic=Data+Agent&page=3", current, 4
   ), true);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/", current, 2), true);
-  for (const page of ["hot.html", "for-me.html", "favorites.html", "topics/data-agent.html", "weekly/2026-W48.html"]) {
+  for (const page of ["hot.html", "for-me.html", "favorites.html", "topics/data-agent.html"]) {
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4), true);
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4, true), false);
   }
   assert.equal(detail.shouldUseHistoryBack("https://outside.example/article", current, 4), false);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/index.html", current, 1), false);
   assert.equal(detail.shouldUseHistoryBack("", current, 4), false);
-  for (const source of ["https://example.com/other/hot.html", "https://example.com/datahot/e/other.html", "https://example.com/datahot/redirect.html?url=https://outside.example", "https://user:password@example.com/datahot/hot.html", "javascript:alert(1)", "/datahot/hot.html"]) {
+  for (const source of ["https://example.com/datahot/weekly/2026-W48.html", "https://example.com/datahot/weekly.html", "https://example.com/other/hot.html", "https://example.com/datahot/e/other.html", "https://example.com/datahot/redirect.html?url=https://outside.example", "https://user:password@example.com/datahot/hot.html", "javascript:alert(1)", "/datahot/hot.html"]) {
     assert.equal(detail.readingReturnUrl(source, current), "");
   }
   assert.equal(detail.readingReturnUrl("https://example.com/datahot/index.html?q=SchemaAdvisor&category=agent", current), "https://example.com/datahot/index.html?q=SchemaAdvisor&category=agent");

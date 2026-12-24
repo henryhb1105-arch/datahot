@@ -98,9 +98,9 @@ test("page classifier never includes full URLs", () => {
   assert.equal(analytics.pageFromPath("/datahot/index.html"), "home");
   assert.equal(analytics.pageFromPath("/datahot/for-me.html"), "for-me");
   assert.equal(analytics.pageFromPath("/datahot/cases.html"), "cases");
-  assert.equal(analytics.pageFromPath("/datahot/weekly.html"), "weekly");
-  assert.equal(analytics.pageFromPath("/datahot/weekly/2026-W32.html"), "weekly");
-  assert.equal(analytics.pageFromPath("/datahot/daily.html"), "daily");
+  assert.equal(analytics.pageFromPath("/datahot/weekly.html"), "other");
+  assert.equal(analytics.pageFromPath("/datahot/weekly/2026-W32.html"), "other");
+  assert.equal(analytics.pageFromPath("/datahot/daily.html"), "other");
   assert.equal(analytics.pageFromPath("/datahot/topics/data-agent.html"), "topic");
   assert.equal(analytics.pageFromPath("/datahot/classics.html"), "classics");
   assert.equal(analytics.pageFromPath("/datahot/e/0123456789ab.html"), "detail");

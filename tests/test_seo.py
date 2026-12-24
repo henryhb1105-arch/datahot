@@ -30,21 +30,20 @@ class SitemapTests(unittest.TestCase):
         paths = public_sitemap_paths(
             ["abc123.html", "def456.html"],
             ["data-agent.html"],
-            ["2026-W32.html"],
         )
         self.assertIn("", paths)
         self.assertIn("cases.html", paths)
         self.assertIn("e/abc123.html", paths)
         self.assertIn("topics/data-agent.html", paths)
-        self.assertIn("weekly/2026-W32.html", paths)
+        self.assertNotIn("weekly/2026-W32.html", paths)
         for excluded in (
             "index.html", "favorites.html", "for-me.html", "daily.html",
             "privacy.html", "feed.xml", "data/latest.json",
         ):
             self.assertNotIn(excluded, paths)
 
-    def test_disabled_weekly_removes_current_and_archive_pages(self):
-        paths = public_sitemap_paths([], [], ["2026-W32.html"], weekly_enabled=False)
+    def test_retired_weekly_excludes_current_and_archive_pages(self):
+        paths = public_sitemap_paths()
         self.assertNotIn("weekly.html", paths)
         self.assertFalse(any(path.startswith("weekly/") for path in paths))
 

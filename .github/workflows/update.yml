@@ -102,7 +102,6 @@ jobs:
       - name: 采集 → AI 加工 → 生成静态站
         env:
           PUBLISH_REVIEWED_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-reviewed]') }}
-          REFRESH_WEEKLY_ONLY: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[refresh-weekly]') }}
           FORCE_SOURCE_FETCH: ${{ github.event_name == 'workflow_dispatch' && inputs.force_source_fetch }}
           CONTENT_TRANSLATION_SINCE: ${{ vars.CONTENT_TRANSLATION_SINCE }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
@@ -143,8 +142,6 @@ jobs:
           ANALYTICS_ENV: "production"
           ANALYTICS_PRODUCTION_HOST: "datahot.xiahongbin.com"
           SITE_BASE_URL: "https://datahot.xiahongbin.com"
-          WEEKLY_BRIEF_ENABLED: ${{ vars.WEEKLY_BRIEF_ENABLED || vars.DAILY_BRIEF_ENABLED || 'true' }}
-          WEEKLY_BRIEF_FORCE: ${{ vars.WEEKLY_BRIEF_FORCE || vars.DAILY_BRIEF_FORCE || 'false' }}
           FEED_ENABLED: ${{ vars.FEED_ENABLED || 'true' }}
           LITE_HOME_ENABLED: ${{ vars.LITE_HOME_ENABLED || 'true' }}
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
@@ -153,9 +150,6 @@ jobs:
           if [ "$PUBLISH_REVIEWED_ONLY" = "true" ]; then
             echo "发布已审核内容：复用已入库数据，跳过采集和付费 AI 加工"
             python3 pipeline/import_manual_batch.py --registered
-            if [ "$REFRESH_WEEKLY_ONLY" = "true" ]; then
-              python3 pipeline/refresh_weekly.py
-            fi
           else
             python3 pipeline/run_discovery.py
             python3 pipeline/run_update.py
@@ -169,10 +163,6 @@ jobs:
             --report "$RUNNER_TEMP/datahot-content-quarantine.json"
           python3 pipeline/build_site.py
           python3 pipeline/check_links.py site
-
-      - name: 周报 AI 生成状态（异常时告警，不阻塞资讯更新）
-        continue-on-error: true
-        run: python3 pipeline/check_weekly_brief.py site/data/weekly_brief.json --expect-ai
 
       - name: 主线数据回写前防缩水
         run: |

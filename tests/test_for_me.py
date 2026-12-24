@@ -14,7 +14,7 @@ class ForMeBuildTests(unittest.TestCase):
         sidebar = build_site.sidebar("for-me")
         self.assertLess(sidebar.index(">最新</a>"), sidebar.index(">推荐</a>"))
         self.assertLess(sidebar.index(">推荐</a>"), sidebar.index(">案例</a>"))
-        self.assertLess(sidebar.index(">案例</a>"), sidebar.index(">周报</a>"))
+        self.assertLess(sidebar.index(">案例</a>"), sidebar.index(">主题</a>"))
         self.assertIn('class="mi on" href="for-me.html"', sidebar)
 
         primary = build_site.tabbar("for-me").split("</nav>", 1)[0]

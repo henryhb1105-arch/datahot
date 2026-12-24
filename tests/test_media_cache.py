@@ -14,9 +14,12 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 from content_blocks import parse_html_blocks, render_blocks_html, sanitize_blocks  # noqa: E402
 from media_cache import (  # noqa: E402
     MEDIA_CACHE_POLICY_VERSION,
+    RETRYABLE_MEDIA_REASONS,
     MediaRejected,
     cache_event_media,
+    compact_media_cache,
     download_media,
+    evict_media_cache,
     prune_media_cache,
     same_site_media,
     sanitize_raster,
@@ -36,6 +39,18 @@ def jpeg_bytes(width=800, height=400, exif=True):
         metadata[0x010E] = "private camera description"
         options["exif"] = metadata
     image.save(output, **options)
+    return output.getvalue()
+
+
+def png_bytes(width=800, height=400, gradient=True):
+    image = Image.new("RGBA", (width, height), (38, 92, 140, 255))
+    if gradient:
+        pixels = image.load()
+        for y in range(height):
+            for x in range(width):
+                pixels[x, y] = ((x * 255) // width, (y * 255) // height, ((x + y) * 127) // (width + height), 255)
+    output = io.BytesIO()
+    image.save(output, format="PNG")
     return output.getvalue()
 
 
@@ -306,6 +321,15 @@ class MediaCacheTests(unittest.TestCase):
             self.assertFalse(stale.exists())
             self.assertTrue(active.exists())
 
+            (active / "orphan.png").write_bytes(b"orphan")
+            file_prune = prune_media_cache(
+                ["active-event"], directory,
+                referenced_paths={"media/active-event/keep.jpg"},
+            )
+            self.assertEqual(file_prune["removed_files"], 1)
+            self.assertFalse((active / "orphan.png").exists())
+            self.assertTrue((active / "keep.jpg").exists())
+
             with patch.dict("os.environ", {"MEDIA_CACHE_MAX_BYTES": "1"}):
                 blocks, report = cache_event_media(
                     self.figure(), "event-1", "https://blog.example.com/post", directory,
@@ -368,6 +392,124 @@ class MediaCacheTests(unittest.TestCase):
         self.assertIn("@media(max-width:600px)", page)
         self.assertIn(".cb-table{overflow-x:auto", page)
         self.assertIn("body{overflow-x:clip}", page)
+
+    def test_png_raster_prefers_smaller_webp_and_cache_limit_is_retryable(self):
+        self.assertIn("cache_total_limit", RETRYABLE_MEDIA_REASONS)
+        raw = png_bytes(640, 360, gradient=True)
+        cleaned, mime, extension, width, height = sanitize_raster(
+            raw, "image/png",
+            min_width=240, min_height=120, max_pixels=24_000_000,
+            max_bytes=5_000_000, max_dimension=2400,
+        )
+        self.assertEqual((mime, extension, width, height), ("image/webp", "webp", 640, 360))
+        self.assertLess(len(cleaned), len(raw))
+
+    def test_compact_media_cache_converts_unprotected_png_and_skips_protected_paths(self):
+        raw = png_bytes(640, 360, gradient=True)
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            normal_dir = site / "media" / "ev-normal"
+            protected_dir = site / "media" / "ev-protected"
+            normal_dir.mkdir(parents=True)
+            protected_dir.mkdir(parents=True)
+            normal_png = normal_dir / "aaaaaaaaaaaaaaaaaaaaaaaa.png"
+            protected_png = protected_dir / "bbbbbbbbbbbbbbbbbbbbbbbb.png"
+            normal_png.write_bytes(raw)
+            protected_png.write_bytes(raw)
+            events = [
+                {
+                    "event_id": "ev-normal",
+                    "content_blocks": [{
+                        "type": "figure",
+                        "src": "https://blog.example.com/a.png",
+                        "cached_src": "../media/ev-normal/aaaaaaaaaaaaaaaaaaaaaaaa.png",
+                        "media_status": "cached",
+                        "mime": "image/png",
+                    }],
+                },
+                {
+                    "event_id": "ev-protected",
+                    "content_blocks": [{
+                        "type": "figure",
+                        "src": "https://blog.example.com/b.png",
+                        "cached_src": "../media/ev-protected/bbbbbbbbbbbbbbbbbbbbbbbb.png",
+                        "media_status": "cached",
+                        "mime": "image/png",
+                    }],
+                },
+            ]
+            summary = compact_media_cache(
+                events, site,
+                protected_paths={"media/ev-protected/bbbbbbbbbbbbbbbbbbbbbbbb.png"},
+            )
+            self.assertEqual(summary["converted"], 1)
+            self.assertEqual(summary["skipped_protected"], 1)
+            self.assertGreater(summary["saved_bytes"], 0)
+            self.assertFalse(normal_png.exists())
+            self.assertTrue(protected_png.exists())
+            new_src = events[0]["content_blocks"][0]["cached_src"]
+            self.assertTrue(new_src.endswith(".webp"))
+            self.assertTrue((site / new_src.removeprefix("../")).is_file())
+            self.assertEqual(
+                events[1]["content_blocks"][0]["cached_src"],
+                "../media/ev-protected/bbbbbbbbbbbbbbbbbbbbbbbb.png",
+            )
+
+    def test_evict_media_cache_evicts_oldest_unprotected_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            for eid, size in (("old-unprotected", 600), ("old-protected", 600), ("recent-event", 600)):
+                d = site / "media" / eid
+                d.mkdir(parents=True)
+                (d / "img.webp").write_bytes(b"x" * size)
+            events = [
+                {
+                    "event_id": "old-unprotected",
+                    "first_seen": "2026-08-01T00:00:00+00:00",
+                    "content_blocks": [{
+                        "type": "figure",
+                        "src": "https://blog.example.com/1.png",
+                        "cached_src": "../media/old-unprotected/img.webp",
+                        "media_status": "cached",
+                    }],
+                },
+                {
+                    "event_id": "old-protected",
+                    "first_seen": "2026-08-01T00:00:00+00:00",
+                    "content_blocks": [{
+                        "type": "figure",
+                        "src": "https://blog.example.com/2.png",
+                        "cached_src": "../media/old-protected/img.webp",
+                        "media_status": "cached",
+                    }],
+                },
+                {
+                    "event_id": "recent-event",
+                    "first_seen": "2026-12-20T00:00:00+00:00",
+                    "content_blocks": [{
+                        "type": "figure",
+                        "src": "https://blog.example.com/3.png",
+                        "cached_src": "../media/recent-event/img.webp",
+                        "media_status": "cached",
+                    }],
+                },
+            ]
+            from datetime import datetime, timezone
+            result = evict_media_cache(
+                events, site,
+                max_bytes=1500, target_bytes=1200,
+                protected_event_ids={"old-protected"},
+                keep_recent_days=30,
+                now=datetime(2026, 12, 24, tzinfo=timezone.utc),
+            )
+            self.assertEqual(result["evicted_events"], 1)
+            self.assertFalse((site / "media" / "old-unprotected").exists())
+            self.assertTrue((site / "media" / "old-protected").exists())
+            self.assertTrue((site / "media" / "recent-event").exists())
+            self.assertNotIn("cached_src", events[0]["content_blocks"][0])
+            self.assertEqual(events[0]["content_blocks"][0]["media_reason"], "cache_evicted")
+            self.assertEqual(events[1]["content_blocks"][0]["cached_src"], "../media/old-protected/img.webp")
+            self.assertEqual(events[2]["content_blocks"][0]["cached_src"], "../media/recent-event/img.webp")
 
 
 if __name__ == "__main__":

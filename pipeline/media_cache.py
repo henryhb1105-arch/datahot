@@ -12,15 +12,18 @@ import shutil
 import socket
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
+import json
 
 from content_blocks import sanitize_blocks, sanitize_cached_media_path, sanitize_url
 
 
-MEDIA_CACHE_POLICY_VERSION = "source-cdn-v1"
+MEDIA_CACHE_POLICY_VERSION = "source-cdn-v2"
 RETRYABLE_MEDIA_REASONS = frozenset({
-    "cross_site_host", "redirected_cross_site", "download_failed", "event_limit",
+    "cross_site_host", "redirected_cross_site", "download_failed",
+    "event_limit", "cache_total_limit",
 })
 
 
@@ -271,19 +274,35 @@ def sanitize_raster(data, content_type, *, min_width=240, min_height=120,
             clean = image.convert("RGB")
             output_format, output_mime, extension = "JPEG", "image/jpeg", "jpg"
             save_options = {"quality": 88, "optimize": True, "progressive": True}
+            # A fresh pixel-only image prevents EXIF, comments and arbitrary source metadata from surviving.
+            clean = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+            output = io.BytesIO()
+            clean.save(output, output_format, **save_options)
+            cleaned = output.getvalue()
         elif actual_format == "WEBP":
             clean = image.convert("RGBA" if "A" in image.getbands() else "RGB")
             output_format, output_mime, extension = "WEBP", "image/webp", "webp"
             save_options = {"quality": 88, "method": 4}
+            clean = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+            output = io.BytesIO()
+            clean.save(output, output_format, **save_options)
+            cleaned = output.getvalue()
         else:
             clean = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-            output_format, output_mime, extension = "PNG", "image/png", "png"
-            save_options = {"optimize": True}
-        # A fresh pixel-only image prevents EXIF, comments and arbitrary source metadata from surviving.
-        clean = Image.frombytes(clean.mode, clean.size, clean.tobytes())
-        output = io.BytesIO()
-        clean.save(output, output_format, **save_options)
-        cleaned = output.getvalue()
+            clean = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+            png_output = io.BytesIO()
+            clean.save(png_output, "PNG", optimize=True)
+            cleaned = png_output.getvalue()
+            output_mime, extension = "image/png", "png"
+            try:
+                webp_output = io.BytesIO()
+                clean.save(webp_output, "WEBP", quality=84, method=4)
+                webp_bytes = webp_output.getvalue()
+                if webp_bytes and len(webp_bytes) < len(cleaned):
+                    cleaned = webp_bytes
+                    output_mime, extension = "image/webp", "webp"
+            except (OSError, ValueError):
+                pass
     except MediaRejected:
         raise
     except (UnidentifiedImageError, OSError, ValueError) as exc:
@@ -423,17 +442,275 @@ def cache_event_media(
     return sanitize_blocks(safe_blocks, article_url), report
 
 
-def prune_media_cache(active_event_ids, site_root):
-    """Remove only event-scoped media directories no longer present in latest.json."""
+def referenced_media_paths(events, *, protected_paths=None):
+    """Collect site-relative media paths referenced by events or focal manifests."""
+    paths = {str(p).removeprefix("../") for p in (protected_paths or ())}
+    for event in events:
+        for block in event.get("content_blocks", []) or []:
+            if not isinstance(block, dict) or block.get("type") != "figure":
+                continue
+            cached_src = sanitize_cached_media_path(block.get("cached_src"))
+            if cached_src:
+                paths.add(cached_src.removeprefix("../"))
+    return paths
+
+
+def prune_media_cache(active_event_ids, site_root, *, referenced_paths=None):
+    """Remove stale event media directories and optional unreferenced files."""
     media_root = Path(site_root) / "media"
     if not media_root.exists():
-        return {"removed_dirs": 0, "removed_bytes": 0}
+        return {"removed_dirs": 0, "removed_files": 0, "removed_bytes": 0}
     active = {_safe_event_id(event_id) for event_id in active_event_ids}
-    removed_dirs = removed_bytes = 0
+    keep_files = (
+        {str(p).removeprefix("../") for p in referenced_paths}
+        if referenced_paths is not None else None
+    )
+    removed_dirs = removed_files = removed_bytes = 0
     for child in media_root.iterdir():
-        if not child.is_dir() or child.name in active or _safe_event_id(child.name) != child.name:
+        if not child.is_dir() or _safe_event_id(child.name) != child.name:
             continue
-        removed_bytes += sum(path.stat().st_size for path in child.rglob("*") if path.is_file())
-        shutil.rmtree(child)
-        removed_dirs += 1
-    return {"removed_dirs": removed_dirs, "removed_bytes": removed_bytes}
+        if child.name not in active:
+            files = [path for path in child.rglob("*") if path.is_file()]
+            removed_files += len(files)
+            removed_bytes += sum(path.stat().st_size for path in files)
+            shutil.rmtree(child)
+            removed_dirs += 1
+            continue
+        if keep_files is None:
+            continue
+        remaining = 0
+        for path in list(child.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = f"media/{child.name}/{path.relative_to(child).as_posix()}"
+            if rel in keep_files:
+                remaining += 1
+                continue
+            removed_bytes += path.stat().st_size
+            path.unlink()
+            removed_files += 1
+        if remaining == 0 and not any(child.iterdir()):
+            child.rmdir()
+            removed_dirs += 1
+    return {
+        "removed_dirs": removed_dirs,
+        "removed_files": removed_files,
+        "removed_bytes": removed_bytes,
+    }
+
+
+def protected_media_paths(repo_root=None):
+    """Return site-relative media paths referenced verbatim by reviewed focal regions."""
+    root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parent.parent
+    manifest = root / "pipeline" / "case_visuals.json"
+    if not manifest.is_file():
+        return set()
+    try:
+        payload = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    paths = set()
+    for region in payload.get("regions", []):
+        src = str(region.get("src") or "").removeprefix("../")
+        if src.startswith("media/"):
+            paths.add(src)
+    return paths
+
+
+def _media_cache_bytes(site_root):
+    media_root = Path(site_root) / "media"
+    if not media_root.exists():
+        return 0
+    return sum(path.stat().st_size for path in media_root.glob("*/*") if path.is_file())
+
+
+def _parse_iso_utc(value):
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed.astimezone(timezone.utc) if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _event_recency_utc(event):
+    candidates = [
+        parsed for parsed in (
+            _parse_iso_utc(event.get("first_seen")),
+            _parse_iso_utc(event.get("published")),
+        )
+        if parsed is not None
+    ]
+    return max(candidates) if candidates else None
+
+
+def compact_media_cache(
+    events, site_root, *, protected_paths=None, quality=84, min_savings_ratio=0.10,
+):
+    """Safely convert un-protected cached PNG figures to smaller WebP files in place."""
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    root = Path(site_root)
+    protected = {str(p).removeprefix("../") for p in (protected_paths or ())}
+    summary = {
+        "scanned": 0, "converted": 0, "skipped_protected": 0,
+        "skipped_not_smaller": 0, "bytes_before": 0, "bytes_after": 0, "saved_bytes": 0,
+    }
+    conversions = {}
+
+    for event in events:
+        event_id = _safe_event_id(event.get("event_id"))
+        expected_prefix = f"../media/{event_id}/"
+        for block in event.get("content_blocks", []) or []:
+            if not isinstance(block, dict) or block.get("type") != "figure":
+                continue
+            cached_src = sanitize_cached_media_path(block.get("cached_src"))
+            if not cached_src or not cached_src.startswith(expected_prefix):
+                continue
+            rel = cached_src.removeprefix("../")
+            if not rel.endswith(".png"):
+                continue
+            source_path = root / rel
+            if not source_path.is_file():
+                continue
+            summary["scanned"] += 1
+            orig_size = source_path.stat().st_size
+            summary["bytes_before"] += orig_size
+            if rel in protected:
+                summary["skipped_protected"] += 1
+                summary["bytes_after"] += orig_size
+                continue
+            if rel in conversions:
+                new_rel, new_size, width, height = conversions[rel]
+                block.update({
+                    "cached_src": f"../{new_rel}", "mime": "image/webp",
+                    "size_bytes": new_size, "width": width, "height": height,
+                    "media_status": "cached",
+                })
+                summary["bytes_after"] += new_size
+                continue
+            try:
+                raw = source_path.read_bytes()
+                with Image.open(io.BytesIO(raw)) as img:
+                    if getattr(img, "is_animated", False):
+                        summary["skipped_not_smaller"] += 1
+                        summary["bytes_after"] += orig_size
+                        continue
+                    img.load()
+                    img = ImageOps.exif_transpose(img)
+                    clean = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+                    clean = Image.frombytes(clean.mode, clean.size, clean.tobytes())
+                    out = io.BytesIO()
+                    clean.save(out, "WEBP", quality=quality, method=4)
+                    webp_bytes = out.getvalue()
+                    width, height = clean.width, clean.height
+            except (UnidentifiedImageError, OSError, ValueError):
+                summary["skipped_not_smaller"] += 1
+                summary["bytes_after"] += orig_size
+                continue
+            threshold = int(orig_size * (1.0 - float(min_savings_ratio)))
+            if not webp_bytes or len(webp_bytes) >= threshold:
+                summary["skipped_not_smaller"] += 1
+                summary["bytes_after"] += orig_size
+                continue
+            digest = hashlib.sha256(webp_bytes).hexdigest()
+            destination = source_path.parent / f"{digest[:24]}.webp"
+            if not destination.exists():
+                temporary = destination.with_suffix(".webp.tmp")
+                temporary.write_bytes(webp_bytes)
+                os.replace(temporary, destination)
+            new_rel = f"media/{event_id}/{destination.name}"
+            conversions[rel] = (new_rel, len(webp_bytes), width, height)
+            block.update({
+                "cached_src": f"../{new_rel}", "mime": "image/webp",
+                "size_bytes": len(webp_bytes), "width": width, "height": height,
+                "media_status": "cached",
+            })
+            summary["converted"] += 1
+            summary["bytes_after"] += len(webp_bytes)
+
+    still_used = set()
+    for event in events:
+        for block in event.get("content_blocks", []) or []:
+            if isinstance(block, dict) and block.get("type") == "figure":
+                cached_src = sanitize_cached_media_path(block.get("cached_src"))
+                if cached_src:
+                    still_used.add(cached_src.removeprefix("../"))
+    for old_rel in conversions:
+        if old_rel not in still_used and old_rel not in protected:
+            old_path = root / old_rel
+            if old_path.is_file():
+                old_path.unlink()
+
+    summary["saved_bytes"] = max(0, summary["bytes_before"] - summary["bytes_after"])
+    return summary
+
+
+def evict_media_cache(
+    events, site_root, *, max_bytes=None, target_bytes=None,
+    protected_event_ids=None, protected_paths=None, keep_recent_days=30, now=None,
+):
+    """Evict oldest non-protected event media dirs when cache exceeds budget."""
+    cache_max = (
+        _env_int("MEDIA_CACHE_MAX_BYTES", 250_000_000, maximum=1_000_000_000)
+        if max_bytes is None else max(1, int(max_bytes))
+    )
+    target = int(cache_max * 0.80) if target_bytes is None else max(0, min(cache_max, int(target_bytes)))
+    total_bytes = _media_cache_bytes(site_root)
+    result = {
+        "evicted_events": 0, "evicted_files": 0, "evicted_bytes": 0,
+        "total_bytes_before": total_bytes, "total_bytes_after": total_bytes,
+    }
+    if total_bytes <= cache_max:
+        return result
+
+    media_root = Path(site_root) / "media"
+    if not media_root.exists():
+        return result
+
+    protected_ids = {_safe_event_id(eid) for eid in (protected_event_ids or ())}
+    for rel in (protected_paths or ()):
+        parts = Path(str(rel).removeprefix("../")).parts
+        if len(parts) >= 3 and parts[0] == "media":
+            protected_ids.add(_safe_event_id(parts[1]))
+
+    reference_now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    recent_cutoff = reference_now - timedelta(days=max(0, int(keep_recent_days)))
+
+    candidates = []
+    for event in events:
+        event_id = _safe_event_id(event.get("event_id"))
+        if event_id in protected_ids or event.get("pinned"):
+            continue
+        event_dir = media_root / event_id
+        if not event_dir.is_dir():
+            continue
+        recency = _event_recency_utc(event)
+        if recency is not None and recency >= recent_cutoff:
+            continue
+        files = [path for path in event_dir.rglob("*") if path.is_file()]
+        if not files:
+            continue
+        dir_bytes = sum(path.stat().st_size for path in files)
+        sort_time = recency or datetime.min.replace(tzinfo=timezone.utc)
+        candidates.append((sort_time, -dir_bytes, event_id, event_dir, len(files), dir_bytes, event))
+
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    for _sort_time, _neg_bytes, _event_id, event_dir, file_count, dir_bytes, event in candidates:
+        if total_bytes <= target:
+            break
+        shutil.rmtree(event_dir)
+        for block in event.get("content_blocks", []) or []:
+            if isinstance(block, dict) and block.get("type") == "figure" and block.get("cached_src"):
+                block.pop("cached_src", None)
+                block["media_status"] = "link_only"
+                block["media_reason"] = "cache_evicted"
+        total_bytes = max(0, total_bytes - dir_bytes)
+        result["evicted_events"] += 1
+        result["evicted_files"] += file_count
+        result["evicted_bytes"] += dir_bytes
+
+    result["total_bytes_after"] = total_bytes
+    return result

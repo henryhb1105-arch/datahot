@@ -24,7 +24,8 @@ from content_blocks import (
 )
 from media_cache import (
     MEDIA_CACHE_POLICY_VERSION, RETRYABLE_MEDIA_REASONS,
-    cache_event_media, prune_media_cache, same_site_media,
+    cache_event_media, evict_media_cache, protected_media_paths,
+    prune_media_cache, referenced_media_paths, same_site_media,
 )
 from weekly_brief import generate_weekly_brief
 from source_controls import (
@@ -41,7 +42,7 @@ from lite_data import (
     rank_timeline_events,
 )
 from editorial_picks import apply_editorial_picks
-from release_policy import should_retain_event
+from release_policy import PROTECTED_EVENT_IDS, should_retain_event
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
@@ -2009,7 +2010,7 @@ def refresh_media_cache(events, source_configs=None, *, limit=None):
         if retryable:
             eligible.append((retryable, _event_time(event), event, blocks, policy))
 
-    eligible.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    eligible.sort(key=lambda item: (item[1], item[0]), reverse=True)
     summary["eligible"] = len(eligible)
     for _retryable, _timestamp, event, blocks, policy in eligible[:limit]:
         primary = event["items"][0]
@@ -2044,6 +2045,32 @@ def refresh_media_cache(events, source_configs=None, *, limit=None):
             f"缓存 {report.get('cached', 0)} / 隐藏 {report.get('link_only', 0)}"
         )
     return summary
+
+
+def _media_protected_event_ids():
+    protected = set(PROTECTED_EVENT_IDS)
+    studies_path = ROOT / "pipeline" / "design_studies.json"
+    if studies_path.is_file():
+        try:
+            payload = json.loads(studies_path.read_text(encoding="utf-8"))
+            for study in payload.get("studies", []):
+                if study.get("event_id"):
+                    protected.add(str(study["event_id"]))
+        except (OSError, ValueError):
+            pass
+    return protected
+
+
+def _enforce_media_cache_budget(events, *, now):
+    cache_max = _bounded_env_int("MEDIA_CACHE_MAX_BYTES", 250_000_000, maximum=1_000_000_000)
+    high_water = int(cache_max * 0.92)
+    target = int(cache_max * 0.80)
+    return evict_media_cache(
+        events, SITE, max_bytes=high_water, target_bytes=target,
+        protected_event_ids=_media_protected_event_ids(),
+        protected_paths=protected_media_paths(ROOT),
+        keep_recent_days=30, now=now,
+    )
 
 
 def structured_content_metrics(events, *, run_id=""):
@@ -2840,11 +2867,18 @@ def main():
         retry_events, cfg, now=now, feed_content_by_url=feed_content_by_url,
         source_configs=source_configs,
     )
+    media_eviction_summary = _enforce_media_cache_budget(events, now=now)
+    if media_eviction_summary["evicted_events"]:
+        print(
+            f"[media] 超水位安全淘汰旧图 {media_eviction_summary['evicted_events']} 篇 / "
+            f"{media_eviction_summary['evicted_bytes']} bytes"
+        )
     media_refresh_summary = refresh_media_cache(events, source_configs)
     run_structured = structured_content_metrics(events, run_id=LLM_USAGE.run_id)
     run_structured["catalog"] = catalog_content_metrics(events)
     run_structured["metadata_backfill"] = metadata_backfill_summary
     run_structured["backfill"] = backfill_summary
+    run_structured["media_eviction"] = media_eviction_summary
     run_structured["media_refresh"] = media_refresh_summary
     run_structured["article_ui_cleanup"] = article_ui_cleanup_summary
     write_structured_content_summary(run_structured)
@@ -2885,6 +2919,7 @@ def main():
             rec["last_ok"] = now_iso
             rec["last_fetch"] = now_iso
             rec["fails"] = 0
+            rec.pop("error", None)
             rec["total_fetched"] = rec.get("total_fetched", 0) + st.get("new", 0)
             rec["total_accepted"] = rec.get("total_accepted", 0) + accepted.get(st["name"], 0)
             rec["total_raw_entries"] = rec.get("total_raw_entries", 0) + st.get("fetched", 0)
@@ -2945,10 +2980,17 @@ def main():
 
     # 清理过期：news 7 天淘汰；evergreen 作为长期内容永久保留
     events = [e for e in events if should_retain_event(e, cutoff=cutoff)]
-    media_prune = prune_media_cache((event["event_id"] for event in events), SITE)
-    if media_prune["removed_dirs"]:
+    media_prune = prune_media_cache(
+        (event["event_id"] for event in events),
+        SITE,
+        referenced_paths=referenced_media_paths(
+            events, protected_paths=protected_media_paths(ROOT),
+        ),
+    )
+    if media_prune["removed_dirs"] or media_prune.get("removed_files"):
         print(
-            f"[media] 清理过期事件目录 {media_prune['removed_dirs']} 个 / "
+            f"[media] 清理过期目录 {media_prune['removed_dirs']} 个 / "
+            f"孤立文件 {media_prune.get('removed_files', 0)} 个 / "
             f"{media_prune['removed_bytes']} bytes"
         )
 

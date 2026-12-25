@@ -767,9 +767,9 @@ class CachedChunkBackend:
             # utterance. Keep the stricter minimum for commas and whitespace.
             cuts = [i for i in safe_narration_cuts(text)
                     if 12 <= i <= len(text)-12 and text[i-1] in '。！？!?']
-        fallback_seed = (seed ^ (1 << 30)) if self.mlx and depth == 0 and not cuts else None
+        fallback_seed = (seed ^ (1 << 30)) if self.mlx and depth < 2 and not cuts and seed < (1 << 30) else None
         if fallback_seed is not None:
-            cached = self._part(text, depth=1, seed=fallback_seed, cache_only=True)
+            cached = self._part(text, depth=depth+1, seed=fallback_seed, cache_only=True)
             if cached is not None:
                 return cached
         if cache_only:
@@ -819,8 +819,8 @@ class CachedChunkBackend:
                 # A token ceiling is never accepted as a complete sentence.
                 if code == 77 and fallback_seed is not None:
                     # Re-enter all admission, timeout and validation checks.
-                    # Depth one precludes any further seed retry.
-                    return self._part(text, depth=1, seed=fallback_seed)
+                    # The high seed bit prevents resampling a fallback.
+                    return self._part(text, depth=depth+1, seed=fallback_seed)
                 if cuts:
                     cut=min(cuts,key=lambda value:abs(value-len(text)/2))
                     left=self._part(text[:cut].strip(),depth+1,seed);right=self._part(text[cut:].strip(),depth+1,seed)

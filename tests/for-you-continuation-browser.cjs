@@ -30,7 +30,8 @@ module.exports = async function(context, base, out, width) {
   await first.waitFor();
   const top = (await first.boundingBox()).y;
   assert(top < 220, `After reading, next article starts at ${top}px`);
-  assert((await first.locator('.fm-why').textContent()).includes('关注范围之外'));
+  assert((await page.locator('#fmDiscovery .fm-section-head p').innerText()).includes('关注范围外'));
+  assert.doesNotMatch(await first.innerText(), /关注范围之外|发现新方向/);
   const badges = await first.locator('.fm-signal-badge').allTextContents();
   assert(badges.length > 0);
   for (const badge of badges) assert(!badge.includes('优先推荐'));

@@ -45,7 +45,9 @@ test('filtered audio links keep detail navigation and identify the publication d
     date:'2026-12-12', displayDate:'12/12 发布', dateInfo:'发布于 2026-12-12', href:'e/a.html'};
   for (const feature of [false, true]) {
     const markup = api.row(entry, 0, feature);
-    assert.match(markup, /href="e\/a.html"/);
+    assert.equal(markup.split('href="e/a.html"').length - 1, 1);
+    assert.match(markup, /<h2><a href="e\/a.html"/);
+    assert.match(markup, /class="audio-original"[^>]*><span class="audio-source">Databricks<\/span>/);
     assert.match(markup, /href="https:\/\/example.org\/story\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"/);
     assert.match(markup, /datetime="2026-12-12"[^>]*>12\/12 发布<\/time>/);
     assert.equal(markup.includes('12/12 发布</time></div><h2>'), feature);

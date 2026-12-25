@@ -620,10 +620,9 @@ CASES_CSS = """
 .case-card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
 .case-card-tags span{display:inline-flex;align-items:center;min-height:23px;padding:3px 7px;border-radius:7px;background:var(--soft);color:var(--txt2);font-size:9.5px}
 .case-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}
-.case-card-compare,.case-card-open{display:inline-flex;align-items:center;justify-content:center;min-height:38px;border-radius:9px;padding:6px 9px;font:inherit;font-size:10.5px;font-weight:750;white-space:nowrap}
+.case-card-compare{display:inline-flex;align-items:center;justify-content:center;min-height:38px;border-radius:9px;padding:6px 9px;font:inherit;font-size:10.5px;font-weight:750;white-space:nowrap}
 .case-card-compare{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--txt2);cursor:pointer}
 .case-card-compare[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.case-card-open{margin-left:auto;color:var(--accent);text-decoration:none}
 .cases-empty{display:none;min-height:240px;padding:40px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);place-items:center;text-align:center;color:var(--sub);font-size:13px;line-height:1.7}
 .cases-empty.show{display:grid}
 .case-compare-bar{position:fixed;left:calc(50% + 92px);bottom:18px;z-index:42;display:flex;align-items:center;gap:12px;width:min(720px,calc(100vw - 230px));min-height:58px;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 10px 8px 15px;background:rgba(25,28,34,.94);box-shadow:0 15px 38px rgba(0,0,0,.24);color:#fff;backdrop-filter:blur(12px)}
@@ -647,7 +646,7 @@ CASES_CSS = """
 .case-compare-table thead th{position:sticky;top:0;z-index:2;background:var(--card);color:var(--ink);font-size:13px}
 .case-compare-table thead th:first-child{z-index:4}
 .case-compare-table a{color:var(--accent);font-weight:750;text-decoration:none}
-.cases-search:focus-visible,.cases-filter:focus-visible,.cases-question:focus-visible,.cases-reset:focus-visible,.cases-more-filters summary:focus-visible,.case-card-media:focus-visible,.case-card-title:focus-visible,.case-card-compare:focus-visible,.case-card-open:focus-visible,.case-compare-clear:focus-visible,.case-compare-open:focus-visible,.case-compare-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cases-search:focus-visible,.cases-filter:focus-visible,.cases-question:focus-visible,.cases-reset:focus-visible,.cases-more-filters summary:focus-visible,.case-card-media:focus-visible,.case-card-title:focus-visible,.case-card-compare:focus-visible,.case-compare-clear:focus-visible,.case-compare-open:focus-visible,.case-compare-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){.case-card:hover{border-color:#c9ced8;box-shadow:0 8px 24px rgba(0,0,0,.07);transform:translateY(-1px)}.case-card:hover h2{color:var(--accent)}.cases-question:hover{border-color:#c9ced8;transform:translateY(-1px)}}
 @media(max-width:1080px){.cases-question-row{display:flex;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;scroll-snap-type:x proximity}.cases-question-row::-webkit-scrollbar{display:none}.cases-question{flex:0 0 150px;scroll-snap-align:start}.cases-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.cases-grid{grid-template-columns:1fr}.case-compare-bar{left:50%;width:calc(100vw - 28px)}}
@@ -659,7 +658,7 @@ CASES_CSS = """
   .cases-controls{grid-template-columns:minmax(0,1fr) auto;margin-left:calc(-1 * var(--mobile-page-left));margin-right:calc(-1 * var(--mobile-page-right));padding:10px var(--mobile-page-right) 10px var(--mobile-page-left);border-left:0;border-right:0;border-radius:0}
   .cases-result-tools{grid-column:1/-1;justify-content:space-between;min-height:22px}.cases-more-filters{min-width:112px}.cases-filter-groups{position:fixed;left:14px;right:14px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));width:auto;max-height:50dvh;overflow:auto}
   .cases-filter-group{grid-template-columns:1fr;gap:6px}.cases-filter{min-height:40px;padding:7px 12px}
-  .cases-grid{gap:11px}.case-card{display:grid;grid-template-columns:116px minmax(0,1fr)}.case-card-media{height:100%;min-height:238px;aspect-ratio:auto;border-right:1px solid var(--line);border-bottom:0}.case-card-type,.case-card-figures{display:none}.case-card-body{padding:12px}.case-card h2{font-size:15px}.case-card-kicker{margin-bottom:5px}.case-card-problem{font-size:11px}.case-card-takeaway{padding:8px;font-size:11px;-webkit-line-clamp:3}.case-card-tags{display:none}.case-card-foot{padding-top:9px}.case-card-compare,.case-card-open{min-height:44px;padding:6px 8px}
+  .cases-grid{gap:11px}.case-card{display:grid;grid-template-columns:116px minmax(0,1fr)}.case-card-media{height:100%;min-height:238px;aspect-ratio:auto;border-right:1px solid var(--line);border-bottom:0}.case-card-type,.case-card-figures{display:none}.case-card-body{padding:12px}.case-card h2{font-size:15px}.case-card-kicker{margin-bottom:5px}.case-card-problem{font-size:11px}.case-card-takeaway{padding:8px;font-size:11px;-webkit-line-clamp:3}.case-card-tags{display:none}.case-card-foot{padding-top:9px}.case-card-compare{min-height:44px;padding:6px 8px}
   .case-compare-bar{bottom:calc(68px + env(safe-area-inset-bottom));gap:7px;min-height:58px;padding-left:12px}.case-compare-status{font-size:10px}.case-compare-status b{font-size:11.5px}.case-compare-clear{display:none}.case-compare-open{padding-left:10px;padding-right:10px}
   .case-compare-dialog{width:calc(100vw - 18px);max-height:88dvh}.case-compare-head{padding:14px}.case-compare-head h2{font-size:17px}.case-compare-scroll{max-height:calc(88dvh - 74px)}
 }
@@ -738,7 +737,6 @@ FOR_ME_CSS = """
 .fm-source{margin-bottom:9px;overflow-wrap:anywhere;color:var(--sub);font-size:11px;line-height:1.5}
 .fm-signal-summary{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;margin:9px 0 0;color:var(--txt2);font-size:12.5px;line-height:1.7}
 .fm-why{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:9px 10px;border-radius:9px;background:var(--soft);color:var(--txt2);font-size:11.5px;line-height:1.55}
-.fm-why-label{flex:0 0 auto;color:var(--accent);font-size:10px;font-weight:850}
 .fm-impact{margin:10px 0 0;color:var(--txt2);font-size:11.5px;line-height:1.65}
 .fm-impact b{color:var(--ink)}
 .fm-actions{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:13px}
@@ -893,6 +891,10 @@ def feed_discovery():
     return f'<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="{SITE_BASE}/feed.xml">'
 
 
+# Root URLs with these filters open the timeline instead of redirecting to audio.
+ROOT_READING_PARAMS = ['q', 'topic', 'category', 'view', 'page']
+
+
 def tabbar(active, prefix=""):
     items = [("最新", ic("clock",20), "index.html", "home"),
              ("推荐", ic("radar",20), "for-me.html", "for-me"),
@@ -940,8 +942,17 @@ def tabbar(active, prefix=""):
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){{
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading={ROOT_READING_PARAMS}.some(function(key){{return source.searchParams.has(key)}});
+        if(!reading){{
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }}
+      }}else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();
@@ -1034,7 +1045,7 @@ def apply_site_theme(document):
 
 DEFAULT_HOME_REDIRECT = r"""<script>
 try {
-  var readingParams = ['q', 'topic', 'category', 'view', 'page'];
+  var readingParams = """ + repr(ROOT_READING_PARAMS) + r""";
   var params = new URLSearchParams(location.search);
   if (/\/$/.test(location.pathname) && !location.hash &&
       !readingParams.some(function (key) { return params.has(key); })) {
@@ -1443,7 +1454,6 @@ def render_tts_ui(item, event_id=""):
         duration = 0
     mode = item.get('narration_mode', 'legacy-summary')
     label = {'full': '正文朗读', 'excerpt': '原文选读', 'summary': '摘要朗读'}.get(mode, '摘要朗读')
-    note = ' · 图表请查看原文' if mode in {'full', 'excerpt'} else ''
     button = (
         '<button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle '
         'aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读">'
@@ -1451,7 +1461,7 @@ def render_tts_ui(item, event_id=""):
     )
     player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-id="{esc(event_id)}" data-duration="{duration}" hidden aria-label="{label}">
   <audio data-tts-audio preload="none" data-src="../{esc(audio_path)}"></audio>
-  <div class="tts-copy"><b>{label}</b><span role="status" data-tts-status>约 {max(1, round(duration / 60))} 分钟{note}</span></div>
+  <div class="tts-copy"><b>{label}</b><span role="status" data-tts-status>约 {max(1, round(duration / 60))} 分钟</span></div>
   <input autocomplete="off" class="tts-progress" type="range" data-tts-progress min="0" max="{duration}" value="0" step="0.1" aria-label="朗读进度">
   <span class="tts-time" data-tts-time>0:00 / {duration // 60}:{duration % 60:02d}</span>
   <select autocomplete="off" data-tts-rate aria-label="朗读语速" title="朗读语速">
@@ -1599,11 +1609,13 @@ DETAIL_PAGE_CSS = AUDIO_RANGE_CSS + """\
 .article-layout.has-toc .article-content{min-width:0;margin:0}
 .article .back{font-size:13px;color:var(--sub);display:inline-block;margin-bottom:18px}
 .article h1{max-width:700px;font-size:30px;font-weight:800;line-height:1.38;margin:14px auto 20px}
-.article .meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sub);flex-wrap:wrap}
+.article .meta{font-size:12.5px;color:var(--sub);overflow-wrap:anywhere}
+.article .meta>span+span,.article .meta>a+span{margin-left:6px}
+.article .meta h1{color:var(--ink)}
 .article .meta,.article-brief,.tts-player{max-width:700px;margin-left:auto;margin-right:auto}
-.meta-source-link{display:inline-flex;align-items:center;gap:3px;color:var(--txt3);font-weight:650;text-decoration:none}
+.meta-source-link{text-decoration:none}
 .meta-source-link svg{flex:0 0 auto}
-.meta-source-text{color:var(--txt3);font-weight:650}
+.meta-source-text{display:inline-flex;align-items:center;gap:3px;color:var(--txt3);font-weight:650;max-width:100%}
 .meta-content-mode{display:inline-flex;align-items:center;min-height:22px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--txt2);font-size:10.5px;font-weight:700}
 .article .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;margin:18px 0}
 .article h4{font-size:14px;font-weight:800;margin-bottom:10px}
@@ -1717,18 +1729,16 @@ DETAIL_PAGE_CSS = AUDIO_RANGE_CSS + """\
 }
 @media(prefers-reduced-motion:reduce){.tts-player *{scroll-behavior:auto!important;transition:none!important}}
 @media(hover:hover) and (pointer:fine){
-  .article .back:hover,.meta-source-link:hover,.source-report:hover .source-report-title,.original-footer-link:hover,.article-toc-mobile a:hover,.article-toc-rail a:hover{color:var(--accent)}
+  .article .back:hover,.meta-source-link:hover :is(h1,.meta-source-text),.source-report:hover .source-report-title,.article-toc-mobile a:hover,.article-toc-rail a:hover{color:var(--accent)}
   .cta:hover{opacity:.9}
 }
 .content-footer{max-width:700px;display:flex;align-items:center;justify-content:flex-end;gap:12px;border-top:1px dashed var(--line);padding-top:10px;margin:20px auto 0}
 .disclaimer{flex:1;font-size:12px;color:var(--sub)}
 .article-review-note{margin:18px 0;padding:12px 16px;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;font-size:13px;color:var(--txt2)}
 .article-review-note p{margin:5px 0;line-height:1.7}
-.article-review-note a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.original-footer-link{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 12px;border-radius:99px;color:var(--blue);font-size:12.5px;font-weight:700;text-decoration:none;white-space:nowrap}
-.original-footer-link:focus-visible,.meta-source-link:focus-visible,.article-toc-mobile summary:focus-visible,.article-toc-mobile a:focus-visible,.article-toc-rail a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meta-source-link:focus-visible,.article-toc-mobile summary:focus-visible,.article-toc-mobile a:focus-visible,.article-toc-rail a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:1199px){.article-layout.has-toc{display:block}.article-layout.has-toc .article-content{margin:0 auto}.article-toc-rail{display:none}.article-toc-mobile{display:block}}
-@media(max-width:600px){.article{padding-left:16px;padding-right:16px}.article h1{font-size:24px;line-height:1.45}.fulltext>:not(.cb-figure):not(.cb-table-shell){max-width:none}.fulltext p,.fulltext li{font-size:16px;line-height:1.82}.content-footer{align-items:flex-start;flex-direction:column;gap:4px}.original-footer-link{align-self:flex-end}.related-meta{max-width:88px}}
+@media(max-width:600px){.article{padding-left:16px;padding-right:16px}.article h1{font-size:24px;line-height:1.45}.fulltext>:not(.cb-figure):not(.cb-table-shell){max-width:none}.fulltext p,.fulltext li{font-size:16px;line-height:1.82}.content-footer{align-items:flex-start;flex-direction:column;gap:4px}.related-meta{max-width:88px}}
 """
 
 SHARE_CSS = """
@@ -1837,19 +1847,17 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     display_time = article_stamp.full
     if article_stamp.title == "原文日期":
         display_time = display_time.replace("原文 ", "发布于 ", 1)
+    # One keyboard stop for both the headline and its publisher. Metadata
+    # such as dates and translation state stays outside the outbound link.
+    headline = f'<h1>{esc(e["zh_title"])}</h1>'
+    publisher = esc(src_display(main_src_name))
     main_source_meta = (
         f'<a class="meta-source-link" href="{main_link}" target="_blank" '
         f'rel="noopener noreferrer" data-analytics="outbound" data-source="{main_src}" '
-        f'aria-label="查看 {esc(src_display(main_src_name))} 原文">'
-        f'<span>{esc(src_display(main_src_name))}</span>{ic("arrow", 12)}</a>'
+        f'aria-label="{esc(e["zh_title"])} · {publisher}原文（新窗口）">'
+        f'{headline}<span class="meta-source-text">{publisher}{ic("arrow", 12)}</span></a>'
         if main_url else
-        f'<span class="meta-source-text">{esc(src_display(main_src_name))}</span>'
-    )
-    original_footer_link = (
-        f'<a class="original-footer-link" href="{main_link}" target="_blank" '
-        f'rel="noopener noreferrer" data-analytics="outbound" data-source="{main_src}">'
-        f'<span>查看原文</span>{ic("arrow",14)}</a>'
-        if main_url else ""
+        f'{headline}<span class="meta-source-text">{publisher}</span>'
     )
     # blocks-v1 先经本地白名单清洗再渲染；异常或旧数据安全降级到 full_zh。
     safe_blocks, _display_quality = trim_article_blocks(
@@ -1907,11 +1915,11 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     if content_mode == "editorial_excerpt":
         content_title = "阅读提示"
         content_badge = "编辑导读"
-        content_note = "编辑整理的阅读提示；完整论述、代码与图表请查看原文。"
+        content_note = "编辑导读仅涵盖部分内容，完整论述、代码与图表见原文。"
         meta_mode_label = "编辑导读"
     elif content_mode == "translated":
         content_title = "译文"
-        content_badge = "AI 逐段翻译"
+        content_badge = ""
         content_note = ""
         meta_mode_label = "AI 逐段翻译"
     elif content_mode == "original" and e.get("source_language") == "zh":
@@ -1942,14 +1950,17 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     )
     full_block = ""
     if full_paras:
-        badge_html = f' <span class="content-origin-badge">{content_badge}</span>' if content_badge else ""
-        note_html = f'<div class="disclaimer">{content_note}</div>' if content_note else ""
-        footer_html = (
-            f'<div class="content-footer">{note_html}{original_footer_link}</div>'
-            if note_html or original_footer_link else ""
+        heading = (
+            f'<div class="content-heading"><h2>{ic("file")} {content_title}</h2>'
+            f'<span class="content-origin-badge">{content_badge}</span></div>'
+            if content_badge else ""
         )
-        full_block = f'''<section class="content-section" aria-labelledby="articleBodyTitle">
-  <div class="content-heading"><h2 id="articleBodyTitle">{ic("file")} {content_title}</h2>{badge_html}</div>
+        footer_html = (
+            f'<div class="content-footer"><div class="disclaimer">{content_note}</div></div>'
+            if content_note else ""
+        )
+        full_block = f'''<section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · {meta_mode_label}">
+  {heading}
   <div class="fulltext">{full_paras}</div>
   {footer_html}
 </section>'''
@@ -1959,8 +1970,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
         '<aside class="article-review-note" aria-label="正文状态">'
         f'<strong>正文待核验</strong><p>{esc(body_gap)}'
         '已有原文或译文仍保留。</p>'
-        + (f'<a href="{main_link}" target="_blank" rel="noopener noreferrer" data-analytics="outbound">对照原文 →</a>' if main_url else '')
-        + '</aside>'
+        '</aside>'
         if body_gap else ''
     )
     preview_note = (
@@ -1973,8 +1983,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
         '<aside class="article-review-note article-pending-note" aria-label="AI 处理状态">'
         '<strong>原文待处理</strong><p>中文标题、摘要和推荐理由仍待 AI 处理；'
         '当前保留来源标题、摘要和可用原文。</p>'
-        + (f'<a href="{main_link}" target="_blank" rel="noopener noreferrer" data-analytics="outbound">查看原文 →</a>' if main_url else '')
-        + '</aside>'
+        '</aside>'
         if pending else ''
     )
     brief_reason = "" if pending else clean_reason(e.get("reason", ""))
@@ -2069,10 +2078,9 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   </div>
   <div class="article-layout{' has-toc' if toc_entries else ''}">
   <main class="article-content">
-  <h1>{esc(e["zh_title"])}</h1>
   <div class="meta">
     {main_source_meta}
-    {f'<span class="meta-content-mode">{esc(meta_mode_label)}</span>' if meta_mode_label != "原文" or not full_paras else ""}
+    <span class="meta-content-mode">{esc(meta_mode_label)}</span>
     {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
     <span title="{article_stamp.title}">{esc(display_time)}</span>
     {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
@@ -2749,7 +2757,7 @@ def render_cases_page(product_cases, events, css, studies=(), site_root=None):
     <p class="case-card-problem"><b>要解决：</b>{esc(problem)}</p>
     {f'<p class="case-card-takeaway"><b>可借鉴</b>{esc(takeaway)}</p>' if takeaway else ''}
     {f'<div class="case-card-tags" aria-label="主要功能模块">{tags}</div>' if tags else ''}
-    <div class="case-card-foot"><button class="case-card-compare" type="button" data-case-compare-toggle aria-pressed="false">加入对比</button><a class="case-card-open" href="{detail_href}">{'分步看设计' if study else '完整拆解'} →</a></div>
+    <div class="case-card-foot"><button class="case-card-compare" type="button" data-case-compare-toggle aria-pressed="false">加入对比</button></div>
   </div>
 </article>''')
 
@@ -2941,7 +2949,7 @@ def render_hot_page(events, css, reference_time=None):
     rows = "".join(row_parts)
     body = f"""
 <main class="wrap rank-page">
-  <header class="rank-head"><div><h1>本周热榜</h1><p>近 7 天 · 按热度排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
+  <header class="rank-head"><div><h1>本周热榜</h1><p>近 7 天 · 按热度排序</p></div></header>
   <div class="rank-list">{rows}</div>
   <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。会前发布的演讲或活动预告不占前面的名次。</p></details>
 </main>"""
@@ -2990,7 +2998,7 @@ def render_favorites_page(css, data_url="data/latest-lite.json"):
     </div>
   </header>
   <section class="project-tools" aria-label="项目资料夹">
-    <div class="project-toolbar"><label for="projectFilter">项目资料夹</label><select id="projectFilter"><option value="">全部收藏</option></select><button type="button" id="projectExport" disabled>导出当前结果 · Markdown</button></div>
+    <div class="project-toolbar"><label for="projectFilter">项目资料夹</label><select id="projectFilter"><option value="">全部收藏</option></select><button type="button" id="projectExport" hidden disabled>导出当前结果 · Markdown</button></div>
     <details class="project-manager"><summary>管理项目</summary><div class="project-manage-row"><input id="projectName" maxlength="80" placeholder="例如：销售数据 Agent" aria-label="项目名称"><button type="button" id="projectCreate">新建项目</button><button type="button" id="projectRename" disabled>重命名</button><button type="button" id="projectDelete" disabled>移除项目</button></div><p>移除项目会保留其中的收藏和笔记，归回未分类。</p></details>
     <p id="projectStatus" class="project-status" role="status" aria-live="polite"></p>
   </section>
@@ -3428,7 +3436,6 @@ def main():
   {timeline_html}
   {load_more}
   </section>
-  <div class="home-secondary"><a class="reading-view-link" href="sources.html">全部信源 →</a></div>
 </main>
 </div></div>
 

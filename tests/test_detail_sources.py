@@ -74,13 +74,23 @@ class DetailSourceRenderingTests(unittest.TestCase):
         event = detail_event([item])
         event.update(content_mode="original", source_language="zh")
         page = build_site.render_detail(event, [event], "")
-        self.assertNotIn('<span class="meta-content-mode">原文</span>', page)
+        self.assertIn('<span class="meta-content-mode">原文</span>', page)
         self.assertIn('href="#articleBodyTitle">跳到正文', page)
-        self.assertIn(' 原文</h2>', page)
+        self.assertIn('id="articleBodyTitle" tabindex="-1"', page)
+        self.assertNotIn('class="content-heading"', page)
         self.assertIn('发布于 2026-08-12 10:00', page)
         event["source_date_label"] = "原文 2026-08-12（8 月 13 日更新）"
         self.assertIn(event["source_date_label"], build_site.render_detail(event, [event], ""))
 
+    def test_unsafe_source_falls_back_to_a_readable_heading_and_publisher(self):
+        for url in ("javascript:alert(1)", "https://username:password@evil.test/", "//evil.test/", "https://example.org:bad", ""):
+            item = source_item("primary", "来源", url, "标题", "2026-08-12")
+            event = detail_event([item])
+            event["zh_title"] = "标题 <script>alert(1)</script>"
+            page = build_site.render_detail(event, [event], "")
+            self.assertNotIn('class="meta-source-link"', page)
+            self.assertIn('<h1>标题 &lt;script&gt;alert(1)&lt;/script&gt;</h1>', page)
+            self.assertIn('<span class="meta-source-text">来源</span>', page)
     def test_single_report_has_only_top_primary_source(self):
         item = source_item(
             "primary", "AWS Big Data Blog", "https://example.com/primary",
@@ -88,14 +98,17 @@ class DetailSourceRenderingTests(unittest.TestCase):
         )
         page = build_site.render_detail(detail_event([item]), [detail_event([item])], "")
 
-        self.assertIn(
-            'class="original-footer-link" href="https://example.com/primary"', page,
-        )
+        self.assertEqual(page.count('href="https://example.com/primary"'), 1)
+        heading = page.split('<a class="meta-source-link"', 1)[1].split('</a>')[0]
+        self.assertIn('<h1>来源展示测试</h1>', heading)
+        self.assertIn('class="meta-source-text"', heading)
+        self.assertIn('target="_blank" rel="noopener noreferrer"', heading)
+        self.assertIn('data-analytics="outbound"', heading)
         self.assertIn(
             'class="meta-source-link" href="https://example.com/primary"', page,
         )
         self.assertIn('<span class="meta-content-mode">历史编译稿</span>', page)
-        self.assertIn('<span>查看原文</span>', page)
+        self.assertNotIn('<span>查看原文</span>', page)
         self.assertNotIn('class="meta-original"', page)
         self.assertNotIn("补充来源", page)
         self.assertNotIn('class="source-section"', page)
@@ -117,9 +130,12 @@ class DetailSourceRenderingTests(unittest.TestCase):
         event = detail_event([older, primary], primary_item_id="primary")
         page = build_site.render_detail(event, [event], "")
 
-        self.assertIn(
-            'class="original-footer-link" href="https://example.com/primary"', page,
-        )
+        self.assertEqual(page.count('href="https://example.com/primary"'), 1)
+        heading = page.split('<a class="meta-source-link"', 1)[1].split('</a>')[0]
+        self.assertIn('<h1>来源展示测试</h1>', heading)
+        self.assertIn('class="meta-source-text"', heading)
+        self.assertIn('target="_blank" rel="noopener noreferrer"', heading)
+        self.assertIn('data-analytics="outbound"', heading)
         toolbar = page.split('<span class="sharebtns">', 1)[1].split("    </span>", 1)[0]
         self.assertNotIn('href="https://example.com/primary"', toolbar)
         self.assertIn('data-source="Primary Source"', page)
@@ -139,8 +155,8 @@ class DetailSourceRenderingTests(unittest.TestCase):
 
         self.assertNotIn("AI 仅用于按原文顺序逐段翻译", page)
         self.assertIn('<span class="meta-content-mode">AI 逐段翻译</span>', page)
-        self.assertIn('<span>查看原文</span>', page)
-        self.assertIn('class="original-footer-link" href="https://example.com/primary"', page)
+        self.assertNotIn('<span>查看原文</span>', page)
+        self.assertIn('class="meta-source-link" href="https://example.com/primary"', page)
         self.assertNotIn('class="disclaimer"', page)
 
     def test_related_events_require_two_independent_relevance_signals(self):

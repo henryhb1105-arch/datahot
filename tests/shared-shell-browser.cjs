@@ -13,6 +13,10 @@ async function checkFavoriteEditing(browser, base, out, viewport, colorScheme) {
   const id='aaaaaaaaaaaa',other='bbbbbbbbbbbb';
   try {
     await page.goto(new URL('favorites.html',base).href,{waitUntil:'domcontentloaded'});
+    await page.locator('.favorites-empty').waitFor();
+    assert(!await page.locator('#projectExport').isVisible(), 'Nothing to export from an empty library');
+    assert(!await page.locator('#projectFilter').isVisible(), 'Empty library has no projects to filter');
+    assert(await page.locator('.project-manager summary').isVisible(), 'Project creation stays accessible');
     await page.evaluate(({id,other})=>{
       DataHotFavorites.writeRecords(localStorage,[id,other].map((event_id,index)=>({
         event_id,title:index?'另一篇资料':'核心论据资料',summary:'收藏编辑连续性',source:'测试信源',

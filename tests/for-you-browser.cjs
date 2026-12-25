@@ -26,8 +26,18 @@ module.exports = async function(context, base, out, width) {
   assert(!(await page.locator('#fmReadList').isVisible()), 'Empty read-history does not occupy the feed');
   const initial = await firstCard.boundingBox();
   assert(initial.y < 200, `First article starts at ${initial.y}px`);
-  const reason = await firstCard.locator('.fm-why').boundingBox();
-  assert(reason.y + reason.height < 780, 'Recommendation reason is readable in first mobile viewport');
+  let reason = null;
+  const firstCardId = await firstCard.getAttribute('data-event-id');
+  const firstItem = data.events.find(row => row.event_id === firstCardId);
+  assert(firstItem);
+  if (firstItem.reason && firstItem.enrichment_status !== 'pending') {
+    const impact = firstCard.locator('.fm-impact');
+    assert((await impact.textContent()).includes(firstItem.reason.replace(/^\s*推荐理由\s*[:：]\s*/, '')));
+    reason = await impact.boundingBox();
+    assert(reason.y + reason.height < 780, 'Recommendation reason is readable in first mobile viewport');
+  }
+  assert.equal(await firstCard.locator('.fm-why-label').count(), 0);
+  assert.doesNotMatch(await firstCard.innerText(), /为什么重要：|近 7 天发布 · 数据与 AI 领域动态|延伸阅读 · 数据工作参考/);
   assert.equal(await page.locator('.fm-hero').evaluate(el=>getComputedStyle(el).position), 'static');
   await page.screenshot({path:path.join(out,`${width}-for-you-first.png`)});
   const href=await firstCard.locator('.fm-signal-title').getAttribute('href');

@@ -49,13 +49,14 @@
 .audio-lead .audio-row-copy{grid-column:1}
 .audio-kicker{font-size:13px;letter-spacing:.1em;font-weight:650;margin-bottom:10px}
 .audio-lead h2{font-size:28px;line-height:1.4}
-.audio-lead :is(h2 a,.audio-read,.audio-description,.audio-row-meta){color:white}
+.audio-lead :is(h2 a,.audio-description,.audio-row-meta){color:white}
 .audio-lead .audio-topic{display:none}
 .audio-lead .audio-row-meta{padding-left:45px;min-height:36px}
 .audio-lead .audio-row-play{grid-column:1;align-self:end;justify-self:start;margin:0 0 -4px -4px;z-index:1}
 .audio-row.audio-lead .audio-play-symbol{background:white;color:#304cde}
 .audio-lead :focus-visible,.audio-dock :focus-visible{outline-color:white}
-.audio-read{color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:4px 0;margin:-4px 0}
+.audio-source-short{display:none}
+.audio-row-meta .audio-original{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .audio-empty{padding:34px 0;font-size:16px;color:var(--sub)}
 .audio-empty a{color:var(--accent);margin-left:8px}
 .audio-more{display:block;min-height:44px;margin:24px auto 0;padding:9px 24px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
@@ -123,13 +124,15 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-row.audio-lead h2{font-size:18px;margin-bottom:9px}
   .audio-lead .audio-row-play{margin:0 0 -8px -8px}
   .audio-lead .audio-row-meta{padding-left:36px;min-height:28px}
-  .audio-description,.audio-read,.audio-row:not(.audio-lead) .audio-source{display:none}
+  .audio-description,.audio-row:not(.audio-lead) .audio-source{display:none}
+  .audio-row:not(.audio-lead) .audio-source-short{display:inline}
+  .audio-lead .audio-original{order:-1}
   .audio-row-meta .audio-duration + span{display:none}
   .audio-row:not(.audio-lead) .audio-duration::before{content:"·";margin-right:6px}
   .audio-row-meta{gap:2px 6px;font-size:11.5px;line-height:1.5}
   .audio-lead .audio-kicker{letter-spacing:.3px}
   .audio-lead .audio-row-meta{font-size:12px;gap:9px}
-  .audio-lead .audio-source{order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+  .audio-lead .audio-source{display:inline-block;vertical-align:bottom;order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px}
   /* Page insets already include the 16px gutter. Move the pill with the
      content, keeping the original 12px overhang and fixed inner padding. */
   .audio-dock{container:audio-player / inline-size;left:calc(var(--mobile-page-left) - 12px);right:calc(var(--mobile-page-right) - 12px);border-radius:17px;padding:8px 12px 8px 16px}
@@ -169,7 +172,7 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
 @media(max-width:359px){
   .audio-heading{min-height:48px}
   .audio-row-meta,.audio-lead .audio-row-meta{font-size:10.5px;gap:3px}
-  .audio-lead .audio-source{max-width:39px}
+  .audio-lead .audio-source{max-width:55px}
   .audio-lead .audio-kicker{font-size:10px;letter-spacing:0}
   .audio-kicker time::before{margin-inline:4px}
   .audio-row:not(.audio-lead) .audio-duration::before,.audio-row-meta time::before{margin-right:3px}
@@ -193,7 +196,7 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-row.audio-lead h2{font-size:16px;margin-bottom:4px}
   .audio-kicker{margin-bottom:4px}
 }
-@media(hover:hover) and (pointer:fine){.audio-row-play:hover .audio-play-symbol{background:var(--action);color:var(--on-action)}.audio-row h2 a:hover,.audio-read:hover{text-decoration:underline}.audio-filters button[aria-pressed=false]:hover{color:var(--accent)}.audio-controls button:not(.audio-main-play):not(:disabled):hover,#audioRate:hover{background:var(--soft)}}
+@media(hover:hover) and (pointer:fine){.audio-row-play:hover .audio-play-symbol{background:var(--action);color:var(--on-action)}.audio-row h2 a:hover{text-decoration:underline}.audio-filters button[aria-pressed=false]:hover{color:var(--accent)}.audio-controls button:not(.audio-main-play):not(:disabled):hover,#audioRate:hover{background:var(--soft)}}
 @media(prefers-reduced-motion:reduce){.audio-home *,.audio-dock *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Opaque mobile navigation, scoped to the audio page. */

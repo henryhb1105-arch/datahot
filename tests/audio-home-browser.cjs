@@ -2,6 +2,26 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 module.exports = async function (context, base, out, width) {
+  if (width < 1200) {
+    // Fresh, same-tab visits: a replace redirect can leave about:blank as the
+    // only earlier history entry. Exercise this before setting legacy prefs.
+    for (const suffix of ['', '?qa=1', '?q=Snowflake', '#timeline', 'index.html?q=Snowflake']) {
+      const visit = await context.newPage();
+      try {
+        await visit.goto(base + suffix, {waitUntil:'domcontentloaded'});
+        const redirected = suffix === '' || suffix === '?qa=1';
+        if (!redirected) {
+          await visit.locator('#timeline .item').first().waitFor();
+          await visit.locator('.tabbar a[href="audio.html"]').click();
+        }
+        await visit.locator('#audioList .audio-row').first().waitFor();
+        await visit.locator('.tabbar [data-home-top]').click();
+        await visit.waitForURL(base + (redirected ? 'index.html' : suffix), {waitUntil:'domcontentloaded'});
+        await visit.locator('#timeline .item').first().waitFor();
+        if (suffix.includes('q=Snowflake')) assert.equal(await visit.locator('#q').inputValue(), 'Snowflake');
+      } finally { await visit.close(); }
+    }
+  }
   const page = await context.newPage(), media = [];
   page.on('request', request => { if (/\.mp3(?:\?|$)/.test(request.url())) media.push(request.url()); });
   await page.goto(base + 'audio.html', {waitUntil:'networkidle'});
@@ -28,6 +48,13 @@ module.exports = async function (context, base, out, width) {
     }), 'Original link should be directly tappable');
   }
   await checkSource(page.locator('.audio-row').first(), catalog[0]);
+  assert.equal(await page.locator('.audio-row .audio-read').count(), 0);
+  assert.equal(await page.locator('.audio-row').first().locator('h2 a').getAttribute('href'), catalog[0].href);
+  if (catalog[0].original && (width >= 1200 || !catalog[0].preview)) {
+    const source = page.locator('.audio-row').first().locator('.audio-original .audio-source');
+    assert(await source.isVisible());
+    assert.equal(await source.innerText(), catalog[0].source);
+  }
   assert.equal(await page.locator('.audio-lead').count(), catalog[0].preview ? 0 : 1);
   assert.equal(await page.locator('.audio-row').first().getAttribute('data-audio-id'), catalog[0].id);
   const topics = ['business','technology','industry'].map(category => catalog.slice(1).find(item => item.category === category && !item.preview)).filter(Boolean);

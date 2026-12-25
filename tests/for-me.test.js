@@ -10,9 +10,11 @@ test("newly collected references preserve their old publication date without cla
   const view = forMe.readerContext(old, "2026-10-27T00:00:00Z", now);
   assert.equal(view.badge, "新收录");
   assert.equal(view.dateLabel, "发布 2024-12-09");
-  assert.equal(view.reason, "延伸阅读 · 数据工作参考");
+  assert.equal(view.reason, "");
   assert.equal(forMe.readerContext(old, null, now).badge, "");
-  assert.match(forMe.readerContext({...old, published: "2026-10-28"}, null, now).reason, /近 7 天发布/);
+  const recent = forMe.readerContext({...old, published: "2026-10-28"}, null, now);
+  assert.equal(recent.dateLabel, "发布 2026-10-28");
+  assert.equal(recent.reason, "");
   assert.doesNotMatch(forMe.readerContext({...old, published: "2026-11-20"}, null, now).reason, /近 7 天/);
   assert.equal(forMe.readerContext({first_seen: old.first_seen}, null, now).dateLabel, "收录 2026-10-28");
   assert.equal(forMe.readerContext({published: "bad"}, null, now).dateLabel, "日期未注明");
@@ -260,7 +262,7 @@ test("pending originals stay labeled discovery items and rejected records disapp
   const result = forMe.sections([pending,rejected], forMe.normalizeState({}), now, "2026-11-05");
   assert.equal(result.must.length,0);
   assert.deepEqual(result.ranked.map(e=>e.event_id),[pending.event_id]);
-  assert.match(forMe.readerContext(pending,null,now).reason,/原文待处理/);
+  assert.match(forMe.readerContext(pending,null,now).reason,/中文摘要与推荐理由尚未生成/);
 });
 
 test('state deltas preserve another tab and propagate cancellation without resurrecting stale values', () => {

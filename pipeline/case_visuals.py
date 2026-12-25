@@ -50,13 +50,13 @@ def card_image(src, alt, *, site_root=None, priority=False):
                  f'width="{preview["width"]}" height="{preview["height"]}" alt="{text}{suffix}" '
                  f'{loading} decoding="async">')
         if region:
-            return f'<span class="case-preview-window">{image}</span><span class="case-preview-label">局部预览 · 点击看全图</span>'
+            return f'<span class="case-preview-window">{image}</span><span class="case-preview-label">局部预览</span>'
         return image
     if not region:
         return f'<img src="{source}" alt="{text}" {loading} decoding="async">'
     x, y, width, height = region["rect"]
     style = f'width:{region["image_width"] / width * 100:.4f}%;left:{-x / width * 100:.4f}%;top:{-y / height * 100:.4f}%'
-    return f'<span class="case-preview-window"><img src="{source}" alt="{text}（局部预览）" style="{style}" {loading} decoding="async"></span><span class="case-preview-label">局部预览 · 点击看全图</span>'
+    return f'<span class="case-preview-window"><img src="{source}" alt="{text}（局部预览）" style="{style}" {loading} decoding="async"></span><span class="case-preview-label">局部预览</span>'
 
 
 def detail_image(src, alt, attributes=""):

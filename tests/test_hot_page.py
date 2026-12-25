@@ -38,6 +38,8 @@ class HotPageTests(unittest.TestCase):
 
         self.assertIn('<main class="wrap rank-page">', page)
         self.assertIn('<div class="rank-list">', page)
+        self.assertNotIn("查看最新", page)
+        self.assertIn('href="index.html"', page)
         self.assertEqual(page.count('class="rank-entry"'), 4)
         self.assertEqual(page.count('class="rank-story"'), 4)
         self.assertEqual(page.count('class="rank-no is-top"'), 3)

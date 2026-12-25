@@ -952,7 +952,8 @@ class ContentBlockRenderingTests(unittest.TestCase):
         self.assertIn('data-table-hint', page)
         self.assertIn("左右滑动查看", page)
         self.assertIn("overscroll-behavior-inline:contain", page)
-        self.assertIn(" 原文</h2>", page)
+        self.assertIn('id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文"', page)
+        self.assertNotIn('class="content-heading"', page)
         self.assertIn('class="content-section"', page)
         self.assertNotIn('class="card content-card"', page)
         self.assertIn('<details class="article-brief">', page)
@@ -962,7 +963,7 @@ class ContentBlockRenderingTests(unittest.TestCase):
         self.assertIn('<summary>DataHot 速览</summary>', page)
         self.assertIn("max-width:700px", page)
         self.assertIn("font-size:16px;line-height:1.86", page)
-        self.assertNotIn("原文正文", page)
+        self.assertIn('<span class="meta-content-mode">原文</span>', page)
         self.assertNotIn("未经 AI 改写", page)
         self.assertNotIn('class="content-origin-badge"></span>', page)
         self.assertIn('data-smart-back aria-label="返回"', page)
@@ -1012,8 +1013,9 @@ class ContentBlockRenderingTests(unittest.TestCase):
         article["content_mode"] = "translated"
         article["source_language"] = "other"
         page = build_site.render_detail(article, [article], "")
-        self.assertIn(" 译文</h2>", page)
-        self.assertIn('<span class="content-origin-badge">AI 逐段翻译</span>', page)
+        self.assertIn('id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译"', page)
+        self.assertIn('<span class="meta-content-mode">AI 逐段翻译</span>', page)
+        self.assertNotIn('class="content-heading"', page)
         self.assertIn("AI 逐段翻译", page)
         self.assertNotIn('忠实译文 <span class="content-origin-badge">', page)
         self.assertNotIn("AI 仅逐段翻译 · 未总结重组", page)
@@ -1025,9 +1027,11 @@ class ContentBlockRenderingTests(unittest.TestCase):
         article["content_mode"] = "original"
         article["source_language"] = "other"
         page = build_site.render_detail(article, [article], "")
-        self.assertIn(" 原文</h2>", page)
+        self.assertIn('id="articleBodyTitle" tabindex="-1" aria-label="正文 · 英文原文"', page)
+        self.assertNotIn('class="content-heading"', page)
         self.assertIn('<details class="article-brief" open>', page)
         self.assertIn("摘要", page)
+        self.assertIn('<span class="meta-content-mode">英文原文</span>', page)
         self.assertNotIn("原文正文（未翻译）", page)
         self.assertNotIn("翻译暂不可用 · 保留原文", page)
         self.assertNotIn('class="content-origin-badge"></span>', page)

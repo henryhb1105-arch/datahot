@@ -291,7 +291,8 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertNotIn("今日重点", source)
         self.assertNotIn("栏目说明", source)
         self.assertNotIn("更新状态", source)
-        self.assertIn('href="sources.html">全部信源 →</a>', source)
+        self.assertNotIn('class="home-secondary"', source)
+        self.assertIn('href="sources.html"', build_site.site_footer())
         self.assertIn(".today-hot-row:focus-visible,.today-hot-more:focus-visible", build_site.SHARED_CSS)
 
     def test_home_hot_list_limits_output_to_top_three(self):
@@ -403,7 +404,7 @@ class HomeHeaderTests(unittest.TestCase):
         )
         self.assertIn(
             "@media(hover:hover) and (pointer:fine){\n"
-            "  .article .back:hover,.meta-source-link:hover,.source-report:hover",
+            "  .article .back:hover,.meta-source-link:hover :is(h1,.meta-source-text),.source-report:hover",
             build_site.DETAIL_PAGE_CSS,
         )
 

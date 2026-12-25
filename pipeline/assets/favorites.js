@@ -469,9 +469,11 @@
         projectSelect.innerHTML = projectOptions(library, state.project, true);
         projectSelect.value = state.project;
         var selected = library.projects.find(function (p) { return p.id === state.project; });
-        projectRename.disabled = !selected; projectDelete.disabled = !selected;
-        exportButton.disabled = !visible.length;
-        count.textContent = visible.length + " / " + records.length + " 条";
+        projectSelect.closest(".project-toolbar").hidden = !records.length && !library.projects.length;
+        projectRename.hidden = projectDelete.hidden = !selected;
+        projectRename.disabled = projectDelete.disabled = !selected;
+        exportButton.hidden = exportButton.disabled = !visible.length;
+        if (visible.length !== records.length) count.textContent = visible.length + " / " + records.length + " 条";
       }
       list.setAttribute("aria-busy", "false");
       syncButtons(document, storage);

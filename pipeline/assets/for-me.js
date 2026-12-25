@@ -767,7 +767,8 @@
       var must = grouped.must;
       var feed = grouped.feed;
       refs.must.querySelector("h2").textContent = personalized ? "为你挑选" : "近期精选";
-      refs.must.querySelector("p").textContent = personalized ? "相关内容优先 · 保留原文日期" : "先读内容，逐渐了解你";
+      refs.must.querySelector("p").hidden = !personalized;
+      refs.must.querySelector("p").textContent = personalized ? "相关内容优先" : "";
       renderCards(refs.mustList, must, 3, personalized);
       refs.feed.hidden = !feed.length;
       doc.getElementById("fmFeedTitle").textContent = personalized ? "你关注的新收录" : "继续发现";

@@ -63,11 +63,23 @@ class DetailSourceRenderingTests(unittest.TestCase):
         })
         page = build_site.render_detail(event, [event], "")
         self.assertIn('<span class="editorial-pick">编辑精选</span>', page)
-        self.assertIn("原文 2026-03-10 22:00", page)
+        self.assertIn("发布于 2026-03-10 22:00", page)
         self.assertIn("精选于 2026-09-04 09:55", page)
         self.assertIn('href="https://x.com/JasonSCui/status/1"', page)
         self.assertIn("X 线索·@JasonSCui", page)
         self.assertNotIn('<span class="star">精选</span>', page)
+
+    def test_chinese_original_preserves_source_and_jump_without_duplicate_mode(self):
+        item = source_item("primary", "来源", "https://example.com/a", "标题", "2026-08-12")
+        event = detail_event([item])
+        event.update(content_mode="original", source_language="zh")
+        page = build_site.render_detail(event, [event], "")
+        self.assertNotIn('<span class="meta-content-mode">原文</span>', page)
+        self.assertIn('href="#articleBodyTitle">跳到正文', page)
+        self.assertIn(' 原文</h2>', page)
+        self.assertIn('发布于 2026-08-12 10:00', page)
+        event["source_date_label"] = "原文 2026-08-12（8 月 13 日更新）"
+        self.assertIn(event["source_date_label"], build_site.render_detail(event, [event], ""))
 
     def test_single_report_has_only_top_primary_source(self):
         item = source_item(

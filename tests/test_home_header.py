@@ -198,7 +198,7 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertIn("event.preventDefault();first.focus()", markup)
 
     def test_core_controls_have_touch_targets_focus_and_reduced_motion(self):
-        toolbar = build_site.render_timeline_toolbar(12)
+        toolbar = build_site.render_timeline_toolbar()
         self.assertIn('<button id="qClear"', toolbar)
         self.assertIn('aria-label="清除搜索"', toolbar)
         self.assertIn(".more-close{appearance:none;border:0", build_site.SHARED_CSS)
@@ -303,16 +303,18 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertNotIn("热点标题 4", hot)
 
     def test_timeline_search_has_named_result_status_and_clear_action(self):
-        toolbar = build_site.render_timeline_toolbar(126)
+        toolbar = build_site.render_timeline_toolbar()
         self.assertIn('aria-label="搜索时间轴"', toolbar)
         self.assertIn('aria-controls="timeline"', toolbar)
         self.assertIn('type="search"', toolbar)
         self.assertIn('enterkeyhint="search"', toolbar)
-        self.assertIn('role="status" aria-live="polite" aria-atomic="true"', toolbar)
-        self.assertIn('<span id="rCount">126</span>', toolbar)
-        self.assertIn('<span id="rCountLabel">条资讯</span>', toolbar)
+        self.assertIn('href="hot.html"', toolbar)
+        self.assertNotIn('id="rCount"', toolbar)
         self.assertIn('aria-label="清除搜索"', toolbar)
-        filters = build_site.render_home_filter_chips([])
+        filters = build_site.render_home_filter_chips([{}] * 126)
+        self.assertIn('role="status" aria-live="polite" aria-atomic="true"', filters)
+        self.assertIn('<span id="rCount">126</span>', filters)
+        self.assertIn('<span id="rCountLabel">条资讯</span>', filters)
         self.assertIn('id="filterTools" hidden', filters)
         self.assertIn('aria-label="清除搜索和筛选"', filters)
 

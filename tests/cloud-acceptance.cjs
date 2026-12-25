@@ -159,7 +159,7 @@ async function main() {
         firstReasonBottom: document.querySelector('#timeline .item .why')?.getBoundingClientRect().bottom,
         availableBottom: document.querySelector('.tabbar').getBoundingClientRect().top,
         headlineSize: parseFloat(getComputedStyle(document.querySelector('#timeline .item h3')).fontSize),
-        hotLink: !!document.querySelector('.home-intro a[href="hot.html"]'),
+        hotLink: !!document.querySelector('.timeline-toolbar a[href="hot.html"]'),
         duplicatedPreview: !!document.querySelector('.today-hot'),
         vendorCounts: !!document.querySelector('.vendor-rank-card'),
       }));
@@ -171,6 +171,8 @@ async function main() {
       assert(!density.duplicatedPreview && !density.vendorCounts, 'Home has one primary reading stream');
       summary.checks.push({phone_density: density});
     }
+    assert(await page.locator('.timeline-count').isHidden(), 'No total beside ranking');
+    assert(await page.locator('.timeline-toolbar a[href="hot.html"]').isVisible());
     await shot('home');
     const homeScript = await page.locator('script[src*="home.js?"]').getAttribute('src');
     const liteUrl = await page.locator('#homeDataConfig').getAttribute('data-lite-url');
@@ -186,6 +188,7 @@ async function main() {
     async function search(query) {
       await input.fill(query);
       await page.waitForFunction(q => new URL(location.href).searchParams.get('q') === q, query);
+      assert(await page.locator('#rCount').isVisible(), 'Search shows matched count');
       return Number(await page.locator('#rCount').innerText());
     }
     // The newest page can correctly consist entirely of pending originals.

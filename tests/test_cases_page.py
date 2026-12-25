@@ -66,7 +66,7 @@ class ProductCasesPageTests(unittest.TestCase):
     def test_navigation_keeps_cases_in_desktop_and_mobile_more(self):
         desktop = build_site.sidebar("cases")
         self.assertLess(desktop.index(">推荐</a>"), desktop.index(">案例</a>"))
-        self.assertLess(desktop.index(">案例</a>"), desktop.index(">周报</a>"))
+        self.assertLess(desktop.index(">案例</a>"), desktop.index(">主题</a>"))
         self.assertIn('class="mi on" href="cases.html"', desktop)
 
         mobile = build_site.tabbar("cases")

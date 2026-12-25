@@ -192,7 +192,7 @@ def evidence_context(events, week_id="2026-W32"):
 def weekly_snapshot_events(week_id):
     """Rehydrate the immutable weekly input used by historical regressions."""
     snapshot = json.loads(
-        (ROOT / f"site/data/weekly_inputs/{week_id}.json").read_text(encoding="utf-8")
+        (ROOT / f"archive/weekly/weekly_inputs/{week_id}.json").read_text(encoding="utf-8")
     )
     return [
         {
@@ -881,160 +881,6 @@ class WeeklyBriefGenerationTests(unittest.TestCase):
         self.assertFalse(calls)
         self.assertFalse(cache.exists())
 
-    def test_run_update_uses_strict_two_stage_calls_and_manual_force_only(self):
-        events = [event(i) for i in range(10)]
-        config = ("key", "https://example.test", "deepseek-v4")
-        now = datetime(2026, 8, 11, 2, tzinfo=timezone.utc)
-
-        def response_for_call(*_args, **kwargs):
-            signals = public_response(events)
-            return signals if ":signals" in kwargs["item_id"] else personal_response(signals, events)
-
-        with tempfile.TemporaryDirectory() as tmp:
-            cache, output, archive = self.paths(tmp)
-            with patch.object(run_update, "llm_chat", side_effect=response_for_call) as chat:
-                brief, status = run_update.generate_weekly_brief_for_events(
-                    events, config, now,
-                    cache_path=cache, output_path=output, archive_dir=archive,
-                )
-            self.assertEqual(status, "generated_ai")
-            self.assertTrue(brief["ai_assisted"])
-            self.assertEqual(chat.call_count, 2)
-            self.assertTrue(all(call.kwargs["strict_object"] for call in chat.call_args_list))
-            self.assertEqual(
-                {call.kwargs["source"] for call in chat.call_args_list},
-                {"weekly_signals", "weekly_personal"},
-            )
-
-            with patch.dict(
-                run_update.os.environ,
-                {"WEEKLY_BRIEF_FORCE": "true", "GITHUB_EVENT_NAME": "schedule"},
-                clear=False,
-            ):
-                with patch.object(run_update, "llm_chat") as scheduled:
-                    _brief, cache_status = run_update.generate_weekly_brief_for_events(
-                        events, config, now,
-                        cache_path=cache, output_path=output, archive_dir=archive,
-                    )
-            self.assertEqual(cache_status, "weekly_cache_hit")
-            scheduled.assert_not_called()
-
-            with patch.dict(
-                run_update.os.environ,
-                {"WEEKLY_BRIEF_FORCE": "true", "GITHUB_EVENT_NAME": "workflow_dispatch"},
-                clear=False,
-            ):
-                with patch.object(
-                    run_update, "llm_chat", side_effect=response_for_call,
-                ) as manual:
-                    _brief, manual_status = run_update.generate_weekly_brief_for_events(
-                        events, config, now,
-                        cache_path=cache, output_path=output, archive_dir=archive,
-                    )
-            self.assertEqual(manual_status, "generated_ai")
-            self.assertEqual(manual.call_count, 2)
-
-    def test_feature_switch_stops_generation(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            cache, output, archive = self.paths(tmp)
-            with patch.dict(run_update.os.environ, {"WEEKLY_BRIEF_ENABLED": "false"}, clear=False):
-                with patch.object(run_update, "llm_chat") as chat:
-                    brief, status = run_update.generate_weekly_brief_for_events(
-                        [event(i) for i in range(10)], ("key", "base", "model"),
-                        datetime(2026, 8, 11, 2, tzinfo=timezone.utc),
-                        cache_path=cache, output_path=output, archive_dir=archive,
-                    )
-        self.assertIsNone(brief)
-        self.assertEqual(status, "disabled")
-        chat.assert_not_called()
-
-
-class WeeklyBriefBuildTests(unittest.TestCase):
-    def make_brief(self, events):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            brief, status = generate_weekly_brief(
-                events, now=datetime(2026, 8, 11, 2, tzinfo=timezone.utc),
-                model="deepseek-v4",
-                llm_generate=two_stage_callback({"2026-W32": events}),
-                cache_path=root / "cache.json", output_path=root / "brief.json",
-                archive_dir=root / "weekly",
-            )
-            self.assertEqual(status, "generated_ai")
-            return brief
-
-    def test_page_uses_signal_cards_and_collapsed_evidence(self):
-        events = [event(i) for i in range(15)]
-        brief = self.make_brief(events)
-        teaser = build_site.render_weekly_brief_teaser(brief)
-        page = build_site.render_weekly_brief_page(brief, events, "", archives=[brief])
-        self.assertIn('class="weekly-strip"', teaser)
-        self.assertIn('data-week-id="2026-W32"', teaser)
-        self.assertIn('class="weekly-strip-link" href="weekly.html" data-analytics="weekly_brief"', teaser)
-        self.assertIn('class="weekly-strip-title"', teaser)
-        self.assertIn('id="weeklyDismiss"', teaser)
-        self.assertIn('aria-label="本周不再显示"', teaser)
-        self.assertNotIn(brief["bottom_line"], teaser)
-        self.assertNotIn(brief["period_start"], teaser)
-        self.assertNotIn("个信号", teaser)
-        self.assertIn("2026-08-03 至 2026-08-09", page)
-        self.assertIn('href="weekly/2026-W32.html"', page)
-        self.assertEqual(page.count('class="weekly-theme"'), 2)
-        self.assertIn("具体锚点", page)
-        self.assertIn("这对你意味着什么", page)
-        self.assertIn("证据索引 · 4 条（默认折叠）", page)
-        self.assertIn("<details class=\"weekly-evidence\">", page)
-        self.assertNotIn("<details class=\"weekly-evidence\" open>", page)
-        self.assertNotIn("本周必读", page)
-        self.assertNotIn("快速浏览", page)
-        for item in brief["evidence_index"]:
-            self.assertEqual(page.count(item["title"]), 1)
-
-    def test_archived_page_falls_back_to_original_source(self):
-        events = [event(i) for i in range(10)]
-        brief = self.make_brief(events)
-        page = build_site.render_weekly_brief_page(
-            brief, [], "", prefix="../", archives=[brief], archive_prefix="",
-        )
-        self.assertNotIn('href="../e/', page)
-        self.assertIn('href="https://example.com/', page)
-        self.assertIn("原始信源 ↗", page)
-        self.assertIn('href="2026-W32.html"', page)
-
-    def test_empty_teaser_and_pending_file_do_not_render_placeholder(self):
-        teaser = build_site.render_weekly_brief_teaser(None)
-        self.assertEqual(teaser, "")
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "brief.json"
-            path.write_text(json.dumps({
-                "schema_version": 3, "kind": "weekly", "status": "pending",
-            }), encoding="utf-8")
-            self.assertIsNone(build_site.load_weekly_brief(path))
-
-    def test_pending_week_shows_last_valid_issue_without_misdating_it(self):
-        events = [event(i) for i in range(10)]
-        brief = self.make_brief(events)
-        page = build_site.render_weekly_brief_page(None, events, "", archives=[
-            {"week_id": "2026-W99", "status": "pending"}, brief,
-        ])
-        self.assertIn(brief["title"], page)
-        self.assertIn("以下为最新已发布周报", page)
-        self.assertIn("最新已发布：2026-W32", page)
-        self.assertIn("2026-08-03 至 2026-08-09", page)
-        self.assertIn("这期与你有关", page)
-        self.assertNotIn("本周与你有关", page)
-        self.assertIn('href="weekly/2026-W32.html"', page)
-        self.assertNotIn("2026-W99", page)
-        self.assertEqual(brief["status"], "ready")
-
-    def test_first_issue_pending_offers_existing_content(self):
-        page = build_site.render_weekly_brief_page(None, [], "", archives=[])
-        self.assertIn('href="index.html?view=editor"', page)
-        self.assertIn('href="cases.html"', page)
-        self.assertNotIn('class="weekly-theme"', page)
-        self.assertIn("暂无已发布周报", page)
-
-
 class WeeklyBriefHealthTests(unittest.TestCase):
     def test_pending_is_not_publishable_and_ready_ai_is_publishable(self):
         events = [event(i) for i in range(10)]
@@ -1070,6 +916,43 @@ class WeeklyBriefHealthTests(unittest.TestCase):
         self.assertFalse(stale_ok)
         self.assertIn("2026-W33", stale_message)
         self.assertTrue(before_ok)
+
+
+class RetiredBriefTests(unittest.TestCase):
+    def test_normal_update_and_publish_do_not_run_weekly_tasks(self):
+        for filename in (".github/workflows/update.yml", ".github/workflows/deploy.yml",
+                         "pipeline/run_update.py", "pipeline/build_site.py"):
+            with self.subTest(filename=filename):
+                text = (ROOT / filename).read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"(?i)weekly_brief|refresh-weekly|daily_brief|refresh_weekly")
+
+    def test_incremental_build_retires_only_generated_brief_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            retired = ("weekly.html", "daily.html", "weekly/2026-W51.html")
+            retained = ("index.html", "weekly/notes.html", "data/weekly/2026-W51.json")
+            for filename in retired + retained:
+                path = site / filename
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("original", encoding="utf-8")
+            build_site.remove_retired_public_pages(site)
+            for filename in retired:
+                self.assertFalse((site / filename).exists())
+            for filename in retained:
+                self.assertEqual((site / filename).read_text(encoding="utf-8"), "original")
+
+    def test_no_public_reports_or_data(self):
+        site = ROOT / "site"
+        for pattern in ("weekly.html", "daily.html", "weekly/*.html", "data/weekly*"):
+            self.assertFalse(list(site.glob(pattern)), pattern)
+        self.assertTrue(any((ROOT / "archive/weekly/weekly").glob("*.json")))
+
+    def test_retired_flags_cannot_restore_navigation(self):
+        with patch.dict(build_site.os.environ, {"WEEKLY_BRIEF_ENABLED": "true",
+                                               "DAILY_BRIEF_ENABLED": "true"}):
+            for markup in (build_site.sidebar("home"), build_site.tabbar("home"),
+                           build_site.render_for_me_page("", "data/latest.json")):
+                self.assertNotRegex(markup, r"周报|每周回顾|每周简报|(?:weekly|daily)\.html")
 
 
 class WeeklyWorkflowRoutingTests(unittest.TestCase):

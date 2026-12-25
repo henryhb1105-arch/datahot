@@ -73,13 +73,11 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertEqual(page.count('<main '), 1)
         self.assertEqual(page.count('</main>'), 1)
 
-    def test_privacy_and_empty_weekly_have_one_main_and_headline(self):
-        for page in [build_site.render_privacy_page(""), build_site.render_weekly_brief_page(None, [], ""),
-                     build_site.render_weekly_brief_page({"title": "已发布的空主题周报", "week_id": "2026-W49"}, [], "")]:
-            with self.subTest(title=page.split('<title>')[1].split('</title>')[0]):
-                self.assertEqual(page.count('<main '), 1)
-                self.assertEqual(page.count('</main>'), 1)
-                self.assertEqual(page.count('<h1>'), 1)
+    def test_privacy_has_one_main_and_headline(self):
+        page = build_site.render_privacy_page("")
+        self.assertEqual(page.count('<main '), 1)
+        self.assertEqual(page.count('</main>'), 1)
+        self.assertEqual(page.count('<h1>'), 1)
 
     def test_home_build_uses_compact_timeline_copy_and_insight_chip(self):
         source = (ROOT / "pipeline" / "build_site.py").read_text(encoding="utf-8")
@@ -392,9 +390,8 @@ class HomeHeaderTests(unittest.TestCase):
         )
         for selector in (
             "a.source-name:hover", ".crow:hover .ctitle", ".fav-entry:hover",
-            ".weekly-evidence-row:hover", ".hrow:hover .ht", ".source-cta:hover",
-            ".load-more:hover", ".weekly-archive a:hover", ".weekly-strip:hover",
-            ".weekly-strip-link:hover", ".weekly-dismiss:hover",
+            ".hrow:hover .ht", ".source-cta:hover",
+            ".load-more:hover",
             ".sidebar a.mi:hover", ".tcard:hover",
         ):
             self.assertIn(selector, shared)

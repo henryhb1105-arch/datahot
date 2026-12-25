@@ -29,7 +29,6 @@ from lite_data import (
     is_list_eligible, rank_hot_events, rank_timeline_events,
     select_home_events, select_timeline_events,
 )
-from weekly_brief import valid_brief as valid_weekly_brief, weekly_schedule_notes
 from taxonomy import CATEGORY_LABELS, normalize_category_labels
 from site_config import SITE_BASE_URL, SITE_HOST
 from social_cards import social_image_for_event
@@ -50,7 +49,6 @@ SITE = ROOT / "site"
 DETAIL_DIR = SITE / "e"
 QR_DIR = SITE / "qr"
 TOPIC_DIR = SITE / "topics"
-WEEKLY_DIR = SITE / "weekly"
 ANALYTICS_ASSET = ROOT / "pipeline" / "assets" / "analytics.js"
 CONTENT_FEEDBACK_ASSET = ROOT / "pipeline" / "assets" / "content-feedback.js"
 HOME_ASSET = ROOT / "pipeline" / "assets" / "home.js"
@@ -311,14 +309,6 @@ main,.layout>*,.hotlist>*{min-width:0}
 .filter-error-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .filter-error-actions button{min-height:44px;border:1px solid var(--line);border-radius:99px;padding:8px 15px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
 .filter-error-actions button:first-child{border-color:var(--accent);background:var(--accent);color:#fff}
-.weekly-strip{display:flex;align-items:stretch;min-height:52px;margin-bottom:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden}
-.weekly-strip[hidden]{display:none}
-.weekly-strip-link{display:flex;align-items:center;gap:10px;min-width:0;min-height:52px;flex:1;padding:0 4px 0 14px;color:var(--ink);text-decoration:none}
-.weekly-strip-label{flex:0 0 auto;border-radius:99px;padding:3px 8px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:750;white-space:nowrap}
-.weekly-strip-title{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700}
-.weekly-strip-view{flex:0 0 auto;color:var(--accent);font-size:12px;font-weight:700;white-space:nowrap}
-.weekly-dismiss{appearance:none;display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;min-height:44px;margin:4px;border:0;border-radius:50%;background:transparent;color:var(--sub);cursor:pointer}
-.weekly-dismiss svg{pointer-events:none}
 .today-hot{margin-bottom:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden}
 .today-hot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:34px;padding:0 12px;border-bottom:1px solid var(--soft)}
 .today-hot-head h2{margin:0;font-size:12px;line-height:1.3;font-weight:800;letter-spacing:.04em;color:var(--ink)}
@@ -335,14 +325,7 @@ main,.layout>*,.hotlist>*{min-width:0}
 .vendor-card-title{display:inline-flex;align-items:center;gap:6px}
 .vendor-card-link{margin-left:auto;color:var(--accent);font-size:11px;font-weight:650;text-decoration:none;white-space:nowrap}
 .vendor-row{color:var(--ink);text-decoration:none}
-@media(max-width:360px){
-  .weekly-strip-link{gap:7px;padding-left:10px}
-  .weekly-strip-label{padding:3px 7px}
-  .weekly-strip-view-arrow{display:none}
-}
 @media(max-width:600px){
-  .weekly-strip{min-height:48px;margin-bottom:10px}
-  .weekly-strip-link{min-height:48px}
   .today-hot{margin-bottom:8px}
   .today-hot-head{min-height:32px;padding:0 10px}
   .today-hot-head h2{font-size:11.5px}
@@ -351,54 +334,6 @@ main,.layout>*,.hotlist>*{min-width:0}
   .today-hot-rank{width:18px;height:18px;font-size:9.5px}
   .today-hot-heat{font-size:10.5px}
   .top-rank{padding:2px 5px;font-size:9.5px}
-}
-.weekly-summary{background:linear-gradient(135deg,#1a1d23,#34302a);color:#fff;border:0;padding:20px 22px}
-.weekly-summary h1{font-size:25px;line-height:1.4;margin:4px 0 8px}
-.weekly-summary p{font-size:14px;line-height:1.75;color:#e5e7eb;margin:0}
-.weekly-change{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:13px;line-height:1.7;color:#f3f4f6}
-.weekly-change:last-child{border-bottom:0}
-.weekly-themes{display:grid;gap:14px}
-.weekly-theme{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px}
-.weekly-theme h2{font-size:19px;line-height:1.5;margin:9px 0 12px}
-.weekly-theme p{font-size:13.5px;line-height:1.85;color:var(--txt2);margin:0 0 12px}
-.weekly-badges{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.weekly-pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:99px;padding:3px 8px;font-size:10.5px;color:var(--sub)}
-.weekly-pill.priority-now{border-color:#dc2626;color:#b91c1c;background:#fef2f2}
-.weekly-pill.priority-test{border-color:#d97706;color:#b45309;background:#fffbeb}
-.weekly-pill.priority-watch{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}
-.weekly-pill.priority-ignore{color:var(--sub);background:var(--soft)}
-.weekly-anchor{background:var(--soft);border-left:3px solid var(--accent);padding:10px 12px;border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.75;color:var(--txt2);margin:0 0 14px}
-.weekly-anchor b,.weekly-why b{color:var(--ink)}
-.weekly-why{font-size:13px;line-height:1.8;color:var(--txt2);border-top:1px solid var(--soft);padding-top:12px}
-.weekly-action{margin-top:12px;background:#fff8ed;border:1px solid #f3d5aa;border-radius:9px;padding:11px 12px;font-size:13px;line-height:1.75;color:var(--txt2)}
-.weekly-action b{color:#9a4f08;margin-right:7px}
-.weekly-signal-meta{font-size:11px;color:var(--sub);margin-top:12px}
-.weekly-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.weekly-secondary .scard{font-size:12.5px;line-height:1.75;color:var(--txt2)}
-.weekly-secondary b{display:block;color:var(--ink);font-size:12px;margin-bottom:6px}
-.weekly-evidence{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0 18px}
-.weekly-evidence summary{cursor:pointer;padding:15px 0;font-size:13px;font-weight:700;color:var(--ink)}
-.weekly-evidence-row{display:flex;gap:12px;align-items:baseline;padding:11px 0;border-top:1px solid var(--soft);text-decoration:none;color:var(--ink)}
-.weekly-evidence-row span:first-child{font-size:13px;line-height:1.55;flex:1}
-.weekly-evidence-row span:last-child{font-size:10.5px;color:var(--sub);white-space:nowrap}
-.weekly-archive{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 22px}
-.weekly-archive a{font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:99px;padding:5px 10px;text-decoration:none}
-.weekly-archive a.on{border-color:var(--accent);color:var(--accent)}
-@media (prefers-color-scheme: dark){
-  .weekly-pill.priority-now{border-color:#ef7b7b;color:#ffaaaa;background:rgba(220,38,38,.14)}
-  .weekly-pill.priority-test{border-color:#d89a3d;color:#f2bd70;background:rgba(217,119,6,.14)}
-  .weekly-pill.priority-watch{border-color:#6ea8ff;color:#9cc3ff;background:rgba(37,99,235,.14)}
-  .weekly-action{background:rgba(217,119,6,.12);border-color:rgba(242,189,112,.38);color:var(--txt2)}
-  .weekly-action b{color:#f2bd70}
-}
-@media(max-width:700px){
-  .weekly-summary{padding:16px 20px}
-  .weekly-summary h1{font-size:23px}
-  .weekly-theme{padding:17px}
-  .weekly-theme h2{font-size:17px}
-  .weekly-secondary{grid-template-columns:1fr}
-  .weekly-evidence-row{align-items:flex-start;flex-direction:column;gap:4px}
-  .weekly-evidence-row span:last-child{white-space:normal}
 }
 .hrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--soft);text-decoration:none;color:var(--ink)}
 .hrow:last-child{border-bottom:none}
@@ -484,7 +419,7 @@ main,.layout>*,.hotlist>*{min-width:0}
   .more-link.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
   body.more-open{overflow:hidden}
 }
-.fchip:focus-visible,.timeline-clear:focus-visible,.favbtn:focus-visible,.fav-toast-action:focus-visible,.favorites-search:focus-visible,.favorites-filter:focus-visible,.favorites-empty-cta:focus-visible,.favorite-card-main:focus-visible,.load-more:focus-visible,.weekly-strip-link:focus-visible,.weekly-dismiss:focus-visible,.today-hot-row:focus-visible,.today-hot-more:focus-visible,.rank-row:focus-visible,.rank-note summary:focus-visible,.more-close:focus-visible,.more-link:focus-visible,.tabbar a:focus-visible,.tabbar button:focus-visible,.sidebar a:focus-visible,.source-name:focus-visible,.source-cta:focus-visible,.tcard-main:focus-visible,.tchild-link:focus-visible,.scenario-row:focus-visible,.topic-back:focus-visible,.topic-follow:focus-visible,.topic-recent-card:focus-visible,.topic-update-row:focus-visible,.topic-load-more:focus-visible,.topic-vendors summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fchip:focus-visible,.timeline-clear:focus-visible,.favbtn:focus-visible,.fav-toast-action:focus-visible,.favorites-search:focus-visible,.favorites-filter:focus-visible,.favorites-empty-cta:focus-visible,.favorite-card-main:focus-visible,.load-more:focus-visible,.today-hot-row:focus-visible,.today-hot-more:focus-visible,.rank-row:focus-visible,.rank-note summary:focus-visible,.more-close:focus-visible,.more-link:focus-visible,.tabbar a:focus-visible,.tabbar button:focus-visible,.sidebar a:focus-visible,.source-name:focus-visible,.source-cta:focus-visible,.tcard-main:focus-visible,.tchild-link:focus-visible,.scenario-row:focus-visible,.topic-back:focus-visible,.topic-follow:focus-visible,.topic-recent-card:focus-visible,.topic-update-row:focus-visible,.topic-load-more:focus-visible,.topic-vendors summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){.favbtn{min-width:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -615,11 +550,9 @@ main,.layout>*,.hotlist>*{min-width:0}
 }
 @media(hover:hover) and (pointer:fine){
   .chip:hover{background:#dbe4ff}
-  a.source-name:hover,.crow:hover .ctitle,.fav-entry:hover,.weekly-evidence-row:hover span:first-child,.hrow:hover .ht,.rank-row:hover .rank-title{color:var(--accent)}
+  a.source-name:hover,.crow:hover .ctitle,.fav-entry:hover,.hrow:hover .ht,.rank-row:hover .rank-title{color:var(--accent)}
   .source-cta:hover{opacity:.86}
-  .load-more:hover,.weekly-archive a:hover{border-color:var(--accent);color:var(--accent)}
-  .weekly-strip:hover{border-color:var(--accent)}
-  .weekly-strip-link:hover .weekly-strip-title,.weekly-dismiss:hover{color:var(--accent)}
+  .load-more:hover{border-color:var(--accent);color:var(--accent)}
   .today-hot-row:hover .today-hot-title,.today-hot-more:hover{color:var(--accent)}
   .sidebar a.mi:hover{background:var(--hover);color:var(--ink)}
   .tcard:hover,.topic-recent-card:hover{border-color:#d1d5db;box-shadow:0 4px 16px rgba(0,0,0,.05)}
@@ -820,11 +753,7 @@ FOR_ME_CSS = """
 .fm-watch-label b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
 .fm-watch-count{grid-column:2;color:var(--sub);font-size:11px}
 .fm-watch-remove{appearance:none;min-height:40px;padding:0 9px;border:0;background:transparent;color:var(--sub);font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
-.fm-weekly{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-decoration:none}
-.fm-weekly b{display:block;font-size:15px;margin-bottom:5px}
-.fm-weekly span{color:var(--sub);font-size:12px}
-.fm-weekly-arrow{color:var(--accent)!important;font-size:18px!important}
-.fm-customize:focus-visible,.fm-follow-chip:focus-visible,.fm-action:focus-visible,.fm-watch-remove:focus-visible,.fm-error button:focus-visible,.fm-signal-title:focus-visible,.fm-weekly:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fm-customize:focus-visible,.fm-follow-chip:focus-visible,.fm-action:focus-visible,.fm-watch-remove:focus-visible,.fm-error button:focus-visible,.fm-signal-title:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(hover:hover) and (pointer:fine){
   .fm-customize:hover,.fm-follow-chip:hover{border-color:var(--accent)}
   .fm-signal:hover{border-color:#d1d5db;box-shadow:0 4px 16px rgba(0,0,0,.05)}
@@ -851,7 +780,6 @@ FOR_ME_CSS = """
   .fm-section-head p{margin-top:3px;text-align:left}
   .fm-signal{padding:15px}
   .fm-action,.fm-watch-remove{min-height:44px}
-  .fm-weekly{padding:16px}
 }
 /* Reading comes first; settings must never occupy the feed's first viewport. */
 .for-me-page .fm-hero{position:static;top:auto;z-index:auto;padding:0;border:0;background:transparent;backdrop-filter:none;align-items:center;gap:12px;margin:0 0 24px}
@@ -886,8 +814,6 @@ def sidebar(active, gen=None, prefix=""):
              ("推荐", "radar", "for-me.html", "for-me"),
              ("音频", "headphones", "audio.html", "audio"),
              ("案例", "image", "cases.html", "cases")]
-    if weekly_brief_enabled():
-        items.append(("周报", "calendar", "weekly.html", "weekly"))
     items += [("主题", "map", "topics.html", "topics"),
              ("收藏", "star", "favorites.html", "favorites"),
              ("信源", "rss", "sources.html", "sources")]
@@ -972,10 +898,6 @@ def feed_discovery():
     return f'<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="{SITE_BASE}/feed.xml">'
 
 
-def weekly_brief_enabled():
-    value = os.getenv("WEEKLY_BRIEF_ENABLED", os.getenv("DAILY_BRIEF_ENABLED", "true"))
-    return value.strip().lower() in {"1", "true", "yes", "on"}
-
 def tabbar(active, prefix=""):
     items = [("最新", ic("clock",20), "index.html", "home"),
              ("推荐", ic("radar",20), "for-me.html", "for-me"),
@@ -986,8 +908,6 @@ def tabbar(active, prefix=""):
         f'{" data-home-top" if k == "home" else ""}{" aria-current=page" if k == active else ""}><span class="ico">{i}</span><span>{n}</span></a>'
         for n, i, u, k in items)
     more_items = [("案例", "image", "cases.html", "cases")]
-    if weekly_brief_enabled():
-        more_items.append(("每周简报", "calendar", "weekly.html", "weekly"))
     more_items += [
         ("主题", "map", "topics.html", "topics"),
         ("完整榜单", "list", "hot.html", "hot"),
@@ -3082,8 +3002,6 @@ def render_favorites_page(css, data_url="data/latest-lite.json"):
 
 def render_for_me_page(css, data_url="data/latest-lite.json"):
     """For Me：显式关注优先的本地个性化变化入口。"""
-    weekly_label = "查看完整每周简报"
-    weekly_href = "weekly.html" if weekly_brief_enabled() else "index.html"
     body = f'''
 <div id="forMeDataConfig" data-lite-url="{esc(data_url)}" hidden></div>
 <main class="wrap for-me-page">
@@ -3137,11 +3055,8 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
     </section>
 
     <details class="fm-section"><summary>已读内容（最近排序最多 12 条）</summary><div class="fm-feed-list" id="fmReadList"></div></details>
-    <section class="fm-section" aria-label="每周回顾">
-      <a class="fm-weekly" href="{weekly_href}"><span><b>每周回顾</b><span id="fmWeeklyCount">查看最新已发布周报</span> · {weekly_label}</span><span class="fm-weekly-arrow" aria-hidden="true">→</span></a>
-    </section>
   </div>
-  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯、主题和周报。</div></noscript>
+  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯和主题。</div></noscript>
 </main>
 <script defer src="content-affinity.js?v={hashlib.sha256(AFFINITY_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
@@ -3153,217 +3068,8 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
     )
 
 
-def load_weekly_brief(path=None):
-    path = Path(path) if path is not None else SITE / "data" / "weekly_brief.json"
-    try:
-        brief = json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return None
-    return brief if valid_weekly_brief(brief) else None
-
-
-def load_weekly_archive(path=None):
-    path = Path(path) if path is not None else SITE / "data" / "weekly"
-    briefs = []
-    if not path.exists():
-        return briefs
-    for item in path.glob("*.json"):
-        brief = load_weekly_brief(item)
-        if brief:
-            briefs.append(brief)
-    return sorted(briefs, key=lambda brief: str(brief.get("week_id") or ""), reverse=True)
-
-
-def render_weekly_brief_teaser(brief):
-    if not brief:
-        return ""
-    return f'''<div class="weekly-strip" id="weeklyTeaser" data-week-id="{esc(brief.get("week_id"))}">
-  <a class="weekly-strip-link" href="weekly.html" data-analytics="weekly_brief">
-    <span class="weekly-strip-label">每周精选</span>
-    <span class="weekly-strip-title">{esc(brief.get("title"))}</span>
-    <span class="weekly-strip-view">查看<span class="weekly-strip-view-arrow" aria-hidden="true"> →</span></span>
-  </a>
-  <button class="weekly-dismiss" id="weeklyDismiss" type="button" aria-label="本周不再显示" title="本周不再显示">
-    {ic("x", 16)}
-  </button>
-</div>'''
-
-
-def _weekly_archive_nav(archives, current_week_id, *, archive_prefix):
-    if not archives:
-        return ""
-    links = []
-    for archive in archives:
-        week_id = str(archive.get("week_id") or "")
-        if not re.fullmatch(r"\d{4}-W\d{2}", week_id):
-            continue
-        links.append(
-            f'<a class="{"on" if week_id == current_week_id else ""}" '
-            f'href="{archive_prefix}{week_id}.html">{esc(week_id)}</a>'
-        )
-    return f'<div class="weekly-archive"><span style="font-size:12px;color:var(--sub);padding:6px 2px">历史周报</span>{"".join(links)}</div>'
-
-
 def _safe_source_url(value):
     return sanitize_url(value)
-
-
-def render_weekly_brief_page(
-    brief, events, css, *, prefix="", archives=None, archive_prefix="weekly/",
-    canonical_path="weekly.html",
-):
-    # A rejected draft must never replace the last reviewed, readable issue.
-    # Keep the source document pending; only the presentation falls back.
-    archives = [item for item in (archives or []) if valid_weekly_brief(item)]
-    latest_published = False
-    if not brief:
-        if archives:
-            brief = max(archives, key=lambda item: str(item.get("week_id") or ""))
-            latest_published = True
-    published_ids = [
-        str(item.get("week_id") or "") for item in (archives or [])
-    ]
-    if brief and brief.get("week_id"):
-        published_ids.append(str(brief.get("week_id")))
-    failures = {}
-    cache_path = SITE / "data" / "weekly_brief_cache.json"
-    if cache_path.exists():
-        try:
-            failures = json.loads(cache_path.read_text(encoding="utf-8")).get("failures") or {}
-        except (OSError, json.JSONDecodeError, AttributeError):
-            failures = {}
-    schedule_notes = "".join(
-        f'<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">{esc(note)}</p>'
-        for note in weekly_schedule_notes(published_ids, failures, datetime.now(TZ))
-    )
-    if not brief:
-        body = f'''
-<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
-  <div class="section-title"><h1>每周简报</h1><span>每周一 08:00 计划发布</span></div>
-  {schedule_notes}
-  <div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">你可以先阅读<a href="index.html?view=editor">编辑精选</a>，或查看<a href="cases.html">产品案例</a>。</div>
-</main>'''
-        return page_shell(
-            "每周简报 · DataHot", "DataHot 每周数据 AI 高价值事件简报", css, body,
-            tabbar("weekly", prefix), prefix=prefix, active="weekly",
-            canonical_path=canonical_path,
-        )
-
-    event_map = {event["event_id"]: event for event in events}
-    item_map = {
-        str(item.get("event_id") or ""): item
-        for item in brief.get("items", []) if isinstance(item, dict)
-    }
-    signal_map = {
-        str(signal.get("signal_id") or ""): signal
-        for signal in brief.get("signals", []) if isinstance(signal, dict)
-    }
-    change_labels = {
-        "early_signal": "早期信号", "new": "新出现", "strengthening": "明显增强",
-        "continuing": "延续", "cooling": "降温", "unknown": "暂无法判断",
-    }
-    confidence_labels = {"high": "高置信", "medium": "中等置信", "low": "低置信"}
-    priority_classes = {
-        "现在行动": "priority-now", "安排测试": "priority-test",
-        "继续观察": "priority-watch", "暂时忽略": "priority-ignore",
-    }
-
-    theme_rows = []
-    for item in brief.get("for_you", []):
-        signal = signal_map.get(str(item.get("signal_id") or ""))
-        if not signal:
-            continue
-        priority = str(item.get("priority") or "继续观察")
-        theme_rows.append(f'''<article class="weekly-theme">
-  <div class="weekly-badges">
-    <span class="weekly-pill {priority_classes.get(priority, 'priority-watch')}">{esc(priority)}</span>
-    <span class="weekly-pill">{esc(change_labels.get(signal.get("change_type"), signal.get("change_type")))}</span>
-    <span class="weekly-pill">{esc(confidence_labels.get(signal.get("confidence"), signal.get("confidence")))}</span>
-  </div>
-  <h2>{esc(signal.get("title"))}</h2>
-  <div class="weekly-anchor"><b>具体锚点</b>　{esc(signal.get("anchor"))}</div>
-  <p>{esc(item.get("insight"))}</p>
-  <div class="weekly-why"><b>这对你意味着什么</b>　{esc(item.get("why_it_matters"))}</div>
-  <div class="weekly-action"><b>{esc(priority)}</b>{esc(item.get("action"))}</div>
-  <div class="weekly-signal-meta">{esc(signal.get("baseline_comparison"))} · {esc(signal.get("confidence_reason"))}</div>
-</article>''')
-    themes = "".join(theme_rows) or '''<div class="scard" style="font-size:13.5px;color:var(--txt2);line-height:1.8">本周没有形成足以改变产品路线或投入判断的新信号。宁缺毋滥，本期不拼凑主题。</div>'''
-
-    evidence_rows = []
-    for index_item in brief.get("evidence_index", []):
-        event_id = str(index_item.get("event_id") or "")
-        stored = item_map.get(event_id, {})
-        event = event_map.get(event_id)
-        source = stored.get("source") or (((event or {}).get("items") or [{}])[0].get("source") or "")
-        if event is not None:
-            href = f"{prefix}e/{event_id}.html"
-            outbound = ""
-            destination = "站内详情"
-        else:
-            href = _safe_source_url(stored.get("source_url")) or f"{prefix}weekly.html"
-            outbound = ' target="_blank" rel="noopener noreferrer" data-analytics="outbound"' if href.startswith("http") else ""
-            destination = "原始信源 ↗" if href.startswith("http") else "证据快照"
-        evidence_rows.append(f'''<a class="weekly-evidence-row" href="{esc(href)}"{outbound} data-analytics-list="1" data-event-id="{esc(event_id)}" data-source="{esc(source)}">
-  <span>{esc(index_item.get("title"))}</span>
-  <span>{esc(source)} · {destination}</span>
-</a>''')
-    evidence = "".join(evidence_rows)
-    evidence_section = f'''<details class="weekly-evidence">
-  <summary>证据索引 · {len(evidence_rows)} 条（默认折叠）</summary>
-  {evidence}
-</details>''' if evidence_rows else ""
-
-    baseline = brief.get("baseline") or {}
-    baseline_text = {
-        "complete": "过去 4 周基线完整",
-        "partial": f"历史基线 {int(baseline.get('available_weeks') or 0)}/4 周",
-        "missing": "暂无历史基线，按早期信号处理",
-    }.get(baseline.get("coverage"), "历史基线待确认")
-    archive_nav = _weekly_archive_nav(
-        archives or [], str(brief.get("week_id") or ""), archive_prefix=archive_prefix,
-    )
-    publication_note = (
-        '<p class="weekly-publication-note" role="status" style="color:var(--sub);font-size:13px;line-height:1.7">'
-        '以下为最新已发布周报。内容对应下方标明的日期，可从历史周报查看往期。</p>'
-        if latest_published else ""
-    )
-    body = f'''
-<main class="wrap" style="padding:28px 20px 60px;max-width:860px">
-  <div class="section-title"><h2>{ic("calendar",18)} 每周情报</h2><span>{esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))} · 每周一次</span></div>
-  {publication_note}
-  {schedule_notes}
-  {archive_nav}
-  <div class="scard weekly-summary">
-    <div class="weekly-kicker">DATAHOT WEEKLY · {esc(brief.get("period_start"))} 至 {esc(brief.get("period_end"))}</div>
-    <h1>{esc(brief.get("title"))}</h1>
-    <p>{esc(brief.get("bottom_line"))}</p>
-    <div class="weekly-meta" style="margin-top:10px;color:#aeb4be;font-size:11px">{len(theme_rows)} 个信号 · 约 3 分钟读完 · {esc(baseline_text)} · {fmt_date(brief.get("generated_at"))} 更新</div>
-  </div>
-  <div class="section-title"><h2>{'这期与你有关' if latest_published else '本周与你有关'}</h2><span>最多 3 个，不凑数</span></div>
-  <div class="weekly-themes">{themes}</div>
-  <div class="section-title"><h2>判断边界</h2><span>反证、缺口与下周验证</span></div>
-  <div class="weekly-secondary">
-    <div class="scard"><b>不要过度解读</b>{esc(brief.get("what_not_to_overread"))}</div>
-    <div class="scard"><b>当前不确定性</b>{esc(brief.get("uncertainty"))}</div>
-    <div class="scard"><b>下周验证问题</b>{esc(brief.get("next_week_question"))}</div>
-  </div>
-  {f'<div class="section-title"><h2>证据</h2><span>标题仅在索引中出现</span></div>{evidence_section}' if evidence_section else ''}
-</main>'''
-    return page_shell(
-        f"{brief.get('week_id')} 每周情报 · DataHot", brief.get("bottom_line") or "DataHot 每周情报",
-        css, body, tabbar("weekly", prefix), prefix=prefix, active="weekly",
-        canonical_path=canonical_path,
-    )
-
-
-def render_legacy_daily_redirect():
-    return finalize_html_security('''<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="refresh" content="0; url=weekly.html">
-<link rel="canonical" href="weekly.html">
-<title>简报已升级 · DataHot</title></head>
-<body><p>每日简报已升级为每周简报。<a href="weekly.html">前往最新周报 →</a></p></body></html>''')
 
 
 def render_privacy_page(css):
@@ -3450,7 +3156,7 @@ def write_qr_assets(all_events, qr_dir=None, site_base=SITE_BASE):
     return valid_ids
 
 
-RETIRED_PUBLIC_PAGES = ("classics.html",)
+RETIRED_PUBLIC_PAGES = ("classics.html", "weekly.html", "daily.html")
 
 
 def remove_retired_public_pages(site_root=SITE):
@@ -3460,6 +3166,12 @@ def remove_retired_public_pages(site_root=SITE):
         retired_page = site_root / name
         if retired_page.exists():
             retired_page.unlink()
+    # Never traverse a linked archive or delete the original report data.
+    archive = site_root / "weekly"
+    if archive.is_dir() and not archive.is_symlink():
+        for page in archive.glob("*.html"):
+            if re.fullmatch(r"[0-9]{4}-W[0-9]{2}\.html", page.name):
+                page.unlink()
 
 
 def write_bluesky_handle_verification(site_root=SITE):
@@ -3523,13 +3235,6 @@ def main():
     product_cases = load_product_cases(events=all_events)
     design_studies = load_studies(all_events)
     qualified_events = [event for event in all_events if is_list_eligible(event)]
-    weekly_enabled = weekly_brief_enabled()
-    weekly_brief = load_weekly_brief() if weekly_enabled else None
-    weekly_archives = load_weekly_archive() if weekly_enabled else []
-    if weekly_brief and all(
-        item.get("week_id") != weekly_brief.get("week_id") for item in weekly_archives
-    ):
-        weekly_archives.insert(0, weekly_brief)
     gen = datetime.fromisoformat(payload["generated_at"])
     css = load_css()
     detail_css_url = write_detail_stylesheet(css, SITE)
@@ -3653,10 +3358,6 @@ def main():
 
     # 首页筛选顺序保持稳定；短名称只用于显示，底层筛选值继续兼容旧 URL。
     topic_fchips = render_home_filter_chips(timeline_events)
-    weekly_teaser = render_weekly_brief_teaser(
-        weekly_brief or next(iter(weekly_archives), None)
-    ) if weekly_enabled else ""
-    weekly_header_link = f'<a class="tab d-only" href="weekly.html" style="text-decoration:none">{ic("calendar",14)} 周报</a>' if weekly_enabled else ""
     home_config = (
         f'<meta id="homeDataConfig" data-lite-url="{lite_data_url}" '
         f'data-page-size="{DEFAULT_PAGE_SIZE}" data-total="{len(timeline_events)}" '
@@ -3707,7 +3408,6 @@ def main():
 <div id="ptr"><span>下拉刷新</span></div>
 <header class="home-header"><div class="wrap nav">
   {render_home_brand_update(gen)}
-  {weekly_header_link}
   <a class="tab d-only" href="topics.html" style="text-decoration:none">{ic("map",14)} 主题</a>
   <a class="tab d-only" href="sources.html" style="text-decoration:none">{ic("rss",14)} 信源</a>
 </div></header>
@@ -3725,7 +3425,7 @@ def main():
   {timeline_html}
   {load_more}
   </section>
-  <div class="home-secondary">{weekly_teaser}<a class="reading-view-link" href="sources.html">全部信源 →</a></div>
+  <div class="home-secondary"><a class="reading-view-link" href="sources.html">全部信源 →</a></div>
 </main>
 </div></div>
 
@@ -3869,32 +3569,6 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     (SITE / "favorites.html").write_text(render_favorites_page(css, favorite_data_url), encoding="utf-8")
     (SITE / "for-me.html").write_text(render_for_me_page(css, for_me_data_url), encoding="utf-8")
     research_paths = write_research_pages(all_events, product_cases, design_studies, css)
-    (SITE / "weekly.html").write_text(
-        render_weekly_brief_page(
-            weekly_brief, all_events, css, archives=weekly_archives,
-        ),
-        encoding="utf-8",
-    )
-    (SITE / "daily.html").write_text(render_legacy_daily_redirect(), encoding="utf-8")
-    WEEKLY_DIR.mkdir(parents=True, exist_ok=True)
-    valid_weekly_pages = set()
-    for archive_brief in weekly_archives:
-        week_id = str(archive_brief.get("week_id") or "")
-        if not re.fullmatch(r"\d{4}-W\d{2}", week_id):
-            continue
-        filename = f"{week_id}.html"
-        valid_weekly_pages.add(filename)
-        (WEEKLY_DIR / filename).write_text(
-            render_weekly_brief_page(
-                archive_brief, all_events, css, prefix="../",
-                archives=weekly_archives, archive_prefix="",
-                canonical_path=f"weekly/{filename}",
-            ),
-            encoding="utf-8",
-        )
-    for weekly_path in WEEKLY_DIR.glob("*.html"):
-        if weekly_path.name not in valid_weekly_pages:
-            weekly_path.unlink()
     (SITE / "privacy.html").write_text(render_privacy_page(css), encoding="utf-8")
     (SITE / "agent.html").write_text(
         page_shell(
@@ -3913,8 +3587,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     out = SITE / "index.html"
     out.write_text(page, encoding="utf-8")
     sitemap_paths = public_sitemap_paths(
-        valid_ids, valid_topic_slugs, valid_weekly_pages,
-        weekly_enabled=weekly_enabled,
+        valid_ids, valid_topic_slugs,
     )
     sitemap_paths = (*sitemap_paths, "audio.html", *research_paths, *(study_path(study) for study in design_studies),
                      *(reading_path(case) for case in reference_cases), "cases/compare.html")
@@ -3930,17 +3603,6 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         if detail_path in sitemap_lastmod:
             sitemap_lastmod[detail_path] = sitemap_date(
                 event.get("first_seen") or event.get("published"), sitemap_day,
-            )
-    if weekly_enabled and weekly_brief:
-        sitemap_lastmod["weekly.html"] = sitemap_date(
-            weekly_brief.get("generated_at"), sitemap_day,
-        )
-    for archive_brief in weekly_archives:
-        filename = f'{str(archive_brief.get("week_id") or "")}.html'
-        archive_path = f"weekly/{filename}"
-        if archive_path in sitemap_lastmod:
-            sitemap_lastmod[archive_path] = sitemap_date(
-                archive_brief.get("generated_at"), sitemap_day,
             )
     sitemap_count = write_search_discovery(
         SITE, sitemap_paths, site_base=SITE_BASE,

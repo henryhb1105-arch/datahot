@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-DF3Zemnyrku8o9dxhaYbg9Zc1X2cnqCdfG746yIcCAA=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-zo5KpyWBLcETMg77xa/WPgTP68OKz3CLEUkDUYjb0Vs='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入 · DataHot</title>
+<meta name="description" content="JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/b4a3d08f248f.html">
+<meta property="og:title" content="Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入">
+<meta property="og:description" content="JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/b4a3d08f248f.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入","description":"JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发","datePublished":"2026-12-25T14:06:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.infoq.com/news/2026/12/java-parquet-writer/?utm_campaign=infoq_content\u0026utm_source=infoq\u0026utm_medium=feed\u0026utm_term=AI%2C+ML+%26+Data+Engineering"}</script>
+<link rel="stylesheet" href="../detail.css?v=f19c95a98eab">
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=ae5e0a5f5090"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../detail.js?v=31ee6ec59514"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=803bfc46260e"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=fc75cb683496">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="b4a3d08f248f" data-category="platform" data-source="InfoQ（AI/数据工程）">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="b4a3d08f248f" data-fav-record="{&quot;event_id&quot;:&quot;b4a3d08f248f&quot;,&quot;title&quot;:&quot;Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入&quot;,&quot;summary&quot;:&quot;JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发上传）。同时支持列级 Bloom filter（默认 1% 误报率）、ZSTD 压缩级别、DATA_PAGE_V2、排序校验写入与 Iceberg/Delta Lake 使用的字段 ID。升级需处理破坏性变更，ALP 编码与 ColumnWriter 仍属实验性。&quot;,&quot;source&quot;:&quot;InfoQ (AI/数据工程)&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;],&quot;published&quot;:&quot;2026-12-25T14:06:00+08:00&quot;,&quot;original_url&quot;:&quot;https://www.infoq.com/news/2026/12/java-parquet-writer/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/b4a3d08f248f.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    
+  </div>
+  <div class="article-layout">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.infoq.com/news/2026/12/java-parquet-writer/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ（AI/数据工程）" aria-label="Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入 · InfoQ (AI/数据工程)原文（新窗口）"><h1>Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入</h1><span class="meta-source-text">InfoQ (AI/数据工程)<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-25 14:06</span>
+    <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-26</span>
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发上传）。同时支持列级 Bloom filter（默认 1% 误报率）、ZSTD 压缩级别、DATA_PAGE_V2、排序校验写入与 Iceberg/Delta Lake 使用的字段 ID。升级需处理破坏性变更，ALP 编码与 ColumnWriter 仍属实验性。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>既补齐本地与 S3 的并行写入，又把 Bloom filter、排序校验、字段 ID 等湖仓格式特性下放到零依赖 JVM 库，适合想自建 Parquet 读写层而非绑定 Spark/Flink 的团队评估；代价是存在破坏性变更，ColumnWriter 与 ALP 编码仍不稳定。</p></div>
+</details>
+  
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p>Hardwood，一个由 <a href="https://de.linkedin.com/in/gunnar-morling" target="_blank" rel="noopener noreferrer nofollow">Gunnar Morling</a> 创立的轻量级 JVM Apache Parquet 库，已发布 1.1 版本，从 <a href="https://www.infoq.com/news/2026/07/hardwood-java-parquet/" target="_blank" rel="noopener noreferrer nofollow">一个只读解析器</a> 演变为一个完整的 <a href="https://www.morling.dev/blog/now-it-writes-too-hardwood-1-1/" target="_blank" rel="noopener noreferrer nofollow">双向读写引擎</a>，且无任何强制依赖。当 InfoQ 于 2026 年 7 月首次报道 Hardwood 时，该项目严格专注于快速、多线程读取，写入支持被列为未来路线图项目。在 2026 年 8 月至 12 月期间的四个预览版本和超过 550 个已解决问题之后，Hardwood 1.1 带来了并行本地和 S3 写入、大幅的读引擎速度提升以及新的 Parquet 格式扩展，同时继续作为 AI 原生开发实践的现实验证平台。</p><p>Hardwood 1.1 的核心架构转变是引入了多线程写入器，同时保持了该库最小依赖的立场。仿照现有的读取器设计，写入器提供两套 API：一个稳定的、面向记录的 <a href="https://github.com/hardwood-hq/hardwood/blob/main/core/src/main/java/dev/hardwood/writer/RowWriter.java" target="_blank" rel="noopener noreferrer nofollow">RowWriter</a>，适合嵌套结构体、列表和映射；以及一个实验性的、面向批处理的 <a href="https://github.com/hardwood-hq/hardwood/blob/main/core/src/main/java/dev/hardwood/writer/ColumnWriter.java" target="_blank" rel="noopener noreferrer nofollow">ColumnWriter</a>，专为高吞吐量压缩和重写管道优化。在 <a href="https://www.morling.dev/blog/parquet-file-write-support-bloom-filters-improved-performance-hardwood-1-1-0-beta1/" target="_blank" rel="noopener noreferrer nofollow">1.1.0.Beta1</a> 中作为单线程本地预览落地后，写入器在 <a href="https://www.morling.dev/blog/row-group-control-faster-s3-reads-footer-caching-hardwood-1-1-0-beta2/)" target="_blank" rel="noopener noreferrer nofollow">1.1.0.Beta2</a> 中获得了通过 endRowGroup() 显式控制行组边界、通过 tryWriteRow() 进行非致命拒绝处理、列索引和偏移量索引，以及 Bloom filter 输出。<a href="https://www.morling.dev/blog/s3-writes-parallel-encoding-alp-hardwood-1-1-0-cr1/" target="_blank" rel="noopener noreferrer nofollow">版本 1.1.0.CR1</a> 完成了核心写入架构，通过在 HardwoodContext 线程池上并行化列块编码和压缩，并通过 S3Source.outputFile() 实现直接输出到 S3 和 S3 兼容对象存储，将较大文件作为后台多部分上传进行流式处理，默认分片大小为 8 MiB，最多同时进行四个上传。</p><p>对于数据湖工作流，写入器支持按列 <a href="https://en.wikipedia.org/wiki/Bloom_filter" target="_blank" rel="noopener noreferrer nofollow">Bloom filters</a>，默认误报率为 1%，可配置 ZSTD 压缩级别，DATA_PAGE_V2 页输出，写入时验证声明的 sortingColumns()，以及供 Apache Iceberg、Delta Lake 和 DuckLake 使用的字段标识符。模式构建在 <a href="https://www.morling.dev/blog/vector-columns-faster-nested-reads-hardwood-1-1-0-cr2/" target="_blank" rel="noopener noreferrer nofollow">1.1.0.CR2</a> 中得到简化，因此除非显式覆盖，逻辑类型会隐含其对应的物理类型。</p><pre><code class="language-">FileSchema schema = FileSchema.builder(&quot;person&quot;)
+    .primitive(&quot;id&quot;, INT64, REQUIRED)
+    .primitive(&quot;name&quot;, string(), REQUIRED)
+    .list(&quot;phones&quot;, OPTIONAL, e -&gt; e.primitive(string(), REQUIRED))
+    .build();
+WriterConfig config = WriterConfig.builder()
+    .compression(Compression.zstd().level(9))
+    .sortingColumns(SortingColumn.ascending(&quot;id&quot;, NULLS_LAST))
+    .bloomFilter(&quot;name&quot;)
+    .build();
+</code></pre><p><a href="https://www.infoq.com/podcasts/chasing-efficient-java-development/" target="_blank" rel="noopener noreferrer nofollow">Morling 解释说，以 AI 原生方式构建 Hardwood</a> 之所以进展顺利，很大程度上是因为 Apache Parquet 的格式规范文档完善，但他强调，人工参与对于保持清晰的设计、维持最小的公共 API 以及防范回归仍然至关重要。他指出，虽然自动化测试为功能正确性提供了可靠的安全网，但在 AI 辅助开发中捕捉性能回归仍是一个未解的问题。</p><p>Hardwood 1.1 从生产工程角度直接回应了这一关切。该项目建立了一套自动化夜间基准测试套件，在 Intel N300 和 16 核 AMD Ryzen 9 9950X 上运行，使用 Apache Otava 变更点检测来跟踪挂钟时间、CPU 时间、内存分配和峰值存活集。该管道在发布前捕获了一次宽模式回归：扫描 10,000 列时从 101 ms 飙升至 16.8 秒，内存分配从 222 MiB 膨胀至 127 GiB。结合重新设计的作业调度器——在虚拟线程上执行远程 S3 字节范围获取，并在 HardwoodContext 池上进行解码——Hardwood 1.1 在深度嵌套列扫描上实现了 8.5 倍加速（从 4,232 ms 降至 497 ms），在 12 个模拟 S3 文件上实现了 18 倍加速，并且在字典编码的 IN 过滤器上相比 1.0 实现了 50 倍加速。</p><p>除了吞吐量提升之外，Hardwood 1.1 还增加了对 FLOAT 和 FLOAT16 的 FINITE_VECTOR 嵌入列、自适应无损浮点数（ALP）编码、FILE 逻辑类型、宽范围纳秒时间戳以及实验性的页脚缓存和字典 ID 访问的读写支持。读取器还通过严格的边界验证和 Jazzer 模糊测试加强了对不可信文件的处理。</p><p>从 1.0 升级的工程团队应考虑到破坏性变更：对 LogicalType 和 Encoding 的穷尽式 switch 语句必须处理新的变体，投影读取上基于索引的访问器现在遵循投影顺序而非模式顺序。由于 ALP 在 Parquet 规范中仍是预览特性，且 ColumnWriter 仍被标记为实验性，团队应针对每列对编码进行基准测试，并在将其推广到共享数据湖之前验证下游消费者的兼容性。对于 2027 年上半年的 Hardwood 1.2，维护者计划实现模块化加密读取、完整的 VARIANT 写入和过滤支持、复制与转换 API，以及社区对 Apache Arrow 和 GPU 加速解码的持续探索。</p></div>
+  
+</section>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><span class="vtag">Hardwood</span><span class="vtag">Apache Iceberg</span><span class="vtag">Delta Lake</span><span class="vtag">DuckLake</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="b4a3d08f248f" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;],&quot;vendors&quot;:[&quot;Hardwood&quot;,&quot;Apache Iceberg&quot;,&quot;Delta Lake&quot;,&quot;DuckLake&quot;],&quot;source&quot;:&quot;InfoQ（AI/数据工程）&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/2e9f871c967c.html"><span class="n">›</span><span class="related-title">用 Iceberg 物化视图加速 Spark 查询</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/0b602400e43b.html"><span class="n">›</span><span class="related-title">Apache Iceberg Variant类型：半结构化数据新解法</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/de27cca1a49d.html"><span class="n">›</span><span class="related-title">Apache Iceberg C++ 0.5.0 发布：原生读写与扫描优化</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../sources.html">信源与更新</a><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../topics.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span>主题</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../sources.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg></span><span>信源</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入","summary":"JVM 轻量级 Apache Parquet 库 Hardwood 1.1 完成从只读解析到双向读写引擎的转变，仍保持零强制依赖。新增面向嵌套结构的多线程 RowWriter，以及面向高吞吐压缩重写管线的实验性 ColumnWriter，并支持直写本地与 S3（默认 8MiB 分片、最多 4 个并发上传）。同时支持列级 Bloom filter（默认 1% 误报率）、ZSTD 压缩级别、DATA_PAGE_V2、排序校验写入与 Iceberg/Delta Lake 使用的字段 ID。升级需处理破坏性变更，ALP 编码与 ColumnWriter 仍属实验性。","reason":"既补齐本地与 S3 的并行写入，又把 Bloom filter、排序校验、字段 ID 等湖仓格式特性下放到零依赖 JVM 库，适合想自建 Parquet 读写层而非绑定 Spark/Flink 的团队评估；代价是存在破坏性变更，ColumnWriter 与 ALP 编码仍不稳定。","topic":"湖仓","heat":58,"source":"InfoQ (AI/数据工程)","status":"","date":"2026-12-25","url":"https://datahot.xiahongbin.com/e/b4a3d08f248f.html","qr":"../qr/b4a3d08f248f.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

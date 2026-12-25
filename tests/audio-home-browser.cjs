@@ -159,7 +159,8 @@ module.exports = async function (context, base, out, width) {
   await page.locator('#audioProgress').fill('30');
   await page.locator('#audioBack').click();
   assert.equal(await page.locator('#audioElapsed').innerText(), '0:15');
-  await page.locator('#audioForward').click();
+  assert.equal(await page.locator('.audio-controls button').count(), 3);
+  await page.locator('#audioProgress').fill('30');
   assert.equal(await page.locator('#audioElapsed').innerText(), '0:30');
   assert.equal(await page.locator('#audioStatus').innerText(), '');
   await page.locator('#audioRate').selectOption('1.5');

@@ -179,7 +179,7 @@
       doc.getElementById('audioMiniTitle').textContent = item.shortTitle || item.title;
       expand.setAttribute('aria-description', item.title);
       doc.getElementById('audioOrigin').innerHTML = timestamp(item) + originalLink(item);
-      doc.getElementById('audioNarration').textContent = item.modeLabel;
+      doc.getElementById('audioNarration').textContent = item.mode === 'full' ? '' : item.modeLabel;
       controls.select(item);
       next.disabled = !nextItem();
       syncRows();
@@ -212,9 +212,7 @@
     toggle.addEventListener('click', controls.toggle);
     next.addEventListener('click', advance);
     function back() { controls.skip(-15); }
-    function forward() { controls.skip(15); }
     doc.getElementById('audioBack').addEventListener('click', back);
-    doc.getElementById('audioForward').addEventListener('click', forward);
     search.addEventListener('input', function () { limit = PAGE_SIZE; render(); });
     mode.addEventListener('change', function () { limit = PAGE_SIZE; render(); });
     container.querySelectorAll('[data-audio-category]').forEach(function (button) { button.addEventListener('click', function () {
@@ -225,7 +223,7 @@
     render();
     restore();
     if (win.navigator.mediaSession) {
-      [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back],['seekforward',forward]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
+      [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }
   }
   return {time:time,filtered:filtered,restored:player.restored,row:row,boot:boot};

@@ -162,17 +162,6 @@ def row(item, index=0):
 </li>'''
 
 
-def skip_button(forward):
-    control, label = ("audioForward", "快进15秒") if forward else ("audioBack", "后退15秒")
-    mirror = ' transform="translate(32 0) scale(-1 1)"' if forward else ""
-    return f'''<button type="button" id="{control}" aria-label="{label}" title="{label}">
-        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32">
-          <path{mirror} d="M11 2.5 6 7l5 4 M6 7h10a11 11 0 1 1-10.8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="16" y="22" text-anchor="middle" fill="currentColor" font-size="12" font-weight="bold">15</text>
-        </svg>
-      </button>'''
-
-
 def body(records, asset_version, player_version=""):
     e = html.escape
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
@@ -215,7 +204,7 @@ def body(records, asset_version, player_version=""):
 </main>
 <section class="audio-dock" id="audioDock" aria-label="当前播放" hidden>
   <div class="audio-dock-inner">
-    <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioForward audioRate audioTimeline">
+    <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioRate audioTimeline">
       <span id="audioMiniTitle"></span>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
     </button>
@@ -230,11 +219,15 @@ def body(records, asset_version, player_version=""):
       <span id="audioDuration">0:00</span>
     </div>
     <div class="audio-controls">
-      <select autocomplete="off" id="audioRate" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
-      {skip_button(False)}
+      <button type="button" id="audioBack" aria-label="后退15秒" title="后退15秒">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32">
+          <path d="M11 2.5 6 7l5 4 M6 7h10a11 11 0 1 1-10.8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="16" y="22" text-anchor="middle" fill="currentColor" font-size="12" font-weight="bold">15</text>
+        </svg>
+      </button>
       <button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button>
-      {skip_button(True)}
       <button type="button" id="audioNext" aria-label="播放下一篇" title="播放下一篇"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v16l12-8z"/><rect x="17" y="4" width="2.5" height="16" rx="1.25"/></svg></button>
+      <select autocomplete="off" id="audioRate" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
     </div>
     <audio id="audioElement" preload="none"></audio>
   </div>

@@ -179,6 +179,7 @@ def render_home_filter_chips(timeline_events):
   </div>
   <div class="timeline-result-tools" id="filterTools" hidden>
     <p class="filter-selection" id="filterSelection"></p>
+    <span class="timeline-count" role="status" aria-live="polite" aria-atomic="true"><span id="rCount">{len(timeline_events)}</span> <span id="rCountLabel">条资讯</span></span>
     <button id="filterReset" class="timeline-reset" type="button" aria-label="清除搜索和筛选">重置</button>
   </div>
 </div>'''
@@ -425,7 +426,6 @@ main,.layout>*,.hotlist>*{min-width:0}
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 .topic-map-page,.topic-page{max-width:900px;padding-top:28px;padding-bottom:60px}
-.topic-map-intro{font-size:13px;color:var(--sub);line-height:1.7;margin:-4px 0 26px}
 .topic-family{margin-top:26px}
 .topic-family:first-of-type{margin-top:0}
 .topic-family-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
@@ -488,7 +488,6 @@ main,.layout>*,.hotlist>*{min-width:0}
 @media(max-width:720px){.topic-recent-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
   .topic-map-page,.topic-page{padding-top:18px;padding-right:var(--mobile-page-right);padding-left:var(--mobile-page-left)}
-  .topic-map-intro{margin-bottom:22px}
   .topic-family-head{display:block}
   .topic-family-head p{margin-top:3px}
   .tcard-main{padding:15px 16px}
@@ -708,7 +707,6 @@ FOR_ME_CSS = """
 .fm-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start;margin-bottom:18px}
 .fm-eyebrow{margin:0 0 8px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .fm-hero h1{margin:0;font-size:38px;line-height:1.05;letter-spacing:-.04em}
-.fm-subtitle{margin:10px 0 0;color:var(--txt2);font-size:15px;line-height:1.7}
 .fm-customize{appearance:none;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
 .fm-visit{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px;padding:13px 16px;border:1px solid var(--line);border-radius:13px;background:var(--card);font-size:12.5px;color:var(--sub)}
 .fm-visit strong{color:var(--ink);font-size:13px;white-space:nowrap}
@@ -767,7 +765,6 @@ FOR_ME_CSS = """
   .for-me-page{padding:22px 14px 48px}
   .fm-hero{grid-template-columns:minmax(0,1fr) auto;gap:12px}
   .fm-hero h1{font-size:31px}
-  .fm-subtitle{font-size:13.5px}
   .fm-customize{padding:0 12px}
   .fm-visit{display:grid;gap:4px;padding:12px 13px}
   .fm-visit strong{white-space:normal}
@@ -784,7 +781,6 @@ FOR_ME_CSS = """
 /* Reading comes first; settings must never occupy the feed's first viewport. */
 .for-me-page .fm-hero{position:static;top:auto;z-index:auto;padding:0;border:0;background:transparent;backdrop-filter:none;align-items:center;gap:12px;margin:0 0 24px}
 .fm-hero h1{font-size:28px;line-height:1.2}
-.fm-subtitle{margin:5px 0 0;font-size:13px;line-height:1.5;color:var(--sub)}
 #fmMust{margin-top:0}
 #fmMust .fm-section-head{display:flex;align-items:center;gap:10px}
 #fmMust .fm-section-head h2{font-size:16px}
@@ -846,16 +842,15 @@ def site_footer(prefix=""):
     return f'''<footer class="site-footer" aria-label="网站信息"><a href="{prefix}sources.html">信源与更新</a><a href="{prefix}privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a>{BLUESKY_FOOTER_LINK}</footer>'''
 
 
-def render_timeline_toolbar(total_count):
-    """Keep the search query readable and identify the result count explicitly."""
+def render_timeline_toolbar():
+    """Offer search and ranking as peers above the stream."""
     return f'''<div class="section-title timeline-toolbar">
-  <h2 id="timelineTitle">{ic("calendar",18)} <span data-timeline-title>时间轴</span></h2>
-  <span class="timeline-count" role="status" aria-live="polite" aria-atomic="true"><span id="rCount">{total_count}</span> <span id="rCountLabel">条资讯</span></span>
   <div class="timeline-searchbox">
     <span class="timeline-search-icon" aria-hidden="true">{ic("search",18)}</span>
     <input id="q" class="tlsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索标题、关键词…" aria-label="搜索时间轴" aria-controls="timeline" title="搜索范围：全部在站时间轴的标题、摘要与标签；多个关键词用空格分隔，不限词序">
     <button id="qClear" class="timeline-clear" type="button" style="display:none" aria-label="清除搜索" title="清除搜索">✕</button>
   </div>
+  <a class="reading-view-link" href="hot.html">本周热榜 <span aria-hidden="true">↗</span></a>
 </div>'''
 
 
@@ -1830,6 +1825,9 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   </div>
 </section>'''
     article_stamp = article_time(e)
+    display_time = article_stamp.full
+    if article_stamp.title == "原文日期":
+        display_time = display_time.replace("原文 ", "发布于 ", 1)
     main_source_meta = (
         f'<a class="meta-source-link" href="{main_link}" target="_blank" '
         f'rel="noopener noreferrer" data-analytics="outbound" data-source="{main_src}" '
@@ -1927,6 +1925,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
         content_badge = "旧版 AI 基于原文编译"
         content_note = "这是改版前生成的历史 AI 编译内容，后续将由原文或忠实译文替换"
         meta_mode_label = "历史编译稿"
+    jump_label = "跳到正文" if content_mode in ("original", "translated") else f"跳到{content_title}"
     toc_mobile_html, toc_rail_html = render_article_toc(toc_entries)
     progress_html = (
         '<span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>'
@@ -2064,16 +2063,16 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   <h1>{esc(e["zh_title"])}</h1>
   <div class="meta">
     {main_source_meta}
-    <span class="meta-content-mode">{esc(meta_mode_label)}</span>
+    {f'<span class="meta-content-mode">{esc(meta_mode_label)}</span>' if meta_mode_label != "原文" or not full_paras else ""}
     {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
-    <span title="{article_stamp.title}">{esc(article_stamp.full)}</span>
+    <span title="{article_stamp.title}">{esc(display_time)}</span>
     {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
   </div>
   {pending_note}
   {preview_note}
   {review_note}
 {("  " + tts_player) if tts_player else ""}
-  {f'<a class="jump-to-body" href="#articleBodyTitle">直接阅读{content_title} <span aria-hidden="true">↓</span></a>' if full_paras else ''}
+  {f'<a class="jump-to-body" href="#articleBodyTitle">{jump_label} <span aria-hidden="true">↓</span></a>' if full_paras else ''}
   {case_breakdown_html}
   {brief_html}
   {toc_mobile_html}
@@ -2425,8 +2424,7 @@ def render_topics_map(events, css, reference_time=None):
 
     body = f'''
 <main class="wrap topic-map-page">
-  <div class="section-title"><h1 class="topic-map-title">{ic("map",18)} 主题地图</h1><span>理解长期变化 · 按议题持续追踪</span></div>
-  <p class="topic-map-intro">按长期议题理解数据与 AI 的变化，在业务场景中找到与你有关的内容。</p>
+  <div class="section-title"><h1 class="topic-map-title">{ic("map",18)} 主题地图</h1></div>
   <section class="topic-family" aria-labelledby="techMainlines">
     <div class="topic-family-head"><h2 id="techMainlines">技术主线</h2><p>稳定的长期议题，不按短期热度排名</p></div>
     <div class="tgrid">{"".join(cards)}</div>
@@ -2934,7 +2932,7 @@ def render_hot_page(events, css, reference_time=None):
     rows = "".join(row_parts)
     body = f"""
 <main class="wrap rank-page">
-  <header class="rank-head"><div><p class="reading-eyebrow">值得关注的变化</p><h1>本周热榜</h1><p>近 7 天，按内容质量与趋势排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
+  <header class="rank-head"><div><h1>本周热榜</h1><p>近 7 天 · 按热度排序</p></div><a class="reading-view-link" href="index.html">查看最新 →</a></header>
   <div class="rank-list">{rows}</div>
   <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。会前发布的演讲或活动预告不占前面的名次。</p></details>
 </main>"""
@@ -3006,7 +3004,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
 <div id="forMeDataConfig" data-lite-url="{esc(data_url)}" hidden></div>
 <main class="wrap for-me-page">
   <header class="fm-hero">
-    <div><h1>为你</h1><p class="fm-subtitle">值得读的变化，打开就看</p></div>
+    <h1>为你</h1>
     <button class="fm-customize" id="fmCustomize" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="fmSettings">推荐设置</button>
   </header>
   <dialog id="fmSettings" class="fm-settings" aria-labelledby="fmSettingsTitle">
@@ -3413,14 +3411,9 @@ def main():
 </div></header>
 
 <div class="wrap"><div class="layout"><main>
-  <section class="home-intro" aria-labelledby="homeTitle">
-    <p class="reading-eyebrow">AI × 数据 · 值得读的变化</p>
-    <h1 id="homeTitle">发现变化，读懂价值。</h1>
-    <p class="home-promise">过滤噪音，只留 AI 与数据栈的一线实践与架构变化。</p>
-    <a class="reading-view-link" href="hot.html">看本周热榜 <span aria-hidden="true">↗</span></a>
-  </section>
+  <h1 id="homeTitle">AI 与数据资讯</h1>
   <section class="timeline-panel" aria-label="资讯时间轴">
-  {render_timeline_toolbar(len(timeline_events))}
+  {render_timeline_toolbar()}
   {topic_fchips}
   {timeline_html}
   {load_more}
@@ -3452,27 +3445,25 @@ function applyFilter(pred){{
   }});
   const rc=document.getElementById('rCount');
   if(rc)rc.textContent=total;
+  const tools=document.getElementById('filterTools');
+  if(tools)tools.hidden=!qEl.value&&!document.querySelector('.fchip.on:not([data-topic="all"])');
 }}
 // 主题筛选条（支持再点取消）
 document.querySelectorAll('.home-filters .fchip').forEach(c=>c.addEventListener('click',()=>{{
   const wasOn=c.classList.contains('on');
   document.querySelectorAll('.home-filters .fchip').forEach(x=>{{x.classList.remove('on');x.setAttribute('aria-pressed','false');}});
-  const title=document.querySelector('[data-timeline-title]');
   if(!wasOn&&c.dataset.editorial==='true'){{
     c.classList.add('on');
     c.setAttribute('aria-pressed','true');
-    if(title)title.textContent='编辑精选';
     applyFilter(el=>el.dataset.editorial==='true');
   }}else if(!wasOn&&c.dataset.topic!=='all'){{
     c.classList.add('on');
     c.setAttribute('aria-pressed','true');
-    if(title)title.textContent='时间轴';
     if(c.dataset.category)applyFilter(el=>el.dataset.cat===c.dataset.category);
     else{{const t=c.dataset.topic;applyFilter(el=>(el.dataset.topics||'').split('|').includes(t));}}
   }}else{{
     document.querySelector('[data-topic="all"]').classList.add('on');
     document.querySelector('[data-topic="all"]').setAttribute('aria-pressed','true');
-    if(title)title.textContent='时间轴';
     applyFilter(()=>true);
   }}
 }}));
@@ -3483,6 +3474,12 @@ function doSearch(){{
   applyFilter(el=>el.textContent.toLowerCase().includes(q));
 }}
 qEl.addEventListener('input',doSearch);
+document.getElementById('filterReset').addEventListener('click',()=>{{
+  qEl.value='';
+  if(qClear)qClear.style.display='none';
+  document.querySelector('.fchip[data-topic="all"]').click();
+  qEl.focus();
+}});
 if(qClear)qClear.addEventListener('click',()=>{{qEl.value='';doSearch();}});
 // 整卡可点：进入站内详情页
 document.querySelectorAll('.item,.hot').forEach(el=>{{

@@ -28,7 +28,7 @@ class ForMeBuildTests(unittest.TestCase):
 
     def test_page_exposes_non_empty_preview_and_transparent_personalization(self):
         page = build_site.render_for_me_page("", "data/latest-lite.json")
-        self.assertIn("值得读的变化，打开就看", page)
+        self.assertNotIn("值得读的变化，打开就看", page)
         script = (ROOT / "pipeline" / "assets" / "for-me.js").read_text(encoding="utf-8")
         self.assertIn("近期精选", script)
         self.assertIn('id="fmSettings"', page)

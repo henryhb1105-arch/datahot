@@ -1431,7 +1431,7 @@ def tts_item_for_event(manifest, event_id, site_root=SITE):
     return item
 
 
-def render_tts_ui(item):
+def render_tts_ui(item, event_id=""):
     if not isinstance(item, dict) or item.get("status") != "ready":
         return "", "", ""
     audio_path = str(item.get("audio_path") or "")
@@ -1445,21 +1445,20 @@ def render_tts_ui(item):
     label = {'full': '正文朗读', 'excerpt': '原文选读', 'summary': '摘要朗读'}.get(mode, '摘要朗读')
     note = ' · 图表请查看原文' if mode in {'full', 'excerpt'} else ''
     button = (
-        '<button class="sbtn ghost tts-open" type="button" data-tts-open '
+        '<button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle '
         'aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读">'
         f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>朗读</span></button>'
     )
-    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-duration="{duration}" hidden aria-label="{label}">
-  <audio data-tts-audio preload="none" src="../{esc(audio_path)}"></audio>
-  <div class="tts-copy"><b>{label}</b><span data-tts-status>约 {max(1, round(duration / 60))} 分钟{note}</span></div>
-  <button class="tts-toggle" type="button" data-tts-toggle aria-label="播放朗读">播放</button>
-  <input class="tts-progress" type="range" data-tts-progress min="0" max="{duration}" value="0" step="0.1" aria-label="朗读进度">
+    player = f'''<section class="tts-player" id="ttsPlayer" data-tts-player data-id="{esc(event_id)}" data-duration="{duration}" hidden aria-label="{label}">
+  <audio data-tts-audio preload="none" data-src="../{esc(audio_path)}"></audio>
+  <div class="tts-copy"><b>{label}</b><span role="status" data-tts-status>约 {max(1, round(duration / 60))} 分钟{note}</span></div>
+  <input autocomplete="off" class="tts-progress" type="range" data-tts-progress min="0" max="{duration}" value="0" step="0.1" aria-label="朗读进度">
   <span class="tts-time" data-tts-time>0:00 / {duration // 60}:{duration % 60:02d}</span>
-  <label class="tts-rate-label">语速<select data-tts-rate aria-label="朗读语速">
-    <option value="1">1.0×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option>
-  </select></label>
+  <select autocomplete="off" data-tts-rate aria-label="朗读语速" title="朗读语速">
+    <option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+  </select>
 </section>'''
-    return button, player, '<script defer src="../tts-player.js"></script>'
+    return button, player, f'<script defer src="../tts-player.js?v={hashlib.sha256(TTS_ASSET.read_bytes()).hexdigest()[:12]}"></script>'
 
 
 def detail_primary_item(event):
@@ -1582,7 +1581,17 @@ def render_product_case_breakdown(product_case):
 </section>'''
 
 
-DETAIL_PAGE_CSS = """\
+AUDIO_RANGE_CSS = """\
+:is(.audio-timeline input,.tts-progress){min-width:0;flex:1;height:44px;appearance:none;cursor:pointer;margin:0;padding:0;border:0;background:transparent;--track:linear-gradient(to right,var(--accent) var(--played,0%),var(--rail,#586783) var(--played,0%))}
+:is(.audio-timeline input,.tts-progress)::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:4px}
+:is(.audio-timeline input,.tts-progress)::-moz-range-track{height:4px;background:var(--track);border-radius:4px}
+:is(.audio-timeline input,.tts-progress)::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:-5px}
+:is(.audio-timeline input,.tts-progress)::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--accent)}
+@media(forced-colors:active){:is(.audio-timeline input,.tts-progress){appearance:auto}}
+
+"""
+
+DETAIL_PAGE_CSS = AUDIO_RANGE_CSS + """\
 .article{max-width:1040px;margin:0 auto;padding:36px 20px 60px}
 .article-layout{max-width:1000px;margin:0 auto}
 .article-content{max-width:840px;margin:0 auto}
@@ -1695,17 +1704,17 @@ DETAIL_PAGE_CSS = """\
 .fulltext h5.fh{font-size:15px;font-weight:800;color:var(--ink);margin:20px 0 8px;padding-left:10px;border-left:3px solid var(--accent)}
 .fulltext p.fwarn{font-size:12.5px;color:var(--amber);background:var(--accent-soft);border-radius:8px;padding:8px 12px}
 .fulltext p,.fulltext li{font-size:16px;line-height:1.86;color:var(--txt3);overflow-wrap:anywhere}
-.tts-player{display:grid;grid-template-columns:auto auto minmax(120px,1fr) auto auto;align-items:center;gap:10px 12px;background:linear-gradient(135deg,var(--card),var(--soft));border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:2px 0 18px}
+.tts-player{display:grid;grid-template-columns:auto minmax(100px,1fr) auto auto;align-items:center;gap:0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:2px auto 18px}
 .tts-player[hidden]{display:none}
-.tts-copy{display:flex;flex-direction:column;min-width:112px;line-height:1.35}
-.tts-copy b{font-size:12.5px;color:var(--ink)}
-.tts-copy span{font-size:10.5px;color:var(--sub);margin-top:2px}
-.tts-toggle{min-width:58px;min-height:44px;border:0;border-radius:99px;background:var(--ink);color:var(--card);font-size:12px;font-weight:750;padding:7px 13px;cursor:pointer}
-.tts-progress{width:100%;accent-color:var(--accent);cursor:pointer}
-.tts-time{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tts-rate-label{font-size:10.5px;color:var(--sub);display:flex;align-items:center;gap:4px}
-.tts-rate-label select{border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink);font-size:11px;padding:4px 5px}
-@media(max-width:600px){.tts-player{grid-template-columns:1fr auto auto;gap:9px;padding:11px 12px}.tts-copy{grid-column:1/-1;grid-row:1;flex-direction:row;align-items:baseline;gap:8px}.tts-toggle{grid-column:1;grid-row:2}.tts-time{grid-column:2;grid-row:2}.tts-rate-label{grid-column:3;grid-row:2}.tts-progress{grid-column:1/-1;grid-row:3}}
+.tts-copy{display:flex;flex-direction:column;line-height:1.5;font-size:13px;color:var(--ink)}
+.tts-copy span{font-size:11px;color:var(--sub)}
+.tts-time{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tts-player select{appearance:none;cursor:pointer;text-align:center;text-align-last:center;background:none;color:var(--accent);border:0;width:48px;height:44px;padding:0;font-family:inherit;font-size:16px;font-weight:600}
+.tts-progress{width:100%;--rail:var(--line)}
+@media(max-width:600px){
+  .tts-player{grid-template-columns:1fr auto auto;padding:4px 12px;gap:0 10px}
+  .tts-progress{grid-column:1/-1;grid-row:2}
+}
 @media(prefers-reduced-motion:reduce){.tts-player *{scroll-behavior:auto!important;transition:none!important}}
 @media(hover:hover) and (pointer:fine){
   .article .back:hover,.meta-source-link:hover,.source-report:hover .source-report-title,.original-footer-link:hover,.article-toc-mobile a:hover,.article-toc-rail a:hover{color:var(--accent)}
@@ -1777,7 +1786,7 @@ SHARE_CSS = """
 def render_detail(e, all_events, css, tts_item=None, product_case=None, site_root=None, detail_css_url=None):
     event_id = safe_event_id(e["event_id"])
     pending = is_pending_original(e)
-    tts_button, tts_player, tts_script = render_tts_ui(None if pending else tts_item)
+    tts_button, tts_player, tts_script = render_tts_ui(None if pending else tts_item, event_id)
     related = select_related_events(e, all_events)
     rel_html = "".join(
         f'<a class="vendor-row" href="../{detail_url(x)}">'
@@ -3079,6 +3088,7 @@ def render_privacy_page(css):
     <p style="margin-top:10px"><b>不会采集：</b>正文内容、完整搜索词、Cookie、姓名/邮箱、API Key、浏览器指纹、精确位置或跨站行为。浏览器的 Global Privacy Control / Do Not Track 会被自动尊重。</p>
     <p style="margin-top:10px"><b>搜索：</b>只记录长度区间（1–3 / 4–8 / 9+）和结果数量，不发送输入文字。</p>
     <p style="margin-top:10px"><b>本地阅读推荐：</b>有效阅读的文章 ID 与日期只保存在当前浏览器，不上传。最多保留 200 篇、90 天；后台与闲置时间不计。你可以在「为你」暂停或清除阅读记录；收藏、反馈及主动关注单独保留。换设备不会同步。</p>
+    <p style="margin-top:10px"><b>音频续听</b>　音频页和文章页在当前浏览器共用倍速和收听进度，最多保留 200 篇，不上传或跨设备同步。清除本站数据会一并删除这些记录。</p>
     <p style="margin-top:10px"><b>为你、收藏与内容反馈：</b>工作任务、默认首页、关注、已读、收藏和文章反馈默认保存在本机，用于立即调整个人排序。匿名统计启用时，文章反馈只会发送事件 ID、“有用/没用”和预设原因，不发送评价文字或正文；关闭匿名统计后不上传。</p>
   </div>
   <div class="scard">
@@ -3526,8 +3536,8 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     audio_version = hashlib.sha256((ROOT / "pipeline/assets/audio-home.js").read_bytes()).hexdigest()[:12]
     audio_page = page_shell(
         "音频 · DataHot", "用听的理解 AI 与数据的新变化。已发布的原文选读、正文朗读和摘要，点开就听。",
-        css + (ROOT / "pipeline/assets/audio-home.css").read_text(encoding="utf-8"),
-        audio_body(audio_records, audio_version), tabbar("audio"), active="audio", canonical_path="audio.html",
+        css + AUDIO_RANGE_CSS + (ROOT / "pipeline/assets/audio-home.css").read_text(encoding="utf-8"),
+        audio_body(audio_records, audio_version, hashlib.sha256(TTS_ASSET.read_bytes()).hexdigest()[:12]), tabbar("audio"), active="audio", canonical_path="audio.html",
     )
     (SITE / "audio.html").write_text(audio_page, encoding="utf-8")
     print(f"[audio] 可播放音频 {len(audio_records)} 篇")

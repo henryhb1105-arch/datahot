@@ -1,13 +1,12 @@
 (function (root, factory) {
   'use strict';
-  var api = factory();
+  var api = factory(typeof module === 'object' && module.exports ? require('./tts-player.js') : root.DataHotTTS);
   if (typeof module === 'object' && module.exports) module.exports = api;
   if (root && root.document) api.boot(root);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (player) {
   'use strict';
-  var STORAGE_KEY = 'dh_audio_resume_v1', PAGE_SIZE = 20;
+  var PAGE_SIZE = 20, time = player.formatTime;
   function escape(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function time(value) { var seconds = Math.max(0, Math.floor(Number(value) || 0)); return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); }
   function filtered(items, query, mode, category) {
     var terms = String(query || '').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
     return items.filter(function (item) {
@@ -16,13 +15,6 @@
         return (item.title + ' ' + (item.shortTitle || '') + ' ' + item.summary + ' ' + item.source).toLocaleLowerCase().includes(term);
       });
     });
-  }
-  function restored(value, items) {
-    try {
-      var saved = JSON.parse(value), item = items.find(function (entry) { return entry.id === saved.id && entry.audio === saved.audio; });
-      if (!item) return null;
-      return {item:item, position:Math.max(0, Math.min(Number(saved.position) || 0, Math.max(0, item.duration - 1))), rate:[1, 1.2, 1.5, 2].includes(Number(saved.rate)) ? Number(saved.rate) : 1};
-    } catch (_) { return null; }
   }
   function timestamp(item) {
     if (item.dateNote) return '<span class="audio-date-note">' + escape(item.displayDate) + '</span>';
@@ -60,7 +52,7 @@
     var list = doc.getElementById('audioList'), search = doc.getElementById('audioSearch'), more = doc.getElementById('audioMore'), empty = doc.getElementById('audioEmpty'), count = doc.getElementById('audioCount');
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
     var mode = doc.getElementById('audioMode'), category = 'all';
-    var current = null, queue = [], limit = PAGE_SIZE, desired = false, loading = false, failed = false, savedPosition = 0, revision = 0, lastSave = 0, loaded = false;
+    var current = null, queue = [], limit = PAGE_SIZE, desired = false, failed = false;
     var filters = doc.getElementById('audioSearchToggle'), modeToggle = doc.getElementById('audioModeToggle'), clear = doc.getElementById('audioClear');
     var expand = doc.getElementById('audioExpand'), nav = doc.querySelector('.tabbar');
     var compact = win.matchMedia('(max-width: 700px), (max-width: 1199px) and (max-height: 500px)');
@@ -124,13 +116,6 @@
       if (!chronological && unfiltered()) return featured;
       return filtered(items, search.value, mode.value, category);
     }
-    function duration() { return Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : current ? current.duration : 0; }
-    function position() { return loaded ? audio.currentTime || 0 : savedPosition; }
-    function save(force) {
-      if (!current || (!force && Date.now() - lastSave < 4000)) return;
-      lastSave = Date.now();
-      try { win.localStorage.setItem(STORAGE_KEY, JSON.stringify({id:current.id,audio:current.audio,position:position(),rate:Number(rate.value)})); } catch (_) {}
-    }
     function nextItem() { var index = queue.indexOf(current && current.id); return index + 1 < queue.length ? items.find(function (item) { return item.id === queue[index + 1]; }) : null; }
     function syncRows() {
       list.querySelectorAll('[data-audio-play]').forEach(function (button) {
@@ -142,27 +127,25 @@
         button.firstElementChild.textContent = playing ? 'Ⅱ' : '▶';
       });
     }
-    function sync() {
+    var controls = player.controller(win, audio, rate, progress, function (state) {
       if (!current) return;
-      dock.hidden = false; doc.body.classList.add('audio-has-player');
-      title.textContent = current.title; title.href = current.href;
-      doc.getElementById('audioMiniTitle').textContent = current.shortTitle || current.title;
-      expand.setAttribute('aria-description', current.title);
+      var changed = desired !== state.wanted || failed !== state.failed;
+      desired = state.wanted;
+      failed = state.failed;
       dock.classList.toggle('has-error', failed);
       dock.classList.toggle('is-playing', desired);
-      dock.style.setProperty('--played', Math.min(100, 100 * position() / (duration() || 1)) + '%');
-      toggle.textContent = desired ? '暂停' : failed ? '重试' : position() > 0 ? '继续' : '播放';
-      toggle.setAttribute('aria-label', desired ? '暂停' : failed ? '重试播放' : '播放');
-      status.textContent = failed ? '暂时无法播放，请重试' : loading && desired ? '正在加载…' : desired ? current.modeLabel + ' · 播放中' : position() >= duration() - 0.5 && duration() > 0 ? '已听完' : position() > 0 ? '已暂停 · 可继续' : current.modeLabel;
-      next.disabled = !nextItem();
-      progress.max = String(duration() || 1); progress.value = String(position());
-      progress.setAttribute('aria-valuetext', time(position()) + '，共 ' + time(duration()));
-      doc.getElementById('audioClock').textContent = time(position()) + ' / ' + time(duration());
-      doc.getElementById('audioElapsed').textContent = time(position());
-      doc.getElementById('audioDuration').textContent = time(duration());
-      syncRows();
-      if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !loading ? 'playing' : 'paused'; } catch (_) {} }
-    }
+      dock.style.setProperty('--played', state.played);
+      if (toggle.textContent !== state.label) {
+        toggle.textContent = state.label;
+        toggle.setAttribute('aria-label', failed ? '重试播放' : state.label);
+      }
+      if (status.textContent !== state.message) status.textContent = state.message;
+      doc.getElementById('audioClock').textContent = time(state.position) + ' / ' + time(state.duration);
+      doc.getElementById('audioElapsed').textContent = time(state.position);
+      doc.getElementById('audioDuration').textContent = time(state.duration);
+      if (changed) syncRows();
+      if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !state.loading ? 'playing' : 'paused'; } catch (_) {} }
+    }, advance, restore);
     function render() {
       selectedFilters();
       var visible = results();
@@ -171,6 +154,7 @@
       queue = visible.map(function (entry) { return entry.id; });
       next.disabled = !nextItem();
       var explore = unfiltered() && visible.length && !visible[0].preview;
+      list.setAttribute('aria-label', (explore && !chronological ? '精选和主题之后，' : '') + '按原文或收录日期从新到旧排列，会议预告置后');
       container.classList.toggle('is-filtered', !unfiltered());
       list.innerHTML = visible.slice(0, limit).map(function (item, i) {
         var html = row(item, i, explore && !chronological);
@@ -185,32 +169,34 @@
       if (!visible.length) empty.innerHTML = items.length ? '没有找到匹配的音频。试试其他关键词或筛选条件。' : '暂时没有可播放的音频。<a href="index.html">先读最新资讯</a>';
       syncRows();
     }
-    function pause() { desired = false; audio.pause(); save(true); sync(); }
-    function play() {
-      if (!current) return;
-      var ticket = revision; desired = true; loading = true;
-      if (failed) { savedPosition = position(); failed = false; loaded = false; audio.load(); }
-      sync();
-      var request;
-      try { request = audio.play(); } catch (_) { fail(); return; }
-      if (request && request.then) request.then(function () {
-        if (ticket !== revision) return;
-        if (!desired) audio.pause(); else { loading = false; sync(); }
-      }).catch(function (error) {
-        if (ticket !== revision || !desired || error.name === 'AbortError') return;
-        fail();
-      });
-    }
-    function fail() { failed = true; desired = false; loading = false; audio.pause(); save(true); sync(); }
-    function select(item, autoplay, positionValue) {
-      save(true); desired = false; revision += 1; audio.pause(); current = item; failed = false; loading = false; loaded = false;
+    function select(item, autoplay) {
+      controls.pause();
+      current = item;
+      dock.hidden = false;
+      doc.body.classList.add('audio-has-player');
+      title.textContent = title.title = item.title;
+      title.href = item.href;
+      doc.getElementById('audioMiniTitle').textContent = item.shortTitle || item.title;
+      expand.setAttribute('aria-description', item.title);
       doc.getElementById('audioOrigin').innerHTML = timestamp(item) + originalLink(item);
-      savedPosition = Number(positionValue) || 0; audio.src = item.audio; audio.playbackRate = Number(rate.value); sync();
+      doc.getElementById('audioNarration').textContent = item.mode === 'full' ? '' : item.modeLabel;
+      controls.select(item);
+      next.disabled = !nextItem();
+      syncRows();
       if (win.navigator.mediaSession && win.MediaMetadata) { try { win.navigator.mediaSession.metadata = new win.MediaMetadata({title:item.title,artist:item.source,album:'DataHot'}); } catch (_) {} }
-      save(true);
-      if (autoplay) play();
+      if (autoplay) controls.play();
     }
-    function advance() { var item = nextItem(); if (item) select(item, true, 0); }
+    function restore() {
+      var item = controls.latest(items);
+      if (item) select(item, false);
+      else if (current) {
+        current = null;
+        dock.hidden = true;
+        doc.body.classList.remove('audio-has-player');
+        syncRows();
+      }
+    }
+    function advance() { var item = nextItem(); if (item) select(item, true); }
     list.addEventListener('click', function (event) {
       if (event.target.closest('#audioViewAll')) {
         chronological = !chronological; limit = PAGE_SIZE; render();
@@ -220,21 +206,13 @@
       }
       var button = event.target.closest('[data-audio-play]'); if (!button) return;
       var item = items.find(function (entry) { return entry.id === button.dataset.audioPlay; }); if (!item) return;
-      if (current && current.id === item.id) { if (desired) pause(); else play(); return; }
-      queue = results().map(function (entry) { return entry.id; }); select(item, true, 0);
+      if (current && current.id === item.id) { controls.toggle(); return; }
+      queue = results().map(function (entry) { return entry.id; }); select(item, true);
     });
-    toggle.addEventListener('click', function () { if (desired) pause(); else play(); });
+    toggle.addEventListener('click', controls.toggle);
     next.addEventListener('click', advance);
-    doc.getElementById('audioBack').addEventListener('click', function () { savedPosition = Math.max(0, position() - 15); if (loaded) audio.currentTime = savedPosition; save(true); sync(); });
-    progress.addEventListener('input', function () { savedPosition = Math.min(duration(), Math.max(0, Number(progress.value))); if (loaded) audio.currentTime = savedPosition; save(true); sync(); });
-    rate.addEventListener('change', function () { audio.playbackRate = Number(rate.value); save(true); });
-    audio.addEventListener('loadedmetadata', function () { loaded = true; if (savedPosition > 0) audio.currentTime = Math.min(savedPosition, duration()); audio.playbackRate = Number(rate.value); sync(); });
-    audio.addEventListener('timeupdate', function () { sync(); save(false); });
-    audio.addEventListener('playing', function () { if (!desired) { audio.pause(); return; } loading = false; failed = false; sync(); });
-    audio.addEventListener('waiting', function () { if (desired) { loading = true; sync(); } });
-    audio.addEventListener('pause', function () { if (!desired) sync(); });
-    audio.addEventListener('error', fail);
-    audio.addEventListener('ended', function () { var continuePlaying = desired; desired = false; save(true); if (continuePlaying && nextItem()) advance(); else sync(); });
+    function back() { controls.skip(-15); }
+    doc.getElementById('audioBack').addEventListener('click', back);
     search.addEventListener('input', function () { limit = PAGE_SIZE; render(); });
     mode.addEventListener('change', function () { limit = PAGE_SIZE; render(); });
     container.querySelectorAll('[data-audio-category]').forEach(function (button) { button.addEventListener('click', function () {
@@ -242,14 +220,11 @@
       container.querySelectorAll('[data-audio-category]').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); }); render();
     }); });
     more.addEventListener('click', function () { limit += PAGE_SIZE; render(); });
-    win.addEventListener('pagehide', function () { save(true); pause(); });
     render();
-    var resume;
-    try { resume = restored(win.localStorage.getItem(STORAGE_KEY), items); } catch (_) {}
-    if (resume) { rate.value = String(resume.rate); queue = results().map(function (entry) { return entry.id; }); select(resume.item, false, resume.position); }
+    restore();
     if (win.navigator.mediaSession) {
-      [['play',play],['pause',pause],['nexttrack',advance],['seekbackward',function () { doc.getElementById('audioBack').click(); }]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
+      [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }
   }
-  return {time:time,filtered:filtered,restored:restored,row:row,boot:boot};
+  return {time:time,filtered:filtered,restored:player.restored,row:row,boot:boot};
 });

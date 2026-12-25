@@ -201,7 +201,7 @@ class RotationTests(unittest.TestCase):
 
     def test_seed_retry_rejects_second_failure_and_skips_other_codes_and_depths(self):
         self._setup_seed_retry()
-        for code, depth, count in [(77, 0, 2), (77, 1, 1), (75, 0, 1), (124, 0, 1)]:
+        for code, depth, count in [(77, 0, 2), (77, 1, 2), (77, 2, 1), (75, 0, 1), (124, 0, 1)]:
             with self.subTest(code=code, depth=depth), patch.object(
                     self.backend, '_mlx_synthesize', return_value=(code, {})) as synth:
                 with self.assertRaisesRegex(RuntimeError, f'exit {code}'):

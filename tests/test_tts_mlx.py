@@ -261,6 +261,83 @@ class MlxNarrationTests(unittest.TestCase):
                 self.assertNotIn(text,failures[0].read_text());self.assertNotIn('private.txt',failures[0].read_text())
             finally:backend.close()
 
+    # Production event e6fcc9f609bb, logical chunk 10, low-memory part 2.
+    lake_left = '这种高效管理结构化、半结构化和非结构化数据的能力赋予数据湖显著优势，'
+    lake_right = '使其成为处理各种数据类型的企业的理想选择。'
+
+    def isolated_backend(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        args = SimpleNamespace(cache_dir=root, model_source='model', device='mps',
+                               reference_audio=root/'private.wav', reference_text_file=root/'private.txt')
+        identity = {'backend': 'mlx', 'mps_high_watermark': '.65', 'mps_low_watermark': '.50'}
+        backend = tts_generate.CachedChunkBackend(args, identity, time.monotonic()+600)
+        self.addCleanup(backend.close)
+        return backend
+
+    def test_split_token_limit_resamples_only_indivisible_child_and_reuses_cache(self):
+        backend = self.isolated_backend()
+        left, right = self.lake_left, self.lake_right
+        text = left + right
+        self.assertEqual((len(text), len(left), len(right)), (55, 34, 21))
+        alternate = 51 ^ (1 << 30)
+        calls = []
+
+        def synthesize(request, output):
+            pair = request['text'], request['seed']
+            calls.append(pair)
+            if pair in ((text, 51), (left, 51)):
+                return 77, {'reason': 'token_limit'}
+            with wave.open(str(output), 'wb') as audio:
+                audio.setparams((1, 2, 24000, 0, 'NONE', 'not compressed'))
+                audio.writeframes(bytes(4800))
+            return 0, {'status': 'ready'}
+
+        def info(path):
+            return {'sample_rate': 24000, 'duration_seconds': 0.1,
+                    'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
+
+        with patch.object(backend, '_mlx_synthesize', side_effect=synthesize), \
+                patch.object(tts_generate, 'audio_info', side_effect=info):
+            self.assertIsNone(backend._part(text, seed=51, cache_only=True))
+            joined = backend._part(text, seed=51)
+            with wave.open(str(joined), 'rb') as audio:
+                self.assertEqual(audio.getnframes(), 2 * 2400 + round(24000 * .14))
+            self.assertFalse(backend._cache_paths(left, 51)[0].exists())
+            wav, meta, _ = backend._cache_paths(left, alternate)
+            self.assertEqual(json.loads(meta.read_text())['seed'], alternate)
+            self.assertEqual(backend._part(left, depth=1, seed=51, cache_only=True), wav)
+            self.assertEqual(backend._part(left, depth=1, seed=51), wav)
+            self.assertEqual(backend._part(text, seed=51), joined)
+        self.assertEqual(calls, [(text, 51), (left, 51), (left, alternate), (right, 51)])
+
+    def test_persistent_token_limit_never_joins_or_caches_incomplete_article(self):
+        backend = self.isolated_backend()
+        with patch.object(backend, '_mlx_synthesize', return_value=(77, {'reason': 'token_limit'})) as worker:
+            with self.assertRaisesRegex(RuntimeError, 'exit 77'):
+                backend._part(self.lake_left + self.lake_right, seed=51)
+        self.assertEqual([(len(c.args[0]['text']), c.args[0]['seed']) for c in worker.call_args_list],
+                         [(55, 51), (34, 51), (34, 51 ^ (1 << 30))])
+        failures = (backend.cache_dir/'failures').glob('*.json')
+        self.assertEqual(sorted(json.loads(p.read_text())['retry_depth'] for p in failures), [0, 1, 2])
+        self.assertFalse(list(backend.cache_dir.rglob('*.wav')))
+
+    def test_unsplittable_retry_bounds_and_exit_codes(self):
+        alternate = 51 ^ (1 << 30)
+        for depth, code, seed, expected in (
+            (0, 77, 51, [51, alternate]), (1, 77, 51, [51, alternate]),
+            (2, 77, 51, [51]), (0, 77, alternate, [alternate]),
+            (1, 75, 51, [51]), (1, 124, 51, [51]),
+        ):
+            with self.subTest(depth=depth, code=code, seed=seed):
+                backend = self.isolated_backend()
+                with patch.object(backend, '_mlx_synthesize', return_value=(code, {})) as worker:
+                    with self.assertRaisesRegex(RuntimeError, f'exit {code}'):
+                        backend._part(self.lake_left, depth=depth, seed=seed)
+                self.assertEqual([c.args[0]['seed'] for c in worker.call_args_list], expected)
+                self.assertFalse(list(backend.cache_dir.rglob('*.wav')))
+
     def test_session_recycles_after_four_and_reaps_timeout(self):
         with tempfile.TemporaryDirectory() as raw:
             root=Path(raw);worker=root/'fake.py'

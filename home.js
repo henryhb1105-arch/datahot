@@ -433,7 +433,6 @@
     var filterReset = doc.getElementById("filterReset");
     var qInput = doc.getElementById("q");
     var qClear = doc.getElementById("qClear");
-    var timelineTitle = doc.querySelector && doc.querySelector("[data-timeline-title]");
     var backToTop = doc.getElementById("backToTop");
     var pageSize = Math.max(1, parseInt(config.dataset.pageSize || "20", 10));
     var total = Math.max(0, parseInt(config.dataset.total || "0", 10));
@@ -647,7 +646,6 @@
         chip.classList.toggle("on", selected);
         chip.setAttribute("aria-pressed", selected ? "true" : "false");
       });
-      if (timelineTitle) timelineTitle.textContent = state.editorial ? "编辑精选" : "时间轴";
       syncFilterDisclosure(doc);
     }
     doc.querySelectorAll(".home-filters .fchip").forEach(function (chip) {

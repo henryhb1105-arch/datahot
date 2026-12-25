@@ -420,7 +420,7 @@
       customize: doc.getElementById("fmCustomize"), visit: doc.getElementById("fmVisit"), newCount: doc.getElementById("fmNewCount"),
       must: doc.getElementById("fmMust"), mustList: doc.getElementById("fmMustList"), feed: doc.getElementById("fmFeed"),
       feedList: doc.getElementById("fmFeedList"), watch: doc.getElementById("fmWatch"), discovery: doc.getElementById("fmDiscovery"),
-      discoveryList: doc.getElementById("fmDiscoveryList"), empty: doc.getElementById("fmEmpty"), weeklyCount: doc.getElementById("fmWeeklyCount")
+      discoveryList: doc.getElementById("fmDiscoveryList"), empty: doc.getElementById("fmEmpty")
     };
     var events = [];
     var products = [], productNames = {};
@@ -796,10 +796,6 @@
       renderCards(refs.discoveryList, discovery, 2, false, "discovery");
       refs.watch.closest("section").hidden = !followed.length;
       renderWatch(ranked);
-      var weekAgo = now - 7 * 86400000;
-      refs.weeklyCount.textContent = personalized
-        ? "近 7 天 " + ranked.filter(function (event) { return eventTime(event) >= weekAgo; }).length + " 条关注变化"
-        : "查看最新已发布周报";
       localSignature=localStateSignature();
       observeExposure();
     }

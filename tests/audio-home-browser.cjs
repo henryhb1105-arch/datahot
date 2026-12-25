@@ -2,6 +2,26 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 module.exports = async function (context, base, out, width) {
+  if (width < 1200) {
+    // Fresh, same-tab visits: a replace redirect can leave about:blank as the
+    // only earlier history entry. Exercise this before setting legacy prefs.
+    for (const suffix of ['', '?qa=1', '?q=Snowflake', '#timeline', 'index.html?q=Snowflake']) {
+      const visit = await context.newPage();
+      try {
+        await visit.goto(base + suffix, {waitUntil:'domcontentloaded'});
+        const redirected = suffix === '' || suffix === '?qa=1';
+        if (!redirected) {
+          await visit.locator('#timeline .item').first().waitFor();
+          await visit.locator('.tabbar a[href="audio.html"]').click();
+        }
+        await visit.locator('#audioList .audio-row').first().waitFor();
+        await visit.locator('.tabbar [data-home-top]').click();
+        await visit.waitForURL(base + (redirected ? 'index.html' : suffix), {waitUntil:'domcontentloaded'});
+        await visit.locator('#timeline .item').first().waitFor();
+        if (suffix.includes('q=Snowflake')) assert.equal(await visit.locator('#q').inputValue(), 'Snowflake');
+      } finally { await visit.close(); }
+    }
+  }
   const page = await context.newPage(), media = [];
   page.on('request', request => { if (/\.mp3(?:\?|$)/.test(request.url())) media.push(request.url()); });
   await page.goto(base + 'audio.html', {waitUntil:'networkidle'});

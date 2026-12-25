@@ -891,6 +891,10 @@ def feed_discovery():
     return f'<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="{SITE_BASE}/feed.xml">'
 
 
+# Root URLs with these filters open the timeline instead of redirecting to audio.
+ROOT_READING_PARAMS = ['q', 'topic', 'category', 'view', 'page']
+
+
 def tabbar(active, prefix=""):
     items = [("最新", ic("clock",20), "index.html", "home"),
              ("推荐", ic("radar",20), "for-me.html", "for-me"),
@@ -938,8 +942,17 @@ def tabbar(active, prefix=""):
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){{
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading={ROOT_READING_PARAMS}.some(function(key){{return source.searchParams.has(key)}});
+        if(!reading){{
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }}
+      }}else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();
@@ -1032,7 +1045,7 @@ def apply_site_theme(document):
 
 DEFAULT_HOME_REDIRECT = r"""<script>
 try {
-  var readingParams = ['q', 'topic', 'category', 'view', 'page'];
+  var readingParams = """ + repr(ROOT_READING_PARAMS) + r""";
   var params = new URLSearchParams(location.search);
   if (/\/$/.test(location.pathname) && !location.hash &&
       !readingParams.some(function (key) { return params.has(key); })) {

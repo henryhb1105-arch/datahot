@@ -46,7 +46,10 @@ class ProductIdentityTests(unittest.TestCase):
         card = page.split('data-radar-product="databricks-genie"')[1].split('</article>')[0]
         self.assertEqual(card.count('<li>'), 3)
         self.assertIn("近 30 天 5 条", card)
-        self.assertIn("全部 6 条资料", card)
+        self.assertIn("近 30 天 5 条 · 共 6 条资料", card)
+        self.assertEqual(card.count('href="products/databricks-genie.html"'), 1)
+        self.assertIn('<h2><a href="products/databricks-genie.html">', card)
+        self.assertIn('data-radar-follow="databricks-genie"', card)
         self.assertIn("原文 2026-09-14 · 收录 2026-09-20", card)
         self.assertNotIn("旧文补录", card)
         self.assertIn("只看已关注", page)

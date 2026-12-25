@@ -24,7 +24,10 @@ module.exports = async function(parentContext, base, out, width) {
     return {sourceUrl,scroll};
   }
   async function jumpAndRevisitHash() {
-    await page.locator('.jump-to-body').click();
+    const jump = page.locator('.jump-to-body');
+    await jump.focus();
+    assert((await jump.boundingBox()).height >= 44, 'Keyboard focus reveals the body shortcut');
+    await jump.press('Enter');
     await page.waitForURL(/#articleBodyTitle$/);
     let hash = '#articleBodyTitle';
     const toc = page.locator(width<1200?'.article-toc-mobile [data-toc-link]':'.article-toc-rail [data-toc-link]').first();
@@ -51,6 +54,18 @@ module.exports = async function(parentContext, base, out, width) {
     checks.push('ranking returns with native scroll restoration');
 
     const hotHash = await enter('hot.html','.rank-story h3 a');
+    const source = page.locator('.meta-source-link');
+    if (await source.count()) {
+      assert(await source.locator('h1').isVisible());
+      assert(await source.locator('.meta-source-text').isVisible());
+      assert.match(await source.getAttribute('href'), /^https?:\/\//);
+      assert.equal(await source.getAttribute('target'), '_blank');
+      assert.equal(await source.getAttribute('rel'), 'noopener noreferrer');
+      assert.equal(await page.locator('.meta a').count(), 1, 'Only one publisher tab stop');
+      await source.focus();
+      await page.keyboard.press('Tab');
+      assert(await page.locator('.jump-to-body').evaluate(el => document.activeElement === el));
+    }
     await jumpAndRevisitHash();
     await returnTo(hotHash);
     checks.push('ranking returns across hash back and forward');
@@ -94,7 +109,7 @@ module.exports = async function(parentContext, base, out, width) {
       context.waitForEvent('page'),
       page.locator('.rank-story h3 a').first().click({button:'middle'})
     ]);
-    await newTab.locator('.jump-to-body').click();
+    await newTab.locator('.jump-to-body').press('Enter');
     await newTab.waitForURL(/#articleBodyTitle$/);
     await newTab.locator('[data-smart-back]').click();
     await newTab.waitForURL(base+'hot.html',{timeout:10000});

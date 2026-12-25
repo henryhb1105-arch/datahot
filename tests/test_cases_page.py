@@ -116,7 +116,8 @@ class ProductCasesPageTests(unittest.TestCase):
         self.assertIn("不能据此推断所有权限治理能力", page)
         self.assertIn('href="../cases.html"', page)
         self.assertIn('class="sbtn ghost favbtn"', page)
-        self.assertIn("查看原文", page)
+        self.assertIn('class="meta-source-link" href="https://example.com/genie-one"', page)
+        self.assertIn('href="#articleBodyTitle"', page)
         self.assertIn('data-content-feedback', page)
         self.assertIn('class="more-link on" href="../cases.html"', page)
 

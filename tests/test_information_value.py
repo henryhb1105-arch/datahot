@@ -36,7 +36,8 @@ class InformationValueTests(unittest.TestCase):
         self.assertIn('aria-label="正文状态"', html)
         self.assertIn("正文待核验</strong>", html)
         self.assertIn("原收录理由（待核验）：", html)
-        self.assertIn("对照原文 →", html)
+        self.assertNotIn("对照原文 →", html)
+        self.assertIn('class="meta-source-link" href="https://example.com/source"', html)
         self.assertIn("原文仍保留：运行SQL并检查结果。", html)
         self.assertEqual(e, before)
         e["content_parse"]["quality_status"] = "pass"

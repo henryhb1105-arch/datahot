@@ -28,6 +28,13 @@ module.exports = async function (context, base, out, width) {
     }), 'Original link should be directly tappable');
   }
   await checkSource(page.locator('.audio-row').first(), catalog[0]);
+  assert.equal(await page.locator('.audio-row .audio-read').count(), 0);
+  assert.equal(await page.locator('.audio-row').first().locator('h2 a').getAttribute('href'), catalog[0].href);
+  if (catalog[0].original && (width >= 1200 || !catalog[0].preview)) {
+    const source = page.locator('.audio-row').first().locator('.audio-original .audio-source');
+    assert(await source.isVisible());
+    assert.equal(await source.innerText(), catalog[0].source);
+  }
   assert.equal(await page.locator('.audio-lead').count(), catalog[0].preview ? 0 : 1);
   assert.equal(await page.locator('.audio-row').first().getAttribute('data-audio-id'), catalog[0].id);
   const topics = ['business','technology','industry'].map(category => catalog.slice(1).find(item => item.category === category && !item.preview)).filter(Boolean);

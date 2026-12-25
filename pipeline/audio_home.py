@@ -149,15 +149,20 @@ def row(item, index=0):
     kicker = f'<div class="audio-kicker">今日精选　/　{label}{stamp}</div>' if lead else ''
     if lead:
         stamp = ""
-    if item.get("original"):
-        stamp += (f'<a class="audio-original" href="{e(item["original"])}" target="_blank" rel="noopener noreferrer" '
-                 f'aria-label="打开原文：{e(item["title"])}">原文 ↗</a>')
+    source = f'<span class="audio-source">{e(item["source"])}</span>'
+    original = original_url(item.get("original"))
+    if original:
+        source = (
+            f'<a class="audio-original" href="{e(original)}" target="_blank" rel="noopener noreferrer" '
+            f'aria-label="{e(item["source"])}原文：{e(item["title"])}">'
+            f'{source}<span class="audio-source-short">原文</span> ↗</a>'
+        )
     return f'''<li class="audio-row{' audio-lead' if lead else ''}" data-audio-id="{e(item['id'])}">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-{'lead' if lead else category}"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy">{kicker}<h2><a href="{e(item['href'])}" aria-label="{e(item['title'])}">{headline}</a></h2>
     <p class="audio-description">{e(item['summary'])}</p>
-    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}<span class="audio-source">{e(item['source'])}</span>{stamp}{'<span>会议预告</span>' if item.get('preview') else ''}<a href="{e(item['href'])}" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}{stamp}{source}{'<span>会议预告</span>' if item.get('preview') else ''}</div>
   </div>
 </li>'''
 

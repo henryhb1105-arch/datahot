@@ -140,9 +140,8 @@ def render_product_index(events, *, reference_time=None):
         cards.append(f'''<article class="research-card" data-radar-product="{p['id']}">
           <span class="research-kicker">{esc(p['category'])}</span>
           <h2><a href="products/{p['id']}.html">{esc(p['name'])}</a></h2>
-          <p>{esc(p['focus'])}</p><span class="radar-period">近 30 天 {len(recent)} 条 · 优先展示重点资料</span>
+          <p>{esc(p['focus'])}</p><span class="radar-period">近 30 天 {len(recent)} 条 · 共 {len(groups[p['id']])} 条资料</span>
           {changes}<div class="research-actions">
-          <a href="products/{p['id']}.html">全部 {len(groups[p['id']])} 条资料 →</a>
           <a data-radar-follow="{p['id']}" data-product-name="{esc(p['name'])}" href="for-me.html?follow=product:{p['id']}" aria-label="关注 {esc(p['name'])}">关注产品</a></div></article>''')
     end = reference.astimezone(timezone(timedelta(hours=8))).date()
     return f'''<main class="wrap research-page" data-product-radar><header class="research-head">

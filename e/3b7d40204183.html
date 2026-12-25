@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-9mprsiyjkYjs2ySphHgd7CwLNkBGUDFo8wjOd7ubtCg=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-jBActXMQXKJ08t5D+IoES3ij1BpYH3CEd0YiMgdTNms='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-9mprsiyjkYjs2ySphHgd7CwLNkBGUDFo8wjOd7ubtCg=' 'sha256-AxTWZyjjRR1I3elC/AEbyoZY5IEIIs6OnDX9KdxqY8k=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LLM-as-Judge 与 RAG 评测的隐藏失效与校准方法 · DataHot</title>
@@ -271,7 +271,7 @@ jobs:
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"LLM-as-Judge 与 RAG 评测的隐藏失效与校准方法","summary":"文章讨论用 LLM 充当裁判（LLM-as-Judge）评估代码、chatbot 与 RAG 输出时的系统性偏差：仅给问题和两个答案时，裁判会偏好更长、更友好、更顺从的回答，甚至放过违反策略的答案。作者建议在比较模型前把权威策略交给裁判、用 20-50 条人工标注样本做校准并在留出集上验证、单独检查 RAG 的检索与生成环节，并将裁判固定到具体模型版本、把每次生产失败转化为永久测试用例。","reason":"把“评测本身会骗人”拆成可复现的偏差机制（长度/友好度偏好、缺 ground truth 时奖励听起来对的错答）和最小可行校准流程（20-50 条人工标注起步、检索与生成分开打分），适合把 LLM 评测接进 CI 的团队直接照做。","topic":"Data Agent","heat":51,"source":"InfoQ (AI/数据工程)","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/3b7d40204183.html","qr":"../qr/3b7d40204183.png"};
+var SH_EV = {"title":"LLM-as-Judge 与 RAG 评测的隐藏失效与校准方法","summary":"文章讨论用 LLM 充当裁判（LLM-as-Judge）评估代码、chatbot 与 RAG 输出时的系统性偏差：仅给问题和两个答案时，裁判会偏好更长、更友好、更顺从的回答，甚至放过违反策略的答案。作者建议在比较模型前把权威策略交给裁判、用 20-50 条人工标注样本做校准并在留出集上验证、单独检查 RAG 的检索与生成环节，并将裁判固定到具体模型版本、把每次生产失败转化为永久测试用例。","reason":"把“评测本身会骗人”拆成可复现的偏差机制（长度/友好度偏好、缺 ground truth 时奖励听起来对的错答）和最小可行校准流程（20-50 条人工标注起步、检索与生成分开打分），适合把 LLM 评测接进 CI 的团队直接照做。","topic":"Data Agent","heat":49,"source":"InfoQ (AI/数据工程)","status":"","date":"2026-12-23","url":"https://datahot.xiahongbin.com/e/3b7d40204183.html","qr":"../qr/3b7d40204183.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

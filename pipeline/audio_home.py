@@ -162,7 +162,18 @@ def row(item, index=0):
 </li>'''
 
 
-def body(records, asset_version):
+def skip_button(forward):
+    control, label = ("audioForward", "快进15秒") if forward else ("audioBack", "后退15秒")
+    mirror = ' transform="translate(32 0) scale(-1 1)"' if forward else ""
+    return f'''<button type="button" id="{control}" aria-label="{label}" title="{label}">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32">
+          <path{mirror} d="M11 2.5 6 7l5 4 M6 7h10a11 11 0 1 1-10.8 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="16" y="22" text-anchor="middle" fill="currentColor" font-size="12" font-weight="bold">15</text>
+        </svg>
+      </button>'''
+
+
+def body(records, asset_version, player_version=""):
     e = html.escape
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     ordered = explore(records)
@@ -194,20 +205,40 @@ def body(records, asset_version):
         <label for="audioSearch">搜索音频</label><input id="audioSearch" type="search" placeholder="搜索音频" autocomplete="off" enterkeyhint="search" aria-controls="audioList">
         <select id="audioMode" aria-label="朗读类型" aria-controls="audioList"><option value="all">全部朗读</option><option value="source">原文朗读</option><option value="summary">摘要朗读</option></select>
       </div>
-      <p class="audio-order">精选和主题之后，按原文或收录日期从新到旧排列，会议预告置后。<a href="index.html">浏览文字资讯</a></p>
     </div>
     <button type="button" id="audioClear" hidden aria-label="清除搜索与朗读类型"><span></span><span aria-hidden="true">×</span></button>
-    <ul class="audio-list" id="audioList">{listing}</ul>
+    <ul class="audio-list" id="audioList" aria-label="精选和主题之后，按原文或收录日期从新到旧排列，会议预告置后">{listing}</ul>
     <p class="audio-empty" id="audioEmpty" {'hidden' if records else ''}>暂时没有可播放的音频。<a href="index.html">先读最新资讯</a></p>
     <button class="audio-more" id="audioMore" type="button" {'hidden' if len(records) <= PAGE_SIZE else ''}>加载更多</button>
     <noscript><p>启用 JavaScript 后可在这里播放、搜索和连续收听。你也可以打开文章，使用详情页的朗读入口。</p></noscript>
   </section>
 </main>
 <section class="audio-dock" id="audioDock" aria-label="当前播放" hidden>
-  <div class="audio-dock-inner"><div class="audio-now"><a id="audioNowTitle" href="index.html"></a><div class="audio-credit"><span id="audioClock" aria-hidden="true"></span><span id="audioOrigin"></span></div><p id="audioStatus" role="status" aria-live="polite"></p></div>
-  <div class="audio-controls"><button type="button" id="audioBack" aria-label="后退15秒">−15<span aria-hidden="true">秒</span></button><button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button><button type="button" id="audioNext" aria-label="播放下一篇"><span class="audio-next-text">下一篇</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v16l12-8z"/><rect x="17" y="4" width="2.5" height="16" rx="1.25"/></svg></button><label class="audio-rate"><span class="audio-sr">播放速度</span><select id="audioRate" aria-label="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label></div>
-  <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioRate audioTimeline"><span class="audio-mini"><span id="audioMiniTitle"></span></span><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
-  <div class="audio-timeline" id="audioTimeline"><span id="audioElapsed">0:00</span><input id="audioProgress" type="range" min="0" max="1" value="0" step="1" aria-label="播放进度"><span id="audioDuration">0:00</span></div>
-  <audio id="audioElement" preload="none"></audio></div>
+  <div class="audio-dock-inner">
+    <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioForward audioRate audioTimeline">
+      <span id="audioMiniTitle"></span>
+      <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
+    </button>
+    <div class="audio-now">
+      <a id="audioNowTitle" href="index.html"></a>
+      <div class="audio-credit"><span id="audioClock"></span><span id="audioNarration"></span><span id="audioOrigin"></span></div>
+      <div id="audioStatus" role="status" aria-live="polite"></div>
+    </div>
+    <div class="audio-timeline" id="audioTimeline">
+      <span id="audioElapsed">0:00</span>
+      <input autocomplete="off" id="audioProgress" type="range" min="0" max="1" value="0" step="1" aria-label="播放进度">
+      <span id="audioDuration">0:00</span>
+    </div>
+    <div class="audio-controls">
+      <select autocomplete="off" id="audioRate" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+      {skip_button(False)}
+      <button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button>
+      {skip_button(True)}
+      <button type="button" id="audioNext" aria-label="播放下一篇" title="播放下一篇"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v16l12-8z"/><rect x="17" y="4" width="2.5" height="16" rx="1.25"/></svg></button>
+    </div>
+    <audio id="audioElement" preload="none"></audio>
+  </div>
 </section>
-<script type="application/json" id="audioCatalog">{data}</script><script defer src="audio-home.js?v={e(asset_version)}"></script>'''
+<script type="application/json" id="audioCatalog">{data}</script>
+<script defer src="tts-player.js?v={e(player_version)}"></script>
+<script defer src="audio-home.js?v={e(asset_version)}"></script>'''

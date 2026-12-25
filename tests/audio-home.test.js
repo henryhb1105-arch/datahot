@@ -16,7 +16,7 @@ test('audio search intersects words with truthful narration modes', () => {
 test('resume binds position to exact published media and bounds untrusted state', () => {
   assert.equal(api.restored('{',items),null);
   assert.equal(api.restored(JSON.stringify({id:'a',audio:'audio/old.mp3'}),items),null);
-  assert.deepEqual(api.restored(JSON.stringify({id:'a',audio:'audio/a.mp3',position:99999,rate:1.5}),items),{item:items[0],position:1025,rate:1.5});
+  assert.deepEqual(api.restored(JSON.stringify({id:'a',audio:'audio/a.mp3',position:99999,rate:1.5}),items),{item:items[0],position:0,rate:1.5});
   assert.equal(api.restored(JSON.stringify({id:'b',audio:'audio/b.mp3',position:-20,rate:9}),items).rate,1);
 });
 test('time and row remain readable and injection safe', () => {
@@ -52,5 +52,30 @@ test('filtered audio links keep detail navigation and identify the publication d
   }
   for (const original of ['javascript:alert(1)', '//example.org', 'https://a:b@example.org', '']) {
     assert.doesNotMatch(api.row({...entry, original}), /class="audio-original"/);
+  }
+});
+
+test('one shared store keeps exact-media checkpoints, drops completed files and survives denied writes', () => {
+  const {resumeStore} = require('../pipeline/assets/tts-player.js');
+  const [a,b,c] = items;
+  for (const blocked of ['none','read','write']) {
+    const data = new Map([['dh_audio_resume_v1',JSON.stringify({id:a.id,audio:a.audio,position:20,rate:1.2})]]);
+    const win = {localStorage:{
+      getItem(key) { if (blocked === 'read') throw Error('denied'); return data.get(key); },
+      setItem(key,value) { if (blocked === 'write') throw Error('quota'); data.set(key,value); }
+    }};
+    const store = resumeStore(win);
+    if (blocked === 'read') store.save(a,20,1.2);
+    assert.equal(store.rate(),1.2);
+    store.save(b,30,2);
+    assert.equal(store.position(a),20);
+    assert.equal(store.position({...a,audio:'audio/new.mp3'}),0);
+    store.save(a,35,2);
+    store.save(c,44.95,2);
+    const again = blocked === 'none' ? resumeStore(win) : store;
+    assert.deepEqual(items.map(again.position),[35,30,0]);
+    assert.equal(again.rate(),2);
+    again.save(b,0,2);
+    assert.equal(again.position(b),0);
   }
 });

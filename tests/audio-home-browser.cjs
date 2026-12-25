@@ -157,9 +157,16 @@ module.exports = async function (context, base, out, width) {
     assert(await page.locator('#audioBack').isVisible());
   }
   await page.locator('#audioProgress').fill('30');
+  await page.locator('#audioBack').click();
+  assert.equal(await page.locator('#audioElapsed').innerText(), '0:15');
+  await page.locator('#audioForward').click();
+  assert.equal(await page.locator('#audioElapsed').innerText(), '0:30');
+  assert.equal(await page.locator('#audioStatus').innerText(), '');
   await page.locator('#audioRate').selectOption('1.5');
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.playbackRate), 1.5);
+  media.length = 0;
   await page.reload({waitUntil:'networkidle'});
+  assert.equal(media.length, 0, 'Restoring a paused track must not preload audio');
   assert.equal(await page.locator('#audioElement').evaluate(audio => audio.paused), true, 'Reload does not autoplay');
   if (compact) {
     assert((await page.locator('#audioClock').innerText()).startsWith('0:30 /'));
@@ -177,10 +184,51 @@ module.exports = async function (context, base, out, width) {
   assert(!overlap.overflow && !overlap.overlap, 'Player must fit above mobile navigation');
   await page.screenshot({path:path.join(out, `${width}-audio-player.png`)});
   await page.locator('#audioNext').click();
-  await page.waitForFunction(old => JSON.parse(localStorage.getItem('dh_audio_resume_v1')).id !== old, id);
+  async function playingAt(seconds) {
+    await page.waitForFunction(t => {
+      const audio = document.querySelector('audio');
+      return !audio.paused && audio.currentTime > t && audio.currentTime < t + 6;
+    }, seconds);
+  }
+  await playingAt(0);
   await page.locator('#audioToggle').click();
   const nextId = await page.evaluate(() => JSON.parse(localStorage.getItem('dh_audio_resume_v1')).id);
-  await checkSource(page.locator('#audioOrigin'), catalog.find(item => item.id === nextId));
+  assert.equal(nextId, featured[1].id);
+  await checkSource(page.locator('#audioOrigin'), featured[1]);
+  if (compact) await page.locator('#audioExpand').click();
+  const nextPosition = Math.min(18, Math.floor(featured[1].duration/2));
+  await page.locator('#audioProgress').fill(String(nextPosition));
+  await page.locator('[data-audio-play]').first().click();
+  await playingAt(30);
+  await page.locator('#audioToggle').click();
+  assert.equal(await page.locator('#audioRate').inputValue(), '1.5');
+  if (compact) {
+    await page.locator('#audioToggle').press('Escape');
+    assert.equal(await page.locator('#audioExpand').getAttribute('aria-expanded'), 'false');
+  }
+
+  // Open the article without changing playback. Check actual media time,
+  // including the speed restored by browser history on the return trip.
+  const prior = await page.evaluate(() => localStorage.getItem('dh_audio_resume_v1'));
+  media.length = 0;
+  await page.locator('.audio-row h2 a').first().click();
+  await page.locator('[data-tts-open]').waitFor();
+  assert.equal(media.length, 0);
+  assert.equal(await page.evaluate(() => localStorage.getItem('dh_audio_resume_v1')), prior);
+  await page.locator('[data-tts-open]').click();
+  await playingAt(30);
+  await page.locator('[data-tts-open]').click();
+  assert.equal(await page.locator('[data-tts-rate]').inputValue(), '1.5');
+  await page.locator('[data-tts-rate]').selectOption('2');
+  await page.locator('[data-tts-progress]').fill('12');
+  await page.goBack({waitUntil:'load'});
+  assert.equal(await page.locator('#audioRate').inputValue(), '2');
+  await page.locator('#audioToggle').click();
+  await playingAt(12);
+  assert.equal(await page.locator('audio').evaluate(a => a.playbackRate), 2);
+  await page.locator('#audioNext').click();
+  await playingAt(nextPosition);
+  await page.locator('#audioToggle').click();
   for (const suffix of ['index.html','?q=Snowflake','#timeline']) {
     await page.goto(base+suffix, {waitUntil:'networkidle'});
     assert(!page.url().includes('audio.html'), 'Existing explicit reading route remains readable');

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-E/GuZbmAtwnFXn7OP7fB20twsRs6U90mnwHMi06XhRI=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-q9YPAqASZEjlC5cs3CQW+rIlq0ioXfphvzCowGlTpss='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-E/GuZbmAtwnFXn7OP7fB20twsRs6U90mnwHMi06XhRI=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-q9YPAqASZEjlC5cs3CQW+rIlq0ioXfphvzCowGlTpss='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Snowflake CoCo提示词技巧与最佳实践 · DataHot</title>
@@ -28,14 +28,14 @@
 
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Snowflake CoCo提示词技巧与最佳实践","description":"Snowflake官方博客介绍了如何充分利用CoCo，强调其已了解账户中的表、查询历史和成本，可查询数据、追踪血缘、构建管道并运行引导式技能。文章提出提示词四要素：目标、约束、上下文和验证，并建议复杂任务使用计划模式。同时通过模糊与具体提示的对比示例，说明明确指定表名、列名和条件可更快获得准确结果。","datePublished":"2026-08-14T03:41:24+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123?source=rss----34b6daafc07---4","image":"https://datahot.xiahongbin.com/media/07e502da82c2/621978d2a095943ea7b8ae72.webp"}</script>
-<link rel="stylesheet" href="../detail.css?v=201793d4ab4f">
+<link rel="stylesheet" href="../detail.css?v=f19c95a98eab">
 <script defer src="../analytics.js?v=e11570afaa37"></script>
-<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../favorites.js?v=ae5e0a5f5090"></script>
 <script defer src="../content-feedback.js"></script>
 <script defer src="../detail.js?v=31ee6ec59514"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=4d1fc2821ed6">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=fc75cb683496">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="07e502da82c2" data-category="agent" data-source="Snowflake Engineering（Medium）">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -54,9 +54,8 @@
   </div>
   <div class="article-layout has-toc">
   <main class="article-content">
-  <h1>Snowflake CoCo提示词技巧与最佳实践</h1>
   <div class="meta">
-    <a class="meta-source-link" href="https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123?source=rss----34b6daafc07---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Snowflake Engineering（Medium）" aria-label="查看 Snowflake Engineering (Medium) 原文"><span>Snowflake Engineering (Medium)</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="meta-source-link" href="https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123?source=rss----34b6daafc07---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Snowflake Engineering（Medium）" aria-label="Snowflake CoCo提示词技巧与最佳实践 · Snowflake Engineering (Medium)原文（新窗口）"><h1>Snowflake CoCo提示词技巧与最佳实践</h1><span class="meta-source-text">Snowflake Engineering (Medium)<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-08-14 03:41</span>
@@ -64,7 +63,7 @@
   </div>
   
   
-  <aside class="article-review-note" aria-label="正文状态"><strong>正文待核验</strong><p>全文没有取到或只有很短的片段，阅读时请打开来源核对。已有原文或译文仍保留。</p><a href="https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123?source=rss----34b6daafc07---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound">对照原文 →</a></aside>
+  <aside class="article-review-note" aria-label="正文状态"><strong>正文待核验</strong><p>全文没有取到或只有很短的片段，阅读时请打开来源核对。已有原文或译文仍保留。</p></aside>
 
   <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
   
@@ -74,8 +73,8 @@
   <p class="brief-why"><b>原收录理由（待核验）：</b>针对Data Agent的提示工程给出可操作框架，帮助数据从业者提升ChatBI/Text-to-SQL场景下的准确性与效率。</p></div>
 </details>
   <details class="article-toc-mobile"><summary>本文目录 <span>7 节</span></summary><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">1. 快速提示清单</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">2. 具体化以更快达成目标</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">3. 以目标为导向，并通过后续问题引导</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">4. CoCo 了解你的数据和账户</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">5. 在频繁操作上节省时间和精力</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">6. 始终检查输出</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">亲自尝试</a></li></ol></details>
-  <section class="content-section" aria-labelledby="articleBodyTitle">
-  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 译文</h2> <span class="content-origin-badge">AI 逐段翻译</span></div>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
   <div class="fulltext"><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/937/1*fZLBU2TUHt3MTdvWkdb-mQ.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/6df759ffc7820e22a17f-480.webp" alt="" loading="lazy" decoding="async" width="937" height="781" srcset="../derived-media/6df759ffc7820e22a17f-480.webp 480w, ../derived-media/6df759ffc7820e22a17f-937.webp 937w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>Snowflake CoCo 已经了解你的 Snowflake 账户：你的表、查询历史、成本。它查询你的数据，追踪血缘，构建管道，并在真实环境中运行引导技能。你越清楚想要什么，它就能越快越好地帮你达成目标。</p><p>充分利用 CoCo 的一半是好的提示，另一半是了解已内置的功能。</p><p>以下是这两方面：</p><h3 class="cb-heading" id="article-section-1" data-article-heading>1. 快速提示清单</h3><p>你可以将提示视为一个迷你任务。没有放之四海而皆准的提示，但模糊的请求也不太好。</p><p>在提示中包含某些方面可以更高效：</p><ul><li><strong>目标：</strong> 你到底想要什么？</li><li><strong>约束：</strong> 哪些边界重要（日期范围、净额与总额、排除测试账户）？</li><li><strong>上下文：</strong> CoCo 应该在哪里查找（哪个表、模式或时间窗口）？</li><li><strong>验证：</strong> 你如何知道结果是否正确？</li></ul><p>你未必每次都会用到全部四个方面。但大致遵循此结构将帮助 CoCo 确切了解你的需求，从而更有效地帮你达成目标。</p><p>不过对于更大更复杂的任务，你应该使用计划模式来仔细思考你希望 CoCo 做什么，以便它能更好地根据你的需求执行。</p><h3 class="cb-heading" id="article-section-2" data-article-heading>2. 具体化以更快达成目标</h3><p>模糊的提示仍然有效<strong>。</strong> 如果你向 CoCo 询问“销售”，CoCo 可能会返回一些合理的结果，或者可能会问一个快速的澄清问题。但如果你一开始就具体，你就能直接得到你真正需要的内容。如果你知道信息，你应该明确指定表、列、上下文等，以便 CoCo 能更快地给你你真正想要的答案。</p><pre><code class="language-">Vague      Specific
 ─────────────────────────────────────────────────────────────────────────────
 &quot;Show me sales&quot;          &quot;Total NET_AMOUNT_USD from SALES.PUBLIC.ORDERS
@@ -96,7 +95,7 @@
 
 /data-governance         Classify PII, apply masking policies, review
                          access controls.</code></pre><h3 class="cb-heading" id="article-section-6" data-article-heading>6. 始终检查输出</h3><p>你是专家，只有你知道你真正想要什么，而且运行的责任在你。</p><ul><li>对数字进行合理性检查</li><li>验证输出和 SQL</li><li>考虑先在子集上测试</li></ul><p>任何 AI 都可能犯错，所以最终检查在于你：在结果落到重要数据之前，确认结果是你真正想要的。</p><h3 class="cb-heading" id="article-section-7" data-article-heading>亲自尝试</h3><p>选择一个你通常会打开工作表的问题（例如陈旧表扫描、成本检查、复杂的去重），改用 CoCo 来询问。陈述目标，阅读结果，并引导它完成后续。</p><p>亲自看看<a href="https://www.snowflake.com/en/product/snowflake-coco/" target="_blank" rel="noopener noreferrer nofollow">CoCo</a> 如何在你的日常工作中节省时间和精力。</p><p><a href="https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123" target="_blank" rel="noopener noreferrer nofollow">《如何充分利用 Snowflake CoCo：提示技巧与最佳实践》</a> 最初发布在<a href="https://medium.com/snowflake" target="_blank" rel="noopener noreferrer nofollow">Snowflake Builders Blog: Data Engineers, App Developers, AI, &amp; Data Science</a>上，Medium 上的人们通过点赞和回应继续着这一对话。</p></div>
-  <div class="content-footer"><a class="original-footer-link" href="https://medium.com/snowflake/how-to-get-the-most-out-of-snowflake-coco-prompting-tips-best-practices-58b9c047c123?source=rss----34b6daafc07---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Snowflake Engineering（Medium）"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+  
 </section>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/chatbi.html">ChatBI</a><a class="chip" href="../topics/data-agent.html">Data Agent</a><span class="vtag">Snowflake</span></div>
@@ -145,8 +144,17 @@
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();

@@ -20,19 +20,21 @@
     if (item.dateNote) return '<span class="audio-date-note">' + escape(item.displayDate) + '</span>';
     return item.date ? '<time datetime="' + escape(item.date) + '" title="' + escape(item.dateInfo) + '" aria-label="' + escape(item.dateInfo) + '">' + escape(item.displayDate) + '</time>' : '';
   }
-  function originalLink(item) {
+  function originalLink(item, source) {
     if (!item.original) return '';
     try {
       var url = new URL(item.original);
       if (!/^https?:$/.test(url.protocol) || url.username || url.password) return '';
     } catch (_) { return ''; }
     return '<a class="audio-original" href="' + escape(item.original) + '" target="_blank" rel="noopener noreferrer" aria-label="' +
-      '打开原文：' + escape(item.title) + '">原文 ↗</a>';
+      escape(item.source) + '原文：' + escape(item.title) + '">' +
+      (source ? source + '<span class="audio-source-short">原文</span>' : '原文') + ' ↗</a>';
   }
   function row(item, index, lead) {
     var label = {business:'业务应用', technology:'技术实现', industry:'行业观察'}[item.category];
     var feature = lead && !index && !item.preview;
     var headline = feature && item.shortTitle ? escape(item.shortTitle).replace('谈企业', '谈<br>企业') : escape(item.title);
+    var source = '<span class="audio-source">' + escape(item.source) + '</span>';
     var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + timestamp(item) + '</div>' : '';
     return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
       '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
@@ -41,8 +43,8 @@
       '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '" aria-label="' + escape(item.title) + '">' + headline + '</a></h2>' +
       '<p class="audio-description">' + escape(item.summary) + '</p>' +
       '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
-      (item.untranslated ? '<span>正文未翻译</span>' : '') + '<span class="audio-source">' + escape(item.source) + '</span>' + (feature ? '' : timestamp(item)) + originalLink(item) +
-      (item.preview ? '<span>会议预告</span>' : '') + '<a class="audio-read" href="' + escape(item.href) + '">阅读</a></div></div></li>';
+      (item.untranslated ? '<span>正文未翻译</span>' : '') + (feature ? '' : timestamp(item)) + (originalLink(item, source) || source) +
+      (item.preview ? '<span>会议预告</span>' : '') + '</div></div></li>';
   }
   function boot(win) {
     var doc = win.document, container = doc.getElementById('audioHome');

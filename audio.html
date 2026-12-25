@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-B8q9n1QZ5e8bT1OtwY07PQ+JdGP+iXoWZRcTWbcsIvg=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-B8q9n1QZ5e8bT1OtwY07PQ+JdGP+iXoWZRcTWbcsIvg=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>音频 · DataHot</title>
@@ -276,13 +276,14 @@
 .audio-lead .audio-row-copy{grid-column:1}
 .audio-kicker{font-size:13px;letter-spacing:.1em;font-weight:650;margin-bottom:10px}
 .audio-lead h2{font-size:28px;line-height:1.4}
-.audio-lead :is(h2 a,.audio-read,.audio-description,.audio-row-meta){color:white}
+.audio-lead :is(h2 a,.audio-description,.audio-row-meta){color:white}
 .audio-lead .audio-topic{display:none}
 .audio-lead .audio-row-meta{padding-left:45px;min-height:36px}
 .audio-lead .audio-row-play{grid-column:1;align-self:end;justify-self:start;margin:0 0 -4px -4px;z-index:1}
 .audio-row.audio-lead .audio-play-symbol{background:white;color:#304cde}
 .audio-lead :focus-visible,.audio-dock :focus-visible{outline-color:white}
-.audio-read{color:var(--sub);text-decoration:underline;text-underline-offset:3px;padding:4px 0;margin:-4px 0}
+.audio-source-short{display:none}
+.audio-row-meta .audio-original{max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .audio-empty{padding:34px 0;font-size:16px;color:var(--sub)}
 .audio-empty a{color:var(--accent);margin-left:8px}
 .audio-more{display:block;min-height:44px;margin:24px auto 0;padding:9px 24px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:14px;cursor:pointer}
@@ -350,13 +351,15 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-row.audio-lead h2{font-size:18px;margin-bottom:9px}
   .audio-lead .audio-row-play{margin:0 0 -8px -8px}
   .audio-lead .audio-row-meta{padding-left:36px;min-height:28px}
-  .audio-description,.audio-read,.audio-row:not(.audio-lead) .audio-source{display:none}
+  .audio-description,.audio-row:not(.audio-lead) .audio-source{display:none}
+  .audio-row:not(.audio-lead) .audio-source-short{display:inline}
+  .audio-lead .audio-original{order:-1}
   .audio-row-meta .audio-duration + span{display:none}
   .audio-row:not(.audio-lead) .audio-duration::before{content:"·";margin-right:6px}
   .audio-row-meta{gap:2px 6px;font-size:11.5px;line-height:1.5}
   .audio-lead .audio-kicker{letter-spacing:.3px}
   .audio-lead .audio-row-meta{font-size:12px;gap:9px}
-  .audio-lead .audio-source{order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60px}
+  .audio-lead .audio-source{display:inline-block;vertical-align:bottom;order:-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px}
   /* Page insets already include the 16px gutter. Move the pill with the
      content, keeping the original 12px overhang and fixed inner padding. */
   .audio-dock{container:audio-player / inline-size;left:calc(var(--mobile-page-left) - 12px);right:calc(var(--mobile-page-right) - 12px);border-radius:17px;padding:8px 12px 8px 16px}
@@ -396,7 +399,7 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
 @media(max-width:359px){
   .audio-heading{min-height:48px}
   .audio-row-meta,.audio-lead .audio-row-meta{font-size:10.5px;gap:3px}
-  .audio-lead .audio-source{max-width:39px}
+  .audio-lead .audio-source{max-width:55px}
   .audio-lead .audio-kicker{font-size:10px;letter-spacing:0}
   .audio-kicker time::before{margin-inline:4px}
   .audio-row:not(.audio-lead) .audio-duration::before,.audio-row-meta time::before{margin-right:3px}
@@ -420,7 +423,7 @@ body.audio-has-player{padding-bottom:calc(var(--audio-nav,0px) + var(--audio-bar
   .audio-row.audio-lead h2{font-size:16px;margin-bottom:4px}
   .audio-kicker{margin-bottom:4px}
 }
-@media(hover:hover) and (pointer:fine){.audio-row-play:hover .audio-play-symbol{background:var(--action);color:var(--on-action)}.audio-row h2 a:hover,.audio-read:hover{text-decoration:underline}.audio-filters button[aria-pressed=false]:hover{color:var(--accent)}.audio-controls button:not(.audio-main-play):not(:disabled):hover,#audioRate:hover{background:var(--soft)}}
+@media(hover:hover) and (pointer:fine){.audio-row-play:hover .audio-play-symbol{background:var(--action);color:var(--on-action)}.audio-row h2 a:hover{text-decoration:underline}.audio-filters button[aria-pressed=false]:hover{color:var(--accent)}.audio-controls button:not(.audio-main-play):not(:disabled):hover,#audioRate:hover{background:var(--soft)}}
 @media(prefers-reduced-motion:reduce){.audio-home *,.audio-dock *{scroll-behavior:auto!important;transition:none!important}}
 
 /* Opaque mobile navigation, scoped to the audio page. */
@@ -772,11 +775,11 @@ main,.layout>*,.hotlist>*{min-width:0}
 
 </style>
 <script defer src="analytics.js?v=e11570afaa37"></script>
-<script defer src="favorites.js?v=97b1bc4bfede"></script>
+<script defer src="favorites.js?v=ae5e0a5f5090"></script>
 <script defer src="tts-player.js?v=10aad646ac25"></script>
-<script defer src="audio-home.js?v=bb2a48e03074"></script>
+<script defer src="audio-home.js?v=c7c32d206440"></script>
 <script defer src="navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="theme.css?v=4d1fc2821ed6">
+<link id="datahot-theme" rel="stylesheet" href="theme.css?v=fc75cb683496">
 </head><body class="has-sb mobile-section" data-nav-active="audio">
 <aside class="sidebar"><div class="slogo"><a href="audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi" href="index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi on" href="audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="section-brand-header"><div class="wrap nav">
@@ -818,140 +821,140 @@ main,.layout>*,.hotlist>*{min-width:0}
   <button class="audio-row-play" type="button" data-audio-play="1b3d53fa36e6" aria-label="播放：亚马逊云科技开源 Agent Tokenomics 框架：给多智能体设硬性预算" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><div class="audio-kicker">今日精选　/　技术实现<time datetime="2026-12-24" title="原文 2026-12-24 14:19" aria-label="原文 2026-12-24 14:19">12/24 发布</time></div><h2><a href="e/1b3d53fa36e6.html" aria-label="亚马逊云科技开源 Agent Tokenomics 框架：给多智能体设硬性预算">亚马逊云科技开源 Agent Tokenomics 框架：给多智能体设硬性预算</a></h2>
     <p class="audio-description">亚马逊云科技开源 Agent Tokenomics Framework，为运行在 Bedrock AgentCore 上的多智能体应用提供 Token 成本可观测性与轻量治理。应用在每轮交互后通过 EventBridge 发布用量事件，由 Lambda 写入 DynamoDB，控制平面按智能体、用户、时间窗口汇总开支；只读 Advisor 智能体回答成本相关提问。框架提供五种可通过功能开关切换的优化模式（提示词缓存、上下文管理、模型路由等），并在执行循环的 BeforeModelCallEvent 钩子里按用户配额、会话预算等硬性限制熔断运行。文中唯一的节省数据来自合作伙伴 SourceFuse：特定工作流每次运行可少用 3 万至 4.5 万 Token，修订环节 Token 用量减少 70% 至 80%。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:24</span><span>正文朗读</span><span class="audio-source">InfoQ 中文</span><a class="audio-original" href="https://www.infoq.cn/article/gVI3R84XyoOflhtsJRkb?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="打开原文：亚马逊云科技开源 Agent Tokenomics 框架：给多智能体设硬性预算">原文 ↗</a><a href="e/1b3d53fa36e6.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:24</span><span>正文朗读</span><a class="audio-original" href="https://www.infoq.cn/article/gVI3R84XyoOflhtsJRkb?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="InfoQ 中文原文：亚马逊云科技开源 Agent Tokenomics 框架：给多智能体设硬性预算"><span class="audio-source">InfoQ 中文</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="041219a24112">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-business"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="041219a24112" aria-label="播放：Data Agent 走出经营分析：医疗器械渠道招商的筛选与线索实践" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/041219a24112.html" aria-label="Data Agent 走出经营分析：医疗器械渠道招商的筛选与线索实践">Data Agent 走出经营分析：医疗器械渠道招商的筛选与线索实践</a></h2>
     <p class="audio-description">文章以 Aloudata 服务的一家大型医疗器械流通企业为例，说明 Data Agent 如何承接 BI 报表导出后的线下拼表工作：从目标医院反向追溯供货商轨迹、按主要适用科室和商品明细筛选、按年销100万等口径与准入规则过滤，再以科室匹配、销售规模、医院层级等六个维度评分输出线索。一个联合招商项目单日筛出700多条线索，经核验锁定70多家意向商、20多家进入内部评估；另一30省市、5000多家医院的项目借此圈出百余家核心医院。文章还列出快消零售、制造业供应链、工业装备等类似场景，并强调规则沉淀为可复用 Skill、抽查复核防止误杀。</p>
-    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">9:21</span><span>原文选读</span><span class="audio-source">Aloudata 博客</span><time datetime="2026-12-22" title="原文 2026-12-22 14:25" aria-label="原文 2026-12-22 14:25">12/22 发布</time><a class="audio-original" href="https://aloudata.com/blogs/data-agent-beyond-business-analysis-medical-device-channel-recruitment" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Data Agent 走出经营分析：医疗器械渠道招商的筛选与线索实践">原文 ↗</a><a href="e/041219a24112.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">9:21</span><span>原文选读</span><time datetime="2026-12-22" title="原文 2026-12-22 14:25" aria-label="原文 2026-12-22 14:25">12/22 发布</time><a class="audio-original" href="https://aloudata.com/blogs/data-agent-beyond-business-analysis-medical-device-channel-recruitment" target="_blank" rel="noopener noreferrer" aria-label="Aloudata 博客原文：Data Agent 走出经营分析：医疗器械渠道招商的筛选与线索实践"><span class="audio-source">Aloudata 博客</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="e105e603b38a">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="e105e603b38a" aria-label="播放：Agent规模化落地的三个工程瓶颈：知识时效、权限隔离与容错" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/e105e603b38a.html" aria-label="Agent规模化落地的三个工程瓶颈：知识时效、权限隔离与容错">Agent规模化落地的三个工程瓶颈：知识时效、权限隔离与容错</a></h2>
     <p class="audio-description">亚马逊云科技AICon工作坊中，业务与技术团队用Amazon Quick在40分钟内搭建出可运行的Agent。文章指出第100次执行时的真实瓶颈在于知识时效性（新旧手册并存导致引错条款）、数据权限隔离（服务账号全量读取权限导致越权、上传文件放大可见范围）与流程容错（CRM写入成功但邮件超时导致重跑产生重复待办）。Quick通过Spaces管理资源、Custom Agent配置指令与工具、管理员按用户和组控制Agent/Flow/连接器来支撑落地，并给出业务与技术分工细则。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">9:52</span><span>原文选读</span><span class="audio-source">InfoQ 中文</span><time datetime="2026-12-24" title="原文 2026-12-24 01:54" aria-label="原文 2026-12-24 01:54">12/24 发布</time><a class="audio-original" href="https://www.infoq.cn/article/77M7GGdtXu717JMItGma?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Agent规模化落地的三个工程瓶颈：知识时效、权限隔离与容错">原文 ↗</a><a href="e/e105e603b38a.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">9:52</span><span>原文选读</span><time datetime="2026-12-24" title="原文 2026-12-24 01:54" aria-label="原文 2026-12-24 01:54">12/24 发布</time><a class="audio-original" href="https://www.infoq.cn/article/77M7GGdtXu717JMItGma?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="InfoQ 中文原文：Agent规模化落地的三个工程瓶颈：知识时效、权限隔离与容错"><span class="audio-source">InfoQ 中文</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="8136dafc528d">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-industry"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="8136dafc528d" aria-label="播放：爱分析发布本体厂商全景报告：2030年市场预计479亿元" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/8136dafc528d.html" aria-label="爱分析发布本体厂商全景报告：2030年市场预计479亿元">爱分析发布本体厂商全景报告：2030年市场预计479亿元</a></h2>
     <p class="audio-description">爱分析发布《2026爱分析·本体厂商全景报告》，测算2026年中国本体平台市场规模约60亿元，2030年预计达479亿元，年复合增长率68.1%。报告将本体市场划分为本体平台、智能体开发平台和行业智能体应用三层，并指出跨系统、多数据源、长链路的复杂决策场景更适合引入本体。报告认为Agent进入业务流程和企业升级AI数据基础设施是市场增长的两大动力，本体平台将成为企业业务语义底座。</p>
-    <div class="audio-row-meta"><span class="audio-topic">行业观察</span><span class="audio-duration">4:49</span><span>原文选读</span><span class="audio-source">爱分析</span><time datetime="2026-12-14" title="收录 2026-12-14 22:13" aria-label="收录 2026-12-14 22:13">12/14 收录</time><a class="audio-original" href="https://www.ifenxi.com/research/content/7078" target="_blank" rel="noopener noreferrer" aria-label="打开原文：爱分析发布本体厂商全景报告：2030年市场预计479亿元">原文 ↗</a><a href="e/8136dafc528d.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">行业观察</span><span class="audio-duration">4:49</span><span>原文选读</span><time datetime="2026-12-14" title="收录 2026-12-14 22:13" aria-label="收录 2026-12-14 22:13">12/14 收录</time><a class="audio-original" href="https://www.ifenxi.com/research/content/7078" target="_blank" rel="noopener noreferrer" aria-label="爱分析原文：爱分析发布本体厂商全景报告：2030年市场预计479亿元"><span class="audio-source">爱分析</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="0d69a5601212">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="0d69a5601212" aria-label="播放：统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/0d69a5601212.html" aria-label="统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因">统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因</a></h2>
     <p class="audio-description">Aloudata 首席业务架构师杜雪芳分享两个落地案例。零售客户用 15 张物理表构建的逻辑语义模型，标准化 89 个原子指标、110 个分析维度、10000 多个口径，业务人员围绕羽绒服会员多件购买与 Data Agent 连续追问三四十轮，完成客群、渠道、城市、门店逐层归因并输出差异化策略。某国企将供给方式从&quot;知识库+大模型生成 SQL&quot;改为&quot;指标语义数据库底座+Agent&quot;，用原子指标动态装配支撑科目、借贷方向、期间、单体/合并口径的财务穿透，实现成本激增从科目到凭证、总资产增长到存货与户型层面的层层归因。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">8:28</span><span>原文选读</span><span class="audio-source">Aloudata 博客</span><time datetime="2026-12-24" title="原文 2026-12-24 11:54" aria-label="原文 2026-12-24 11:54">12/24 发布</time><a class="audio-original" href="https://aloudata.com/blogs/ai-new-data-consumption-entry-enterprise-data-system-evolution-part-2" target="_blank" rel="noopener noreferrer" aria-label="打开原文：统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因">原文 ↗</a><a href="e/0d69a5601212.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">8:28</span><span>原文选读</span><time datetime="2026-12-24" title="原文 2026-12-24 11:54" aria-label="原文 2026-12-24 11:54">12/24 发布</time><a class="audio-original" href="https://aloudata.com/blogs/ai-new-data-consumption-entry-enterprise-data-system-evolution-part-2" target="_blank" rel="noopener noreferrer" aria-label="Aloudata 博客原文：统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因"><span class="audio-source">Aloudata 博客</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="607184287f40">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="607184287f40" aria-label="播放：dbt Charts：为AI Agent设计的仪表盘语言" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/607184287f40.html" aria-label="dbt Charts：为AI Agent设计的仪表盘语言">dbt Charts：为AI Agent设计的仪表盘语言</a></h2>
     <p class="audio-description">dbt Labs推出dbt Charts，一种类似Markdown的声明式语言，让AI Agent和人类协作生成仪表盘，输出单个可版本化的YAML文件（chartifact）。文中指出AI生成的Claude仪表盘、vibe-coded Streamlit应用存在难以审计、难以托管、数字血缘无法追溯的问题，数据变更后维护成本极高。dbt Charts围绕AI、BI、CI和开放数据基础设施四个维度设计，包含变量、查询、图表和布局四类主要属性。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">10:28</span><span>正文朗读</span><span class="audio-source">dbt Blog</span><time datetime="2026-12-23" title="原文 2026-12-23 03:17" aria-label="原文 2026-12-23 03:17">12/23 发布</time><a class="audio-original" href="https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents" target="_blank" rel="noopener noreferrer" aria-label="打开原文：dbt Charts：为AI Agent设计的仪表盘语言">原文 ↗</a><a href="e/607184287f40.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">10:28</span><span>正文朗读</span><time datetime="2026-12-23" title="原文 2026-12-23 03:17" aria-label="原文 2026-12-23 03:17">12/23 发布</time><a class="audio-original" href="https://www.getdbt.com/blog/dbt-charts-analytics-built-for-ai-agents" target="_blank" rel="noopener noreferrer" aria-label="dbt Blog原文：dbt Charts：为AI Agent设计的仪表盘语言"><span class="audio-source">dbt Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="c11990da4197">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="c11990da4197" aria-label="播放：现代数据思维：数据集成不只是技术升级" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/c11990da4197.html" aria-label="现代数据思维：数据集成不只是技术升级">现代数据思维：数据集成不只是技术升级</a></h2>
     <p class="audio-description">该厂商官方博客推出《数据集成终极指南》电子书，主张数据集成要同时做技术实施与组织文化变革。文章提出“数据需求层次”框架，从数据抽取与加载、数据建模与转换往上递进，并将集成架构从ETL转向ELT。作者认为现代数据栈带来自动化、性能与韧性提升，也让技术与分析人才摆脱重复性杂活；数据工程复杂度高，部分数据运维值得外包与自动化，以节省工程工时、成本与士气。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">6:50</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-22" title="原文 2026-12-22 10:34" aria-label="原文 2026-12-22 10:34">12/22 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/the-modern-data-mindset-is-your-key-to-unlocking-data-integration" target="_blank" rel="noopener noreferrer" aria-label="打开原文：现代数据思维：数据集成不只是技术升级">原文 ↗</a><a href="e/c11990da4197.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">6:50</span><span>原文选读</span><time datetime="2026-12-22" title="原文 2026-12-22 10:34" aria-label="原文 2026-12-22 10:34">12/22 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/the-modern-data-mindset-is-your-key-to-unlocking-data-integration" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：现代数据思维：数据集成不只是技术升级"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="db99afa41b77">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="db99afa41b77" aria-label="播放：AWS Strands Evals 推出 harness 自动优化，提升 Agent 通过率并降低 token 消耗" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/db99afa41b77.html" aria-label="AWS Strands Evals 推出 harness 自动优化，提升 Agent 通过率并降低 token 消耗">AWS Strands Evals 推出 harness 自动优化，提升 Agent 通过率并降低 token 消耗</a></h2>
     <p class="audio-description">AWS 为 Strands Evals 发布 harness optimization 功能，可在约束条件下自动调优 Agent 的指令提示、上下文摘要阈值等 harness 参数。AWS 用 Claude Haiku 5.5 基线 Agent 在 τ²-bench telecom、τ³-bench banking、AppWorld 和 Terminal-Bench 2.1 上做测试，所有基准通过率均提升，且多数场景 token 用量同时下降。用户需先定义实验任务、优化目标与约束（如“通过率最大化且单张工单不超过 3000 token”），支持 coding agent skill、Strands CLI 与 Python SDK 三种调用方式，流程上先划分训练/验证/测试集再搜索参数空间选出 finalist 配置。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:34</span><span>原文选读</span><span class="audio-source">InfoQ（AI/数据工程）</span><time datetime="2026-12-22" title="原文 2026-12-22 21:00" aria-label="原文 2026-12-22 21:00">12/22 发布</time><a class="audio-original" href="https://www.infoq.com/news/2026/12/strands-harness-optimizer/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" aria-label="打开原文：AWS Strands Evals 推出 harness 自动优化，提升 Agent 通过率并降低 token 消耗">原文 ↗</a><a href="e/db99afa41b77.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:34</span><span>原文选读</span><time datetime="2026-12-22" title="原文 2026-12-22 21:00" aria-label="原文 2026-12-22 21:00">12/22 发布</time><a class="audio-original" href="https://www.infoq.com/news/2026/12/strands-harness-optimizer/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" aria-label="InfoQ（AI/数据工程）原文：AWS Strands Evals 推出 harness 自动优化，提升 Agent 通过率并降低 token 消耗"><span class="audio-source">InfoQ（AI/数据工程）</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="0e88c965902a">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="0e88c965902a" aria-label="播放：Fivetran如何复制自家生产数据库：每15分钟同步25GB" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/0e88c965902a.html" aria-label="Fivetran如何复制自家生产数据库：每15分钟同步25GB">Fivetran如何复制自家生产数据库：每15分钟同步25GB</a></h2>
     <p class="audio-description">Fivetran在官方博客中公开自家生产环境的数据库复制实践：用一台64核256GB内存的云上Postgres作为源库，采用基于WAL的逻辑复制，每15分钟同步一次约25GB的changelog，单次同步耗时约10.5分钟，源库事务吞吐约26k TPS，上月用量2.2B MAR。这些生产数据被写入云数仓，用于内部产品分析，以说明分析负载不应直接打到生产库上。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:14</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-22" title="原文 2026-12-22 10:23" aria-label="原文 2026-12-22 10:23">12/22 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/how-fivetran-replicates-our-own-production-databases" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Fivetran如何复制自家生产数据库：每15分钟同步25GB">原文 ↗</a><a href="e/0e88c965902a.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:14</span><span>原文选读</span><time datetime="2026-12-22" title="原文 2026-12-22 10:23" aria-label="原文 2026-12-22 10:23">12/22 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/how-fivetran-replicates-our-own-production-databases" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Fivetran如何复制自家生产数据库：每15分钟同步25GB"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="aaa954c4bc7c">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="aaa954c4bc7c" aria-label="播放：从提示注入到语义层：Data Agent 的数据权限该由谁兜底" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/aaa954c4bc7c.html" aria-label="从提示注入到语义层：Data Agent 的数据权限该由谁兜底">从提示注入到语义层：Data Agent 的数据权限该由谁兜底</a></h2>
     <p class="audio-description">文章以游戏主播被 AI Agent「求救」的段子切入，指出企业 Agent 读取的邮件、工单、术语表都可能成为间接提示注入的载体：General Analysis 实验中客服工单诱使 AI 助手泄露内部数据，SQLBot 曾因 Excel 术语表导入校验缺陷被夹带指令影响 NL2SQL。作者还引用路透社报道，一人借 AI Agent 数周内尝试入侵 1,200 多个网站、攻入 100 多家企业，Token 成本约 5,000 美元、单家约 50 美元。由此对比「语义知识库+NL2SQL」把店长门店权限交给大模型限定，与「语义引擎+MQL2SQL」在引擎侧强制加权限规则的差异，主张数据安全不能寄望于大模型不犯错。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">13:40</span><span>原文选读</span><span class="audio-source">Aloudata 博客</span><time datetime="2026-12-21" title="原文 2026-12-21 14:36" aria-label="原文 2026-12-21 14:36">12/21 发布</time><a class="audio-original" href="https://aloudata.com/blogs/ai-security-and-semantic-layer" target="_blank" rel="noopener noreferrer" aria-label="打开原文：从提示注入到语义层：Data Agent 的数据权限该由谁兜底">原文 ↗</a><a href="e/aaa954c4bc7c.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">13:40</span><span>原文选读</span><time datetime="2026-12-21" title="原文 2026-12-21 14:36" aria-label="原文 2026-12-21 14:36">12/21 发布</time><a class="audio-original" href="https://aloudata.com/blogs/ai-security-and-semantic-layer" target="_blank" rel="noopener noreferrer" aria-label="Aloudata 博客原文：从提示注入到语义层：Data Agent 的数据权限该由谁兜底"><span class="audio-source">Aloudata 博客</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="975085dfd2cd">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="975085dfd2cd" aria-label="播放：Davey用实时分析升级120万根电线杆资产管理" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/975085dfd2cd.html" aria-label="Davey用实时分析升级120万根电线杆资产管理">Davey用实时分析升级120万根电线杆资产管理</a></h2>
     <p class="audio-description">Davey Resource Group 在跨州审计 120 万根路边电线杆的项目中，用 Fivetran 构建高吞吐数据管道，将 SAP ECC、S4 HANA、自有软件与客户、公开数据统一复制到 BigQuery，并配合多种 BI 工具做日常与实时报表。实时遥测数据还用于识别野外作业人员在无网络覆盖区域的安全风险。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:35</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-21" title="原文 2026-12-21 05:09" aria-label="原文 2026-12-21 05:09">12/21 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/davey-resource-groups-strategic-use-of-real-time-analytics" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Davey用实时分析升级120万根电线杆资产管理">原文 ↗</a><a href="e/975085dfd2cd.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:35</span><span>原文选读</span><time datetime="2026-12-21" title="原文 2026-12-21 05:09" aria-label="原文 2026-12-21 05:09">12/21 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/davey-resource-groups-strategic-use-of-real-time-analytics" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Davey用实时分析升级120万根电线杆资产管理"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="55c971af54c9">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="55c971af54c9" aria-label="播放：Databricks与NVIDIA合作提升文档推理：OfficeQA Pro V2达79%" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/55c971af54c9.html" aria-label="Databricks与NVIDIA合作提升文档推理：OfficeQA Pro V2达79%">Databricks与NVIDIA合作提升文档推理：OfficeQA Pro V2达79%</a></h2>
     <p class="audio-description">Databricks与NVIDIA合作，在约120,000页、1435份美国财政部报告构成的OfficeQA Pro V2基准上提升文档推理能力。NVIDIA用NOOA智能体与Nemotron Embed构建参考方案，文档经Databricks Parse API解析，并在Genie研究框架内评估。团队强调保留表格与标题的关联、说明领域约定，并给智能体探查和计算底层证据的工具。将相关技术集成进Genie后，该基准准确率达到新SOTA的79%。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">12:56</span><span>原文选读</span><span class="audio-source">Databricks Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 04:00" aria-label="原文 2026-12-18 04:00">12/18 发布</time><a class="audio-original" href="https://www.databricks.com/blog/beyond-retrieval-improving-document-reasoning-databricks-and-nvidia" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Databricks与NVIDIA合作提升文档推理：OfficeQA Pro V2达79%">原文 ↗</a><a href="e/55c971af54c9.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">12:56</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 04:00" aria-label="原文 2026-12-18 04:00">12/18 发布</time><a class="audio-original" href="https://www.databricks.com/blog/beyond-retrieval-improving-document-reasoning-databricks-and-nvidia" target="_blank" rel="noopener noreferrer" aria-label="Databricks Blog原文：Databricks与NVIDIA合作提升文档推理：OfficeQA Pro V2达79%"><span class="audio-source">Databricks Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="bca86041b49e">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="bca86041b49e" aria-label="播放：Fivetran调研：85%企业AI Agent数据底座未就绪" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/bca86041b49e.html" aria-label="Fivetran调研：85%企业AI Agent数据底座未就绪">Fivetran调研：85%企业AI Agent数据底座未就绪</a></h2>
     <p class="audio-description">Fivetran《Agentic AI readiness index 2026》调研显示，41%的企业已在生产环境运行Agentic AI，近60%投入数百万美元，但85%缺乏支撑规模化运行的数据基础。阻碍因素中数据质量与血缘以42%居首，主权与合规、安全与隐私各占39%。仅15%企业称已完全就绪，其中98%对Agent ROI有信心，而未就绪者该比例仅16%。就绪企业具备四项能力：自动化数据流转、血缘追溯、跨系统互操作与明确Agent权限的治理。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:23</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 07:31" aria-label="原文 2026-12-18 07:31">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/85-of-enterprises-are-running-agentic-ai-on-a-data-foundation-that-isnt-ready" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Fivetran调研：85%企业AI Agent数据底座未就绪">原文 ↗</a><a href="e/bca86041b49e.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:23</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 07:31" aria-label="原文 2026-12-18 07:31">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/85-of-enterprises-are-running-agentic-ai-on-a-data-foundation-that-isnt-ready" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Fivetran调研：85%企业AI Agent数据底座未就绪"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="afd6cd438477">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-business"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="afd6cd438477" aria-label="播放：Fivetran：实时数据流动如何提升供应链可视性" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/afd6cd438477.html" aria-label="Fivetran：实时数据流动如何提升供应链可视性">Fivetran：实时数据流动如何提升供应链可视性</a></h2>
     <p class="audio-description">Fivetran 官方博客指出，制造业供应链管理需整合 ERP、CRM、MES 与大量 IoT 数据源，才能获得端到端可视性。文中引用 IDC 数据：46% 的制造商缺乏足够的可视性与敏捷性来应对供应链变化，30% 认为供应商/客户协作不足是主要缺口。文章强调实时或近实时数据集成已成制造商的业务必需，并说明 AI/ML 预测性分析在拥有实时、完整数据集时才更准确，传统数据集成方式已难以满足新需求。</p>
-    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">5:02</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/how-real-time-data-movement-boosts-supply-chain-visibility" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Fivetran：实时数据流动如何提升供应链可视性">原文 ↗</a><a href="e/afd6cd438477.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">5:02</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/how-real-time-data-movement-boosts-supply-chain-visibility" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Fivetran：实时数据流动如何提升供应链可视性"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="71b5ad705e74">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="71b5ad705e74" aria-label="播放：Fivetran圆桌：AI就绪的关键在数据治理与数据策展" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/71b5ad705e74.html" aria-label="Fivetran圆桌：AI就绪的关键在数据治理与数据策展">Fivetran圆桌：AI就绪的关键在数据治理与数据策展</a></h2>
     <p class="audio-description">Fivetran CEO George Fraser 与 Capgemini、前 Snowflake CEO 的圆桌讨论聚焦企业AI就绪度。讨论认为，从演示到生产级AI系统的鸿沟前所未有地大，真正的瓶颈在于数据质量、数据治理与对非结构化数据的数据策展。嘉宾强调知识图谱与LLM需要干净、准确的数据支撑，否则只会成为创造性的幻觉引擎。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:11</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 07:29" aria-label="原文 2026-12-18 07:29">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/why-secure-reliable-data-is-key-to-building-better-ai" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Fivetran圆桌：AI就绪的关键在数据治理与数据策展">原文 ↗</a><a href="e/71b5ad705e74.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:11</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 07:29" aria-label="原文 2026-12-18 07:29">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/why-secure-reliable-data-is-key-to-building-better-ai" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Fivetran圆桌：AI就绪的关键在数据治理与数据策展"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="cf6dfee793af">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="cf6dfee793af" aria-label="播放：调研：77%企业无法实时访问ERP数据，CDC成破局关键" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/cf6dfee793af.html" aria-label="调研：77%企业无法实时访问ERP数据，CDC成破局关键">调研：77%企业无法实时访问ERP数据，CDC成破局关键</a></h2>
     <p class="audio-description">Dimensional Research 与 Fivetran 对450多名ERP专业人士和高管开展全球调查，99%的受访者表示ERP数据流畅流动面临挑战，仅23%的企业能实时访问ERP数据，78%认为供应商有意让数据访问变繁琐。85%的受访者认为过时数据会导致错误决策和糟糕业务结果，造成运营放缓和收入损失。文章介绍了基于日志的变更数据捕获（CDC）作为实现实时ERP数据访问的方法，并引用Pitney Bowes案例：从批处理ETL转向实时复制后，原本需数天的作业缩短至不到一小时。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:09</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/new-research-the-high-cost-of-stale-erp-data" target="_blank" rel="noopener noreferrer" aria-label="打开原文：调研：77%企业无法实时访问ERP数据，CDC成破局关键">原文 ↗</a><a href="e/cf6dfee793af.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">5:09</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/new-research-the-high-cost-of-stale-erp-data" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：调研：77%企业无法实时访问ERP数据，CDC成破局关键"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="f83a3b9b8f6b">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-business"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="f83a3b9b8f6b" aria-label="播放：Fivetran调研：高管与技术团队对AI进展的认知差距" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/f83a3b9b8f6b.html" aria-label="Fivetran调研：高管与技术团队对AI进展的认知差距">Fivetran调研：高管与技术团队对AI进展的认知差距</a></h2>
     <p class="audio-description">Fivetran 对 550 家企业的调研显示，97% 的企业将平均 13% 的年营收投入 AI 与机器学习，但高管对 AI 成熟度的判断与技术团队存在明显落差：30% 的非技术高管认为公司处于 AI 高级阶段，技术高管中仅 22% 持相同看法。早期企业面临领导层支持不足（57%）、IT 基础设施过时（50%）和内部技能缺乏（42%）等障碍，中后期阶段则更多受困于数据孤岛（48%）与数据访问问题（44%）。报告指出，过度自信易导致忽视数据质量等基础工作，增加失败风险并可能造成数亿美元级损失。</p>
-    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">4:54</span><span>原文选读</span><span class="audio-source">Fivetran Blog</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/closing-the-ai-confidence-gap-is-key-to-maximizing-potential" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Fivetran调研：高管与技术团队对AI进展的认知差距">原文 ↗</a><a href="e/f83a3b9b8f6b.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">业务应用</span><span class="audio-duration">4:54</span><span>原文选读</span><time datetime="2026-12-18" title="原文 2026-12-18 07:11" aria-label="原文 2026-12-18 07:11">12/18 发布</time><a class="audio-original" href="https://wf.fivetran.com/blog/closing-the-ai-confidence-gap-is-key-to-maximizing-potential" target="_blank" rel="noopener noreferrer" aria-label="Fivetran Blog原文：Fivetran调研：高管与技术团队对AI进展的认知差距"><span class="audio-source">Fivetran Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="cf16480a8a9e">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="cf16480a8a9e" aria-label="播放：谷歌云：一个语义模型同时驱动洞察与业务行动" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/cf16480a8a9e.html" aria-label="谷歌云：一个语义模型同时驱动洞察与业务行动">谷歌云：一个语义模型同时驱动洞察与业务行动</a></h2>
     <p class="audio-description">谷歌云指出，当前AI Agent能回答“为什么”却难以安全地执行“做什么”，真正的下一步是让洞察触发行动、行动更新业务状态、再由新洞察验证效果，形成闭环反馈。文中提到Yahoo与谷歌云合作构建自主行动系统，将媒体投放周期从数周压缩到秒级，且过程可治理、可审计。作者认为此类信任级自动化目前仍需定制工程，行业正逐步就所需组件达成共识。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">3:56</span><span>原文选读</span><span class="audio-source">Google Cloud Data Analytics Blog</span><time datetime="2026-12-17" title="原文 2026-12-17 08:00" aria-label="原文 2026-12-17 08:00">12/17 发布</time><a class="audio-original" href="https://cloud.google.com/blog/products/data-analytics/one-semantic-model-for-insights-and-actions" target="_blank" rel="noopener noreferrer" aria-label="打开原文：谷歌云：一个语义模型同时驱动洞察与业务行动">原文 ↗</a><a href="e/cf16480a8a9e.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">3:56</span><span>原文选读</span><time datetime="2026-12-17" title="原文 2026-12-17 08:00" aria-label="原文 2026-12-17 08:00">12/17 发布</time><a class="audio-original" href="https://cloud.google.com/blog/products/data-analytics/one-semantic-model-for-insights-and-actions" target="_blank" rel="noopener noreferrer" aria-label="Google Cloud Data Analytics Blog原文：谷歌云：一个语义模型同时驱动洞察与业务行动"><span class="audio-source">Google Cloud Data Analytics Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="4f7601f0c0f3">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="4f7601f0c0f3" aria-label="播放：Moloco 用无边界湖仓重构数据管道，运行时降 65%" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/4f7601f0c0f3.html" aria-label="Moloco 用无边界湖仓重构数据管道，运行时降 65%">Moloco 用无边界湖仓重构数据管道，运行时降 65%</a></h2>
     <p class="audio-description">广告技术公司 Moloco 每天处理超 1 万亿次程序化竞价请求和 60 亿事件，原先依赖 BigQuery 原生存储加 Parquet 外表/抽样的混合方案，成本可控但牺牲了指标可见性。迁移到 Google Cloud borderless Lakehouse 后，数据写入 Cloud Storage 上的 Apache Iceberg 表，由 BigQuery、Managed Service for Apache Spark 和 Colab Enterprise 直接查询，无需数据搬运。结果平均管道运行时长下降 65%（部分关键负载达 80%），消除了 OOM 任务失败，分析师和工程师可按对象存储价格使用全量未抽样数据集。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">3:57</span><span>原文选读</span><span class="audio-source">Google Cloud Data Analytics Blog</span><time datetime="2026-12-17" title="原文 2026-12-17 08:00" aria-label="原文 2026-12-17 08:00">12/17 发布</time><a class="audio-original" href="https://cloud.google.com/blog/products/data-analytics/moloco-scales-data-pipelines-with-borderless-lakehouse" target="_blank" rel="noopener noreferrer" aria-label="打开原文：Moloco 用无边界湖仓重构数据管道，运行时降 65%">原文 ↗</a><a href="e/4f7601f0c0f3.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">3:57</span><span>原文选读</span><time datetime="2026-12-17" title="原文 2026-12-17 08:00" aria-label="原文 2026-12-17 08:00">12/17 发布</time><a class="audio-original" href="https://cloud.google.com/blog/products/data-analytics/moloco-scales-data-pipelines-with-borderless-lakehouse" target="_blank" rel="noopener noreferrer" aria-label="Google Cloud Data Analytics Blog原文：Moloco 用无边界湖仓重构数据管道，运行时降 65%"><span class="audio-source">Google Cloud Data Analytics Blog</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li><li class="audio-row" data-audio-id="ece598ac8627">
   <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-technology"/></svg>
   <button class="audio-row-play" type="button" data-audio-play="ece598ac8627" aria-label="播放：蚂蚁阿福Agent小队：线上Badcase处理从12.6天压缩到1-3天" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy"><h2><a href="e/ece598ac8627.html" aria-label="蚂蚁阿福Agent小队：线上Badcase处理从12.6天压缩到1-3天">蚂蚁阿福Agent小队：线上Badcase处理从12.6天压缩到1-3天</a></h2>
     <p class="audio-description">蚂蚁集团阿福团队将线上 badcase 的平均处理耗时从年初的 12.6 天压缩到 6 天的 Harness 阶段，再到 1-3 天的 Loop 阶段。做法是先开放研发工具的 CLI/MCP 接口并注入人工分析经验，让单个 Agent 自主完成分析、改 prompt、部署与验证；再通过 Prompt 约束解决中途停手、虚假完成、失败空转等长程运行问题，最终把发现、分派、关单等流转环节也交给 Agent。演讲还覆盖评测防作弊、角色分工等落地经验。</p>
-    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:18</span><span>原文选读</span><span class="audio-source">InfoQ 中文</span><time datetime="2026-12-17" title="原文 2026-12-17 21:14" aria-label="原文 2026-12-17 21:14">12/17 发布</time><a class="audio-original" href="https://www.infoq.cn/article/x0Vl4gjL1QQvfMmsVVD3?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="打开原文：蚂蚁阿福Agent小队：线上Badcase处理从12.6天压缩到1-3天">原文 ↗</a><a href="e/ece598ac8627.html" class="audio-read">阅读</a></div>
+    <div class="audio-row-meta"><span class="audio-topic">技术实现</span><span class="audio-duration">4:18</span><span>原文选读</span><time datetime="2026-12-17" title="原文 2026-12-17 21:14" aria-label="原文 2026-12-17 21:14">12/17 发布</time><a class="audio-original" href="https://www.infoq.cn/article/x0Vl4gjL1QQvfMmsVVD3?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" aria-label="InfoQ 中文原文：蚂蚁阿福Agent小队：线上Badcase处理从12.6天压缩到1-3天"><span class="audio-source">InfoQ 中文</span><span class="audio-source-short">原文</span> ↗</a></div>
   </div>
 </li></ul>
     <p class="audio-empty" id="audioEmpty" hidden>暂时没有可播放的音频。<a href="index.html">先读最新资讯</a></p>
@@ -1016,8 +1019,17 @@ main,.layout>*,.hotlist>*{min-width:0}
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();

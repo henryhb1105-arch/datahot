@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-IrY9F4BLujIf/LrJwDAvC/gBlcUTl8x3GEMJYaZrAas=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-qdV+wUxwZkWAcSPO9X7tBb5TL4d4RrvVkhmDR6HXfRE='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-IrY9F4BLujIf/LrJwDAvC/gBlcUTl8x3GEMJYaZrAas=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-qdV+wUxwZkWAcSPO9X7tBb5TL4d4RrvVkhmDR6HXfRE='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>无需外部编排器：在 Postgres 上实现持久工作流 · DataHot</title>
@@ -24,14 +24,14 @@
 
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"无需外部编排器：在 Postgres 上实现持久工作流","description":"文章介绍如何用 Postgres 充当持久状态存储与协调层，从而避免引入 Temporal 或 AWS Step Functions 等外部编排器。它用 SELECT ... FOR UPDATE SKIP LOCKED 构建并发工作队列，用主键检查点强制幂等，并通过租约与清理器实现崩溃恢复。工作流","datePublished":"2026-09-14T19:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.infoq.com/articles/durable-workflows-postgres/?utm_campaign=infoq_content\u0026utm_source=infoq\u0026utm_medium=feed\u0026utm_term=AI%2C+ML+%26+Data+Engineering"}</script>
-<link rel="stylesheet" href="../detail.css?v=201793d4ab4f">
+<link rel="stylesheet" href="../detail.css?v=f19c95a98eab">
 <script defer src="../analytics.js?v=e11570afaa37"></script>
-<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../favorites.js?v=ae5e0a5f5090"></script>
 <script defer src="../content-feedback.js"></script>
 <script defer src="../detail.js?v=31ee6ec59514"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=4d1fc2821ed6">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=fc75cb683496">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="a112e98a96f3" data-category="platform" data-source="InfoQ（AI/数据工程）">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -50,9 +50,8 @@
   </div>
   <div class="article-layout has-toc">
   <main class="article-content">
-  <h1>无需外部编排器：在 Postgres 上实现持久工作流</h1>
   <div class="meta">
-    <a class="meta-source-link" href="https://www.infoq.com/articles/durable-workflows-postgres/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ（AI/数据工程）" aria-label="查看 InfoQ (AI/数据工程) 原文"><span>InfoQ (AI/数据工程)</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="meta-source-link" href="https://www.infoq.com/articles/durable-workflows-postgres/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ（AI/数据工程）" aria-label="无需外部编排器：在 Postgres 上实现持久工作流 · InfoQ (AI/数据工程)原文（新窗口）"><h1>无需外部编排器：在 Postgres 上实现持久工作流</h1><span class="meta-source-text">InfoQ (AI/数据工程)<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-09-14 19:00</span>
@@ -70,8 +69,8 @@
   <p class="brief-why"><b>为什么值得关注：</b>为需要在数据平台或自动化系统中实现可靠工作流的从业者提供数据库原生方案，减少外部依赖，并覆盖幂等、并发与崩溃恢复等关键机制。</p></div>
 </details>
   <details class="article-toc-mobile"><summary>本文目录 <span>11 节</span></summary><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">关键要点</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">默认做法：使用外部编排器</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">将 Postgres 作为编排器</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">一个让一切变得安全的子句</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">让数据库强制执行幂等性</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">崩溃恢复：租约与清扫器</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">持久休眠与人工审批</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">为什么这能扩展</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">运维方面的考虑</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">免费的观测能力</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">可靠性和安全性坍缩为一个依赖项</a></li></ol></details>
-  <section class="content-section" aria-labelledby="articleBodyTitle">
-  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 译文</h2> <span class="content-origin-badge">AI 逐段翻译</span></div>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
   <div class="fulltext"><h3 class="cb-heading" id="article-section-1" data-article-heading>关键要点</h3><ul><li>持久执行并不需要像 Temporal 或 AWS Step Functions 这样的专用编排器；你已经在运维的关系型数据库可以扮演这个角色，并将一个有状态的外部系统从你的关键路径中移除。</li><li>SELECT ... FOR UPDATE SKIP LOCKED 将一张普通的 Postgres 表变成一个并发工作队列，每一行都恰好被一个工作进程认领，无需消息代理、领导者选举或外部锁服务。</li><li>将步骤检查点设为主键约束，可以让数据库强制执行幂等性，这样在崩溃后重新运行的步骤会读取其先前的结果，而不是重复产生副作用。</li><li>崩溃恢复可以通过一个简单的租约与清扫器模式来实现，工作进程为其拥有的行发送心跳，而一个周期性查询会重新入队任何租约已过期的执行。</li><li>将工作流状态存储在你的主数据库中，使可观测性变成一条简单的 SQL 查询，并将可靠性和安全性收敛到单一依赖上。</li></ul><p>当我们开始构建 Kestrel Workflows（用于自动化事件响应、云资源调配、CI/CD 和开发者请求的确定性工作流）时，我们遇到了每个自动化系统最终都会遇到的问题。我们的工作流必须持久，能够经受各种类型的故障。</p><p>一个工作流可以被定义为在 Kubernetes 工作负载失败时触发，运行 AI 根因分析，生成修复方案，等待人工通过 Slack 批准修复，然后打开一个 GitOps 拉取请求。如果我们的任何系统在这样一个工作流执行过程中被重新调度（在 Kubernetes 中，这极有可能发生），我们不能就这样丢失工作流执行。我们需要持久执行。</p><p>持久执行背后的理念非常简单而强大。当程序运行时，它会将进度检查点保存到像数据库这样的外部系统。如果进程终止，另一个进程会从外部系统重新加载最后一个检查点，并从最后完成的步骤继续。这就像电子游戏中的自动保存，但用于后端代码。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>默认做法：使用外部编排器</h2><p>实现持久执行的通常建议是使用外部编排器，比如 <a href="https://temporal.io/" target="_blank" rel="noopener noreferrer nofollow">Temporal</a> 或 <a href="https://aws.amazon.com/step-functions/" target="_blank" rel="noopener noreferrer nofollow">AWS Step Functions</a>，它们充当协调工作流中各个步骤的中央编排器。在这种模型中，客户端提交一个工作流，编排器将其持久化到自己的数据存储中，然后将其分派给一个工作进程。</p><p>对于每个完成的步骤，工作流将其结果发送回编排器，编排器检查点记录进度，然后分派下一步。如果工作进程死亡，编排器会将其步骤重新分配给一个健康的工作进程。</p><p><strong>图 1. 外部编排，其中专用编排器协调分派、队列、检查点和工作者。（来源：作者创建。）</strong></p><p>我们几乎走了这条路，但在审视了它会给我们带来的代价后重新考虑。</p><p>使用外部编排器意味着要再部署、保护、监控和升级另一个有状态系统。它位于每个工作流的关键路径上，因此成为单点故障。它需要自己的访问控制和审计处理，因为工作流步骤负载——对我们来说包括基础设施拓扑、源代码和日志等内容——现在会传输到外部系统。它带来了自己的数据模型，通常是针对工作流状态优化的键值存储，而不是任意关系查询，使得临时分析不如直接查询 Postgres 那样直接。</p><p>但事情是这样的：持久执行本质上关乎数据库，因为它就是在将状态检查点保存到一个持久的外部系统。我们已经将 Postgres 作为我们的记录系统运行，并投入了大量精力确保它能够大规模地运行，所以我们问自己：为什么要使用外部编排器呢？为什么不让 Postgres 成为编排器？</p><p><strong>图 2. 由 Postgres 支持的持久执行，其中无状态应用服务器直接通过 Postgres 协调工作流状态。（来源：作者创建。）</strong></p><h2 class="cb-heading" id="article-section-3" data-article-heading>将 Postgres 作为编排器</h2><p>在 Kestrel 中，没有编排器进程。每个应用服务器都运行一个嵌入式持久工作流库，并直接与 Postgres 通信。每一个触发器，从 PagerDuty 告警到 GitHub webhook，都会向 <code>workflow_executions</code> 表插入一行：</p><pre><code class="language-">CREATE TABLE workflow_executions (
 	id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  	workflow_name TEXT NOT NULL,
@@ -142,7 +141,7 @@ WHERE w.execution_id = e.id
 WHERE created_at &gt; NOW() - INTERVAL &#x27;1 month&#x27;
 AND status = &#x27;error&#x27;;
 </code></pre><p>这看起来极其简单，但它之所以成为可能，只是因为 Postgres 是关系型的。你可以做更强大的事情，比如将执行与步骤和审批连接起来，回答诸如“哪些修复被拒绝了，在哪个步骤被拒绝？”之类的问题。</p><p>我们还在 status 和 creation time 等列上维护了一些有针对性的二级索引，以保持这些查询很快，同时不增加太多写入开销。这些索引让我们能够构建一个实时工作流观测仪表盘，而无需额外基础设施。使用外部编排器时，这类关系查询需要将工作流状态从键值存储导出到单独的分析系统。</p><h3 class="cb-heading" id="article-section-11" data-article-heading>可靠性和安全性坍缩为一个依赖项</h3><p>使用 Postgres 实现持久工作流的另一个好处是，可靠性和安全性坍缩为单一依赖。唯一能让 Kestrel 工作流宕机的事情就是 Postgres 故障，但作为我们的主要记录系统，如果 Postgres 故障，其他一切也都会故障。在工作流量较高时，将工作流状态与应用状态隔离到单独的 Postgres 部署中以实现资源隔离是合理的，同时保持相同的运维模型。由于没有任何工作流数据离开数据库，我们实现了持久执行，而没有增加新的攻击面和需要审计的系统。</p><p>像 Postgres 这样的数据库已经是许多公司基础设施的一部分，团队已经知道如何大规模运营它们。因此，我们决定重用我们自己的数据库，而不是在其之上硬加上一个外部编排器，这更有意义。如果你已经在运行 Postgres，那么你也已经拥有了持久工作流所需的一切。</p></div>
-  <div class="content-footer"><a class="original-footer-link" href="https://www.infoq.com/articles/durable-workflows-postgres/?utm_campaign=infoq_content&amp;utm_source=infoq&amp;utm_medium=feed&amp;utm_term=AI%2C+ML+%26+Data+Engineering" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ（AI/数据工程）"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+  
 </section>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><span class="vtag">Postgres</span><span class="vtag">Temporal</span><span class="vtag">AWS Step Functions</span></div>
@@ -191,8 +190,17 @@ AND status = &#x27;error&#x27;;
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();

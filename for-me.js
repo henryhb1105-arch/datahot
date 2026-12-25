@@ -329,17 +329,15 @@
   }
 
   // Collection time is not publication time: an older reference can be newly added.
-  function readerContext(event, baseline, now) {
+  function readerContext(event, baseline) {
     var published = eventTime(event, "published");
     var collected = eventTime(event, "first_seen");
-    var recent = published > 0 && published <= now && published >= now - 7 * 86400000;
     var date = published ? String(event.published).slice(0, 10) : collected ? String(event.first_seen).slice(0, 10) : "";
     return {
       badge: isNewSince(event, baseline) ? "新收录" : "",
       date: date,
       dateLabel: date ? (published ? "发布 " : "收录 ") + date : "日期未注明",
-      reason: event.enrichment_status === "pending" ? "原文待处理 · 中文摘要与推荐理由尚未生成" : event.body_gap ? "正文不完整 · " + event.body_gap
-        : recent ? "近 7 天发布 · 数据与 AI 领域动态" : "延伸阅读 · 数据工作参考"
+      reason: event.enrichment_status === "pending" ? "中文摘要与推荐理由尚未生成" : event.body_gap || ""
     };
   }
 
@@ -587,7 +585,7 @@
       if (hours < 24) return "距离上次访问约 " + hours + " 小时";
       return "距离上次访问约 " + Math.floor(hours / 24) + " 天";
     }
-    function card(event, priority, context) {
+    function card(event, priority) {
       var id = String(event.event_id || "");
       var article = element("article", "fm-signal" + (state.read[id] ? " is-read" : ""));
       article.dataset.eventId = id;
@@ -598,7 +596,7 @@
       var badge = element("span", "fm-signal-badge", event.enrichment_status === "pending" ? "原文待处理" : event.talk_preview === true ? "会议预告" : event.body_gap ? "正文待核验" : (priority ? "优先推荐" : String(focusLabel || event.category_label || "动态")));
       if (event.untranslated === true && event.enrichment_status !== "pending") top.appendChild(element("span", "fm-signal-badge", "未翻译"));
       top.appendChild(badge);
-      var contextInfo = readerContext(event, baseline, Date.now());
+      var contextInfo = readerContext(event, baseline);
       if (contextInfo.badge) {
         var newBadge = element("span", "fm-new", contextInfo.badge);
         newBadge.title = "上次访问后收录；原文发布日期见右侧";
@@ -620,18 +618,15 @@
       var why = learned
         ? "接着你" + (learned.reason === "阅读" ? "读过" : learned.reason === "收藏" ? "收藏" : "认为有用") + "的《" + String(learned.sourceTitle || "文章").slice(0,55) + "》 · 共同讨论：" + learned.value
         : reasons.length ? "与你选择的 " + reasons.map(followLabel).join("、") + " 相关"
-        : (context === "discovery" ? "关注范围之外 · " : "") + contextInfo.reason;
-      var whyNode = element("div", "fm-why");
-      whyNode.appendChild(element("span", "fm-why-label", event.enrichment_status === "pending" ? "原文待处理" : event.body_gap ? "待核验线索" : (context === "discovery" ? "发现新方向" : "为你推荐")));
-      whyNode.appendChild(element("span", "", why));
-      if (event.reason) {
+        : contextInfo.reason;
+      if (event.reason && event.enrichment_status !== "pending") {
         var impact = element("p", "fm-impact");
-        impact.appendChild(element("b", "", event.body_gap ? "原收录理由（待核验）：" : "为什么重要："));
-        impact.appendChild(doc.createTextNode(String(event.reason)));
+        if (event.body_gap) impact.appendChild(element("b", "", "原收录理由（待核验）："));
+        impact.appendChild(doc.createTextNode(String(event.reason).replace(/^\s*推荐理由\s*[:：]\s*/, "")));
         article.appendChild(impact);
       }
       article.appendChild(top);
-      article.appendChild(whyNode);
+      if (why) article.appendChild(element("div", "fm-why", why));
 
       var actions = element("div", "fm-actions");
       var read = element("button", "fm-action", isRead(event, state) ? "已读" : "标记已读");
@@ -685,9 +680,9 @@
       article.appendChild(actions);
       return article;
     }
-    function renderCards(container, list, limit, priority, context) {
+    function renderCards(container, list, limit, priority) {
       container.replaceChildren();
-      list.slice(0, limit).forEach(function (event) { container.appendChild(card(event, priority, context)); });
+      list.slice(0, limit).forEach(function (event) { container.appendChild(card(event, priority)); });
     }
     function renderSuggestions() {
       refs.suggestions.replaceChildren();
@@ -779,7 +774,7 @@
 
       var discovery = grouped.discovery;
       refs.work.hidden = !personalized || !grouped.work.length;
-      renderCards(refs.workList, grouped.work, 6, false, "work");
+      renderCards(refs.workList, grouped.work, 6, false);
       if (!grouped.work.length) refs.workList.textContent = "暂时没有更多匹配的工作参考，可调整兴趣或浏览案例库。";
       if (!feed.length) refs.feedList.textContent = "暂时没有更多未读的新变化。";
       var readEvents=ranked.filter(function(e) {return isRead(e, state);});
@@ -794,7 +789,7 @@
         ? "暂时没有更多匹配的未读内容 · 看看关注范围外的新变化"
         : "关注范围之外的近期内容，最多 2 条";
       refs.discovery.hidden = !discovery.length;
-      renderCards(refs.discoveryList, discovery, 2, false, "discovery");
+      renderCards(refs.discoveryList, discovery, 2, false);
       refs.watch.closest("section").hidden = !followed.length;
       renderWatch(ranked);
       localSignature=localStateSignature();

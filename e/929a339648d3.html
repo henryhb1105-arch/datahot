@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-9KjLWMOcBEMj/Zt7CZjSCmQNxm7S7CVX29s7+T6zzE8=' 'sha256-UFa5Ie+OMuavylf0BQZGhpgcd4C408ILIYTzvsD76wI=' 'sha256-wyOoxssaBRPrWNASztF0deh1DRIwxE8j/xxkP3j1V1c='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-9KjLWMOcBEMj/Zt7CZjSCmQNxm7S7CVX29s7+T6zzE8=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-wyOoxssaBRPrWNASztF0deh1DRIwxE8j/xxkP3j1V1c='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Metabase 用 GROUPING SETS 加速透视表 · DataHot</title>
@@ -28,14 +28,14 @@
 
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Metabase 用 GROUPING SETS 加速透视表","description":"Metabase 64 对透视表进行了重大升级：此前计算行、列和总计会向数据库发送多条查询，两个分组字段可能跑 4 条查询，五个字段最多可达 32 条。新实现利用多数现代数仓支持的 SQL GROUPING SETS，将整个透视表合并为单条查询。官方基准中通常快 2–3 倍，并保证明细与总计一致；文","datePublished":"2026-10-21T08:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.metabase.com/blog/faster-pivot-tables-with-grouping-sets","image":"https://datahot.xiahongbin.com/media/929a339648d3/0736ba86a0fa08ec1bb8b876.webp"}</script>
-<link rel="stylesheet" href="../detail.css?v=201793d4ab4f">
+<link rel="stylesheet" href="../detail.css?v=f19c95a98eab">
 <script defer src="../analytics.js?v=e11570afaa37"></script>
-<script defer src="../favorites.js?v=97b1bc4bfede"></script>
+<script defer src="../favorites.js?v=ae5e0a5f5090"></script>
 <script defer src="../content-feedback.js"></script>
 <script defer src="../detail.js?v=31ee6ec59514"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=4d1fc2821ed6">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=fc75cb683496">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="929a339648d3" data-category="bi" data-source="Metabase Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -54,9 +54,8 @@
   </div>
   <div class="article-layout has-toc">
   <main class="article-content">
-  <h1>Metabase 用 GROUPING SETS 加速透视表</h1>
   <div class="meta">
-    <a class="meta-source-link" href="https://www.metabase.com/blog/faster-pivot-tables-with-grouping-sets" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Metabase Blog" aria-label="查看 Metabase Blog 原文"><span>Metabase Blog</span><svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+    <a class="meta-source-link" href="https://www.metabase.com/blog/faster-pivot-tables-with-grouping-sets" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Metabase Blog" aria-label="Metabase 用 GROUPING SETS 加速透视表 · Metabase Blog原文（新窗口）"><h1>Metabase 用 GROUPING SETS 加速透视表</h1><span class="meta-source-text">Metabase Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-10-21 08:00</span>
@@ -74,8 +73,8 @@
   <p class="brief-why"><b>为什么值得关注：</b>介绍 BI 透视表查询从多查询改为 GROUPING SETS 单查询的工程实践，涉及性能、结果一致性和方言兼容，对 BI 与数仓从业者有直接参考价值。</p></div>
 </details>
   <details class="article-toc-mobile"><summary>本文目录 <span>8 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">什么是透视查询？</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">旧的多查询路径</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">行数限制的复杂性</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">使用 GROUPING SETS 的原生路径</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">原生路径的优势与局限</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">后续计划</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">试用更快的透视表</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">更多来自 Metabase 工程团队</a></li></ol></details>
-  <section class="content-section" aria-labelledby="articleBodyTitle">
-  <div class="content-heading"><h2 id="articleBodyTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg> 译文</h2> <span class="content-origin-badge">AI 逐段翻译</span></div>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
   <div class="fulltext"><p>我们受够了等待透视表加载，所以我们让它们变得更快了。</p><p>以前，<a href="https://www.metabase.com/docs/latest/questions/visualizations/pivot-table" target="_blank" rel="noopener noreferrer nofollow">透视表</a>在 Metabase 中可能很慢，而且实现需要复杂的逻辑来保持结果一致。Metabase 会向数据库发送单独的查询来计算行、列和总计。这意味着一个有两个分组字段的透视表可能运行四个查询，一个有五个字段的透视表最多可能运行 32 个查询。</p><p>这种方法有两个代价。显而易见的代价是速度，因为这么多次往返数据库需要时间。但行数限制也会影响结果。Metabase 会限制查询可以返回的行数，当这个限制影响到透视表的某些查询但不影响其他查询时，我们就必须处理这些不一致，以使结果保持一致。</p><p>在<a href="https://www.metabase.com/releases/metabase-64" target="_blank" rel="noopener noreferrer nofollow">Metabase 64</a>中，我们发布了对透视表的重大升级。现在 Metabase 可以转而要求数据库使用大多数现代数据仓库都支持的标准 SQL 特性（<code>GROUPING SETS</code>）在单个查询中计算整个透视表。结果是相同的透视表，但在我们的基准测试中通常快 2–3 倍，并且明细和总计保证一致。</p><p>本文深入探讨新方法的细节：透视查询如何在 Metabase 的查询处理器（QP）中表示，旧路径和新路径各自生成的 SQL，行数限制保护机制如何工作，以及我们在推出新路径时遇到的方言怪癖。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>什么是透视查询？</h2><p>透视表将一组<em>行</em>维度与一组<em>列</em>维度交叉，并在单元格中显示一个或多个聚合的<em>度量</em>。前端可以请求沿行轴和列轴的小计，以及总计。</p><p>具体来说，以下查询是一个具有一个度量（<code>count</code>）的双分组透视表。该查询是使用 Metabase 的 MBQL 库编写的一系列 Clojure 函数调用。Metabase 使用 MBQL 来构造通过图形查询构建器的透视设置创建的查询，然后再编译该查询。</p><pre><code class="language-">(-&gt; (lib/query metadata-provider accounts) ;; accounts refers to the Accounts table
     (lib/breakout source)                  ;; breakout 0 refers to the Source column
     (lib/breakout plan)                    ;; breakout 1 refers to the Plan column
@@ -121,7 +120,7 @@ ORDER BY
   -e MB_USE_NATIVE_PIVOT_TABLES=true \
   --name metabase metabase/metabase:latest
 </code></pre><p><strong>在 Metabase Cloud 中开启：</strong> <a href="https://www.metabase.com/help" target="_blank" rel="noopener noreferrer nofollow">联系支持</a>，我们会为你开启。</p><p>一旦开启，受支持数据库（PostgreSQL、Redshift、Snowflake、BigQuery、Oracle、SQL Server、Presto、Starburst、Vertica、Athena、ClickHouse、Druid，以及 Hive 系列驱动程序 Spark SQL、Databricks）上的透视表会自动切换到单查询路径。其他所有内容都保持原有的工作方式。你无需更改任何问题或仪表板。</p><p>告诉我们进展如何。如果你的透视表变快了（或者有什么看起来不对劲），<a href="https://github.com/metabase/metabase/issues" target="_blank" rel="noopener noreferrer nofollow">在 GitHub 上提交 issue</a> 或在 <a href="https://discourse.metabase.com" target="_blank" rel="noopener noreferrer nofollow">论坛</a> 发帖。来自真实环境的报告正是它成为默认特性的途径。</p><h2 class="cb-heading" id="article-section-8" data-article-heading>更多来自 Metabase 工程团队</h2><ul><li><a href="https://www.metabase.com/blog/librechat-self-hosted" target="_blank" rel="noopener noreferrer nofollow">我们如何选择 LibreChat——并最终打造出一个 Slack 智能体</a></li><li><a href="https://www.metabase.com/blog/reprobot-github-issue-triage-agent" target="_blank" rel="noopener noreferrer nofollow">认识 Repro-Bot，我们的 GitHub issue 分诊智能体</a></li><li><a href="https://www.metabase.com/blog/ten-custom-subagents" target="_blank" rel="noopener noreferrer nofollow">我们如何构建十个自定义子智能体来驾驭 50 万行的 Clojure 代码库</a></li><li><a href="https://www.metabase.com/blog/improving-performance-clojure-development-tools" target="_blank" rel="noopener noreferrer nofollow">提升流行 Clojure 开发工具 clojure-lsp 的性能</a></li><li><a href="https://www.metabase.com/blog/persistent-agent" target="_blank" rel="noopener noreferrer nofollow">PA：用于开发者工作流自动化的持久智能体</a></li></ul></div>
-  <div class="content-footer"><a class="original-footer-link" href="https://www.metabase.com/blog/faster-pivot-tables-with-grouping-sets" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Metabase Blog"><span>查看原文</span><svg width="14" height="14" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></a></div>
+  
 </section>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><span class="vtag">Metabase</span></div>
@@ -170,8 +169,17 @@ ORDER BY
       var target=new URL(homeLink.href,current);
       var source=new URL(document.referrer,current);
       var targetRoot=target.pathname.replace(/index\.html$/,'');
-      var sourceIsHome=source.origin===target.origin&&(source.pathname===target.pathname||source.pathname===targetRoot);
-      if(!sourceIsHome||window.history.length<=1) return;
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
       window.sessionStorage.setItem('datahotForceHomeTop','1');
       if(document.body&&document.body.dataset.page==='detail') return;
       event.preventDefault();window.history.back();

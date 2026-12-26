@@ -41,12 +41,28 @@
       views.set(key(url), state);
     }
     player.view = function (url) { return views.get(key(url)); };
+    // Restore filters as soon as the list is built, but never measure a row
+    // while the hidden reader still has a zero-width layout.
+    player.whenVisible = function (child, restore) {
+      if (child !== frame.contentDocument) return;
+      if (frame.hidden) child.addEventListener('datahot:visible', restore, {once:true});
+      else restore();
+    };
     var entry = story && previousList(win);
     if (entry) keep(readerURL(entry.list), entry.state);
     win.DataHotListening.active = player;
     frame.id = 'listeningPage';
     frame.title = '边听边读';
     frame.hidden = true;
+    var loadingBack = doc.createElement('button');
+    loadingBack.type = 'button';
+    loadingBack.className = 'listening-back';
+    loadingBack.setAttribute('aria-label', '返回');
+    loadingBack.textContent = '←';
+    loadingBack.addEventListener('click', function () {
+      loadingBack.disabled = true;
+      history.back();
+    });
     function space() {
       if (!story) return;
       var transport = doc.querySelector('.story-transport');
@@ -86,9 +102,9 @@
         y = win.scrollY;
       }
       var previous = win.location.href;
-      if (!frame.isConnected) doc.body.appendChild(frame);
+      if (!frame.isConnected) doc.body.append(frame, loadingBack);
       if (!traversing && url.href !== previous) {
-        if (onPage && frame.contentDocument) {
+        if (onPage && !frame.hidden && frame.contentDocument) {
           history.replaceState({listening:true, readerY:frame.contentWindow.scrollY}, '', previous);
         }
         history.pushState({listening:true}, '', url.href);
@@ -98,7 +114,11 @@
         a.setAttribute('href', audio ? relative[i] : new URL(relative[i], base).href);
       });
       doc.body.classList.toggle('listening-open', onPage);
-      frame.hidden = audio;
+      // Never expose a partially parsed standalone page, including on the
+      // first paint or when moving directly from one article to another.
+      frame.hidden = true;
+      loadingBack.hidden = audio;
+      loadingBack.disabled = false;
       space();
       highlight(url.pathname);
       if (audio) {
@@ -157,7 +177,7 @@
       if (url.href !== win.location.href) navigate(url, false);
     }
     function reflectPlayer() {
-      if (!onPage || !frame.contentDocument) return;
+      if (!onPage || frame.hidden || !frame.contentDocument) return;
       var child = frame.contentDocument;
       var open = child.querySelector('[data-tts-open]');
       if (frame.contentWindow.DataHotAudioSync) frame.contentWindow.DataHotAudioSync();
@@ -167,9 +187,9 @@
       open.setAttribute('title', label);
       open.querySelector('[data-tts-open-label]').textContent = label;
     }
-    frame.addEventListener('load', function () {
-      if (!onPage || !frame.contentDocument) return;
-      var child = frame.contentDocument, url = readerURL(child.URL);
+    function ready(child) {
+      if (!onPage || !frame.hidden || loadingBack.disabled || !child || child !== frame.contentDocument) return;
+      var url = readerURL(child.URL);
       if (!url || url.pathname !== win.location.pathname) return;
       if (url.pathname === initial.pathname) { navigate(url, false); return; }
       if (url.href !== win.location.href) history.replaceState(history.state, '', url.href);
@@ -177,7 +197,6 @@
       var bar = child.querySelector('.tabbar');
       if (bar) bar.style.display = 'none';
       doc.title = frame.title = child.title;
-      frame.focus({preventScroll:true});
       var readerY = history.state && history.state.readerY;
       if (readerY > 0 && !player.view(url)) frame.contentWindow.requestAnimationFrame(function () {
         if (child === frame.contentDocument) frame.contentWindow.scrollTo(0,readerY);
@@ -196,7 +215,6 @@
           });
           reflectPlayer();
         }, true);
-        reflectPlayer();
       }
       // Keep visible filters and fragment links shareable, also after reload.
       var pane = frame.contentWindow, replace = pane.history.replaceState.bind(pane.history);
@@ -207,7 +225,16 @@
       }
       pane.history.replaceState = function () { replace.apply(null, arguments); reflectURL(); };
       pane.addEventListener('hashchange', reflectURL);
-    });
+      loadingBack.hidden = true;
+      frame.hidden = false;
+      reflectPlayer();
+      frame.focus({preventScroll:true});
+      child.dispatchEvent(new pane.Event('datahot:visible'));
+    }
+    // The final deferred script runs before slow images finish. The load
+    // fallback covers older cached pages without installing handlers twice.
+    frame.dataHotReady = ready;
+    frame.addEventListener('load', function () { ready(frame.contentDocument); });
     win.addEventListener('click', handle, true);
     win.addEventListener('popstate', function (event) {
       var url = readerURL(win.location.href);

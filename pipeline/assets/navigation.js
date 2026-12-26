@@ -72,6 +72,10 @@
       timer = win.setTimeout(reset, 8000);
     });
     win.addEventListener("pageshow", reset);
+    var frame = win.frameElement;
+    if (frame && frame.id === "listeningPage" && typeof frame.dataHotReady === "function") {
+      frame.dataHotReady(doc);
+    }
   }
   return { boot: boot, isNavigation: isNavigation, syncViewport: syncViewport };
 });

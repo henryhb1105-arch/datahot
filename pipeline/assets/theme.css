@@ -438,6 +438,8 @@ h1,h2,h3,.fm-signal-title,.rank-title,.favorites-title {
 }
 
 /* Keep one player visible when a list, article or saved item is opened. */
+/* Do not animate row padding when the hidden reader takes its desktop width. */
+.listening-child :is(.item,.hot){transition-property:background-color,border-color,box-shadow,transform}
 #listeningPage:not([hidden]){
   position:fixed;inset:0 0 auto;z-index:35;width:100%;
   height:calc(100% - var(--audio-nav,0px) - var(--audio-bar,0px));
@@ -445,6 +447,18 @@ h1,h2,h3,.fm-signal-title,.rank-title,.favorites-title {
 }
 .listening-open{overflow:hidden;padding:0!important}
 .listening-open>:is(.sidebar,.section-brand-header,.detail-brand-header,.article,.site-footer,#audioHome){display:none}
+.listening-back:not([hidden]){
+  position:fixed;top:max(10px,env(safe-area-inset-top));left:var(--mobile-page-left);width:44px;height:44px;
+  padding:0;border:0;background:none;color:var(--ink);font:600 20px var(--display);cursor:pointer
+}
+.listening-back:not([hidden])::after{
+  content:"";position:fixed;top:42%;left:calc(50% - 12px);width:20px;height:20px;pointer-events:none;
+  border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%
+}
+@media(prefers-reduced-motion:no-preference){
+  .listening-back::after{animation:listening-wait .8s linear infinite}
+  @keyframes listening-wait{to{transform:rotate(360deg)}}
+}
 .story-transport{display:none}
 .listening-open .story-transport,.story-transport.story-alternate{
   position:fixed;z-index:42;bottom:var(--audio-nav,var(--mobile-nav-clearance));

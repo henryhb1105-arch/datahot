@@ -124,7 +124,6 @@ function scrollRestoreWindow(type) {
       replaceState(next, _title, url) { this.state = next; this.url = url; }
     },
     performance: { getEntriesByType: () => [{ type }] },
-    requestIdleCallback() {},
     requestAnimationFrame(callback) { callback(); },
     addEventListener() {},
     matchMedia: () => ({ matches: false }),
@@ -473,6 +472,81 @@ function failingHomeWindow() {
   return { win, elements, listeners, allowFetch() { rejectFetch = false; } };
 }
 
+test("static feeds need no data on idle, on the timer fallback or after an empty search", () => {
+  for (const idle of [true, false]) {
+    const { win, listeners, elements } = failingHomeWindow();
+    win.location.search = "?utm_source=bookmark&page=1";
+    let requests = 0;
+    win.fetch = () => { requests++; return Promise.reject(new Error("unexpected fetch")); };
+    if (idle) win.requestIdleCallback = callback => callback();
+    win.setTimeout = callback => callback();
+    home.boot(win);
+    assert.equal(requests, 0);
+    elements.q.value = "   ";
+    listeners.input();
+    listeners.clear();
+    assert.equal(requests, 0);
+    assert.equal(elements.timeline.innerHTML, "STATIC UNFILTERED CONTENT");
+  }
+});
+
+test("search shares the first in-flight request, and clearing it ignores a late result", async () => {
+  const { win, listeners, elements } = failingHomeWindow();
+  win.location.search = "";
+  win.setTimeout = callback => callback();
+  let favorites = 0;
+  const observed = [];
+  win.dhInitFav = () => { favorites++; };
+  win.DataHotAnalytics = { observeList: root => observed.push(root.innerHTML) };
+  let requests = 0, release;
+  win.fetch = () => {
+    requests++;
+    return new Promise(resolve => { release = resolve; });
+  };
+  home.boot(win);
+  for (const query of ["Title", "Title 1"]) {
+    elements.q.value = query;
+    listeners.input();
+    assert.match(elements.timeline.innerHTML, /正在加载筛选结果/);
+  }
+  assert.equal(requests, 1);
+  listeners.clear();
+  assert.equal(win.history.url, "/datahot/index.html");
+  assert.equal(elements.loadMore.disabled, false);
+  assert.equal(elements.loadMore.hidden, false);
+  assert.equal(elements.rCount.textContent, "3");
+  assert.equal(favorites, 1);
+  assert.deepEqual(observed, ["STATIC UNFILTERED CONTENT"]);
+  const item = event(1);
+  release({ ok: true, json: () => ({ events: [item], home_event_ids: [item.event_id] }) });
+  await new Promise(setImmediate);
+  assert.equal(elements.timeline.innerHTML, "STATIC UNFILTERED CONTENT");
+  elements.q.value = "Title";
+  listeners.input();
+  await new Promise(setImmediate);
+  assert.equal(requests, 1);
+  assert.equal(favorites, 2);
+  assert.equal(observed.length, 2);
+  assert.equal(observed[1], elements.timeline.innerHTML);
+  assert.match(elements.timeline.innerHTML, /Title 1/);
+});
+
+test("direct search, category, topic, editorial and page links immediately fetch once", async () => {
+  for (const query of ["?q=Title", "?category=platform", "?topic=Data+Agent", "?view=editor", "?page=2"]) {
+    const fixture = failingHomeWindow();
+    fixture.allowFetch();
+    fixture.win.location.search = query;
+    const fetch = fixture.win.fetch;
+    const requests = [];
+    fixture.win.fetch = url => { requests.push(url); return fetch(); };
+    home.boot(fixture.win);
+    assert.deepEqual(requests, ["data/latest-lite.json"]);
+    await new Promise(setImmediate);
+    assert.equal(fixture.win.history.url, "/datahot/index.html" + query);
+    assert.equal(requests.length, 1);
+  }
+});
+
 test("failed filtered request replaces static list and retry can recover", async () => {
   const fixture = failingHomeWindow();
   home.boot(fixture.win);
@@ -621,10 +695,9 @@ test("empty search results explain matching and offer the existing reset action"
   assert.match(html,/<button type="button" data-filter-clear>清除搜索与筛选<\/button>/);
 });
 
- test("unfiltered load-more failure retries the same page and retains existing cards", async () => {
+test("unfiltered load-more failure retries the same page and retains existing cards", async () => {
   const fixture = failingHomeWindow();
   fixture.win.location.search = "";
-  fixture.win.requestIdleCallback = () => {};
   home.boot(fixture.win);
   fixture.listeners.moreClick();
   await new Promise(setImmediate);

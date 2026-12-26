@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-ey5AnxAjpK/tp49cPYzhQjOSX/It/A0ZlgD0i1UjvMs=' 'sha256-mADSGpIFCarWC3CMLTlP8PcGwE5syPY4BDOD9HSQjpA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>美团AIDE：数据研发Agent从代码生成到可信交付 · DataHot</title>
+<meta name="description" content="美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/2edb4e9a805c.html">
+<meta property="og:title" content="美团AIDE：数据研发Agent从代码生成到可信交付">
+<meta property="og:description" content="美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/2edb4e9a805c.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"美团AIDE：数据研发Agent从代码生成到可信交付","description":"美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://tech.meituan.com/2026/12/03/Agent-AIDE-in-meituan.html"}</script>
+<link rel="stylesheet" href="../detail.css?v=2118e4581dbc">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=3155ba9d18ee">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="2edb4e9a805c" data-category="agent" data-source="美团技术团队">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="2edb4e9a805c" data-fav-record="{&quot;event_id&quot;:&quot;2edb4e9a805c&quot;,&quot;title&quot;:&quot;美团AIDE：数据研发Agent从代码生成到可信交付&quot;,&quot;summary&quot;:&quot;美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务判断与关键变更保留人工确认，权限、安全与运行状态以平台当前事实校验，人工纠错经审核后沉淀为知识复用。&quot;,&quot;source&quot;:&quot;美团技术团队&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;语义层&quot;],&quot;published&quot;:&quot;2026-12-26T21:46:19.922616+08:00&quot;,&quot;original_url&quot;:&quot;https://tech.meituan.com/2026/12/03/Agent-AIDE-in-meituan.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/2edb4e9a805c.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://tech.meituan.com/2026/12/03/Agent-AIDE-in-meituan.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="美团技术团队" aria-label="美团AIDE：数据研发Agent从代码生成到可信交付 · 美团技术团队原文（新窗口）"><h1>美团AIDE：数据研发Agent从代码生成到可信交付</h1><span class="meta-source-text">美团技术团队<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="收录时间">收录 2026-12-26 21:46</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务判断与关键变更保留人工确认，权限、安全与运行状态以平台当前事实校验，人工纠错经审核后沉淀为知识复用。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>美团给出数据研发Agent的真实工程边界：不是全自动，而是把User习惯、Rule规范与平台事实分离，权限与结构状态必须以平台当前事实为准，再把20+次操作压到5条命令，这决定了Agent能否被信任落地。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>22 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">一、背景与问题：从面向人的复杂 GUI 流程到面向 Agent 的 AI Native 流程</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">1.1 美团数据研发的发展历程</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">1.2 数据生产方式变化</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">1.3 数据生产 Agent 的交付关键点</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">二、AIDE 技术路线选择：工具先行，知识跟上</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">2.1 AIDE核心理念和架构设计</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">2.2 整体架构与核心设计</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">2.3 标准流程与非标流程</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">2.4 多 Agent 协同与专家委派</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">三、AIDE 数据研发交付实践：让 Agent 在可控约束下完成生产</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">3.1 跨系统交付中的人机分工</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">3.2 约束执行与风险拦截</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">3.3 验证、有限重试与退出机制</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">四、知识飞轮与治理：以业务域组织可信的语义层</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">4.1 语义层建设：资产知识、业务实体与显式映射</a></li><li class="toc-level-3"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">4.2 开发即沉淀：从个人经验到团队共识</a></li><li class="toc-level-3"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">4.3 反馈与治理：怎样避免越积累越不可靠？</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">五、可持续优化设计与效果：如何从一次成功走向持续可靠？</a></li><li class="toc-level-3"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">5.1 数据总线驱动的持续改进</a></li><li class="toc-level-3"><a href="#article-section-20" data-toc-link data-toc-target="article-section-20">5.2 三层评测体系</a></li><li class="toc-level-3"><a href="#article-section-21" data-toc-link data-toc-target="article-section-21">5.3 美团内部落地效果</a></li><li class="toc-level-2"><a href="#article-section-22" data-toc-link data-toc-target="article-section-22">六、总结与展望：AIDE虚拟专家生态矩阵</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><p>美团 AIDE 将跨多个系统的数据研发工作组织为面向 Agent 的流程，把平台工具、开发规范与业务知识用于需求澄清、方案设计、开发、测试和上线。知识库中的语义层按业务域组织术语、指标口径、实体关系和资产映射，为 Agent 理解业务、选择资产提供依据。数据开发人员的经验经过确认后沉淀，日常反馈与评测用于更新知识和召回策略。任务执行中，业务判断和关键变更保留人工确认，权限、安全与运行状态由平台校验。</p><p>本文根据QCon 全球软件开发大会分享内容《从代码生成到可信交付：美团 AIDE 数据研发 Agent 实践》整理而成。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>一、背景与问题：从面向人的复杂 GUI 流程到面向 Agent 的 AI Native 流程</h2><h3 class="cb-heading" id="article-section-2" data-article-heading>1.1 美团数据研发的发展历程</h3><p>美团的数据研发经历了逐步从平台化建设，演进到AI智能 SQL 辅助阶段，再进入面向完整研发流程的数据垂域 Agent 探索的过程，目前正逐步全面进入Agent全流程阶段。</p><ul><li><strong>2014 年至 2022 年，平台化研发阶段</strong>。以数据仓库、数据湖和数据中台为核心载体，建设统一的数据存储、计算与服务体系，将分散数据源整合为集中管理的数据资产。</li><li><strong>2023 年至 2026 年 4 月，SQL 智能辅助阶段</strong>。围绕 Text2SQL / NL2SQL，将自然语言转换为结构化查询，降低数据探查与开发的技术门槛。</li><li><strong>2026 年 5 月起，进入数据垂域 Agent 阶段</strong>。建设数据全流程Agent，平台能力被封装为可复用、可编排的工具，连接内部研发系统。用户说目标，Agent拆步骤、调API、实现全流程交付。</li></ul><h3 class="cb-heading" id="article-section-3" data-article-heading>1.2 数据生产方式变化</h3><p>在传统的数据生产流程中，一次研发过程通常涉及 <strong>6+ 个系统、20+ 次操作</strong>。为了了解一张表的完整信息，需要查看 10+ 个标签页；到了数据标准化环节，50+ 个指标、维度和字段还需要逐个绑定。这些页面承载了必要的平台能力，但它们的组织方式主要服务于人的阅读和操作。AIDE 则以 AI-Native 的建设思路，围绕 Agent 完成任务所需的信息、工具和执行约束设计流程，同时将原平台中的核心能力改造并集成为内置工具。</p><p>在新的流程中，核心流程工具配套定制了新的GUI，通过面向 Agent 的接口提供表结构、依赖关系、权限和操作前置条件。相关表信息可以通过一次命令获取，研发操作精简为 5 个命令，主要由 Agent 推进；标准化绑定与注册通过 <strong>3 步批量完成</strong>。与面向人的 GUI 流程相比，不仅更换操作入口，信息组织、工具接口和任务执行路径都相应调整。</p><h3 class="cb-heading" id="article-section-4" data-article-heading>1.3 数据生产 Agent 的交付关键点</h3><p>AIDE 把可重复的操作交给工具，把需要业务判断或承担生产责任的环节保留为明确的确认点，以人机协同的方式执行。流程重构改变的是执行方式，而不是降低交付要求，可信交付首先需要明确人机边界，结合操作对象、影响范围和可恢复性，划定自动执行与人工确认的范围。执行依据还需要区分记忆、知识和系统当前状态，及时核对人员、权限及资产变化。开发记录和人工纠错经过审核后进入知识沉淀，供后续任务复用。</p><h2 class="cb-heading" id="article-section-5" data-article-heading>二、AIDE 技术路线选择：工具先行，知识跟上</h2><h3 class="cb-heading" id="article-section-6" data-article-heading>2.1 AIDE核心理念和架构设计</h3><p>立项初期，团队内部对“数据开发 Agent 到底如何才能做好、能解决什么问题”的讨论比较激烈。业界产品陆续发布后，大家不约而同地识别出了同一类问题——架构趋同、能力局限和知识管理薄弱。这说明这些痛点不是个例，而是数据开发场景下通用 Agent 的结构性短板。这也进一步坚定了 AIDE 的设计方向。</p><p>AIDE架构设计的核心理念：</p><ol><li><strong>人机协同而非全自动</strong>：在关键决策节点保留人工确认机制。在数据开发领域，完全无人值守的自动化既不现实也不安全，关键是找到人机分工的最优边界。</li><li><strong>规范即配置</strong>：规范是过程中的实时约束。系统支持多层级的规范配置（全局、业务线、项目组），确保生成的代码和配置天然符合团队规范。</li><li><strong>过程即资产</strong>：开发过程中的关键操作会自动记录并关联到万象元数据体系中，形成可追溯的开发上下文。同时，AIDE 的记忆系统会持续沉淀用户的操作偏好和踩坑经验，为后续的影响分析和知识复用提供基础。</li></ol><h3 class="cb-heading" id="article-section-7" data-article-heading>2.2 整体架构与核心设计</h3><p>在架构上设计划分 User 体系、Rule 体系与资产体系。User 体系提供身份、角色、习惯和经验等个体增强信息；Rule 体系管理当前生效的规范，资产体系提供表、字段、血缘、权限和状态等平台事实。这些信息可以协同使用，但不能互相替代。例如，用户过去访问过某张表，可以帮助 Agent 理解其工作习惯，却不能证明当前仍有访问权限。历史知识描述过某个字段，也不能代替对当前表结构的查询。对于权限、结构和运行状态，应以平台当前事实为准；对于业务含义，需再结合知识和用户上下文进行判断。下图为AIDE的整体架构图，接下来将详细介绍核心设计和实现。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>2.3 标准流程与非标流程</h3><p>不同业务的建模方式、历史约束和开发规范并不相同。<strong>标准场景可以采用稳定的流程骨架；非标与探索性任务则需要结合业务定义执行路径</strong>。平台提供基础能力，业务配置适合自身场景的流程。对于非标与探索性任务，业务 BP 与数据开发人员共同定义适用流程，Agent 结合场景知识推进。未纳入内置流程的任务仍可使用平台提供的事实和工具，并不意味着全部退回人工操作。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>2.4 多 Agent 协同与专家委派</h3><p>AIDE 采用单 Agent 主控、专家按需委派机制。主 Agent 保持任务目标、业务口径、进度和确认结果的连续上下文，并核对专家返回的结果，不让多个专家轮流接管完整任务。只有子任务边界清楚、需要专门能力或独立执行环境时，才考虑委派。专家处理问题的依据包括工具、领域知识和长期运营经验。是否委派，要比较专家带来的收益与上下文传递、过程跟踪和结果核对的成本。简单、连续的任务通常留在主 Agent 中推进。</p><h2 class="cb-heading" id="article-section-10" data-article-heading>三、AIDE 数据研发交付实践：让 Agent 在可控约束下完成生产</h2><h3 class="cb-heading" id="article-section-11" data-article-heading>3.1 跨系统交付中的人机分工</h3><p>进入真实生产，需求澄清、方案设计、开发、测试与上线之间存在依赖关系，某个环节结果不明确，后续执行就缺少可靠依据。规划用于保持任务阶段和依赖关系，为减少执行轮次增加后偏离任务的情况，AIDE 在流程中设置了确认点和执行约束。用户根据任务需要参与方案确认，并确认关键开发变更及异常情况；Agent 负责连续推进、补充信息、生成方案和代码、调用平台能力等。</p><h3 class="cb-heading" id="article-section-12" data-article-heading>3.2 约束执行与风险拦截</h3><p>区分两类校验。业务确认回答方案和口径是否符合目标，平台校验回答当前操作是否具备权限、是否满足规范、是否执行成功。<strong>用户确认不能替代平台安全检查，模型判断也不能替代真实的测试和状态查询</strong>。只有不同校验承担清晰的职责，任务链上的结果才有可核对的依据。对于生产场景，风险操作需要进行分级与拦截，风险分级决定哪些操作可以自动推进，哪些需要确认。低风险、无需人工判断的动作可自动执行；需要业务判断的方案、SQL 或修复方案，以及关键上线变更，按场景和平台要求由用户确认。权限不足或安全校验不通过时，由平台阻断。无法明确判断时，交回人工处理。</p><h3 class="cb-heading" id="article-section-13" data-article-heading>3.3 验证、有限重试与退出机制</h3><p>代码生成之后，AIDE 增加 Agent 自检，再调用平台能力进行测试和验证，此过程自检的问题检出率约为 20%。模型调用重试与业务修复分别受约束，模型 API 的可重试错误采用退避策略，并设置最大重试次数；业务修复次数由具体场景规则决定，引擎另设执行轮数上限。写操作超时可能已经生效，应先查询平台状态，确认操作未完成或可安全重复后，再决定是否重试。达到次数或轮数上限、用户停止或出现不可恢复失败时，结束当前自动执行。缺少信息、权限、确认或审批时，保留进度并暂停交接，待条件满足后继续。停止 Agent 不等于取消后台已有的任务，退出时仍需核实这些任务的实际状态。</p><h2 class="cb-heading" id="article-section-14" data-article-heading>四、知识飞轮与治理：以业务域组织可信的语义层</h2><h3 class="cb-heading" id="article-section-15" data-article-heading>4.1 语义层建设：资产知识、业务实体与显式映射</h3><p>知识“域”按场景、分工或主题组织知识，通过纳入范围、标签和排除规则圈定适用内容，并配置召回策略，供多个知识服务复用。<strong>域提供组织与使用边界，域内的语义内容解释业务含义，两者承担不同职责</strong>。不是所有知识域都必须采用相同结构，也不是每个专家都需要独立维护一套业务定义。</p><p>语义层内容由三部分构成：数据资产知识、业务实体知识，以及两者之间的显式映射。数据资产知识描述指标、维度、表、模型、数据集和看板的定义与关系，资产白皮书可以通过自动编译或人工补充形成。业务实体知识解释订单、商品、商家等对象的定义、别名、属性、关系和必要规则。显式映射进一步说明某个对象、属性或关系对应哪些资产，以及在什么业务条件下使用它们。</p><h3 class="cb-heading" id="article-section-16" data-article-heading>4.2 开发即沉淀：从个人经验到团队共识</h3><p>AIDE 将知识建设嵌入开发流程。方案设计、开发和测试过程中产生的信息，结合相关元数据与背景，被编译为面向模型检索的结构化知识文档（LLM Wiki）和资产白皮书。后续任务由此能够追溯字段含义、加工关系和历史决策，而不是每次从头寻找分散的文档。</p><p>个人开发经验先服务具体任务，经实际使用和确认、明确适用范围与负责人后，再贡献到团队或领域。文档共享前需要审核，业务语义提案由业务与数据 Owner 确认。执行规范作为系统约束单独管理，不能被一次知识召回覆盖。</p><h3 class="cb-heading" id="article-section-17" data-article-heading>4.3 反馈与治理：怎样避免越积累越不可靠？</h3><p><strong>自动更新解决时效问题，不自动保证业务正确</strong>。上线代码变化时，相关知识需要更新；但代码已经上线，不代表其口径必然正确。如果错误随代码被编译进知识库，后续任务仍可能反复引用。被采纳、被纠错的知识都需要留下反馈，确认后的问题进入评测，并推动定义、映射或召回策略修正。</p><p>通过场景知识建设与召回策略的组合改进，准确率从 73% 提升至 90%+。</p><h2 class="cb-heading" id="article-section-18" data-article-heading>五、可持续优化设计与效果：如何从一次成功走向持续可靠？</h2><h3 class="cb-heading" id="article-section-19" data-article-heading>5.1 数据总线驱动的持续改进</h3><p>数据总线将会话、任务、代码版本、工具返回、交付状态和用户反馈关联起来，并统一时间、状态与错误的记录方式。一次任务的执行过程由此可以回放，关键决策依据和最终交付状态也能对应到具体记录。这条改进链不只关注最终答案，还关注任务的执行过程。</p><h3 class="cb-heading" id="article-section-20" data-article-heading>5.2 三层评测体系</h3><p>AIDE 的评测分三层。L1 用 ELT-Bench、LiveSQL Bench 等公开基准和固定核心任务集做回归，看已知能力是否退化；L2 从线上请求分类采样构建端到端评测集，看真实任务能否达到交付质量，并评测知识库、专家、客服等过程能力；L3 在线上运行中经会话采集清洗、信号检测、LLM Judge 与多模型校准定位根因，发现离线样例尚未覆盖的问题。</p><h3 class="cb-heading" id="article-section-21" data-article-heading>5.3 美团内部落地效果</h3><p><strong>规模与应用</strong>： AIDE 目前的 7 日留存率约 70%+，其中数据开发角色留存率约 90%+，自上线以来，通过 AIDE 完成安全生产约 13 万次，回滚率保持与人工 Coding 基本持平。应用已从首批试点扩展到更多业务方向，为进一步验证数字员工持续交付和跨场景复用奠定基础。</p><p><strong>业务价值</strong>：随着数字员工独立交付能力成熟，一线临时活动有望减少因需求周期过长而错过窗口的情况，小业务能够获得更及时的数据支持，业务想法更快进入验证与行动；研发与 BP 也有更多空间投入复杂问题、数据治理和新的业务探索。<strong>价值既看既有需求的交付改善，也看过去来不及做、无力做的需求是否得到支持</strong>。</p><h2 class="cb-heading" id="article-section-22" data-article-heading>六、总结与展望：AIDE虚拟专家生态矩阵</h2><p>能力建设也在逐渐从数据开发岗位延伸到产品、运营和分析等角色。下一步，我们将在真实业务中验证更多角色能否稳定完成数据工作，再把过程中的经验沉淀为更多可复用的虚拟专家能力，将成熟能力开放给公司生态。</p><p>对应到阶段，是由“数据领域 Agent”走向“数据领域专家矩阵”，让更多角色在明确职责和质量边界内参与数据工作。长期来看是把数据能力从主要依赖研发集中交付的专业生产力，逐步转变为业务、运营、产运分析与研发在统一规范和质量责任下全公司各角色都能参与的数据生产力；数据研发更聚焦复杂建模、跨域治理和高价值问题。</p></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span><span class="chip">语义层</span><span class="vtag">美团</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="2edb4e9a805c" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;语义层&quot;],&quot;vendors&quot;:[&quot;美团&quot;],&quot;source&quot;:&quot;美团技术团队&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/8192ae5b7937.html"><span class="n">›</span><span class="related-title">可信任AI Agent需要开放数据基础设施</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/9073b083d299.html"><span class="n">›</span><span class="related-title">高德 Data Agent 实践：从业务问题到可信数据（上篇）</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/883e8310f9a4.html"><span class="n">›</span><span class="related-title">AI Agent的联邦数据访问：打破企业数据孤岛</span><span class="related-meta">Data Agent</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>22 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">一、背景与问题：从面向人的复杂 GUI 流程到面向 Agent 的 AI Native 流程</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">1.1 美团数据研发的发展历程</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">1.2 数据生产方式变化</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">1.3 数据生产 Agent 的交付关键点</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">二、AIDE 技术路线选择：工具先行，知识跟上</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">2.1 AIDE核心理念和架构设计</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">2.2 整体架构与核心设计</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">2.3 标准流程与非标流程</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">2.4 多 Agent 协同与专家委派</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">三、AIDE 数据研发交付实践：让 Agent 在可控约束下完成生产</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">3.1 跨系统交付中的人机分工</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">3.2 约束执行与风险拦截</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">3.3 验证、有限重试与退出机制</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">四、知识飞轮与治理：以业务域组织可信的语义层</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">4.1 语义层建设：资产知识、业务实体与显式映射</a></li><li class="toc-level-3"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">4.2 开发即沉淀：从个人经验到团队共识</a></li><li class="toc-level-3"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">4.3 反馈与治理：怎样避免越积累越不可靠？</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">五、可持续优化设计与效果：如何从一次成功走向持续可靠？</a></li><li class="toc-level-3"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">5.1 数据总线驱动的持续改进</a></li><li class="toc-level-3"><a href="#article-section-20" data-toc-link data-toc-target="article-section-20">5.2 三层评测体系</a></li><li class="toc-level-3"><a href="#article-section-21" data-toc-link data-toc-target="article-section-21">5.3 美团内部落地效果</a></li><li class="toc-level-2"><a href="#article-section-22" data-toc-link data-toc-target="article-section-22">六、总结与展望：AIDE虚拟专家生态矩阵</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"美团AIDE：数据研发Agent从代码生成到可信交付","summary":"美团AIDE把数据研发全流程改造成面向Agent的AI-Native流程，用语义层（术语、指标口径、实体关系、资产映射）支撑Agent理解业务与选资产。传统流程一次研发涉及6+系统、20+次操作，AIDE将研发操作精简为5个命令、标准化绑定由3步批量完成。其设计核心是人机协同：自动执行常规操作，业务判断与关键变更保留人工确认，权限、安全与运行状态以平台当前事实校验，人工纠错经审核后沉淀为知识复用。","reason":"美团给出数据研发Agent的真实工程边界：不是全自动，而是把User习惯、Rule规范与平台事实分离，权限与结构状态必须以平台当前事实为准，再把20+次操作压到5条命令，这决定了Agent能否被信任落地。","topic":"Data Agent","heat":72,"source":"美团技术团队","status":"","date":"2026-12-26","url":"https://datahot.xiahongbin.com/e/2edb4e9a805c.html","qr":"../qr/2edb4e9a805c.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

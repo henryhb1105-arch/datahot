@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-5SXzgI2NFIDZAxzU/FOzjdh6WPpsn5PzbOsdDOVQWXY=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-cMRaDNl+Rr6ExQdrC0L6+k1XQfsB6XdFWstJszCVJ4I='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>美团搜索运营 Agent 引入本体：从取数到归因分钟级 · DataHot</title>
+<meta name="description" content="美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/c738703095e0.html">
+<meta property="og:title" content="美团搜索运营 Agent 引入本体：从取数到归因分钟级">
+<meta property="og:description" content="美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/c738703095e0.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"美团搜索运营 Agent 引入本体：从取数到归因分钟级","description":"美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://tech.meituan.com/2026/12/10/Agent-Ontology-in-meituan.html"}</script>
+<link rel="stylesheet" href="../detail.css?v=2118e4581dbc">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=3155ba9d18ee">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="c738703095e0" data-category="agent" data-source="美团技术团队">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="c738703095e0" data-fav-record="{&quot;event_id&quot;:&quot;c738703095e0&quot;,&quot;title&quot;:&quot;美团搜索运营 Agent 引入本体：从取数到归因分钟级&quot;,&quot;summary&quot;:&quot;美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。&quot;,&quot;source&quot;:&quot;美团技术团队&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;语义层&quot;,&quot;客户运营&quot;],&quot;published&quot;:&quot;2026-12-26T21:46:19.922616+08:00&quot;,&quot;original_url&quot;:&quot;https://tech.meituan.com/2026/12/10/Agent-Ontology-in-meituan.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/c738703095e0.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://tech.meituan.com/2026/12/10/Agent-Ontology-in-meituan.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="美团技术团队" aria-label="美团搜索运营 Agent 引入本体：从取数到归因分钟级 · 美团技术团队原文（新窗口）"><h1>美团搜索运营 Agent 引入本体：从取数到归因分钟级</h1><span class="meta-source-text">美团技术团队<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="收录时间">收录 2026-12-26 21:46</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>文章把“Agent 不会取数”归因为领域知识缺失而非模型能力，并给出本体建模与分层评测这套可复用的机制路径，同时明确知识供给解决不了幻觉、必须由确定性校验与独立复核兜底这一边界。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>14 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">一、背景与问题</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">二、什么是本体论</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">2.1 从概念定义到业务建模</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">2.2 AI 数据分析的发展趋势：从 Text-to-SQL 到语义驱动</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">三、搜索运营本体的设计与建模</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">3.1 从数据基建到本体建模</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">3.2 基于运营本体的 Agent 建设</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">3.3 语义层的消融实验</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">四、运营本体的评测建设</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">4.1 长工作流程 Agent 评测难点</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">4.2 评测集及评测标准的制定</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">4.3 评测流程</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">五、总结与展望</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">六、注释</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><p>本文分享美团在服务零售搜索运营 Agent 中引入本体（Ontology）的探索与实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，能够自主完成取数、异动诊断、归因分析等任务；同时搭建面向长程任务的分层评测体系，以评测驱动本体持续优化。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>一、背景与问题</h2><p><strong>搜索运营是通过「识别机会 → 制定策略 → 闭环落地」实现搜索流量增长与转化的系统性工作</strong>。在服务零售业务中，搜索是主要的流量来源，搜索运营横跨匹配优化、热点承接、供给牵引、体验优化四大运营场景，闭环动作是否精准，几乎完全取决于对搜索数据的理解和反应速度。过去，从盯盘取数、异动分析到配置干预、效果回收，每个环节都要找人提需：日百万级长尾词只能盯百级 Top 词，异动分析靠手写 SQL、响应时效以周计，干预动作横跨多个职能、耗时数天。并且，服务零售存在「行业多、需求分散、供给非标、搜索长尾词多、数据量大」的特点——日均搜索量极大、搜索结果数据及链路日志日新增 TB 级、单表存储上百字段；存在以下三类核心问题：</p><ul><li><strong>数据分散</strong>：数据资产分散在多个数据域，各表归属、命名规范各异，取数前先靠口口相传定位「哪张表、哪个字段、什么粒度」，查找成本远超分析本身。</li><li><strong>口径不统一</strong>：同一指标在美团/服务零售/行业口径间过滤条件、计算逻辑各异，同一时间切片产出不一致，大量时间耗在「对数」核验上。</li><li><strong>依赖经验</strong>：从「指标变动」到「业务归因」之间是方法论真空，无标准拆解路径与排查优先级，分析质量取决于执行者个人，不可控、不可复现。</li></ul><p>Agent 能力的引入，让「自然语言 → 取数 → 分析 → 报告」的完整链路第一次具备在搜索运营场景落地的可能，但初次落地并不顺利。Agent 不会取数，和新人不会取数本质是同一个问题：误选语义相近的字段、凭猜测跨表 JOIN、口径不明时自行推导——缺的是资深分析师脑中的领域知识。将这套知识结构化补齐（即下文的本体建设）之后，链路才真正跑通，单次分析从周级压缩到分钟级。</p><p>知识问题解决后，主要矛盾随即转向输出侧——幻觉难控。算错指标、混淆口径、误判日期，甚至查询失败后仍输出看似完整的结论，这类错误不报错、不留痕，只有数字悄悄偏了。知识供给解决「AI 知不知道该怎么做」，幻觉治理解决「结果可不可信」，后者无法靠提示词消除，必须由确定性校验与独立复核兜底。而无论是让 Agent「知道该怎么做」，还是让结果「可信、可校验」，前提是同一件事：把领域知识从个人经验固化为 Agent 可读、可复用的结构化资产——业界已有经过验证的路径，即<strong>本体论（Ontology）</strong>。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>二、什么是本体论</h2><h3 class="cb-heading" id="article-section-3" data-article-heading>2.1 从概念定义到业务建模</h3><p>本体（Ontology）源于哲学，关注「什么存在、存在的事物如何被理解和组织」。1993 年 Tom Gruber 给出知识工程领域的经典定义：<strong>本体是对概念化的显式规范说明</strong>——即把领域中的核心概念、属性、关系与规则明确定义下来，让隐含于经验的知识可描述、可共享、可复用。将这一思想推向企业级数据应用的代表是 Palantir：其早期发展源于军事情报整合场景——不同机构掌握分散信息，却难以关联成可靠线索；单纯汇集数据不够，关键在于理解数据背后的业务含义及其关联。Palantir Foundry 的 Ontology 正是沿此思路，<strong>将底层数据映射为业务对象，以属性描述特征、以关系连接对象、以动作表达业务操作，使数据整合从物理汇集升级为对业务语义与对象关系的统一建模</strong>。</p><p>2023 年 Palantir 推出 Artificial Intelligence Platform（人工智能平台） [1]后，本体进一步成为连接大语言模型与企业业务系统的重要基础：它为 AI 提供明确的业务概念、对象关系与操作边界，使模型不再仅依赖自然语言和数据库结构进行推断，而能在更清晰的业务语境中开展分析与执行任务。</p><h3 class="cb-heading" id="article-section-4" data-article-heading>2.2 AI 数据分析的发展趋势：从 Text-to-SQL 到语义驱动</h3><p>AI 数据分析并不存在一套公认的标准阶段划分。结合 Text-to-SQL 研究进展、语义层产品实践与企业级本体架构诞生的时段，将其归纳为五个阶段，以呈现技术关注点如何从查询生成，逐步扩展到业务语义建模与 Agent 化执行。各阶段在时间上存在交叠，并非严格的线性替代关系。</p><h2 class="cb-heading" id="article-section-5" data-article-heading>三、搜索运营本体的设计与建模</h2><h3 class="cb-heading" id="article-section-6" data-article-heading>3.1 从数据基建到本体建模</h3><p><strong>环节01：数据基建</strong></p><p><strong>解释说明</strong>：围绕搜索链路持续扩充物理表，基于原始召排日志加工扩展搜索侧主体数据。</p><p><strong>建设难点</strong></p><p>① 链路数据缺失、埋点解析复杂，意图理解、召回排序、用户展示曝光等环节的日志分散在不同链路，关键日志和用户行为等业务数据存在缺口。即使拿到原始日志，也需要解析大量埋点字段、还原事件含义，并建立不同环节之间的关联，才能追踪一次搜索从请求到召回、排序的完整过程。</p><p>② 数据粒度与指标口径难对齐，用户行为、召排事件与商户供给分属不同数据体系，跨表关联容易造成重复或统计失真，必须先厘清关联逻辑和口径边界。</p><p>③ 数据量大、建设周期长，多领域数据往往需要运行时拼接和聚合，每新增一个分析场景，都可能需要重新梳理数据来源、解析字段、校准口径并编写查询逻辑，数据源建设耗时长。</p><p><strong>建设结果</strong></p><p><strong>环节02：实体抽象</strong></p><p><strong>解释说明</strong>：对用户搜索过程进行拆解，在搜索域中对需求（物理世界、用户）、供需匹配（用户行为轨迹、搜索事件、召排事件、搜索词、分词）、供给（商户、商品）三个环节的核心要素进行抽象，识别出核心业务实体，定义标准口径。</p><p><strong>建设难点</strong>：</p><p>实体边界难以界定，业务抽象需要在完整性与可维护性之间取得平衡。 抽象过粗，整条搜索链路可能被压缩成「一次搜索行为」，用户需求、搜索词、召排请求与商户供给之间的差异被抹平，无法发挥跨表关联与链路追踪的价值；抽象过细，将每个字段、改写结果乃至界面组件都定义为独立实体，又会导致实体数量膨胀、关系网络复杂，增加维护成本。</p><p>因此，需要沿着真实业务链路逐一判断概念是否值得独立建模，最终形成「物理世界 → 用户 → 用户行为轨迹 → 搜索事件 → 搜索词 → 搜索词分词 → 召排请求 → 商户 → 商品」的核心实体链路。判断标准不只是数据是否独立存在，更要看业务分析需要关联什么、追踪什么。</p><p><strong>建设结果</strong>：</p><p><strong>环节03：关系建模</strong></p><p><strong>解释说明</strong>：实体之间的关系沿用户行为链路自然展开，构成完整的数据血缘图谱。每条关系都注册了明确的关联关系和适用场景，Agent 按图索路即可生成正确的跨表查询，无需猜测关联逻辑。</p><p><strong>建设难点</strong>：</p><p>关系的核心是明确「通过什么关联、在什么粒度下关联、什么场景下适用」，而非简单地把两张表 JOIN 起来。同一业务实体可能分布在多张表中，不同数据源的主键、数据粒度和统计口径也不一致。关联键未去重，可能导致行数膨胀、指标重复计算；关联路径或过滤条件选错，则可能混淆业务口径，例如将不同维度体系混用，或遗漏有效性过滤。因此，需要为每条关系明确关联键、适用场景与必要约束，让 Agent 不仅知道哪些表可以关联，还知道什么情况下该关联、如何关联，以及哪些关联方式会导致结果失真。</p><p><strong>建设结果</strong>：</p><h3 class="cb-heading" id="article-section-7" data-article-heading>3.2 基于运营本体的 Agent 建设</h3><p>① <strong>实体与关系建模</strong>：让数据可寻：沿用户行为链路设计了核心实体与实体关系，每条关系都声明了关联键与适用场景，并挂载物理表索引。Agent 按「摘要速查 → 意图匹配 → 按需加载」三级查找，每次只加载 1–2 个文件，即可沿关系网络生成正确的跨表 SQL——覆盖 90% 以上的高频问题，无需猜测表间关联。</p><p>② <strong>指标与口径注册</strong>：让数据可信：标准指标统一注册，覆盖搜索核心指标、搜索运营配置指标、竞争分析指标等。每个指标声明统一的计算表达式、分子分母各自的来源表与过滤条件、可直接执行的标准 SQL 模板和生效状态；平台、行业、BU、城市等级等维度枚举统一管理。</p><p>③ <strong>分析流程与函数沉淀</strong>：让经验可复用：将分散于个人经验和零散文档中的分析方法沉淀为标准化模板与Workflow，形成两条路径：已有分析报告时，自动解析 SQL、对齐标准字段并补全口径约束；面对新场景时，由 Agent 引导完成分析，再将执行轨迹提炼为可复用模板。进一步将高频分析从 Prompt 驱动的临场发挥固化为代码驱动的工作流，通过标准化参数、固定执行步骤和脚本真实取数，减少 SQL 错误、步骤遗漏与数字幻觉。最终形成「分析实践 → 模板沉淀 → 注册复用 → 反馈迭代」的闭环，将个人经验转化为可复用、可校验、执行稳定的组织级资产。</p><p>④ <strong>任务状态与流程编排</strong>：让长程任务执行可靠：基于评测发现，数据分析的风险集中体现在数字幻觉与日期幻觉：模型可能算错指标、混淆统计口径、误判日期与星期，也可能在查询失败或数据降级后仍然输出看似完整的结论。仅靠 Prompt 中的规则约定，难以保证每次分析都严格执行。因此，Agent侧将质量管控从「要求模型遵守规范」升级为「脚本硬门禁 + 独立验证」，让分析过程有记录、计算有依据、交付有检查。</p><p><strong>一是建立全程落盘与确定性校验机制</strong>：分析过程中每次查询结果/报告均会以文件形式存储进沙箱目录，状态清单文件（manifest.json）实时记录每条查询的执行状态；在此基础上设置五项约束：（1）查询完成后立即登记状态，避免漏报失败；（2）日期窗口由脚本计算并标注星期，避免日期错误与口径漂移；（3）指标通过计算脚本执行，并校验计算口径；（4）报告数字统一引用落盘表格，禁止手动填写；（5）输出报告前统一检查查询失败、降级和维度删减是否如实披露，不通过则拦截交付。</p><p><strong>二是引入独立 Verifier Agent，进行对抗性审查</strong>： 脚本门禁能检查执行状态与计算规范，却难以识别数字正确但结论错误的情况；在同一个 trace（执行轨迹）上下文中让同一个模型自我检查，也容易沿用此前的错误判断。因此引入独立子 Agent，不接收生成侧的推理过程与结论，只读取落盘数据和报告，独立重算并核对数字、日期窗口、分组标准与指标口径。失败时列出具体问题，并直接触发最终门禁，拦截不合格报告，并返回分析 Agent 修改。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>3.3 语义层的消融实验</h3><p>为量化语义层的实际贡献，我们开展了消融实验：设置有语义层与无语义层两组，基于线上真实提问评测集各执行两轮。结果显示，有语义层组的任务完成率从 31.7% 提升至 85%（+53.3pp，约 2.7 倍），pass@2（至少一轮通过）从 40% 提升至 96.7%（+56.7pp），pass^2（两轮均通过）从 23.3% 提升至 73.3%（+50.0pp），幻觉率从 38.3% 降至 8.3%（-30.0pp）。机制上，语义层为文件加载、分析步骤和工具调用提供明确指引，减少了模型临场发挥带来的数值与日期幻觉。这表明语义层不仅约束模型，更能引导其沿正确路径开展分析；而按需加载机制，则是在保障质量与深度的同时控制冗余开销的关键。</p><h2 class="cb-heading" id="article-section-9" data-article-heading>四、运营本体的评测建设</h2><h3 class="cb-heading" id="article-section-10" data-article-heading>4.1 长工作流程 Agent 评测难点</h3><p>数据分析 Agent 属于推理决策型 Agent，其评测与短程对话有本质差异：从评估 query → answer（回答是否正确），扩展为评估 prompt → expect_behavior → trajectory（整条执行轨迹是否符合预期）——不仅看最终报告是否交付，还要审视过程中是否加载了正确的分析模板、SQL 口径是否正确、必跑步骤是否遗漏。从业务视角，评测主要面临三个难点：</p><ul><li><strong>生成类任务无标准答案</strong>：SQL 生成、分析深度、归因充分性、建议可执行性等没有唯一正确答案，难以用规则自动评估，指标对齐困难。</li><li><strong>长程任务错误逐级放大</strong>：从需求理解、数据选择、SQL 生成到归因结论，任一环节出错都会传导至后续；最终报告看似合理，也可能建立在错误数据或口径上——不能只看结果，更要看过程。</li><li><strong>评测集难以兼顾覆盖度与代表性</strong>：任务横跨不同业务场景、指标口径与复杂程度，真实需求还包含大量模糊输入与长尾问题；有限样本很难同时覆盖主流任务、边界条件与失败模式，容易出现「评测集表现良好、真实场景泛化不足」的情况。</li></ul><h3 class="cb-heading" id="article-section-11" data-article-heading>4.2 评测集及评测标准的制定</h3><p>（1）<strong>评测集的制定</strong>：评测集均来源于线上用户真实提问，保留真实提问的原始模糊性，并参考线上问题分布抽取，分为固定流程类与探索类两类，同时按 L1–L3 标注难度：固定流程类对应已固化的工作流场景，验证路由与步骤执行的确定性；探索类覆盖无固定工作流的开放分析，并按难度分为三层——L1 封闭型取数考察口径理解与基础取数能力，L2 半开放分析考察取数编排与综合分析能力，L3 开放型探索考察框架设计与结论深度，是难度天花板。每条 query 标注「难度 + 分析大类 + 分析类型」，使评测结果可按类型与难度聚合定位短板。</p><p>（2）<strong>评测指标体系分层设计</strong>：按护栏、算法、过程、结果四类指标构建，所有指标尽量二元化，便于聚合与机评。护栏指标是发布门禁，必须通过；算法指标衡量原子能力，如路由准确率、工具参数正确率；过程指标检查执行轨迹是否符合预期，如 expect_behavior 关键行为召回率；结果指标评估最终交付质量，如任务完成率、Rubric 评分。数据分析 Agent 的核心结果指标采用五维 Rubric（SQL 与口径正确性、分析方案与执行合理性、归因深度与量化支撑、运营建议与行动闭环、交付规范性），综合评分 0–4 分。</p><h3 class="cb-heading" id="article-section-12" data-article-heading>4.3 评测流程</h3><p><strong>分层评测：评过程，不只评产物</strong>。长程 Agent 的评估对象从「一段回答」扩展到「产物、环境状态和执行轨迹」。按 Skill → Agent → 工作流分层：建设时自底向上逐层准出，排障时自上而下逐层下钻。离线评测集每条 case 用任务描述加「预期行为」断言，冷启动时 AI 生成用例、真实环境回放、人工兜底，30–50 条用例约 3 天可以稳定；能用规则就不用 LLM 评分，开放质量用校准后的 Rubric 机评。</p><p>线上 Session 每天回流，按「规则粗筛 → LLM 精判 → 人工仲裁」三层漏斗判分，仲裁结论沉淀为规则、更新 Rubric 或加入回归集；归因按二级标签把零散 badcase 聚成问题簇，再按「影响面 × 严重度 × 可修复性」排优先级。</p><h2 class="cb-heading" id="article-section-13" data-article-heading>五、总结与展望</h2><p>本文以搜索运营为切入点，但本体的方法论并不局限于单一业务域。实体、关系、指标口径与物理数据表，共同回答了一个核心问题：如何让 Agent 理解一个领域的业务概念。目前，这套框架正向服务零售的其他分析域扩展，包括经营分析（货架、频道页、猜你喜欢等场景）、用户分析（商户会员体系）及商业化等领域。扩展的关键是「增实体、留骨架」：保留本体结构、Skill 分层架构、防幻觉机制与评测框架，通过新增业务实体、指标口径和分析模板复用既有能力。但从单领域走向多领域，挑战也随之升级。如何理解跨域意图、完成领域路由，并建立不同领域间的语义关联，将是下一阶段的重点。</p><h2 class="cb-heading" id="article-section-14" data-article-heading>六、注释</h2><ul><li>[1] Artificial Intelligence Platform（人工智能平台）：Palantir面向企业的分析产品https://www.palantir.com/platforms/aip/</li><li>[2] 传统 BI、OLAP、指标体系、SQL 查询：https://doi.org/10.1145/152610.152611</li><li>[3] Seq2SQL、SQLNet、RAT-SQL、Spider 基准：https://link.springer.com/article/10.1007/s00778-022-00776-8</li><li>[4] GPT-4、SQLCoder、Vanna 等：https://dl.acm.org/doi/10.1145/3737873</li><li>[5] Looker：https://docs.cloud.google.com/looker/docs/what-is-lookml</li><li>[6] Palantir Foundry Ontology：https://www.palantir.com/docs/foundry/ontology/</li><li>[7] Snowflake Semantic Views：https://docs.snowflake.com/en/user-guide/views-semantic/overview</li><li>[8] Databricks Unity Catalog Business Semantics：https://docs.databricks.com/aws/en/genie/genie-ontology</li><li>[9] ThoughtSpot：https://docs.thoughtspot.com/cloud/26.9.0.cl/semantic-layer</li></ul></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span><span class="chip">语义层</span><span class="chip">客户运营</span><span class="vtag">美团</span><span class="vtag">Palantir</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="c738703095e0" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;语义层&quot;,&quot;客户运营&quot;],&quot;vendors&quot;:[&quot;美团&quot;,&quot;Palantir&quot;],&quot;source&quot;:&quot;美团技术团队&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/8f1d134628cf.html"><span class="n">›</span><span class="related-title">数据 Agent 真正缺的不是更强模型，而是上下文层</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/b4ff3df743a4.html"><span class="n">›</span><span class="related-title">爱分析发布2026中国本体平台市场洞察报告</span><span class="related-meta">数据产品</span></a><a class="vendor-row" href="../e/16a722bb9907.html"><span class="n">›</span><span class="related-title">Palantir本体平台助Ondas并购整合提速</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>14 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">一、背景与问题</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">二、什么是本体论</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">2.1 从概念定义到业务建模</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">2.2 AI 数据分析的发展趋势：从 Text-to-SQL 到语义驱动</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">三、搜索运营本体的设计与建模</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">3.1 从数据基建到本体建模</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">3.2 基于运营本体的 Agent 建设</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">3.3 语义层的消融实验</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">四、运营本体的评测建设</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">4.1 长工作流程 Agent 评测难点</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">4.2 评测集及评测标准的制定</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">4.3 评测流程</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">五、总结与展望</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">六、注释</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"美团搜索运营 Agent 引入本体：从取数到归因分钟级","summary":"美团分享在服务零售搜索运营 Agent 中引入本体（Ontology）的实践：通过实体、关系与指标口径建模，让 Agent 理解业务数据，自主完成取数、异动诊断与归因分析，单次分析从周级压缩到分钟级。文章指出数据分散、口径不统一、依赖经验三类问题，并提出用确定性校验与分层评测体系治理幻觉。","reason":"文章把“Agent 不会取数”归因为领域知识缺失而非模型能力，并给出本体建模与分层评测这套可复用的机制路径，同时明确知识供给解决不了幻觉、必须由确定性校验与独立复核兜底这一边界。","topic":"Data Agent","heat":72,"source":"美团技术团队","status":"","date":"2026-12-26","url":"https://datahot.xiahongbin.com/e/c738703095e0.html","qr":"../qr/c738703095e0.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

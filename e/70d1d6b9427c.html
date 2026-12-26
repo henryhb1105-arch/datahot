@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-2jes5mH8l6WzvjaJy9so5F+ztMcudTuZUNQaKxEBJ1U=' 'sha256-BnFSxeyGAG/8tyviBCUfJEfz3BV4XbF1H+YM+8RwAhA=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Zalando用声明式事件流撑起日均十亿事件的三个平面架构 · DataHot</title>
+<meta name="description" content="Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（st">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/70d1d6b9427c.html">
+<meta property="og:title" content="Zalando用声明式事件流撑起日均十亿事件的三个平面架构">
+<meta property="og:description" content="Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（st">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/70d1d6b9427c.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Zalando用声明式事件流撑起日均十亿事件的三个平面架构","description":"Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（st","datePublished":"2026-12-02T07:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html"}</script>
+<link rel="stylesheet" href="../detail.css?v=2118e4581dbc">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=3155ba9d18ee">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="70d1d6b9427c" data-category="platform" data-source="Zalando Engineering">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="70d1d6b9427c" data-fav-record="{&quot;event_id&quot;:&quot;70d1d6b9427c&quot;,&quot;title&quot;:&quot;Zalando用声明式事件流撑起日均十亿事件的三个平面架构&quot;,&quot;summary&quot;:&quot;Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（streams-schema.yaml）串联，并以Source/Flow/Sink/Recovery四个名词统一资源、代码包、文档与遥测。2023年6月Nakadi故障3小时20分钟期间，百余名连接器Pod陷入CrashLoopBackOff，但因进度不存储在Pod内，恢复后事件零丢失、各连接器从中断处续传。&quot;,&quot;source&quot;:&quot;Zalando Engineering&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-02T07:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/70d1d6b9427c.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Zalando Engineering" aria-label="Zalando用声明式事件流撑起日均十亿事件的三个平面架构 · Zalando Engineering原文（新窗口）"><h1>Zalando用声明式事件流撑起日均十亿事件的三个平面架构</h1><span class="meta-source-text">Zalando Engineering<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">英文原文</span>
+    
+    <span title="原文日期">发布于 2026-12-02 07:00</span>
+    
+    <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-26</span>
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief" open>
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（streams-schema.yaml）串联，并以Source/Flow/Sink/Recovery四个名词统一资源、代码包、文档与遥测。2023年6月Nakadi故障3小时20分钟期间，百余名连接器Pod陷入CrashLoopBackOff，但因进度不存储在Pod内，恢复后事件零丢失、各连接器从中断处续传。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把流处理进度从Pod生命周期中剥离，是在Kubernetes上跑流式管道时最容易被忽略却又最节省故障恢复成本的约束：故障3小时20分、百余名Pod崩溃重启后仍零丢事件。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>18 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">An Architecture of Three Planes¶</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Control Plane (The Operator)¶</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Data Plane (The Connector)¶</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">State Plane (The Ground Truth)¶</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">The Log Is the Buffer¶</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">The Buffer Lives on Someone&#x27;s Disk¶</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Poison Pills and Dead Letters¶</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">The Contract-First Engine¶</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">Your Stream, Your Application¶</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">The Roadmap We Didn&#x27;t Write¶</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">One Event, Four Destinations¶</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">Chasing Bottlenecks¶</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">What It Costs at Scale¶</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">The Cost of Fragmented Ownership¶</a></li><li class="toc-level-2"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">Lessons¶</a></li><li class="toc-level-2"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">Powered by Open Source¶</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">Should You Build Your Own?¶</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">Acknowledgements¶</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 英文原文">
+  
+  <div class="fulltext"><p>Mid-afternoon on 5 June 2023, <a href="https://nakadi.io/" target="_blank" rel="noopener noreferrer nofollow">Nakadi</a>, Zalando&#x27;s central event bus, failed. The outage lasted three hours and twenty minutes. At its worst, successful writes dropped by two-thirds, order confirmations backed up, and out-of-stock rates rose. Across the company, more than a hundred Fabric Event Streams (FES) connector pods went into <code>CrashLoopBackOff</code>. Yet when Nakadi recovered, streams resumed without losing an event. Every connector picked up where it left off because progress is never stored in the pod.</p><p>FES is Zalando&#x27;s internal declarative streaming platform, built around the Kubernetes operator pattern. Instead of writing custom publishers with bespoke retry loops and in-memory buffers, builders declare a <code>FabricEventStream</code> resource. The operator turns declarations into running connectors, decoupling applications from streaming infrastructure across change-data capture, event bridging, and multi-destination fan-out.</p><h2 class="cb-heading" id="article-section-1" data-article-heading>An Architecture of Three Planes<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#an-architecture-of-three-planes" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Scaling to a billion events a day requires isolating responsibilities. When we designed FES in the summer of 2018, we split the architecture into three distinct planes, tied together by a single OpenAPI contract (<code><a href="https://github.com/zalando/fes/blob/main/streams-schema.yaml" target="_blank" rel="noopener noreferrer nofollow">streams-schema.yaml</a></code>). Inspired by Akka Streams, the model centres on four nouns: Source, Flow, Sink, and Recovery. These four words establish a shared vocabulary. They define the <code>FabricEventStream</code> resource, the codebase package layout, the documentation, and telemetry spans.</p><p>An architecture of three planes: the control plane operator, the stateless data plane connector, and progress anchored in the state plane</p><h3 class="cb-heading" id="article-section-2" data-article-heading>Control Plane (The Operator)<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#control-plane-the-operator" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>The control plane is a Kotlin Spring Boot Kubernetes operator that never touches data. It reconciles <code>FabricEventStream</code> resources authored by feature teams. When a new stream is declared, the operator validates it against code-generated domain models, calculates desired state, and emits the connector resources: a <code>Deployment</code>, a <code>ConfigMap</code>, a <code>PlatformCredentialsSet</code> (injecting OAuth tokens scoped to the builder&#x27;s application), and, optionally, a <code>HorizontalPodAutoscaler</code>:</p><pre><code class="language-">apiVersion:zalando.org/v1kind:FabricEventStreamspec:applicationId:order-serviceeventStreams:-source:type:PostgresLogicalReplicationjdbcConnection:# connection url, driver plugin, and secret keys omitted for brevityslotName:fes_orderspublicationName:outboxdatabaseAuthentication:type:DatabaseAuthenticationSecretname:order-db.credentialssink:type:NakadieventType:order.order-created</code></pre><p>If the operator restarts, running connectors continue streaming uninterrupted. The operator updates connector pods only when their desired state changes, isolating the data plane from control-plane restarts.</p><h3 class="cb-heading" id="article-section-3" data-article-heading>Data Plane (The Connector)<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#data-plane-the-connector" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>The data plane consists of lightweight, stateless connector pods. Built on Spring Boot and Kotlin, each pod mounts its generated <code>ConfigMap</code>, wires source and sink clients, and streams bytes without intermediate queues. It coordinates no external orchestration and holds nothing in memory that it cannot afford to lose on <code>SIGTERM</code>. If it fails, it crashes, and Kubernetes restarts it.</p><h3 class="cb-heading" id="article-section-4" data-article-heading>State Plane (The Ground Truth)<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#state-plane-the-ground-truth" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>The state plane is the home of progress. The connector advances its position in the source only after the downstream sink confirms receipt, or the recovery strategy dead-letters or deliberately drops the event. A crash can only replay uncommitted events, never silently skip one. Until confirmed, progress remains pinned in the source systems:</p><ul><li><strong>Postgres:</strong> Progress is a Log Sequence Number (LSN) bound to a logical replication slot. The database physically retains the write-ahead log (WAL) on disk until the connector confirms the LSN. Slots survive primary failovers (first managed by <a href="https://github.com/patroni/patroni" target="_blank" rel="noopener noreferrer nofollow">Patroni</a>, as described in <a href="https://engineering.zalando.com/posts/2025/12/contributing-to-debezium.html" target="_blank" rel="noopener noreferrer nofollow">Contributing to Debezium</a>, and now natively synchronised in PostgreSQL 17).</li><li><strong>DynamoDB Streams:</strong> Progress is a shard checkpoint stored in a DynamoDB lease table.</li><li><strong>Nakadi:</strong> Progress is a committed cursor in a server-side subscription.</li></ul><h2 class="cb-heading" id="article-section-5" data-article-heading>The Log Is the Buffer<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#the-log-is-the-buffer" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>If a downstream system fails, the connector stops confirming progress. The connector holds no durable state. It batches in memory, but if a downstream error occurs, it crashes and relies on the source to replay unconfirmed events. Kubernetes is the retry loop, and that has trade-offs. Exponential <code>CrashLoopBackOff</code> caps at five minutes, so pod recovery can trail downstream recovery by that long while database disks buffer the accumulating WAL. When a new pod schedules, it reads its mounted stream definition, fetches the last confirmed offset from the source, and replays in-flight events. Delivery is at-least-once, so downstream consumers must tolerate duplicates during refeeds. None of the recovery state depends on a pod that no longer exists.</p><h3 class="cb-heading" id="article-section-6" data-article-heading>The Buffer Lives on Someone&#x27;s Disk<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#the-buffer-lives-on-someones-disk" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>This design has a bill, and for Postgres it arrives on the database server. A replication slot instructs Postgres to retain the write-ahead log its reader may still need; if the reader stops, the log accumulates until disk fills. We learned this across several production incidents:</p><ul><li><strong>Large transaction bloat:</strong> A team repacked a 300 GB table in a single transaction to remove bloat. Because logical decoding processes in commit order, decoding that single massive transaction held up every transaction behind it, delaying order confirmations for roughly 28,000 customers by two and a half hours.</li><li><strong>Low batch publishing:</strong> A stream configured without batch publishing enabled fell behind a sudden write surge, causing write-ahead logs to fill the disk and force an emergency failover.</li><li><strong>Bulk batch stalls:</strong> A batch job writing over a million rows in one transaction stalled a replication slot, consuming 80% of database disk space.</li></ul><p>The most surprising case was a database whose streamed tables were quiet while background jobs and neighbouring databases on the same cluster kept writing to the shared write-ahead log. With nothing to publish, the replication slot never advanced, and the log silently piled up until the disk ran out. It was our biggest operational hurdle when FES went wide, fixed only after <a href="https://engineering.zalando.com/posts/2023/11/patching-pgjdbc.html" target="_blank" rel="noopener noreferrer nofollow">patching the PostgreSQL JDBC driver</a>.</p><p>A replication slot keeps the write-ahead log from <code>restart_lsn</code> onward. A new connector resumes at <code>confirmed_flush_lsn</code>; anything read since lives only in memoryDynamoDB and Nakadi fail differently. DynamoDB Streams retain records for 24 hours; a connector down longer than that permanently loses intermediate mutations, requiring an out-of-band table scan to rebuild snapshot state. Nakadi retains events for the event type&#x27;s retention window, but a cursor commit failure after publishing redelivers the batch. Neither failure justifies keeping durable state in the pod, but both are the price of externalising it.</p><h3 class="cb-heading" id="article-section-7" data-article-heading>Poison Pills and Dead Letters<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#poison-pills-and-dead-letters" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>When a publish fails, the connector faces a fork: crash-loop retry, or route to recovery. That decision hinges on error classification:</p><ul><li><strong>Retryable errors (transient faults, dropped connections, 503s):</strong> The connector crashes. Kubernetes restarts the pod, which resumes from the last confirmed source offset.</li><li><strong>Non-retryable errors (schema validation failures, payload limits, malformed JSON):</strong> The payload is a poison pill (an event the sink will never accept).</li></ul><p>Because FES guarantees in-order delivery per key, retrying a poison pill causes head-of-line blocking: the pod restarts, re-reads the bad event, and crashes again while valid events queue behind it. On Postgres, that stalls the replication slot until WAL bloat fills the disk. To handle a poison pill without silent data loss, builders choose one of three recovery strategies:</p><ul><li><code><strong>None</strong></code><strong>:</strong> Halt the connector, accepting head-of-line blocking to preserve ordering until investigated.</li><li><code><strong>Ignore</strong></code><strong>:</strong> Drop the poison pill, record the drop in telemetry, and advance the source offset.</li><li><code><strong>DeadLetter</strong></code><strong>:</strong> Unpack the batch and retry each event individually to isolate the poison pill, diverting only the bad payload to a dead-letter sink while publishing the rest. Because recovery sinks implement the standard <code>Sink</code> interface, any sink that accepts arbitrary JSON payloads (such as SQS, S3, DynamoDB, Nakadi, or JDBC) can serve as a dead-letter destination, preserving the raw source event without duplicate client code.</li></ul><p>Classification rests on assumptions, and ours broke in production. Early on, FES treated all HTTP 4xx responses as poison pills, assuming the client payload was malformed. When a newly deployed Nakadi gateway misconfigured an ingress route, it returned HTTP 404 for valid requests for 26 minutes. FES did what it was configured to do, treating valid production events as poison pills and diverting them into dead-letter sinks while advancing source replication slots. The incident exposed an unexpected failure mode in that recovery path. If one event in a thousand is bad and the batch size is a thousand, almost every batch unpacks into individual calls, degrading the stream into permanent sequential processing. With the gateway rejecting every request, batch publishing collapsed entirely and replication lag mounted on the database. Events were later replayed from the dead-letter sink, and FES now treats unexpected 404 responses as transient network errors. Even with that fix, builders must ensure poison pills remain exceptional rather than routine, or the recovery mechanism becomes the bottleneck.</p><h2 class="cb-heading" id="article-section-8" data-article-heading>The Contract-First Engine<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#the-contract-first-engine" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Every stream in FES is built around four polymorphic choices: Source, Flow, Sink, and Recovery. The entire model is driven by a single OpenAPI specification (<code>streams-schema.yaml</code>):</p><pre><code class="language-">StreamSpec:type:objectrequired:[source,sink]properties:source:oneOf:[PostgresLogicalReplication,DynamoDbStreamsSubscription,NakadiStreamsSubscription]discriminator:{ propertyName:type}flow:oneOf:[AwsLambdaConversion,JqConversion,SqlConversion,...]discriminator:{ propertyName:type}sink:oneOf:[Nakadi,S3,Kafka,DynamoDb,Sap,Dynamic,...]discriminator:{ propertyName:type}recovery:oneOf:[None,Ignore,DeadLetter]discriminator:{ propertyName:type}</code></pre><p>This schema enforces architectural symmetry. The operator plucks the stream specification from incoming Kubernetes resources, serialises it, and projects it directly into the <code>ConfigMap</code> as a nested <code>streams.yaml</code> data block consumed by data-plane pods.</p><p>This contract-first approach turned inner-source contributions into a predictable, compiler-guided process. We generate Kotlin domain models from the schema using <a href="https://github.com/fabrikt-io/fabrikt" target="_blank" rel="noopener noreferrer nofollow">Fabrikt</a>, compiling each discriminated <code>oneOf</code> stage into a sealed interface. When an engineer adds a sink definition to the OpenAPI spec, exhaustive <code>when</code> expressions break at compile time across the codebase, guiding the contributor to the exact classes requiring implementation. This compiler safety net allowed FES to grow to eleven sink types without bottlenecking on core maintainers. Because Kubernetes CRD validation uses a restricted subset of OpenAPI that cannot express rich polymorphic inheritance, <code>streams-schema.yaml</code> serves as the typed domain contract, and automated operator tests ensure the CRD&#x27;s structural schema stays in sync.</p><h3 class="cb-heading" id="article-section-9" data-article-heading>Your Stream, Your Application<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#your-stream-your-application" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>The other half of the model is ownership. A builder declares a <code>FabricEventStream</code> in their own Kubernetes namespace, and the operator creates the connector there (<code>Deployment</code>, configuration and credentials), labelled with the builder&#x27;s application name. Its logs, metrics, and traces show up under the builder&#x27;s application as the <code>fes-connector</code> component, and builders maintain their own alerts and playbooks as they would for a provisioned database.</p><p>The builder declares the stream. The operator creates the connector in the builder&#x27;s namespace, under the builder&#x27;s applicationPushing operational ownership to feature teams required standardised observability. OpenTelemetry traces propagate the database commit timestamp from the <code>fes_source</code> span to the final <code>fes_sink</code> span, tracking end-to-end latency across network boundaries without custom instrumentation.</p><p>A single FES batch in Dash0: the <code>fes_source</code> span starts at the database commit, and the <code>fes_sink</code> publish fans out as 15 concurrent HTTP calls to NakadiTo close the loop, builders pair these connector metrics with native source monitoring. For PostgreSQL, database-side checks track replication slot lag, disk growth, and missing write activity on the database cluster. For Nakadi and DynamoDB Streams, standardised consumer lag metrics report unconsumed event backlogs, allowing teams to alert on stalled downstream consumption and feed metrics into <code>HorizontalPodAutoscalers</code> to scale connector replicas automatically under heavy load.</p><h2 class="cb-heading" id="article-section-10" data-article-heading>The Roadmap We Didn&#x27;t Write<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#the-roadmap-we-didnt-write" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>The strongly-typed OpenAPI contract decoupled stage implementation from the core engine, allowing feature teams to expand the platform across all four primitives:</p><ul><li><strong>Sources:</strong> Postgres was our only initial source. Other teams added DynamoDB Streams with shard checkpoints in a lease table, and Nakadi with subscription cursors, turning FES from a database exit into an event-to-event pipeline. Today about a third of all connectors source from outside Postgres, including our largest autoscaled deployment: a Nakadi refeed scaling up to 48 replicas to match the event type&#x27;s partition count.</li><li><strong>Flows:</strong> AWS Lambda introduced arbitrary remote transformation, turning FES into a serverless event chassis. Builders write business logic in Python or Node.js to enrich events or call external APIs, while the connector handles transaction log tailing, batching, error recovery, and publishing. For simpler transformations, embedded JQ and DuckDB SQL allow payload filtering and restructuring in-process.</li><li><strong>Sinks:</strong> Sinks for SAP, DynamoDB, Redis, Hopsworks, and JDBC mapped new transport protocols into declarative configuration.</li><li><strong>Recovery:</strong> Dead-lettering and isolated single-event retries gave failing payloads a safe landing zone without blocking the primary stream.</li></ul><h3 class="cb-heading" id="article-section-11" data-article-heading>One Event, Four Destinations<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#one-event-four-destinations" target="_blank" rel="noopener noreferrer nofollow">¶</a></h3><p>In-connector transformations eliminate remote network hops. An embedded JQ filter or in-memory DuckDB SQL engine filters and restructures payloads inside the connector process. In DuckDB, the incoming event is exposed as a temporary, one-row table named <code>source_event</code>. To route dynamically, each output row pairs a destination <code>sink</code> with its target <code>event</code> payload, using <code>UNION ALL</code> to fan out across multiple endpoints:</p><pre><code class="language-">flow:type:SqlConversionsqlEngine:duckdbsqlStatement:|-- Route 1: archive the raw payload unconditionally to S3SELECT &#x27;raw-payload&#x27; AS sink, event FROM source_eventUNION ALL-- Route 2: conditionally emit an alert to Nakadi for high-value ordersSELECT &#x27;alert&#x27; AS sink, json_object(&#x27;order_id&#x27;, event -&gt;&gt; &#x27;$.data.order_id&#x27;) AS eventFROM source_eventWHERE (event -&gt;&gt; &#x27;$.data.total&#x27;)::numeric &gt; 50000</code></pre><p>A single connector can then fan an event out to multiple systems simultaneously: routing <code>purchases</code> to a <code>purchase-behavior</code> feature group, <code>region</code> to <code>regional-features</code>, <code>raw-payload</code> to S3, and an <code>alert</code> to Nakadi when an order threshold is breached. Four destinations, one <code>FabricEventStream</code> resource, and no intermediate stream-processing service to run.</p><p>One order event, one SQL flow, one dynamic sink, four destinationsThis power comes with a tight coupling tax. A dynamic sink publishes to destinations in parallel without distributed rollbacks; if one destination fails after another succeeds, the retry re-delivers events to the healthy destinations, requiring idempotency across all downstream consumers.</p><h2 class="cb-heading" id="article-section-12" data-article-heading>Chasing Bottlenecks<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#chasing-bottlenecks" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Most streams are quiet. One taught us throughput: a product catalogue producer that moved onto FES in autumn 2022 and pushed it harder than anything before. Reaching peak throughput required systematically eliminating bottlenecks across the entire pipeline:</p><ul><li><strong>Sink validation:</strong> Large JSON batches taxed Nakadi&#x27;s schema validation before events reached Kafka. We added <code>partitionKeyFields</code> to the sink schema so FES can split batches into smaller concurrent requests. At first, we assumed partitioned publishing had to mirror the sink&#x27;s partition layout. But we realised that as long as FES routes matching keys to the same worker, per-key order holds. Any local hash function works, and the partition count can vary between batches. Waiting for every partition to finish before advancing the source offset maintains order across batches.</li><li><strong>Database decoding and IOPS ceilings:</strong> To feed the concurrent sink, we increased Debezium fetch sizes and read-ahead buffers until hitting a hard IOPS and decoding ceiling on the primary database. Feeding that throughput required abandoning the outbox as a human-readable mailbox. At scale, logical decoding of text-heavy JSON is an expensive tax on database CPU and disk. We turned the database into a raw binary pipe by having the producer gzip payloads into a <code>bytea</code> column to slash WAL writes, decoding overhead, and wire transfer size. We built magic-byte inspection into FES to detect and decompress payloads on the fly without manual intervention.</li><li><strong>Worker pool concurrency:</strong> Scaling CPU allocations did nothing without matching thread concurrency. Widening the internal worker pool (configured via the <code>fes.zalando.org/FES_PARALLELISM</code> annotation) alongside dedicated compute pushed single-slot throughput past 9,000 events a second.</li></ul><p>The payoff: a single connector reading from one replication slot, peaking at over 9,000 events a secondWe applied that same approach across every boundary: outbound requests to Nakadi are gzipped, incoming Nakadi streams use zstd, and partition keys hash via zero-allocation XXH64. We replaced <code>String.hashCode()</code> because trivial collision pairs like <code>&quot;Aa&quot;</code> and <code>&quot;BB&quot;</code> skewed partition distribution into lopsided batches, with a few carrying dozens of events while many had just one.</p><h2 class="cb-heading" id="article-section-13" data-article-heading>What It Costs at Scale<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#what-it-costs-at-scale" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Today, about 1,100 FES connector pods run across roughly 80 Kubernetes clusters, about 600 of those pods in production. In production, FES moves over a billion events every day. Fleet throughput reaches nearly 40,000 events a second on ordinary days, climbing to hundreds of thousands of events a second during peak events like Black Friday.</p><p>By default, each connector runs as a single pod requesting just a quarter of a CPU and 1 GiB of memory, sized for peak throughput at standard event sizes. Kubernetes schedules on requests, so requests are the bill, and memory is the larger part of it. Embedded engines complicate container sizing because DuckDB allocates native memory outside the JVM heap, completely bypassing initial container sizing. Connector pods were silently <code>OOMKilled</code> without JVM heap visibility until we taught the operator to detect stream engine configurations algorithmically, automatically reserving an off-heap budget before calculating container limits. For unpredictable workloads, we added an explicit <code>fes.zalando.org/FES_OFFHEAP_MEMORY</code> annotation as a production escape hatch.</p><p>Builders tune requests up or down with advanced tuning annotations on their FES resource. The catalogue producer above ran with five CPUs; a low-throughput stream can go below the default to save cost. The control plane itself runs as a single operator pod per cluster, configured to request a quarter of a CPU and 512 MiB of memory to reconcile all streams in that cluster.</p><p>Because progress lives in the source, the data plane is disposable. We exploit this by making spot instances and ARM-based Graviton nodes the fleet default without risking data loss. Streams that share a source within one FES resource share a single connector pod. For Postgres, this lets builders share a replication slot across streams, so the primary does not pay the CPU and I/O of several <code>walsender</code> processes decoding the same log, and our database-as-a-service team is spared slot sprawl. Not every source scales the same way: a Postgres stream is an ordered log read by one pod, while DynamoDB and Nakadi sources are partitioned, so their connectors autoscale.</p><p>The biggest saving is the custom publishing code that roughly 200 feature teams never had to write. The cost it replaces never appears in one place, because each team writing a custom publisher pays it alone. A custom publisher does not cost its first week of development; it costs every week of maintenance after.</p><h2 class="cb-heading" id="article-section-14" data-article-heading>The Cost of Fragmented Ownership<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#the-cost-of-fragmented-ownership" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Shared platforms rarely die from bad code; they die from ambiguous governance. One afternoon, a release replaced our old tracing integration with OpenTelemetry, and all twenty-four connector pods serving <a href="https://www.zalando-lounge.de/" target="_blank" rel="noopener noreferrer nofollow">Zalando Lounge</a>&#x27;s realtime ranking features failed at startup with a <code>NoClassDefFoundError</code>. Lounge streams customer activity (views, cart additions, orders) from Nakadi into a Hopsworks feature store. Our old tracing integration had brought in a transitive Guava dependency that the Hopsworks client declared as <code>provided</code>: a valid assumption inside Spark runtimes, but not in our lightweight Spring Boot connectors. Removing the tracing library broke client initialisation at pod startup.</p><p>We did not know Lounge was using the Hopsworks sink. The team that originally built it had never fully migrated onto it; when their test environment broke, its acceptance scenario was marked <code>@ignored</code>. Before any release reached production, our CI pipeline deployed a test operator into a Kubernetes playground cluster, applying stream resources across dozens of live permutations and polling sinks for delivered events. But with the Hopsworks scenario disabled, the safety net had a seam. Unit tests passed because they mocked the library call, leaving the missing Guava dependency undetected.</p><p>We rolled back that evening and followed with a fix that declares Guava explicitly. This time the outage was ours, affecting realtime feature freshness across roughly 30 million ranking requests. But events waited in Nakadi: when the rollback deployed, connectors resumed from their last committed positions and populated the missing features. No events were lost, and nothing had to be repaired.</p><p>For most of its life, FES had a harder problem than any bug: who to call. Because it originated inside a feature team (Team Fabric) rather than central infrastructure, other teams liked the tool but hesitated to trust their production data to software no platform team operated. Handing FES to infrastructure teams, first the database team (Team ACID) and then the central event bus team (Team Aruha), solved this on paper. In practice, owners were on call for code they had not written and did not know.</p><p>What worked was abandoning the search for a single owner, splitting responsibility three ways:</p><ul><li><strong>The community owns the code:</strong> Anyone needing a new source, flow, or sink opens an inner-source pull request, reviewed and merged by Aruha and designated community maintainers. The build pipeline runs automated acceptance tests against a live Kubernetes playground cluster, validating stream permutations before publishing container images to the Docker registry.</li><li><strong>Aruha owns the fleet rollout:</strong> They promote releases through Kubernetes Cluster Lifecycle Management across staged cluster rings (<code>dev</code>, <code>alpha</code>, <code>beta</code>, and <code>stable</code>), monitoring fleet-wide Grafana dashboards. The Guava failure slipped through <code>alpha</code> and <code>beta</code> because no cluster in those test rings ran the Hopsworks sink with live feature-store traffic.</li><li><strong>The builder owns the runtime:</strong> The connector lands in the builder&#x27;s namespace, under their application and alerts.</li></ul><p>How an unowned dependency broke across the ownership seamThat incident happened at the seam. The release was correct for the code we were testing, and rollout moved through channels as designed. But the builders depending on the Hopsworks sink could not see that its acceptance tests were off, and we could not see that they depended on it. The seam is the price of splitting ownership three ways, and worth paying. But each owner must know a little about the others: who depends on which sink, and whether the tests that protect them are running. Our central ML Platform team has since taken ownership of the Hopsworks sink and is reworking it to publish directly to Hopsworks&#x27; Kafka endpoint with a plain producer.</p><h2 class="cb-heading" id="article-section-15" data-article-heading>Lessons<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#lessons" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p><strong>Keep progress outside the process, and know what that costs.</strong> A connector holding only disposable state can be killed or rolled back without a plan, keeping FES cheap. But progress must live somewhere, in a slot holding WAL, a lease table or a redelivering subscription, so pick the buffer deliberately and monitor it.</p><p><strong>Model the domain before the first feature.</strong> Four typed choices from that first summer carried FES across eight years to dozens of combinations without breaking changes. Generate code from that model so nobody copies it by hand; the domain model is what you cannot easily change later.</p><p><strong>Build for user extension, and pass through what you cannot type.</strong> Most of today&#x27;s sources, flows, and sinks came from other teams&#x27; pull requests, including the SAP sink, now third in use after Nakadi and SQS. When the enterprise integration team hit memory pressure on the SAP driver, they tuned the underlying JCo driver directly through <code>fes.zalando.org/jco.*</code> annotations on their <code>FabricEventStream</code> resource without changing a line of FES code. Debezium and Kafka work the same way. Standardise the common path with schemas, but provide unvalidated passthrough annotations so builders can configure driver internals you never anticipated.</p><p><strong>Ownership on paper is not ownership.</strong> A centralised infrastructure team cannot operate code it did not write. If you adopt inner-source, make the operational boundaries explicit: outages will always land at the seams between the people who build a feature and the people who roll it out.</p><h2 class="cb-heading" id="article-section-16" data-article-heading>Powered by Open Source<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#powered-by-open-source" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Operating at a billion events a day means inevitably hitting hard limits in underlying open-source dependencies. When we hit those boundaries in production, we push fixes back upstream. Our core platform brings together:</p><ul><li><strong>Debezium:</strong> Powering our PostgreSQL CDC engine. We run it with ephemeral in-memory offsets, and have contributed upstream since 2020 to let a connector trust the replication slot as the source of truth. Our open <a href="https://github.com/debezium/debezium/pull/8339" target="_blank" rel="noopener noreferrer nofollow">PR #8339</a> adds a configurable drain timeout during fast shutdown, preventing Postgres 17 <code>pg_upgrade</code> failures when unconfirmed slots block logical replication upgrades.</li><li><strong>Java Operator SDK (JOSDK):</strong> The reconciliation foundation of our control-plane operator. We contributed server-side apply matcher fixes for Kubernetes&#x27; canonical quantity formatting: <a href="https://github.com/operator-framework/java-operator-sdk/pull/3682" target="_blank" rel="noopener noreferrer nofollow">PR #3682</a> for autoscaler targets (<code>1000</code> versus <code>1k</code>) and <a href="https://github.com/operator-framework/java-operator-sdk/pull/3683" target="_blank" rel="noopener noreferrer nofollow">PR #3683</a> for <code>StatefulSet</code> volume claim templates.</li><li><strong>Fabrikt:</strong> The open-source OpenAPI-to-Kotlin code generator, which I started and maintain in the open. It compiles our single schema into sealed interfaces and Jackson models for both the operator and connector codebases.</li><li><strong>Spring Boot &amp; Kotlin:</strong> The common runtime powering both our control-plane reconciler and data-plane pods.</li></ul><p>Both halves of the platform&#x27;s contract are open source under the MIT licence in <a href="https://github.com/zalando/fes" target="_blank" rel="noopener noreferrer nofollow">zalando/fes</a>: the <a href="https://github.com/zalando/fes/blob/main/fabric-event-stream-crd.yaml" target="_blank" rel="noopener noreferrer nofollow"><strong>Kubernetes CRD</strong></a> defining the custom resource, and the <a href="https://github.com/zalando/fes/blob/main/streams-schema.yaml" target="_blank" rel="noopener noreferrer nofollow"><strong>OpenAPI schema</strong></a> driving both the control plane and data plane. Because the contract is strongly typed, you can paste the schema into <a href="https://try.fabrikt.io" target="_blank" rel="noopener noreferrer nofollow">try.fabrikt.io</a> to see Kotlin domain models generate in real time, or drop the CRD into your favourite agentic harness to bootstrap a new reconciler. But before you prompt an agent to build your own, consider the economics.</p><h2 class="cb-heading" id="article-section-17" data-article-heading>Should You Build Your Own?<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#should-you-build-your-own" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>Probably not, unless you have the scale to make a central platform pay off.</p><p>FES sits in a narrow niche: moving and transforming events cheaply without holding durable state in the pod. If you need stateful joins, tumbling windows, or complex aggregations, use Flink or Spark; FES feeds those systems rather than replacing them. And for small-scale database-to-bus streaming, Debezium Server and Kafka Connect are mature, battle-tested solutions.</p><p>Building a custom platform only pays off when amortised across hundreds of applications. That scale unlocks two architectural advantages:</p><ol><li><strong>Deep performance optimisations become economically viable.</strong> Tuning partitioned parallel publishing, read-ahead buffer sizing, and outbox payload compression requires weeks of profiling and database-level debugging. You cannot justify that engineering investment for a single service; you can easily justify it when a single optimisation halves database IOPS and network transfer across hundreds of critical production workloads.</li><li><strong>Fleet-wide security and maintenance become automated.</strong> When a critical CVE emerges in a base container image or shared runtime dependency, our deployment pipelines rebuild and roll out patched connector containers across all ~1,100 pods in our fleet. Feature teams do not write pull requests, update build dependencies, or coordinate deployments; their streams are patched in the background. For compliance-critical units like Zalando Payments, who operate under stringent financial regulations requiring rapid vulnerability remediation, this centralised rollout model turns multi-week vulnerability migrations into routine fleet rollouts.</li></ol><p>FES succeeded here because it exploited structural advantages unique to our environment: ubiquitous Kubernetes across a fleet of over 100 clusters, a declarative Postgres operator, and a central event bus shared company-wide.</p><h2 class="cb-heading" id="article-section-18" data-article-heading>Acknowledgements<a href="https://engineering.zalando.com/posts/2026/12/fabric-event-streams.html#acknowledgements" target="_blank" rel="noopener noreferrer nofollow">¶</a></h2><p>FES was never one person&#x27;s project. Thank you to Brian Mooney and Francis Moloney, who built the original foundation with me, to Ruben Lagar Ferreiro, who gave it its second and third sources, and to Paul Ebermann, who stepped up as maintainer extraordinaire as the platform expanded. Thank you to the engineers from Teams ACID and Aruha for stewarding the platform across our clusters, and to the open-source communities whose software made it possible.</p><p>Internal platforms do not survive on technical merit alone. They survive because tenured principals like Bartosz Ocytko and Jan Mußler spend political capital to sponsor them. Most importantly, they survive because feature engineers choose to take a chance on fledgling, unproven shared infrastructure instead of building in isolation. To the engineers who opened pull requests against a central repository, trading greenfield ambition for a shared foundation: this platform is yours.</p><p><em>We&#x27;re hiring! Do you like working in an ever evolving organization such as Zalando? Consider joining our teams as a </em><a href="https://jobs.zalando.com/en/jobs?category=Software+Engineering+-+Backend&amp;category=Software+Engineering+-+Data&amp;category=Software+Engineering+-+Frontend&amp;category=Software+Engineering+-+Full+Stack&amp;category=Software+Engineering+-+Leadership&amp;category=Software+Engineering+-+Machine+Learning&amp;category=Software+Engineering+-+Mobile&amp;category=Software+Engineering+-+Principal+Engineering&amp;utm_source=eng_blog&amp;utm_content=fabric-event-streams" target="_blank" rel="noopener noreferrer nofollow"><em>Software Engineer</em></a><em>!</em></p></div>
+  <div class="content-footer"><div class="disclaimer">当前直接显示英文原文，未进行 AI 摘写或重组</div></div>
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E5%AE%9E%E6%97%B6%E5%88%86%E6%9E%90">关注实时分析</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">实时分析</span><span class="vtag">Zalando</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="70d1d6b9427c" data-feedback-context="{&quot;topics&quot;:[&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;Zalando&quot;],&quot;source&quot;:&quot;Zalando Engineering&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>18 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">An Architecture of Three Planes¶</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Control Plane (The Operator)¶</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Data Plane (The Connector)¶</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">State Plane (The Ground Truth)¶</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">The Log Is the Buffer¶</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">The Buffer Lives on Someone&#x27;s Disk¶</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Poison Pills and Dead Letters¶</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">The Contract-First Engine¶</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">Your Stream, Your Application¶</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">The Roadmap We Didn&#x27;t Write¶</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">One Event, Four Destinations¶</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">Chasing Bottlenecks¶</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">What It Costs at Scale¶</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">The Cost of Fragmented Ownership¶</a></li><li class="toc-level-2"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">Lessons¶</a></li><li class="toc-level-2"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">Powered by Open Source¶</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">Should You Build Your Own?¶</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">Acknowledgements¶</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"Zalando用声明式事件流撑起日均十亿事件的三个平面架构","summary":"Zalando介绍其内部声明式事件流平台FES：基于Kubernetes Operator，开发者只需声明FabricEventStream资源，Operator即生成Deployment、ConfigMap、凭证与HPA。架构分为控制面、无状态数据面与状态面三个平面，由单一OpenAPI契约（streams-schema.yaml）串联，并以Source/Flow/Sink/Recovery四个名词统一资源、代码包、文档与遥测。2023年6月Nakadi故障3小时20分钟期间，百余名连接器Pod陷入CrashLoopBackOff，但因进度不存储在Pod内，恢复后事件零丢失、各连接器从中断处续传。","reason":"把流处理进度从Pod生命周期中剥离，是在Kubernetes上跑流式管道时最容易被忽略却又最节省故障恢复成本的约束：故障3小时20分、百余名Pod崩溃重启后仍零丢事件。","topic":"实时分析","heat":36,"source":"Zalando Engineering","status":"","date":"2026-12-02","url":"https://datahot.xiahongbin.com/e/70d1d6b9427c.html","qr":"../qr/70d1d6b9427c.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

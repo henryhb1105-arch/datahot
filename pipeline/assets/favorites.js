@@ -20,7 +20,7 @@
     product: "数据产品",
     insight: "AI 分析"
   };
-  var BOOKMARK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"></path></svg>';
+  var HEART_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"></path></svg>';
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (char) {
@@ -345,7 +345,7 @@
       '<h3>' + escapeHtml(title) + '</h3><p class="favorite-card-summary">' + escapeHtml(summary) + '</p>' +
       '<div class="favorite-card-meta"><span>' + meta + '</span></div></a>' +
       '<button class="favbtn on" type="button" data-fav="' + escapeHtml(record.event_id) + '" data-fav-record="' +
-      recordAttribute(record) + '" title="取消收藏" aria-label="取消收藏" aria-pressed="true">' + BOOKMARK_ICON + '</button>' + renderProjectEditor(record, library) + '</article>';
+      recordAttribute(record) + '" title="取消收藏" aria-label="取消收藏" aria-pressed="true">' + HEART_ICON + '</button>' + renderProjectEditor(record, library) + '</article>';
   }
 
   function renderGroups(records, now, library) {
@@ -360,7 +360,7 @@
     var copy = filtered ? "换个关键词或主题再试试。" : "遇到想稍后阅读的内容，点一下书签即可保存在这里。";
     var action = filtered ? "" : '<a class="favorites-empty-cta" href="index.html">浏览最新资讯</a>';
     return '<div class="favorites-empty"><div class="favorites-empty-inner"><div class="favorites-empty-icon">' +
-      BOOKMARK_ICON + '</div><h2>' + title + '</h2><p>' + copy + '</p>' + action + '</div></div>';
+      HEART_ICON + '</div><h2>' + title + '</h2><p>' + copy + '</p>' + action + '</div></div>';
   }
 
   function renderFilters(topics, selected) {

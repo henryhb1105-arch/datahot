@@ -257,6 +257,40 @@ module.exports = async function (context, base, out, width) {
   await page.locator('#audioNext').click();
   await playingAt(nextPosition);
   await page.locator('#audioToggle').click();
+  // The top Return control must restore the actual list entry as well as
+  // the paused player. Loading a second page and filtering are distinct cases.
+  async function returnFromTitle(index) {
+    const ids = await shown(), url = page.url();
+    const link = page.locator('.audio-row h2 a').nth(index);
+    await link.evaluate(el => el.scrollIntoView({block:'center'}));
+    const y = await page.evaluate(() => scrollY);
+    media.length = 0;
+    await link.click();
+    await page.waitForURL(/\/e\/[^/]+\.html$/, {waitUntil:'load'});
+    await page.locator('[data-smart-back]').click();
+    await page.waitForURL(url, {waitUntil:'load'});
+    await page.waitForFunction(id => document.activeElement.closest('.audio-row')?.dataset.audioId === id, ids[index]);
+    assert.deepEqual(await shown(), ids);
+    assert(Math.abs(await page.evaluate(() => scrollY) - y) < 5);
+    assert(await page.locator('#audioElement').evaluate(el => el.paused));
+    assert.equal(media.length, 0, 'Return does not fetch or autoplay an MP3');
+    assert.equal(await page.evaluate(() => history.state?.datahotAudio), undefined);
+  }
+  if (await page.locator('#audioMore').isVisible()) {
+    await page.locator('#audioMore').click();
+    await returnFromTitle(20);
+  }
+  const sample = featured[0], query = sample.title.slice(0, 4);
+  const mode = sample.mode === 'summary' ? 'summary' : 'source';
+  await page.locator('[data-audio-category="' + sample.category + '"]').click();
+  if (compact && !await page.locator('#audioSearch').isVisible()) await page.locator('#audioSearchToggle').click();
+  await page.locator('#audioSearch').fill(query);
+  await page.locator('#audioMode').selectOption(mode);
+  await returnFromTitle(0);
+  assert.equal(await page.locator('#audioSearch').inputValue(), query);
+  assert.equal(await page.locator('#audioMode').inputValue(), mode);
+  assert.equal(await page.locator('[data-audio-category="' + sample.category + '"]').getAttribute('aria-pressed'), 'true');
+
   for (const suffix of ['index.html','?q=Snowflake','#timeline']) {
     await page.goto(base+suffix, {waitUntil:'networkidle'});
     assert(!page.url().includes('audio.html'), 'Existing explicit reading route remains readable');

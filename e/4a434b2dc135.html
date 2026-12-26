@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-Muhk2g4H1QycmHWpRiTy082MXb0SSdLM/8K13tb327w=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-q1B1jrZ7Zzg5Zvp91KSUuxO/8qq9knyDaMUxT7O+uck='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>快手电商导购Agent的Harness Loop自进化实践 · DataHot</title>
+<meta name="description" content="快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/4a434b2dc135.html">
+<meta property="og:title" content="快手电商导购Agent的Harness Loop自进化实践">
+<meta property="og:description" content="快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/4a434b2dc135.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/4a434b2dc135/bdef8c70187e1d3cd7b10b68.webp">
+<meta property="og:image:alt" content="快手电商导购Agent的Harness Loop自进化实践">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/4a434b2dc135/bdef8c70187e1d3cd7b10b68.webp">
+<meta name="twitter:image:alt" content="快手电商导购Agent的Harness Loop自进化实践">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"快手电商导购Agent的Harness Loop自进化实践","description":"快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验","datePublished":"2026-12-26T18:01:14+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.infoq.cn/article/3jbql9ZjS9V4GVDAfQUk?utm_source=rss\u0026utm_medium=article","image":"https://datahot.xiahongbin.com/media/4a434b2dc135/bdef8c70187e1d3cd7b10b68.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=2118e4581dbc">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=3155ba9d18ee">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="4a434b2dc135" data-category="agent" data-source="InfoQ 中文">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="4a434b2dc135" data-fav-record="{&quot;event_id&quot;:&quot;4a434b2dc135&quot;,&quot;title&quot;:&quot;快手电商导购Agent的Harness Loop自进化实践&quot;,&quot;summary&quot;:&quot;快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验证与上线的Harness Loop闭环。目前Bad Case归因与沙箱修改已落地，自动修复仍受限于语义一致性与业务逻辑校验。&quot;,&quot;source&quot;:&quot;InfoQ 中文&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-26T18:01:14+08:00&quot;,&quot;original_url&quot;:&quot;https://www.infoq.cn/article/3jbql9ZjS9V4GVDAfQUk?utm_source=rss&amp;utm_medium=article&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/4a434b2dc135.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    
+  </div>
+  <div class="article-layout">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.infoq.cn/article/3jbql9ZjS9V4GVDAfQUk?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ 中文" aria-label="快手电商导购Agent的Harness Loop自进化实践 · InfoQ 中文原文（新窗口）"><h1>快手电商导购Agent的Harness Loop自进化实践</h1><span class="meta-source-text">InfoQ 中文<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="原文日期">发布于 2026-12-26 18:01</span>
+    
+    <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-27</span>
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验证与上线的Harness Loop闭环。目前Bad Case归因与沙箱修改已落地，自动修复仍受限于语义一致性与业务逻辑校验。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>以30多轮对话、五个业务域协同的真实约束，说明复杂To C Agent的上下文保护与关系化Memory设计，并坦承自动修复卡在语义一致性与业务逻辑校验上，边界比多数Agent营销文清晰。</p></div>
+</details>
+  
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><ul><li>QCon全球软件开发大会</li></ul><ul><li>Kitty</li></ul><ul><li>2026-12-26北京</li><li>本文字数：9094 字 阅读完需：约 30 分钟</li></ul><p>AI摘要</p><p>快手电商导购 Agent 面临多域协同、长程对话与上下文漂移等复杂业务约束，团队构建了覆盖发现、归因、沙箱验证与上线的 Harness Loop 自进化闭环。</p><p>关键观点：① 采用子 Agent 分治 + 任务上下文保护层应对多域协同；② 构建关系化用户 Memory 提升长对话中记忆复用能力；③ Bad Case 归因与沙箱修改已落地，但自动修复仍受限于语义一致性与业务逻辑校验。</p><p>适合电商搜索推荐工程师、Agent 架构师、大模型应用平台负责人阅读。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.infoq.cn/resource/image/f0/0c/f0b47280cfe735ayy898ca1590d4a90c.jpg?x-oss-process=image/resize,w_726" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/bca5d8d534bd384cc2a3-480.webp" alt="" loading="lazy" decoding="async" width="726" height="1089" srcset="../derived-media/bca5d8d534bd384cc2a3-480.webp 480w, ../derived-media/bca5d8d534bd384cc2a3-726.webp 726w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>作者 | 包磊，快手资深技术专家</p><p>编辑 | 宇琪</p><p>审核 | Kitty</p><p>策划 | QCon 全球软件开发大会</p><p>在电商导购里，用户一句“帮我找条后腰松一点的九分裤，面料要软，预算 100 元，尽快发货”，背后要同时调动导购、营销、交易、履约、售后五个业务域；而用户通过导购 Agent 完成一次购物，平均需要经历 30 多轮对话。对话越长，上下文越容易漂移，用户记忆越难复用，Bad Case 也越难归因。</p><p>本文整理自快手资深技术专家<strong>包磊</strong>在 <strong>QCon 2026 上海站</strong>的分享《复杂业务 Agent 的持续进化：快手电商导购的 Harness Loop 实践》。他分享了团队围绕 To C 导购 Agent 搭建 Harness Loop 的实践：从单 Agent 加多域 Skill，到子 Agent 分治、任务上下文保护层、关系化用户 Memory，再到 Bad Case 发现、归因、沙箱修改与上线验证，完整复盘了复杂业务场景下 Agent 持续进化的实践过程，以及当前自动修复面临的挑战。</p><p><em><strong>以下是演讲实录（经 InfoQ 进行不改变原意的编辑整理）。</strong></em></p><h2 class="cb-heading">电商导购的业务特点</h2><p>目前行业里关于 Harness 和 Agentic 的讨论非常多，也涌现出了各种各样的实践方法。我的分享可能更想回到我们自己的业务特点，看看在这些约束之下，Harness 到底该怎么设计，自进化链路又做到了哪一步。</p><p>现在做对话式导购 Agent 的产品不少，淘宝、抖音电商、京东都有类似形态。它和传统搜索最大的差别在于，用户的购物目标往往不是一个单点请求，而是会跨越多个业务域。比如线上真实用户的 query：帮我找一条九分裤，面料柔软，预算 100 元，还要尽快发货。导购域要找商品和 SKU 规格，营销域要算优惠和价格，交易域要确认购买状态，履约域要查发货和物流，售后域要处理退换和权益。一次简单的购物 query，背后需要多个电商业务域协同处理。</p><p>用户进入导购 Agent，也不只是做售前的商品推荐和咨询。他会在售中问营销活动，在售后追问客服问题，整个链路覆盖售前、售中、售后。所以做这样一个 Agent，本质上是要协同整个电商域，把一套复杂的业务架构落地。</p><p>从线上数据看，面向 Agent 的购物成交是不断聊出来的。用户通过对话 Agent 完成一次购物，平均对话轮次要到 30 轮以上。原因不复杂：用户一开始提的需求往往很泛，比如帮我推荐一件什么样的衣服，在对话过程中才不断纠正和补充。于是整个上下文里有三类东西在持续变化。第一是条件，预算、面料、款式会不断切换。第二是对话对象，一开始聊 A 商品，推荐出更合适的 B 商品之后，对话又切换到 B。第三是任务进度，聊着聊着用户可能已经下单了，如果上下文没有抓住这个信息，Agent 还在继续介绍商品，体验就会很差。我们早期很多 Bad Case 就是聊到 20 轮以后跑偏了，回答开始牛头不对马嘴。</p><p>第三个特点是对 Memory 的强依赖。要做好个性化推荐，Agent 需要充分理解用户的历史购物行为和消费偏好。线上有大量用户进来只有一句很简单的话，帮我推荐一个手机，或者帮我推荐一个行李箱。如果只靠购物助手自己的历史对话来构建 Memory，信息远远不够。电商的优势在于，用户有大量历史触点可以挖掘：过去的交易、浏览过的商品、在直播间看过和种草的内容，都能提供购物线索。但这些原始线索只是原材料，怎么加工成 Agent 能消费的 Memory，是另一层问题。再往下，不同任务需要的 Memory 类型也不一样，搜品、商品对比、履约售后，各自要检索的历史信息并不相同。所以怎么针对任务做差异化的 Memory 检索，也是这个场景必须回答的问题。</p><p>这些业务特点，直接决定了我们对 Harness 的建设要求：要能跨业务域协同，同时保持解耦；要让 Context 跟上快速变化的需求、对象和任务状态；要有能力生产和检索多元的用户 Memory；最后，这些环节还要能被评测、被修复，否则持续进化无从谈起。</p><h2 class="cb-heading">面向业务的 Harness 设计</h2><p>早期我们的 Agent 架构以 Workflow 为主，先通过意图识别和槽位抽取理解用户需求，再按照预定义的工作流执行，不同业务通过子流程的形式集成进来。今年年初，随着模型推理和自主规划能力的提升，我们逐步升级为一套以模型驱动为主的 Agent Loop 架构。</p><p>各个业务域怎么接进来？一开始我们选的是每个域来开发 Skill 或者 Tool。每个业务域本来就有很多现成的服务接口，我们做了一个工具，把这些接口一键转换成对应的 Skill 或 Tool，再集成到主 Agent 的执行循环里。请求和上下文由 Runtime 组装 Session、Prompt、Memory，主 Agent 负责模型推理、Tool Call、工具执行和结果回填，ToolResult 驱动下一轮，没有后续工具调用时再输出业务响应。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/a3/a35a26ffc012e7f5a8a83bd829f2c20a.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/083cbef1555252d4114d-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="601" srcset="../derived-media/083cbef1555252d4114d-480.webp 480w, ../derived-media/083cbef1555252d4114d-960.webp 960w, ../derived-media/083cbef1555252d4114d-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>这套架构能跑，但很快暴露出问题。</p><p>第一是上下文持续膨胀。每个域的知识、策略、接口和关键信息都要汇入主 Agent 的主循环，Skill 一多，Context 膨胀得非常厉害，模型能力和 Agent 能力都会明显下降。</p><p>第二是能力边界不清晰。这么多 Skill 之间会不会冲突？一个 Bad Case 到底是主 Agent 的推理能力不够，还是某个 Skill 写得不够好？如果问题出在售后域，是售后 Skill 的问题，还是主 Agent 推理和决策的问题？</p><p>第三是规则变更相互牵连。这么多 Skill 一起变更，内容容易重叠，策略可能冲突，一个改动往往会牵动更多回归场景。</p><p>我们的做法是把策略高频变动、知识域非常复杂的业务域，拆成独立的业务域 Agent。</p><p>售后就是一个典型。售后有自己非常复杂的知识域，策略也会随公司政策频繁变化，营销同样如此。我们先把售后和营销两个域拆成独立的 SubAgent，由它们承接各自领域的策略、知识、工具和任务闭环，再接入主 Agent。我们没有走 A2A 协议，而是用 SubAgent as Tool 的形式，把子 Agent 当成主 Agent 可以调用的一个工具。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/b1/b1f2d283176399cb3416b46f8798b9a2.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/42f5da0b605f59b22870-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="605" srcset="../derived-media/42f5da0b605f59b22870-480.webp 480w, ../derived-media/42f5da0b605f59b22870-960.webp 960w, ../derived-media/42f5da0b605f59b22870-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>拆开之后，主 Agent 负责需求理解、任务推进和跨域整合，轻量 Skill 继续留在主 Agent；复杂业务域由独立 Agent 承接，如果子 Agent 能完整解决本轮请求，就直接返回用户，不必再回到主 Agent 绕一圈。</p><p>但分治不是拆完就结束了，协作和交付必须有约束。</p><p>第一是独立评测。每个 SubAgent 都需要有独立的评测集和交付标准，能够单独衡量其在对应业务域内的任务完成效果。</p><p>第二是结构化的上下文契约。我们最早做 SubAgent 的时候，上下文传递基本靠模型自行发挥。后来发现，子 Agent 需要的一些必要信息会被遗漏。所以我们现在会把 SubAgent 必须拿到的信息做显式、结构化的定义，按契约传递，而不是指望模型自己猜。</p><p>第三是 Skill 治理。即使把复杂域拆出去，整个电商场景里的 Skill 依然很多，所以面向 Skill 还要再做一层治理。所有 Skill 上线之前，都要走一套标准化的 CI/CD 流程，做一致性校验、回归和发布，也要做冲突检测。</p><p>这套架构解决的是“谁来负责”的问题。主 Agent 不再把所有领域知识都塞进一个循环，复杂域有自己的闭环和交付标准。但 Context 和 Memory 的问题还在，接下来要单独处理。</p><p>购物对话里，上下文切换特别快。再加上 Agent 每一轮执行过程中会产生大量的工具调用和中间结果，Context 很容易膨胀。即使现在模型的上下文窗口越来越大，出于推理成本、响应时延和模型效果的考虑，压缩依然是不可避免的。</p><p>常规的压缩手段我们基本都做了一遍，包括针对 Tool Call Result 做规则裁剪，利用模型对历史会话生成增量摘要，通过滑动窗口保留最近几轮完整交互，以及将原始上下文外置存储，支持模型通过 Search 重新溯源。考虑到 To C 场景对时延比较敏感，我们也会在每轮对话结束后，根据 Token 消耗情况提前触发异步压缩，尽量减少压缩对用户体验的影响。</p><p>但这里还有一个更棘手的问题。在压缩过程中，如何保证关键业务信息不丢失？</p><p>针对模型摘要，我们反复优化过 Prompt，也联合算法团队对摘要模型进行了专项微调。，但依然只能降低信息丢失的概率。所以后来我们又从业务语义层面，做了几层关键信息保护。</p><p><strong>第一，明确哪些指令不可压缩。</strong> 结合具体的业务场景，分析哪些规则应该放在 System Prompt、skill 里，哪些 Skill 属于强策略，在对应的业务流程中必须持续生效。对于这些指令，需要设计相应的保留和压缩后重新注入机制。</p><p><strong>第二，独立维护结构化上下文。</strong> 我们把它分成 Task Context 和业务 Context。前者保存用户目标、有效约束、任务进度和待办事项，后者保存当前商品、SKU、订单及对应的业务状态。每轮对话结束后，我们利用小模型提取和更新用户目标、任务约束及进度等信息。对于商品、SKU、订单等业务对象及其状态，则以业务系统返回的数据为准，下一轮再按需注入上下文。</p><p>还是拿前面买九分裤的例子来说，用户说“在东莞现在能穿的”，需要补充地域和时令条件；说“看看第二个款型”，需要切换当前商品对象；说“已经下单了，什么时候发货”，整个任务就要从选品切换到履约。这里面既有信息的保留，也有旧约束的失效和任务状态的更新。</p><p><strong>第三，增加二次遗漏校验。</strong> 第一遍摘要生成之后，可以再将摘要和对应的原始上下文区间交给模型做一次比对，重点检查用户约束、关键业务对象、任务状态和未完成事项有没有遗漏，再进行补充。</p><p><strong>第四，在关键业务节点保存 Checkpoint。</strong> 比如下单完成后、SubAgent 返回后，以及调用高风险工具之前。这些节点通常具有明确的业务语义和状态边界，在此时保存关键业务信息和执行状态，可以减少上下文压缩带来的语义断裂，也便于 Agent 在任务中断后从正确的业务状态继续执行。</p><p>因此，在评估上下文压缩方案时，除了 Token 压缩率，我们更关注压缩后关键信息的完整性，以及任务执行的连续性。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/25/253779b221089aec8eba556f7f964a2a.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/bae27b4c62795ce634fd-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="604" srcset="../derived-media/bae27b4c62795ce634fd-480.webp 480w, ../derived-media/bae27b4c62795ce634fd-960.webp 960w, ../derived-media/bae27b4c62795ce634fd-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>前面讲的 Context，主要解决的是一次购物任务过程中，怎么持续理解用户的需求和任务状态。但对于电商导购来说，用户长期积累的购物行为和消费偏好，也会直接影响商品推荐的效果。</p><p>在用户 Memory 的建设上，我们主要关注三个问题。记忆数据从哪里来？如何组织和加工这些数据？如何为当前任务提供合适的记忆？</p><p><strong>先说数据生产，我们主要分了三条链路。</strong></p><p>第一条是离线，我们自己微调了一个 小参数的模型，从用户历史的购买、浏览、种草等行为中提取相对稳定的用户特征和消费偏好。第二条是近线，把用户进入 Agent 对话之前的行为序列加工进来，包括近期的浏览、加购、直播间互动等信息，用来辅助判断用户当前的购物意图。第三条是在线，我们做了一个内置的 Memory Write Skill，让模型在对话过程中判断哪些信息值得长期保留，哪些已有的记忆需要更新。</p><p><strong>有了这些数据之后，怎么组织和加工这些记忆？</strong></p><p>我们最开始采用的是向量检索加关键词检索的混合架构，能够解决一些简单的事实和偏好记忆问题。但随着购物场景越来越复杂，我们发现这种方式存在几个比较明显的局限性。</p><p>第一是记忆的归属问题。电商场景里有大量的家庭消费和代买行为，购买者和实际使用者经常是不同的人，直接基于账号维度加工用户偏好，很容易造成记忆混淆。</p><p>第二是记忆之间的关联问题。很多购物需求需要关联历史对话、商品、订单、售后等多个维度的信息。即使通过向量检索和关键词检索召回了相关的记忆片段，也很难准确还原这些信息之间的实体关系及其业务关联。</p><p>第三是记忆的时效性和冲突问题。用户的消费偏好、个人属性会不断变化，同一个用户在不同消费场景下也可能表现出完全不同的偏好，怎么判断一条记忆在当前场景下是否仍然有效，也是一个问题。</p><p>针对这些问题，我们对原来的 Memory 架构做了一次升级，在混合检索的基础上引入了知识图谱。我们把用户、家庭成员、商品、订单、偏好和历史事件抽象成不同类型的节点，通过关系将这些分散的信息关联起来。同时，在事实维度维护来源、生效时间、适用范围和置信度等信息，支持记忆的去重、更新、冲突消解和溯源。</p><p>这里面还有一个比较重要的设计，就是把用户明确表达的事实和模型基于历史行为推断出来的结论分开管理。对于推断出来的记忆，需要保留它所依赖的原始事实。当原始事实发生变化时，相关的推断也需要重新评估，避免错误的记忆不断累积。</p><p><strong>最后是 Memory 的检索。</strong></p><p>我们会基础加载用户特征摘要和近期行为摘要，除此之外，把订单查询、购物车查询、类目偏好检索等能力以 Tool 的形式提供给 Agent，由它根据当前任务自主选择。</p><p>在图谱检索这块，我们让模型负责理解用户意图、识别关键实体，再由程序匹配预定义的参数化查询模板，完成多跳关系查询。最终将召回的相关事实和证据进行归并、去重和压缩，按需注入上下文，兼顾检索的准确性、时延和 Token 消耗。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/4e/4e71e7535728c545613b3ce005a80dd2.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/c70aeb2c9109294e3e6e-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="604" srcset="../derived-media/c70aeb2c9109294e3e6e-480.webp 480w, ../derived-media/c70aeb2c9109294e3e6e-960.webp 960w, ../derived-media/c70aeb2c9109294e3e6e-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>对我们来说，Memory 建设的核心是让 Agent 在具体的业务场景下，准确获取与当前任务相关、粒度合适且仍然有效的记忆。</p><p>要让 Harness 持续进化，第一步是能把线上执行看清楚。</p><p>在轨迹采集方面，我们最初评估过 Langfuse、LangSmith 等 Agent 可观测性平台，但结合自身的业务特点和技术架构，发现现有方案仍然需要较多的定制化改造。第一，我们的归因不只看一次 Run，还要归到 Session，归到用户维度。第二，我们底层 Agent Loop 基于 TypeScript 实现，但大厂内部要兼容很多中间件，中间不可避免会加 Java 服务做胶水层，跨栈之后，这些开源组件的适配性就没那么强。</p><p>所以轨迹采集我们最后自研了，按照 OTel 的协议，做了一套分层采集，在采集过程中适配整个生命周期。实际跑下来，轨迹里的 Span 会特别长，所以存储之前，我们会先做一道前置处理，提取异常节点，做初步归因，把共性信息先消费掉，后面的诊断就不用每次从头读完整条链路。</p><p>我们还把这套能力做成了 CLI，直接面向产研开放。在实际的业务运营过程中，Bad Case 排查是产品和研发团队最高频的需求之一。把查询能力开放出去之后，一些基础的 Bad Case，产研自己就能查了。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/54/54b0f2f485db9926f13a139320d0321a.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/0f44425c7e3feadb1ce2-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="603" srcset="../derived-media/0f44425c7e3feadb1ce2-480.webp 480w, ../derived-media/0f44425c7e3feadb1ce2-960.webp 960w, ../derived-media/0f44425c7e3feadb1ce2-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>评测体系则是被两个实际问题逼出来的。</p><p>第一个问题是只看端到端分数，很难定位模块短板。Agent 中间有 Memory、Context 管理、Skill 执行和协作，端到端评测只能告诉你结果不好，不能告诉你到底是哪一环不好。所以除了端到端，我们还针对 Memory 和 Skill 做了单点评测框架，把记忆读写、Skill 触发与执行约束分别隔离验证。为了降低构建业务评测集的成本，我们也会直接跑一些开源的 Memory Benchmark，我们希望通过这些通用评测集，尽早发现框架在记忆读写、检索等方面的基础能力短板。</p><p>第二个问题是评测集有时效性。电商场景受大促、季节变化影响，线上 query 分布会漂移，一套固定的评测集很难持续对齐真实需求。我们后来的做法是分层：一层是稳定的基础 Benchmark，作为所有上线的观测水位；另一层是 Golden 回归集，把高频问题、安全敏感和底线问题放进去，每次版本发布前，基础 Benchmark 的得分允许在一定范围内波动，但 Golden 回归集中的用例必须全部通过。日常线上巡检发现的 Case，经过产品侧定期复核，也可以补充进 Golden 回归集。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/12/12ec45bb42809b036a34c7f3480ccc6b.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/0f4208b95e74134ffb08-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="601" srcset="../derived-media/0f4208b95e74134ffb08-480.webp 480w, ../derived-media/0f4208b95e74134ffb08-960.webp 960w, ../derived-media/0f4208b95e74134ffb08-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><h2 class="cb-heading">自进化链路设计</h2><p>单点能力、轨迹、评测都有了，我们才开始想自进化。</p><p>理想情况下，我们希望形成一条完整的自进化链路。通过轨迹采集、Bad Case 巡检、问题归因、策略优化、回归评测和上线反馈，持续驱动 Harness 迭代。</p><p>真正做的时候，发现至少卡在四个问题上。第一，海量线上样本里，怎么找到真正的 Bad Case，而且它确实是由 Harness 能力短板引起的。第二，这么多 Bad Case，怎么收敛出共性问题，优先修共性问题，ROI 才最高。第三，发现问题之后，AI 能改到什么程度，只改 Prompt 和 Skill，还是直接改代码和整体策略。第四，效果评测达标之后，能不能直接上线。</p><p>先说 Bad Case 发现，线上样本分两条通道。</p><p>一条是规则筛选。执行轨迹里有明确的工具报错、协议异常；某个工具被重复调用，而且入参和调用链路都一样；用户有明确的负反馈，比如产品上的点踩，或者在对话里多次纠正。这些都能通过规则筛出来，进入 Bad Case 候选集。</p><p>另一条是模型抽样判定。有些对话虽然没有出现执行异常，但可能存在回答质量不佳、需求理解偏差等问题，影响用户后续的决策和转化，这类问题同样需要纳入 Bad Case 的识别范围。我们不会对所有样本无差别抽样，而是重点看两类。第一类是对话轮次非常短，用户问一句就走了，可能是回答质量不行，或者下一步推荐没有粘性。第二类是导购任务里聊得非常长，但最后没有成交，中间某一步链路可能出了问题。对这两类候选样本，再用模型做判定，输出失败项和依据。规则和模型独立发现之后，还要有人工复核，重点复核分歧样本和高风险样本，对通过和失败的判定做抽检，最后才确认 Bad Case。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/9b/9b8cfe9832d26c999e36f59b0e0609e8.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/85ec8db73b004b92beac-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="600" srcset="../derived-media/85ec8db73b004b92beac-480.webp 480w, ../derived-media/85ec8db73b004b92beac-960.webp 960w, ../derived-media/85ec8db73b004b92beac-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>再说 Bad Case 归因，我们最初的想法很朴素：现在 Coding Agent 已经这么强，那就把完整上下文、完整轨迹、相关代码、Agent 执行快照全部交给它，不加任何约束，让它自己看看到底哪里出了问题。</p><p>跑了一段时间，发现三个问题解决不了。</p><p>第一，归因不稳定。同样 20 个 Bad Case，跑两遍，结论会有差异和波动。第二，修复倾向太强。模型总喜欢往 System Prompt 里加 System Reminder，好像什么问题都能靠再加一句约束解决。我们线上有个真实例子：考虑到 C 端场景对响应时延和推理成本的要求，我们将单次用户请求内部的 Agent Loop 上限设置为 10 轮。但线上仍然有不少 Bad Case，是由于 Agent 反复调用工具，最终触发了执行轮次上限。让模型自由诊断，它给的建议要么是把最大轮次调大，要么是在 System Prompt 里写一句不要再重复，它不会继续往下追，到底是哪一个 Tool 的 Description 定义有问题，才导致模型持续调用。第三，诊断过程可解释性差。模型给的多是结论，中间的路径和推导很发散，人看起来不友好。</p><p>所以我们把归因流程重新做了一版，拆成三个环节。</p><p>第一步是分类约束。先把整个 Harness 链路的模块边界告诉模型，包括 Memory、Tool、Skill、模型、业务实现或策略、外部依赖、评测，每个模块的功能定位和边界是什么。让模型先根据 Bad Case 判断，问题大概出在哪一个模块，或者哪两个模块，先收敛排查范围。</p><p>第二步是 Agent 取证。在收敛后的范围里，Agent 按需调用查询工具，去看轨迹、Session、Memory、代码和业务数据，做交叉核验，而不是一上来就把所有材料一股脑塞给模型。</p><p>第三步是共因归并。多个 Bad Case 诊断完之后，按失效机制聚合，区分问题模块、失效机制、触发条件和证据特征，再决定往哪一层修。修复也分层，可能是 Prompt 约束，可能是 Skill 流程，可能是 Tool 校验，也可能是 Harness 机制。</p><p>我们做过一组对比实验：在这组受控实验中，相比直接将完整轨迹交给模型诊断，先进行问题分类、再由 Agent 定向诊断的方式，在故障组件归因和异常步骤定位两个维度上都取得了更好的效果。后来我们又联合算法同学，基于内部模型在线上 Bad Case 上做了一版专项训练，再叠加 Agent 诊断，相比直接使用通用模型还有进一步提升。</p><p>归因之后才是修改。我们的原则是受控修改，修改环境隔离，修改权限按影响范围划分。</p><p>第一层是独立沙箱。我们在容器云的开发机上给它一套独立环境、独立分支，让 Agent 在独立的沙箱里运行、修改、发起评测。所有版本流转、变更差异、每一版运行记录都要留痕，方便最后审查。</p><p>第二层是分层修改。Prompt 约束、Skill、Tool Description 这类偏文本的内容，可以让 Agent 直接修改，自己在沙箱里做多轮迭代和自测。但 Context 管理、Memory 策略这类改动，影响的是后续整条对话链路，我们只让 AI 定位问题、给出方案，必须经过人工二次审查，确认之后才能改。方案由 AI 出，人工审查，确认后修改，这个边界现在不能省。</p><p>修改完怎么验证？我们看三件事。</p><p>第一，这一类 Bad Case 是否真的改善。这里有个细节，回归必须用独立的 Bad Case 集，不能把当时让模型分析归因的那批 Case 再喂回去，否则它很容易针对这批样本做 Mock，分数好看但问题没解决。</p><p>第二，整体能力是否退化。单点修好了不够，还要用完整的评测集做回归，确认没有把别的能力修坏。</p><p>第三，线上业务指标是否稳定。这一点在电商场景尤其重要，Agent 的效果和业务目标不一定是同向的。我们遇到过一个真实问题：某个 Skill 确实被修好了，但修得过于完善，导致上下文变大，模型推理的 RT 变长。C 端用户对耗时非常敏感，效果指标上来了，性能却下降了，最后 AB 实验里 GMV 反而波动下跌。所以后来，对于涉及业务策略的改动，我们除了关注离线评测结果，还会通过线上 A/B 实验，综合观察业务效果、响应时延和推理成本等指标，确认核心指标达到预期后，再逐步放量。</p><p>这套流程跑下来，我们的体感是链路能初步跑通，但不同问题的修复能力分化非常明显。</p><p>工程 Bug 类最容易修。执行问题、代码问题，验证结果很明确，这套流程跑起来之后，之前几次偏功能性的线上问题，AI 都能比较快地诊断和修复，效果也不错。</p><p>Skill、Prompt 这类效果问题能修，但效率不高。它往往要做很多轮自我迭代，才能拿到一点效果提升，比较吃时间和算力。</p><p>Memory 和知识库这类信息问题，目前仍然很难让 AI 直接修复。虽然我们已经能够追溯一条记忆所依赖的原始事实，但很多问题发生在更上游的数据加工环节。例如，某些关键信息在离线抽取过程中就已经丢失，最终根本没有形成有效的记忆。要定位这类问题，还需要进一步还原当时的原始输入、加工过程和中间结果。目前这部分证据链还不够完整，因此 AI 更多只能辅助定位，难以独立完成修复。</p><p>另一个值得思考的问题，是如何界定 Harness 优化与模型能力提升之间的边界。我们遇到过一个线上例子：模型在调用某个工具时，连续两次生成了相同的错误参数，然后陷入循环，一直调、一直报错。把完整上下文交给一个比线上基模更强的模型，它其实能自己发现错误并纠正。如果在 Harness 层显式反馈连续两次使用相同参数调用失败的信息，模型同样有机会自行纠正。那同样一个 Bad Case，到底应该用更强的模型修，还是用 Harness 机制修？这要比较泛化能力、时延和维护成本，不同的业务可能有不同的决策边界。</p><p>另一个仍需解决的问题，是针对共性原因生成的修复方案，能够在多大范围内泛化。一组 Case 修好之后，能不能覆盖新的任务和新的触发条件？怎么区分这次修的是共因，还是又在堆一个特例？这是自进化能不能真正规模化的关键。</p><p>所以回到今天的话题，复杂业务 Agent 的持续进化，不是把轨迹、归因、改代码、评测串成一个全自动流程就结束了。它更像是在业务约束下，一层层把 Agent 变得可观测、可控制、可回归，然后再把其中一部分交给 AI 去改。哪些能自动，哪些必须人工确认，哪些现在根本修不了，边界清楚之后，Harness Loop 才真正跑得起来。</p><p><strong>作者介绍</strong></p><p>包磊，快手资深技术专家，11 年互联网经验，曾任蚂蚁集团高级技术专家；24 年加入快手，现任快手电商 AI 基座工程团队负责人，负责商业体系的 Agent OS、大模型 MaaS 等基础平台能力建设。</p><p><strong>热度延续</strong></p><p>2027 InfoQ 技术大会全年巡回启幕！</p><p>4 月 22-24 日 QCon 北京站、5 月 28-29 日 AICon 香港站、7 月 9-10 日 AICon 上海站、8 月 20-21 日 AICon 深圳站、10 月 21-23 日 QCon 上海站、12 月 17-18 日 AICon 北京站，六站接力登场。</p><p>聚焦 Agent 工程化、AI 原生架构、Agent Runtime、Agent 评测与可观测性、Agentic Workflow 等前沿方向，汇聚一线技术专家与产业实践者，深度分享前沿趋势与实战经验。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/61/61b23c305dcc5b82f5c180a99f6eea06.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/f31a8d275926cecf6fb5-480.webp" alt="图片" loading="lazy" decoding="async" width="1080" height="608" srcset="../derived-media/f31a8d275926cecf6fb5-480.webp 480w, ../derived-media/f31a8d275926cecf6fb5-960.webp 960w, ../derived-media/f31a8d275926cecf6fb5-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>智能体验收 · 案例与实施</summary>
+    <p>真实任务中，哪些步骤仍需人工核验或接手？</p><div class="field-note"><a href="https://engineering.grab.com/part-1-grading-an-analytics-agent" target="_blank" rel="noopener noreferrer">Grab · 履约分析 ↗</a> <time datetime="2026-12-09">2026-12-09</time><p>给每道题指定数据源、表和过滤条件，先排查题目再定位失败。四个月里正确率从 15.1% 升到 91.4%，题库和模型都发生过变化。</p></div>
+    <nav aria-label="案例与实施">
+      <a href="../cases/genie-agents.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#data-agent">实施步骤</a><a href="../for-me.html?follow=topic:Data%20Agent">关注Data Agent</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="4a434b2dc135" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;vendors&quot;:[],&quot;source&quot;:&quot;InfoQ 中文&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/6f777771ef7a.html"><span class="n">›</span><span class="related-title">Agent Harness 解析：概念与两种构建方式</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/71bf903712eb.html"><span class="n">›</span><span class="related-title">小红书自研Agent Harness Leto：支撑上百AI应用的生产实践</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/ed8330108532.html"><span class="n">›</span><span class="related-title">金融监管Harness实践：知识与数据驱动Agent稳定运行</span><span class="related-meta">Data Agent</span></a></section>
+  </main>
+  
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"快手电商导购Agent的Harness Loop自进化实践","summary":"快手电商导购Agent需协同导购、营销、交易、履约、售后五个业务域，用户完成一次购物平均经历30多轮对话，早期Bad Case常在第20轮后出现上下文漂移。团队从单Agent加多域Skill升级为子Agent分治、任务上下文保护层与关系化用户Memory，并搭建覆盖Bad Case发现、归因、沙箱验证与上线的Harness Loop闭环。目前Bad Case归因与沙箱修改已落地，自动修复仍受限于语义一致性与业务逻辑校验。","reason":"以30多轮对话、五个业务域协同的真实约束，说明复杂To C Agent的上下文保护与关系化Memory设计，并坦承自动修复卡在语义一致性与业务逻辑校验上，边界比多数Agent营销文清晰。","topic":"Data Agent","heat":67,"source":"InfoQ 中文","status":"","date":"2026-12-26","url":"https://datahot.xiahongbin.com/e/4a434b2dc135.html","qr":"../qr/4a434b2dc135.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
+    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
+    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
+    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+  } : {
+    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
+    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
+    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
+    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

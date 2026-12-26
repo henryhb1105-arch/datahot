@@ -20,8 +20,8 @@
       var relative = source.pathname.slice(siteRoot.length);
       if (relative === "" || relative === "index.html") return source.href;
       if (homeOnly) return "";
-      var pages = ["audio.html", "hot.html", "for-me.html", "favorites.html", "topics.html", "cases.html", "products.html", "paths.html"];
-      var nested = /^(?:topics|cases)\/[a-z0-9-]+\.html$/.test(relative);
+      var pages = ["audio.html", "hot.html", "for-me.html", "favorites.html", "cases.html", "products.html", "paths.html"];
+      var nested = /^cases\/[a-z0-9-]+\.html$/.test(relative);
       return pages.indexOf(relative) >= 0 || nested ? source.href : "";
     } catch (error) {
       return "";

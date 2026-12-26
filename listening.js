@@ -90,7 +90,7 @@
         url.pathname += 'index.html';
         return url;
       }
-      if (!/^(?:(?:e|topics|cases|studies|products)\/)?[a-z0-9-]+\.html$/i.test(path)) return null;
+      if (!/^(?:(?:e|cases|studies|products)\/)?[a-z0-9-]+\.html$/i.test(path)) return null;
       return url;
     }
     function highlight(path) {

@@ -94,7 +94,7 @@ module.exports=async function(parent,base,out,width){
   assert.deepEqual(await ids(),rotated.filter(id=>id!=='close_b'),'Cross-tab read removes only that item');
   await page.bringToFront();await page.locator('[data-event-id="lead_a"] [data-action="dismiss"]').first().click();
   assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('dh_for_me_v1')).read.close_b),'Unrelated action preserves another tab read');
-  const history=other.locator('details:has(#fmReadList)');await other.bringToFront();await history.locator('summary').click();
+  const history=other.locator('details:has(#fmReadList)');await other.bringToFront();await history.locator(':scope > summary').click();
   await other.locator('#fmReadList [data-event-id="close_b"] [data-action="read"]').click();
   await page.waitForFunction(()=>!JSON.parse(localStorage.getItem('dh_for_me_v1')).read.close_b);
   await page.bringToFront();await page.locator('#fmNotice button').click();

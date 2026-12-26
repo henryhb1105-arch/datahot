@@ -135,7 +135,7 @@ module.exports = async function(context, base, out, width) {
   assert(await remaining.count() > 0 || await page.locator('#fmEmpty').isVisible(), 'Return shows remaining content or an explicit empty state');
   const history = page.locator('details:has(#fmReadList)');
   assert(await history.isVisible(), 'Read history remains accessible');
-  if (await history.getAttribute('open') === null) await history.locator('summary').click();
+  if (await history.getAttribute('open') === null) await history.locator(':scope > summary').click();
   assert(await page.locator(`#fmReadList [data-event-id="${readId}"]`).isVisible(), 'Opened article remains in read history');
   await page.screenshot({path:path.join(out,`${width}-for-you-return.png`)});
   assert.deepEqual(errors, []);

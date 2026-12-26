@@ -256,6 +256,22 @@ class HomeHeaderTests(unittest.TestCase):
         favorite_js = (ROOT / "pipeline" / "assets" / "favorites.js").read_text(encoding="utf-8")
         self.assertIn('button.setAttribute("aria-pressed", on ? "true" : "false")', favorite_js)
 
+    def test_timeline_previews_do_not_lose_content_or_imply_a_time_of_day(self):
+        item = {
+            "event_id": "123456789abc", "zh_title": "场景标题", "zh_summary": "对应摘要",
+            "reason": "报告给出了95亿到912.8亿、76.1%复合增速的具体测算，并把智能体拆成基础设施和应用场景两大类。",
+            "category": "agent", "heat": 59, "star": False, "published": "2022-11-01T00:00:00+08:00",
+            "publication_precision": "day", "first_seen": "2026-12-18T09:55:00+08:00",
+            "items": [{"source":"公开资料"}],
+        }
+        card = build_site.render_card(item, compact=True)
+        self.assertIn('<details class="why"><summary title="为什么值得关注">', card)
+        self.assertIn('<span class="reason-more">，并把', card)
+        self.assertIn('</summary><p class="sum">对应摘要</p></details>', card)
+        self.assertIn("原文 2022-11-01</span>", card)
+        del item["publication_precision"]
+        self.assertEqual(build_site.card_time(item), "原文 2022-11-01 00:00")
+
     def test_editorial_card_shows_collection_and_original_dates(self):
         item = {
             "event_id": "123456789abc", "zh_title": "标题", "zh_summary": "摘要",

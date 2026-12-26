@@ -31,7 +31,9 @@ from source_controls import (
     accepted_categories_by_source, prefilter_entries, source_candidate_limit,
     source_control_snapshot, source_due,
 )
-from taxonomy import CATEGORY_LABELS, normalize_category_label, normalize_category_labels
+from taxonomy import CATEGORY_LABELS, normalize_category_label, normalize_category_labels, enrich_business_topics
+from source_dates import (DISCOVERY_ONLY, DATE_FIELDS, article_dates, original_required,
+                          parse_stamp, repair_source_dates, source_stamp)
 from work_tags import (
     TAXONOMY_VERSION as WORK_TAGS_VERSION,
     merge_work_tags, normalize_work_tags, prompt_instructions as work_tag_prompt,
@@ -178,6 +180,16 @@ def rich_html_of(el, *names):
                 return serialized.strip()
     return ""
 
+def feed_dates(published, updated):
+    """A feed's update date can order polling, never stand in for publication."""
+    stamp, precision = parse_stamp(published or updated)
+    return {
+        "published": stamp or parse_date(published or updated),
+        "_updated_only": not published,
+        **({"publication_precision": "day"} if published and precision == "day" else {}),
+    }
+
+
 def parse_feed(root_el, source):
     items = []
     for it in root_el.iter("item"):
@@ -185,7 +197,7 @@ def parse_feed(root_el, source):
         items.append({
             "title": strip_html(text_of(it, "title")),
             "link": text_of(it, "link").strip(),
-            "published": parse_date(text_of(it, "pubDate", "published", "updated", "date")),
+            **feed_dates(text_of(it, "pubDate", "published", "date"), text_of(it, "updated")),
             "summary": strip_html(rich_content or text_of(it, "description", "summary", "encoded")),
             "feed_content_html": rich_content,
         })
@@ -199,7 +211,7 @@ def parse_feed(root_el, source):
         items.append({
             "title": strip_html(text_of(it, ns + "title")),
             "link": link,
-            "published": parse_date(text_of(it, ns + "published", ns + "updated")),
+            **feed_dates(text_of(it, ns + "published"), text_of(it, ns + "updated")),
             "summary": strip_html(rich_content or text_of(it, ns + "summary", ns + "content")),
             "feed_content_html": rich_content,
         })
@@ -263,18 +275,8 @@ def calc_heat(
 
 # ── F5：HN 条目抓原文 ──────────────────────────────────────
 def extract_meta_date(html_txt):
-    """从 HTML meta/JSON-LD/time 标签提取文章真实发布时间"""
-    for pat in (r'property="article:published_time" content="([^"]+)',
-                r'"datePublished"\s*:\s*"([^"]+)',
-                r'name="date" content="([^"]+)',
-                r'itemprop="datePublished"[^>]*content="([^"]+)',
-                r'<time[^>]*datetime="([^"]+)"'):
-        m = re.search(pat, html_txt)
-        if m:
-            dt = parse_date(m.group(1)[:30])
-            if dt and 2005 <= dt.year <= 2100:
-                return dt
-    return None
+    """Only explicit publication markup is safe as a publication date."""
+    return parse_date(article_dates(html_txt).get("datePublished"))
 
 def fetch_article_content(url, max_chars=120000, *, include_report=False):
     """提取安全结构化 blocks，同时保留纯文本兼容输出和可选诊断。"""
@@ -299,8 +301,11 @@ def fetch_article_content(url, max_chars=120000, *, include_report=False):
         if m:
             title = strip_html(m.group(1))
             title = re.split(r"[|｜_-]{1,2}\s*(?:Aloudata|官网|博客).*$", title)[0].strip() or title
-        pub_date = extract_meta_date(html_txt)
+        dates = article_dates(html_txt)
+        pub_date = parse_date(dates.get("datePublished"))
         blocks, parse_report = parse_html_blocks_with_report(html_txt, url)
+        if dates:
+            parse_report["source_dates"] = dates
         no_image_index = False
         for meta_tag in re.findall(r"(?is)<meta\b[^>]*>", html_txt):
             name_match = re.search(r"(?i)\bname\s*=\s*['\"]([^'\"]+)['\"]", meta_tag)
@@ -1858,12 +1863,13 @@ def backfill_structured_content(
                 feed_content_by_url.get(norm_url(primary.get("link", ""))),
                 primary.get("link", ""),
             )
-            if published is not None:
-                if published.tzinfo is None:
-                    published = published.replace(tzinfo=timezone.utc)
-                published_iso = published.astimezone(TZ).isoformat()
-                event["published"] = published_iso
-                primary["published"] = published_iso
+            evidence = parse_report.get("source_dates") or {}
+            if published is not None or evidence:
+                dates = source_stamp(published, evidence, now=now)
+                for record in (event, primary):
+                    for key in DATE_FIELDS:
+                        record.pop(key, None)
+                    record.update(dates)
         if not text:
             event["content_parse"] = content_parse_record(
                 parse_report, status="skipped", source=source,
@@ -2267,7 +2273,7 @@ def cluster_events(new_items, events, cfg, *, late_merge=True):
                     if llm_same_event([(ev_desc(a), ev_desc(b))], cfg)[0]:
                         for sub in b["items"]:
                             a["items"].append(sub)
-                        a["published"] = max(a["published"], b["published"])
+                        # Keep the lead article's date when another outlet reports the same story.
                         a_quality = int(a.get("quality_score", a.get("importance", 50)) or 50)
                         b_quality = int(b.get("quality_score", b.get("importance", 50)) or 50)
                         if b_quality > a_quality and b.get("quality_breakdown"):
@@ -2304,10 +2310,11 @@ def make_event(it):
         "signal": it.get("signal", 0),
         "topics": it.get("topics", []), "shelf": it.get("shelf", "news"),
         "pinned": it.get("pinned", False),
-        "published": it["published"],
+        **{key: it[key] for key in DATE_FIELDS if key in it},
         "first_seen": it.get("ingested_at") or it["published"],
         "items": [{"id": it["id"], "source": it["source"], "link": it["link"],
-                   "published": it["published"], "ingested_at": it.get("ingested_at"), "title": it["title"]}],
+                   **{key: it[key] for key in DATE_FIELDS if key in it},
+                   "ingested_at": it.get("ingested_at"), "title": it["title"]}],
     }
     if isinstance(it.get("work_tags"), dict):
         event["work_tags"] = normalize_work_tags(it["work_tags"])
@@ -2342,10 +2349,11 @@ def recalc_event_heat(e, reference_time=None):
 def merge_into(e, it):
     event_pending = is_pending_original(e)
     item_pending = it.get("enrichment_status") == "pending"
+    # Keep the story's primary publication. A newly discovered secondary
+    # report must not redate or bump an archived story.
     e["items"].append({"id": it["id"], "source": it["source"], "link": it["link"],
-                       "published": it["published"], "ingested_at": it.get("ingested_at"), "title": it["title"]})
-    if it["published"] and (not e["published"] or it["published"] < e["published"]):
-        e["published"] = it["published"]
+                       **{key: it[key] for key in DATE_FIELDS if key in it},
+                       "ingested_at": it.get("ingested_at"), "title": it["title"]})
     fs_new = it.get("ingested_at") or it.get("published")
     if fs_new and (not e.get("first_seen") or fs_new < e["first_seen"]):
         e["first_seen"] = fs_new
@@ -2571,6 +2579,7 @@ def main():
             f"[content-ui] 清理 {article_ui_cleanup_summary['cleaned_events']} 篇 / "
             f"{article_ui_cleanup_summary['removed_blocks']} 个正文外页面组件块"
         )
+    repair_source_dates(events)
     normalized_labels = normalize_category_labels(events)
     if normalized_labels:
         print(f"[taxonomy] 统一分类展示名 {normalized_labels} 条")
@@ -2620,15 +2629,24 @@ def main():
                     skipped_seen += 1
                     continue
                 nurl = norm_url(e["link"])
+                # updated/lastmod/discovery timestamps remain useful for polling
+                # but cannot establish the publication date of an article.
+                discovery = (e.get("_updated_only") or s.get("kind") in DISCOVERY_ONLY
+                             or original_required(e["link"]))
+                pub_dt = e["published"]
+                if discovery or (pub_dt and pub_dt > now):
+                    pub_dt = None
+                pub_iso = pub_dt.astimezone(TZ).isoformat() if pub_dt else None
+                dates = {"published": pub_iso}
+                if pub_dt and e.get("publication_precision") == "day":
+                    dates["publication_precision"] = "day"
                 if nurl in seen_urls:
                     # 同文合流：已收录的老事件 → 追加信源；本轮新条目 → 叠加社区信号
                     tgt = url_to_event.get(nurl)
                     if tgt is not None:
-                        pub0 = e["published"].astimezone(TZ) if e["published"] else now.astimezone(TZ)
                         tgt["items"].append({"id": iid, "source": s["name"], "link": e["link"],
-                                             "published": pub0.isoformat(), "title": e["title"]})
+                                             **dates, "title": e["title"]})
                         tgt["signal"] = max(tgt.get("signal", 0), e.get("signal", 0))
-                        tgt["published"] = max(tgt["published"], pub0.isoformat())
                         recalc_event_heat(tgt)
                         print(f"[merge-src] {s['name']} 的同文报道并入: {tgt['zh_title'][:30]}")
                     elif nurl in new_by_url:
@@ -2640,11 +2658,7 @@ def main():
                     limit_reached = True
                     break
                 seen.add(iid); seen_urls.add(nurl)
-                pub_dt = e["published"] or now
-                if pub_dt > now + timedelta(hours=2):  # 信源排期导致的未来时间 → 钳到抓取时间
-                    print(f"[date] 未来发布时间钳制: {e['title'][:40]} ({pub_dt} → {now})")
-                    pub_dt = now
-                pub_iso = pub_dt.astimezone(TZ).isoformat() if e["published"] else None
+                pub_dt = pub_dt or now
                 new_items.append({
                     "id": iid, "title": e["title"], "zh_title": e["title"],
                     "summary": e.get("summary", "")[:600], "zh_summary": e.get("summary", "")[:300],
@@ -2655,7 +2669,7 @@ def main():
                     "category": "platform", "category_label": "AI 数据平台",
                     "vendors": VENDOR_TAGS.get(s["name"], []),
                     "vendor_default": s["type"] == "vendor",
-                    "published": pub_iso, "ingested_at": now.astimezone(TZ).isoformat(), "_pub_dt": pub_dt,
+                    **dates, "ingested_at": now.astimezone(TZ).isoformat(), "_pub_dt": pub_dt,
                     "signal": e.get("signal", 0), "importance": 50,
                     "quality_score": 50,
                     "trend_score": calc_trend_score(pub_dt, e.get("signal", 0)),
@@ -2694,6 +2708,7 @@ def main():
         text, page_title, meta_date, blocks, parse_report = fetch_article_content(
             it["link"], include_report=True,
         )
+        evidence = parse_report.get("source_dates") or {}
         text, blocks, parse_report = prefer_rss_article_content(
             text, blocks, parse_report, it.get("feed_content_html"), it["link"],
         )
@@ -2703,11 +2718,12 @@ def main():
         if it.get("_slug_title") and page_title:
             it["title"] = page_title
             it["zh_title"] = page_title
-        # 发布时间覆盖：无日期的条目用页面 meta 日期回填（优先于抓取时间）
-        if not it.get("published") and meta_date and meta_date <= datetime.now(timezone.utc) + timedelta(days=1):
-            it["published"] = meta_date.astimezone(TZ).isoformat()
-            it["_pub_dt"] = meta_date
-            print(f"[date] meta 回填发布时间: {meta_date.date()} | {it['title'][:30]}")
+        fallback = it.get("published")
+        if it.pop("publication_precision", None) == "day" and fallback:
+            fallback = fallback[:10]
+        dates = source_stamp(meta_date or fallback, evidence, now=now)
+        it.update(dates)
+        it["_pub_dt"] = parse_date(dates["published"]) or now
         return it
 
     source_configs = {source["name"]: source for source in sources}
@@ -2824,6 +2840,8 @@ def main():
         retry_events, cfg, now=now, feed_content_by_url=feed_content_by_url,
         source_configs=source_configs,
     )
+    repair_source_dates(events)
+    enrich_business_topics(events)
     media_eviction_summary = _enforce_media_cache_budget(events, now=now)
     if media_eviction_summary["evicted_events"]:
         print(
@@ -2968,7 +2986,9 @@ def main():
         "events": events, "top": top, "sources": source_status,
         "structured_content": run_structured,
     }
-    json.dump(payload, open(latest_path, "w"), ensure_ascii=False, indent=1)
+    with open(latest_path, "w", encoding="utf-8") as output:
+        json.dump(payload, output, ensure_ascii=False, indent=2)
+        output.write("\n")
     json.dump(payload, open(ARCHIVE / (now.astimezone(TZ).strftime("%Y-%m-%d-%H%M") + ".json"), "w"),
               ensure_ascii=False, indent=1)
     n_sub = sum(len(e["items"]) for e in events)

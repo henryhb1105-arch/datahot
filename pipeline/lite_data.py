@@ -8,6 +8,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from pending_original import is_pending_original
+from taxonomy import publisher
 from products import match_products, product_metadata
 from content_focus import content_focus, focus_sort_key
 from information_value import (
@@ -26,7 +27,10 @@ DEFAULT_CATEGORY_SOFT_CAP = 12
 DEFAULT_WINDOW_SOURCE_CAP = 20
 HOME_WINDOW_DAYS = 7
 MIN_PUBLIC_IMPORTANCE = 30
-FIRST_PAGE_SOURCE_CAPS = {"Claude 官方博客": 2}
+FIRST_PAGE_SOURCE_CAPS = {
+    "Claude 官方博客": 2, "Fivetran Blog": 2, "Databricks Blog": 3,
+    "Snowflake Engineering（Medium）": 3, "InfoQ 中文": 3,
+}
 WINDOW_SOURCE_CAPS = {"Claude 官方博客": 6}
 LIST_CATEGORIES = frozenset({"agent", "platform", "bi", "product", "insight"})
 HAN_RE = re.compile(r"[\u3400-\u9fff]")
@@ -134,7 +138,7 @@ def select_home_events(
     for event in sorted(events, key=_sort_key, reverse=True):
         if not is_list_eligible(event):
             continue
-        source = _primary_source(event)
+        source = publisher(_primary_source(event))
         cap = max(0, int(caps.get(source, default_source_cap)))
         if source_counts[source] >= cap:
             continue
@@ -204,7 +208,7 @@ def rank_home_events(
         relax_adjacency=False,
     ):
         vendor = _primary_vendor(event)
-        source = _primary_source(event)
+        source = publisher(_primary_source(event))
         category = str(event.get("category") or "")
         if vendor and vendor_counts[vendor] >= vendor_cap:
             return False
@@ -212,7 +216,7 @@ def rank_home_events(
             return False
         if (
             prevent_adjacent_sources and not relax_adjacency and selected
-            and source and source == _primary_source(selected[-1])
+            and source and source == publisher(_primary_source(selected[-1]))
         ):
             return False
         return (
@@ -228,7 +232,7 @@ def rank_home_events(
         selected.append(event)
         selected_ids.add(event_id)
         vendor_counts[_primary_vendor(event)] += 1
-        source_counts[_primary_source(event)] += 1
+        source_counts[publisher(_primary_source(event))] += 1
         category_counts[str(event.get("category") or "")] += 1
 
     for event in ordered:
@@ -359,15 +363,39 @@ def rank_hot_events(
     while remaining and len(selected) < target:
         candidate_index = next((
             index for index, event in enumerate(remaining)
-            if counts[_primary_source(event)] < cap
+            if counts[publisher(_primary_source(event))] < cap
         ), None)
         if candidate_index is None:
             break
         event = remaining.pop(candidate_index)
-        source = _primary_source(event)
+        source = publisher(_primary_source(event))
         selected.append(event)
         counts[source] += 1
     return selected
+
+
+def reason_break(reason):
+    """End a phone-sized preview at an actual boundary; keep all source text.
+
+    Count Unicode characters before adding presentation spaces. Pass just the
+    index to list clients so filters, search and first paint agree.
+    """
+    value = re.sub(r"^\s*推荐理由\s*[:：]\s*", "", reason or "")
+    width = split = 0
+    for i, char in enumerate(value):
+        width += 6 if char.isascii() else 10
+        if width > 375:
+            return split
+        if width < 145 or char not in "。！？；，":
+            continue
+        front = value[:i]
+        if any(front.count(left) > front.count(right) for left, right in (("（", "）"), ("“", "”"), ("(", ")"))):
+            continue
+        if char in "。！？":
+            return i + 1 if i + 1 < len(value) else 0
+        if not re.match(r"\s*(?:但|然而|却|并不|并非|不过|而非|而是)", value[i+1:]):
+            split = i
+    return 0
 
 
 def lite_event(event, *, source_badge=None):
@@ -376,11 +404,13 @@ def lite_event(event, *, source_badge=None):
     if primary_source_badge not in LITE_SOURCE_BADGES:
         primary_source_badge = "RSS"
     gap = reader_body_gap(event)
+    split = reason_break(event.get("reason"))
     return {
         "event_id": event.get("event_id", ""),
         "zh_title": event.get("zh_title", ""),
         "zh_summary": event.get("zh_summary", ""),
         "reason": event.get("reason", ""),
+        **({"reason_break": split} if split else {}),
         "category": event.get("category", ""),
         "category_label": event.get("category_label", ""),
         "vendors": list(event.get("vendors") or []),
@@ -414,6 +444,7 @@ def lite_event(event, *, source_badge=None):
         "shelf": event.get("shelf", "news"),
         "pinned": bool(event.get("pinned")),
         "published": event.get("published"),
+        **({"publication_precision": "day"} if event.get("publication_precision") == "day" else {}),
         "first_seen": event.get("first_seen"),
         "original_url": _primary_original_url(event),
         "items": [

@@ -296,5 +296,7 @@ module.exports = async function (context, base, out, width) {
     assert(!page.url().includes('audio.html'), 'Existing explicit reading route remains readable');
     await page.locator('#timeline .item').first().waitFor();
   }
+  if (width === 390) await require('./reader-browser.cjs')(page, base);
+  await require('./reader-browser.cjs').checkOrigin(page, base, width);
   await page.close();
 };

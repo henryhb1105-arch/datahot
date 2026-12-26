@@ -7,6 +7,7 @@ import sys, json, hashlib, re, html as H
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_dates import source_stamp
 from run_update import (fetch_article_content, make_event, generate_event_body, load_llm_config, llm_chat,
                         norm_url, fetch_url, strip_html, calc_heat, TOPIC_NAMES,
                         CATEGORIES_LABEL, TZ, LLM_USAGE)
@@ -65,8 +66,8 @@ def main():
             source = "主编收录"
         if not title:
             print(f"抓取失败: {u}"); continue
-        pub_dt = meta_dt
-        pub_iso = pub_dt.astimezone(TZ).isoformat() if pub_dt else None
+        dates = source_stamp(meta_dt, parse_report.get("source_dates", {}), now=now)
+        pub_dt = datetime.fromisoformat(dates["published"]) if dates["published"] else now
         new_items.append({
             "id": hashlib.md5(u.encode()).hexdigest()[:12],
             "title": title, "zh_title": title,
@@ -74,7 +75,7 @@ def main():
             "link": u, "source": source, "source_type": "curated",
             "category": "platform", "category_label": "AI 数据平台",
             "vendors": [], "vendor_default": True, "topics": [],  # 主编收录：默认相关，不过滤
-            "published": pub_iso or now.isoformat(), "_pub_dt": pub_dt or now,
+            **dates, "ingested_at": now.isoformat(), "_pub_dt": pub_dt,
             "signal": 0, "importance": 50, "heat": 20,
             "star": False, "article_text": text, "article_blocks": blocks, "shelf": "news",
             "_article_parse": parse_report,

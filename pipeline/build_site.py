@@ -8,6 +8,8 @@ from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from urllib.parse import quote, urlparse
 from article_time import TZ, article_time, fmt_date
+from source_dates import repair_source_dates
+import reader_brief
 from audio_home import catalog as audio_catalog, body as audio_body, spectrum_art
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
@@ -27,9 +29,9 @@ from lite_data import (
     DEFAULT_PAGE_SIZE, FIRST_PAGE_SOURCE_CAPS, HOME_WINDOW_DAYS,
     build_lite_payload, pack_lite_payload, event_timestamp, find_forbidden_fields,
     is_list_eligible, rank_hot_events, rank_timeline_events,
-    select_home_events, select_timeline_events,
+    select_home_events, select_timeline_events, reason_break,
 )
-from taxonomy import CATEGORY_LABELS, normalize_category_labels
+from taxonomy import CATEGORY_LABELS, normalize_category_labels, enrich_business_topics
 from site_config import SITE_BASE_URL, SITE_HOST
 from social_cards import social_image_for_event
 from seo import absolute_public_url, public_sitemap_paths, write_search_discovery
@@ -60,6 +62,7 @@ DETAIL_ASSET = ROOT / "pipeline" / "assets" / "detail.js"
 CASES_ASSET = ROOT / "pipeline" / "assets" / "cases.js"
 THEME_ASSET = ROOT / "pipeline" / "assets" / "theme.css"
 TTS_ASSET = ROOT / "pipeline" / "assets" / "tts-player.js"
+LISTENING_ASSET = ROOT / "pipeline" / "assets" / "listening.js"
 TTS_MANIFEST = SITE / "data" / "tts-manifest.json"
 SITE_BASE = SITE_BASE_URL
 BLUESKY_DID = "did:plc:hw6oq3mktrtycjkskm4nokbl"
@@ -854,7 +857,7 @@ def render_timeline_toolbar():
     <input id="q" class="tlsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索资讯" aria-label="搜索时间轴" aria-controls="timeline" title="搜索范围：全部在站时间轴的标题、摘要与标签；多个关键词用空格分隔，不限词序">
     <button id="qClear" class="timeline-clear" type="button" style="display:none" aria-label="清除搜索" title="清除搜索">✕</button>
   </div>
-  <a class="reading-view-link" href="hot.html">本周热榜 <span aria-hidden="true">↗</span></a>
+  <a class="reading-view-link" href="hot.html">本周精选 <span aria-hidden="true">↗</span></a>
 </div>'''
 
 
@@ -1103,7 +1106,8 @@ def finalize_html_security(document):
         "default-src 'self'",
         "base-uri 'none'",
         "object-src 'none'",
-        "frame-src 'none'",
+        ("frame-src 'self'" if 'id="audioHome"' in document or 'data-tts-player data-id=' in document
+         else "frame-src 'none'"),
         "form-action 'none'",
         "worker-src 'none'",
         "manifest-src 'self'",
@@ -1135,11 +1139,11 @@ def md(iso):
     if not iso:
         return "未知"
     d = datetime.fromisoformat(iso).astimezone(TZ)
-    return f"{d.month:02d}-{d.day:02d}"
+    return d.strftime("%m-%d" if d.year == datetime.now(TZ).year else "%Y-%m-%d")
 
 def _mdhm(iso):
     d = datetime.fromisoformat(iso).astimezone(TZ)
-    return f"{d.month:02d}-{d.day:02d} {d.strftime('%H:%M')}"
+    return d.strftime("%m-%d %H:%M" if d.year == datetime.now(TZ).year else "%Y-%m-%d %H:%M")
 
 
 def card_time(e):
@@ -1155,6 +1159,8 @@ def card_time(e):
             if pub else f"{md(curated)} 收录"
         )
     if pub:
+        if e.get("publication_precision") == "day":
+            return article_time(e).full
         return "原文 " + _mdhm(pub)
     return f"收录 {_mdhm(fs)}" if fs else ""
 
@@ -1258,7 +1264,7 @@ def card_summary(text, pending):
     return re.sub(r"^(.{22,}?[。！？][”’」』]?).*$", r"\1", text, flags=re.S)
 
 
-def render_card(e, prefix="", top_rank=None):
+def render_card(e, prefix="", top_rank=None, *, compact=False):
     event_id = safe_event_id(e["event_id"])
     pending = is_pending_original(e)
     review_required = bool(reader_body_gap(e)) and not pending
@@ -1283,6 +1289,16 @@ def render_card(e, prefix="", top_rank=None):
         also = f'<div class="also">另有 <b>{len(additional_sources)} 家信源</b>报道：{names}</div>'
     reason = (f'<details class="why" open><summary>{"收录理由（正文待核验）" if review_required else "为什么值得关注"}</summary>'
               f'<p>{esc(pangu(clean_reason(e["reason"])))}</p></details>') if e.get("reason") and not pending else ""
+    summary = f'<p class="sum">{esc(pangu(card_summary(e["zh_summary"], pending)))}</p>'
+    if compact and reason:
+        value = clean_reason(e["reason"])
+        split = reason_break(value)
+        short = esc(pangu(value[:split] if split else value))
+        more = f'<span class="reason-more">{esc(pangu(value[split:]))}</span>' if split else ""
+        hint = "收录理由（正文待核验）" if review_required else "为什么值得关注"
+        reason = (f'<details class="why"><summary title="{hint}"><span class="glance">{short}{more}</span>'
+                  f'</summary>{summary}</details>')
+        summary = ""
     tchips = "".join(
         f'<a class="chip" href="{prefix}topics/{TOPIC_SLUG[t]}.html">{esc(t)}</a>'
         for t in e.get("topics", []) if t in TOPIC_SLUG)
@@ -1294,6 +1310,8 @@ def render_card(e, prefix="", top_rank=None):
         if top_rank and not pending else ""
     )
     flags = []
+    if compact and review_required:
+        flags.append("正文待核验")
     if is_talk_preview(e):
         flags.append("会议预告")
     if is_untranslated(e) and not pending:
@@ -1302,8 +1320,7 @@ def render_card(e, prefix="", top_rank=None):
     flag_html = flag_spans
     return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
       <h3><a href="{url}">{esc(pangu(e["zh_title"]))}</a></h3>
-      <p class="sum">{esc(pangu(card_summary(e["zh_summary"], pending)))}</p>
-      {reason}
+      {summary}{reason}
       <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span>{flag_html}</span>
       {rank_html}
       <span class="heatnum{status_class}" title="{esc(status_title)}">{status_icon}{esc(status_text)}</span>
@@ -1487,7 +1504,12 @@ def render_tts_ui(item, event_id=""):
     <option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option>
   </select>
 </section>'''
-    return button, player, f'<script defer src="../tts-player.js?v={hashlib.sha256(TTS_ASSET.read_bytes()).hexdigest()[:12]}"></script>'
+    assets = (LISTENING_ASSET, TTS_ASSET)
+    scripts = "".join(
+        f'<script defer src="../{asset.name}?v={hashlib.sha256(asset.read_bytes()).hexdigest()[:12]}"></script>'
+        for asset in assets
+    )
+    return button, player, scripts
 
 
 def detail_primary_item(event):
@@ -1516,7 +1538,8 @@ def render_supplement_sources(event, primary_item):
     def report_row(item, source_name):
         title = str(item.get("title") or "查看报道").strip() or "查看报道"
         published = item.get("published")
-        date = f'<span class="source-report-date">{fmt_date(published)}</span>' if published else ""
+        stamp = article_time(item).day if item.get("publication_precision") == "day" else fmt_date(published)
+        date = f'<span class="source-report-date">{stamp}</span>' if published else ""
         safe_link = _safe_source_url(item.get("link"))
         if not safe_link:
             return (
@@ -1864,6 +1887,8 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 </section>'''
     article_stamp = article_time(e)
     display_time = article_stamp.full
+    modified = e.get("source_modified")
+    source_update = f'<span>原站修订 {esc(modified)}</span>' if modified else ""
     if article_stamp.title == "原文日期":
         display_time = display_time.replace("原文 ", "发布于 ", 1)
     # One keyboard stop for both the headline and its publisher. Metadata
@@ -2039,6 +2064,10 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     }
     if not e.get("published"):
         jsonld_payload.pop("datePublished")
+    elif e.get("publication_precision") == "day":
+        jsonld_payload["datePublished"] = article_stamp.day
+    if modified:
+        jsonld_payload["dateModified"] = modified
     if pending:
         if e.get("source_language"):
             jsonld_payload["inLanguage"] = e["source_language"]
@@ -2102,6 +2131,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     <span class="meta-content-mode">{esc(meta_mode_label)}</span>
     {'<span class="editorial-pick">编辑精选</span>' if e.get("editorial_pick") and not pending else ''}
     <span title="{article_stamp.title}">{esc(display_time)}</span>
+    {source_update}
     {f'<span style="color:var(--sub);font-size:11px" title="加入编辑精选的时间">精选于 {fmt_date(e.get("curated_at"))}</span>' if e.get("editorial_pick") and e.get("curated_at") and not pending else (f'<span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 {md(e.get("first_seen"))}</span>' if e.get("published") and e.get("first_seen") and e["published"][:10] != e["first_seen"][:10] else "")}
   </div>
   {pending_note}
@@ -2113,6 +2143,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
   {brief_html}
   {toc_mobile_html}
   {full_block}
+  {reader_brief.related_practice(e)}
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   {topic_html}
 {supplement_sources}
@@ -2953,7 +2984,7 @@ def render_sources_page(events, payload, css):
     return page_shell("信源 · DataHot", "DataHot 正在监控的公开信源与选源原则", css, body,
                       tabbar("sources"), prefix="", active="sources", canonical_path="sources.html")
 
-def render_hot_page(events, css, reference_time=None):
+def render_hot_page(events, css, reference_time=None, *, selection_html=""):
     """热度排序沿用主阅读流的文章语法，完整显示标题与阅读价值。"""
     top = rank_hot_events(
         events, limit=9, source_cap=2, reference_time=reference_time,
@@ -2966,14 +2997,17 @@ def render_hot_page(events, css, reference_time=None):
   <div class="rank-story">{render_card(event)}</div>
 </article>''')
     rows = "".join(row_parts)
+    heading = "h2" if selection_html else "h1"
     body = f"""
 <main class="wrap rank-page">
-  <header class="rank-head"><div><h1>本周热榜</h1><p>近 7 天 · 按热度排序</p></div></header>
+  {selection_html}
+  <header class="rank-head" id="ranking"><div><{heading}>本周热榜</{heading}><p>近 7 天 · 按热度排序</p></div></header>
   <div class="rank-list">{rows}</div>
   <details class="rank-note"><summary>热度如何计算</summary><p>{HEAT_FORMULA}；按热度降序，同一信源最多 2 条。会前发布的演讲或活动预告不占前面的名次。</p></details>
 </main>"""
     return page_shell(
-        "完整榜单 · DataHot", "数据领域近 7 天热度 TOP 9", css, body,
+        "本周精选与热榜 · DataHot" if selection_html else "完整榜单 · DataHot",
+        "数据领域近 7 天精选与热榜" if selection_html else "数据领域近 7 天热度 TOP 9", css, body,
         tabbar("hot"), prefix="", active="hot", canonical_path="hot.html",
     )
 
@@ -3241,7 +3275,7 @@ def main():
     SITE.mkdir(parents=True, exist_ok=True)
     remove_retired_public_pages()
     write_bluesky_handle_verification()
-    if not all(asset.exists() for asset in (ANALYTICS_ASSET, CONTENT_FEEDBACK_ASSET, HOME_ASSET, AFFINITY_ASSET, READING_ASSET, FOR_ME_ASSET, FAVORITES_ASSET, DETAIL_ASSET, CASES_ASSET, TTS_ASSET)):
+    if not all(asset.exists() for asset in (ANALYTICS_ASSET, CONTENT_FEEDBACK_ASSET, HOME_ASSET, AFFINITY_ASSET, READING_ASSET, FOR_ME_ASSET, FAVORITES_ASSET, DETAIL_ASSET, CASES_ASSET, TTS_ASSET, LISTENING_ASSET)):
         raise FileNotFoundError("missing browser asset")
     shutil.copyfile(THEME_ASSET, SITE / "theme.css")
     shutil.copyfile(ROOT / "pipeline/assets/navigation.js", SITE / "navigation.js")
@@ -3257,13 +3291,17 @@ def main():
     shutil.copyfile(ROOT / "pipeline/assets/design-studies.js", SITE / "design-studies.js")
     shutil.copytree(ROOT / "pipeline/assets/case-media", SITE / "case-media", dirs_exist_ok=True)
     shutil.copyfile(TTS_ASSET, SITE / "tts-player.js")
+    shutil.copyfile(LISTENING_ASSET, SITE / "listening.js")
     shutil.copyfile(ROOT / "pipeline/assets/audio-home.js", SITE / "audio-home.js")
     payload = load_build_catalog(SITE / "data" / "latest.json")
     all_events = payload["events"]
-    if repair_content_metadata(all_events):
+    date_repairs = repair_source_dates(all_events)
+    topic_repairs = enrich_business_topics(all_events)
+    if repair_content_metadata(all_events) or date_repairs or topic_repairs:
         # Keep raw/lite feeds, social metadata and detail pages consistent.
         with open(SITE / "data" / "latest.json", "w", encoding="utf-8") as output:
-            json.dump(payload, output, ensure_ascii=False, indent=1)
+            json.dump(payload, output, ensure_ascii=False, indent=2)
+            output.write("\n")
     normalize_category_labels(all_events)
     for event in all_events:
         safe_event_id(event.get("event_id"))
@@ -3387,7 +3425,7 @@ def main():
                      f'<span class="date" data-date-base="{head}">{visible_head}</span>'
                      f'<span class="info">{info}</span></div>')
         timeline += "\n".join(
-            render_card(e, top_rank=top_ranks.get(e["event_id"])) for e in days[d]
+            render_card(e, top_rank=top_ranks.get(e["event_id"]), compact=True) for e in days[d]
         )
         timeline += "</div>"
 
@@ -3407,7 +3445,9 @@ def main():
         if lite_enabled else ""
     )
     home_version = hashlib.sha256(HOME_ASSET.read_bytes()).hexdigest()[:12]
-    home_asset = f'<script defer src="home.js?v={home_version}"></script>'
+    listening_version = hashlib.sha256(LISTENING_ASSET.read_bytes()).hexdigest()[:12]
+    home_asset = (f'<script defer src="listening.js?v={listening_version}"></script>'
+                  f'<script defer src="home.js?v={home_version}"></script>')
 
     page = f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
@@ -3560,11 +3600,15 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
 
     page = finalize_html_security(page)
     audio_records = audio_catalog(all_events, load_tts_manifest(), SITE)
+    changes, week_ids = reader_brief.selection(hot_window_events, audio_records, gen)
+    weekly_selection = reader_brief.render_selection(changes, week_ids, gen)
     audio_version = hashlib.sha256((ROOT / "pipeline/assets/audio-home.js").read_bytes()).hexdigest()[:12]
     audio_page = page_shell(
         "音频 · DataHot", "用听的理解 AI 与数据的新变化。已发布的原文选读、正文朗读和摘要，点开就听。",
         css + AUDIO_RANGE_CSS + (ROOT / "pipeline/assets/audio-home.css").read_text(encoding="utf-8"),
-        audio_body(audio_records, audio_version, hashlib.sha256(TTS_ASSET.read_bytes()).hexdigest()[:12]), tabbar("audio"), active="audio", canonical_path="audio.html",
+        audio_body(audio_records, audio_version, hashlib.sha256(TTS_ASSET.read_bytes()).hexdigest()[:12],
+                   week_ids=week_ids, listening_version=listening_version),
+        tabbar("audio"), active="audio", canonical_path="audio.html",
     )
     (SITE / "audio.html").write_text(audio_page, encoding="utf-8")
     print(f"[audio] 可播放音频 {len(audio_records)} 篇")
@@ -3597,7 +3641,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         tabbar("cases", "../"), prefix="../", active="cases", canonical_path="cases/compare.html",
     ), encoding="utf-8")
     (SITE / "hot.html").write_text(
-        render_hot_page(hot_window_events, css, reference_time=gen), encoding="utf-8",
+        render_hot_page(hot_window_events, css, reference_time=gen, selection_html=weekly_selection), encoding="utf-8",
     )
     favorite_data_url = lite_data_url if lite_enabled else "data/latest.json"
     (SITE / "favorites.html").write_text(render_favorites_page(css, favorite_data_url), encoding="utf-8")

@@ -498,14 +498,27 @@ test("clear-filter recovery restores the known unfiltered first page", async () 
   assert.equal(fixture.elements.q.focused, true);
 });
 
-test("feed puts the title first and shows the full reason before metadata by default", () => {
+test("feed shows the judgment before metadata, keeping supporting text under the disclosure", () => {
   const item = event(1);
   item.reason = 'A < B & source evidence';
   const html = home.renderTimeline([item]);
   assert.ok(html.indexOf('<h3>') < html.indexOf('class="sum"'));
   assert.ok(html.indexOf('class="sum"') < html.indexOf('class="top card-meta"'));
-  assert.match(html, /<details class="why" open><summary>为什么值得关注<\/summary><p>A &lt; B &amp; source evidence<\/p><\/details>/);
+  assert.match(html, /<details class="why"><summary title="为什么值得关注"><span class="glance">A &lt; B &amp; source evidence<\/span><\/summary><p class="sum">/);
   assert.ok(html.indexOf('class="why"') < html.indexOf('class="top card-meta"'));
+});
+
+test("a dated archive result preserves a natural preview and the year of publication", () => {
+  const item = event(1);
+  item.reason = '供应链交付与核验，<未核验>';
+  item.reason_break = Array.from('供应链交付与核验').length;
+  item.published = '2022-11-01T00:00:00+08:00';
+  item.publication_precision = "day";
+  const html = home.renderTimeline([item]);
+  assert.match(html, /原文 2022-11-01<\/span>/);
+  assert.match(html, /供应链交付与核验<span class="reason-more">，&lt;未核验&gt;<\/span>/);
+  delete item.publication_precision;
+  assert.match(home.renderTimeline([item]), /原文 2022-11-01 00:00/);
 });
 
 test("opening a recommendation disclosure never navigates the surrounding card", () => {

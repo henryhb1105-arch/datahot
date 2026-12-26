@@ -18,7 +18,7 @@ class ArticleTime(NamedTuple):
     day: str
 
 
-def article_time(event):
+def article_time(event, reference=None):
     special = event.get("source_date_label")
     published = event.get("published")
     raw = published or event.get("first_seen")
@@ -29,6 +29,10 @@ def article_time(event):
     day = stamp[:10] if stamp != "未知" else ""
     if special:
         return ArticleTime("来源日期", str(special), str(special), day)
+    if published and day and event.get("publication_precision") == "day":
+        return ArticleTime("原文日期", "原文 " + day, day.replace("-", "/") + " 发布", day)
     full = ("原文 " if published else "收录 ") + stamp
-    compact = day[5:].replace("-", "/") + (" 发布" if published else " 收录") if day else full
+    current_year = (reference or datetime.now(TZ)).astimezone(TZ).strftime("%Y")
+    label = day[5:] if day[:4] == current_year else day
+    compact = label.replace("-", "/") + (" 发布" if published else " 收录") if day else full
     return ArticleTime("原文日期" if published else "收录时间", full, compact, day)

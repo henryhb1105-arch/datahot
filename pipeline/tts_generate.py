@@ -27,6 +27,8 @@ from pathlib import Path
 from typing import Callable, Iterable, Iterator
 
 from lite_data import is_list_eligible
+from audio_home import audio_category
+from taxonomy import business_topics
 from information_value import promotion_review_required
 from pending_original import is_pending_original
 from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
@@ -170,6 +172,34 @@ def _ready_entry_matches(entry: object, content_hash: str, site_root: Path) -> b
     )
 
 
+def _balance_recent_narration(candidates, items, site_root):
+    """Offer one comparable business story when recent audio is all technical.
+
+    Only change the scan order. Existing plan/length, hash, cooldown, resource
+    and queue checks still decide whether a job can run.
+    """
+    latest = _event_date(candidates[0])
+    technical = 0
+    choice = None
+    for index, event in enumerate(candidates):
+        age = latest - _event_date(event)
+        if age > timedelta(days=6):
+            break
+        entry = items.get(event.get("event_id"))
+        if isinstance(entry, dict) and entry.get("status") == "ready":
+            audio = _safe_audio_file(site_root, str(entry.get("audio_path") or ""))
+            if audio and audio.is_file():
+                category = audio_category(event)
+                if category == "business":
+                    return
+                technical += int(category == "technology")
+        elif (choice is None and event.get("published") and age <= timedelta(days=2)
+              and len(event.get("full_zh") or "") >= 700 and business_topics(event)):
+            choice = index
+    if technical >= 3 and choice:
+        candidates.insert(0, candidates.pop(choice))
+
+
 def select_jobs(
     events: Iterable[dict],
     manifest: dict,
@@ -195,6 +225,8 @@ def select_jobs(
     candidates.sort(key=_event_date, reverse=True)
     automatic = profile == 'source-v2' and not event_ids
     recent = _event_date(candidates[0]) - timedelta(days=6) if candidates else None
+    if automatic and candidates and not cooling_ids:
+        _balance_recent_narration(candidates, manifest.get("items", {}), site_root)
     if pending_ids:
         rank={event_id:index for index,event_id in enumerate(pending_ids)}
         candidates.sort(key=lambda event:rank.get(str(event.get('event_id')),len(rank)))

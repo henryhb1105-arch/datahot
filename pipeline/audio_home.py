@@ -6,18 +6,18 @@ import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from article_time import article_time
+from article_time import article_time, fmt_date
+from taxonomy import business_topics
 from talk_preview import is_talk_preview, is_untranslated
 
 AUDIO_PATH = re.compile(r"^audio/\d{4}/\d{2}/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$")
 MODE_LABELS = {"full": "正文朗读", "excerpt": "原文选读", "summary": "摘要朗读"}
 PAGE_SIZE = 20
-BUSINESS_TOPICS = {"组织人才", "财务经营", "销售增长", "客户运营", "供应链", "风险管理"}
 # The subject of the story matters more than its platform, vendor or format.
 # Older items often only have a technology topic, even for a business case.
 BUSINESS_TITLE = re.compile(
     r"复购|客户留存|客户流失|竞品监控|竞品自动监控|品牌营销|销售线索|电商运营|"
-    r"智能制造|质量报表|工业质检|工厂.{0,5}看板|陆港|物流配送|库存预测|供应链|"
+    r"智能制造|质量报表|工业质检|工厂.{0,5}看板|陆港|物流配送|库存预测|"
     r"业务决策|业务问题到|一线业务|业务自助|数据资源入表|金融机构|金融行业|银行业|信贷|保险理赔"
 )
 INDUSTRY_TITLE = re.compile(
@@ -28,7 +28,7 @@ INDUSTRY_TITLE = re.compile(
 
 def audio_category(event):
     title = str(event.get("zh_title") or event.get("title") or "")
-    if BUSINESS_TOPICS.intersection(event.get("topics") or ()) or BUSINESS_TITLE.search(title):
+    if business_topics(event) or BUSINESS_TITLE.search(title):
         return "business"
     if event.get("category") == "insight" or INDUSTRY_TITLE.search(title):
         return "industry"
@@ -50,9 +50,10 @@ def original_url(value):
 
 def article_info(event, primary):
     stamp = article_time(event)
+    day = "原文 " if event.get("published") else "收录 "
     return {
         "original": original_url(primary.get("link")), "date": stamp.day,
-        "dateLabel": stamp.full.rsplit(" ", 1)[0] if stamp.day and not event.get("source_date_label") else stamp.full,
+        "dateLabel": day + stamp.day if stamp.day and not event.get("source_date_label") else stamp.full,
         "dateInfo": stamp.full, "displayDate": stamp.compact,
         "dateNote": bool(event.get("source_date_label") or not stamp.day),
     }
@@ -81,18 +82,24 @@ def catalog(events, manifest, site_root):
         primary = next((entry for entry in items if entry.get("id") == event.get("primary_item_id")), None) or (items[0] if items else {})
         mode = item.get("narration_mode")
         mode = mode if mode in MODE_LABELS else "summary"
+        generated = str(item.get("generated_at") or "")
+        try:
+            recording = "音频生成 " + fmt_date(generated) if generated else ""
+        except (ValueError, OverflowError):
+            recording = ""
         # Editorial audio headline. Keep the original for search and the article.
         short = "Snowflake CEO 谈企业智能体的边界" if event_id == "0de66765cb34" else ""
         records.append({
             **({"shortTitle": short} if short else {}),
             "id": event_id, "title": title, "category": audio_category(event),
+            "scenes": business_topics(event),
             "summary": str(event.get("zh_summary") or event.get("reason") or "").strip(),
             "source": str(primary.get("source") or "DataHot"),
             **article_info(event, primary),
             "preview": is_talk_preview(event), "untranslated": is_untranslated(event),
             "duration": round(duration), "mode": mode, "modeLabel": MODE_LABELS[mode],
             "audio": path, "href": "e/" + event_id + ".html",
-            "generated": str(item.get("generated_at") or ""),
+            "generated": generated, "recording": recording,
         })
     return sorted(records, key=lambda item: (
         0 if item.get("preview") else 1, item["date"], item["generated"], item["id"],
@@ -150,6 +157,7 @@ def row(item, index=0):
     stamp = (f'<time datetime="{e(item["date"])}" title="{e(item["dateInfo"])}" aria-label="{e(item["dateInfo"])}">{e(item["displayDate"])}</time>' if item.get('date') else '')
     if item.get("dateNote"):
         stamp = f'<span class="audio-date-note">{e(item["displayDate"])}</span>'
+    tooltip = f' title="{e(item["recording"])}"' if item.get("recording") else ""
     kicker = f'<div class="audio-kicker">今日精选　/　{label}{stamp}</div>' if lead else ''
     if lead:
         stamp = ""
@@ -166,19 +174,19 @@ def row(item, index=0):
   <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
   <div class="audio-row-copy">{kicker}<h2><a href="{e(item['href'])}" aria-label="{e(item['title'])}">{headline}</a></h2>
     <p class="audio-description">{e(item['summary'])}</p>
-    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration">{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}{stamp}{source}{'<span>会议预告</span>' if item.get('preview') else ''}</div>
+    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration"{tooltip}>{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}{stamp}{source}{'<span>会议预告</span>' if item.get('preview') else ''}</div>
   </div>
 </li>'''
 
 
-def body(records, asset_version, player_version=""):
+def body(records, asset_version, player_version="", *, week_ids=(), listening_version=""):
     e = html.escape
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     ordered = explore(records)
     listing = "".join(row(item, i) for i, item in enumerate(ordered[:PAGE_SIZE]))
     positions = {item["id"]: i for i, item in enumerate(ordered)}
     order = ",".join(str(positions[item["id"]]) for item in records)
-    return f'''<main class="audio-home wrap" id="audioHome" data-order="{order}">
+    return f'''<main class="audio-home wrap" id="audioHome" data-order="{order}" data-week="{e(",".join(week_ids))}">
   {spectrum_art()}
   <header class="audio-heading">
     <h1><span class="audio-masthead" aria-hidden="true">DataHot</span><span class="audio-heading-label">音频</span></h1><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span>
@@ -205,6 +213,12 @@ def body(records, asset_version, player_version=""):
       </div>
     </div>
     <button type="button" id="audioClear" hidden aria-label="清除搜索与朗读类型"><span></span><span aria-hidden="true">×</span></button>
+    <div id="audioSelection" hidden>
+      <strong id="audioSelectionName"></strong><span id="audioSelectionTime"></span>
+      <button type="button" id="audioPlaySelection">播放全部</button>
+      <button type="button" id="audioResetSelection" aria-label="退出听单">×</button>
+    </div>
+    <div id="audioScenes" role="group" aria-label="业务专题" hidden></div>
     <ul class="audio-list" id="audioList" aria-label="精选和主题之后，按原文或收录日期从新到旧排列，会议预告置后">{listing}</ul>
     <p class="audio-empty" id="audioEmpty" {'hidden' if records else ''}>暂时没有可播放的音频。<a href="index.html">先读最新资讯</a></p>
     <button class="audio-more" id="audioMore" type="button" {'hidden' if len(records) <= PAGE_SIZE else ''}>加载更多</button>
@@ -243,4 +257,5 @@ def body(records, asset_version, player_version=""):
 </section>
 <script type="application/json" id="audioCatalog">{data}</script>
 <script defer src="tts-player.js?v={e(player_version)}"></script>
+<script defer src="listening.js?v={e(listening_version)}"></script>
 <script defer src="audio-home.js?v={e(asset_version)}"></script>'''

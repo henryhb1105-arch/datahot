@@ -10,6 +10,20 @@
   var RESUME_KEY = "dh_audio_resume_v1", RATE_KEY = "datahot_tts_rate_v1";
   var RATES = [1, 1.2, 1.5, 2];
 
+  // Exact files only. A rerecorded article is new to the listener.
+  var HEARD_KEY = 'dh_audio_finished_v1';
+  function finished(win) {
+    try {
+      var value = JSON.parse(win.localStorage.getItem(HEARD_KEY));
+      return Array.isArray(value) ? value.filter(function (v) {return typeof v === 'string';}).slice(-200) : [];
+    } catch (_) { return []; }
+  }
+  function markFinished(win, item) {
+    if (!item || !item.audio) return;
+    var files = finished(win).filter(function (path) { return path !== item.audio; });
+    try { win.localStorage.setItem(HEARD_KEY, JSON.stringify(files.concat(item.audio).slice(-200))); } catch (_) {}
+  }
+
   function formatTime(value) {
     var seconds = Math.max(0, Math.floor(Number(value) || 0));
     return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -194,6 +208,7 @@
     audio.addEventListener("error", fail);
     audio.addEventListener("ended", function () {
       var advance = wanted;
+      if (advance) markFinished(win, item);
       wanted = loading = failed = false;
       pending = audio.currentTime = 0;
       save(true);
@@ -216,6 +231,8 @@
     var doc = win.document;
     var player = doc.querySelector("[data-tts-player]");
     if (!player) return null;
+    var shell = win.DataHotListening;
+    if (shell && shell.host(win)) return null;
     var open = doc.querySelector("[data-tts-open]");
     var audio = player.querySelector("[data-tts-audio]");
     var progress = player.querySelector("[data-tts-progress]");
@@ -225,15 +242,76 @@
     var label = open.querySelector("[data-tts-open-label]");
     var src = audio.dataset.src;
     var item = {id:player.dataset.id, audio:src.slice(3), src:src, duration:Number(player.dataset.duration)};
+    var selected = item, active = false, queue = [], reflect = function () {};
+    var transport, play, current, next, clock;
+    function choose(id, track, line) {
+      if (line) queue = line;
+      if (selected.id === id && !player.hidden) { controls.toggle(); return; }
+      if (!track || !/^[a-f0-9]{12}$/.test(track.id) ||
+          !/^audio\/\d{4}\/\d{2}\/[a-f0-9]{12}-[a-f0-9]{12,64}\.mp3$/.test(track.audio)) return;
+      selected = Object.assign({}, track, {src:new URL(track.audio,root).href});
+      current.href = new URL('e/' + track.id + '.html', root).href;
+      current.textContent = track.title;
+      transport.classList.toggle('story-alternate', selected.id !== item.id);
+      controls.select(selected); controls.play();
+    }
+    function upcoming() {
+      var i = queue.findIndex(function (t) { return t.id === selected.id; });
+      return queue[i+1];
+    }
+    function advance() {
+      var track = upcoming(); if (track) choose(track.id, track);
+    }
     var controls = controller(win, audio, rate, progress, function (state) {
       var action = state.label === "播放" ? "朗读" : state.label;
+      if (transport) {
+        var changed = active !== state.wanted;
+        active = state.wanted;
+        play.setAttribute('aria-label', action === '朗读' ? '播放' : action);
+        play.classList.toggle('is-playing', active);
+        clock.textContent = formatTime(state.position) + ' / ' + formatTime(state.duration);
+        transport.style.setProperty('--played', state.played);
+        next.disabled = !upcoming();
+        if (item.id !== selected.id) action = '朗读';
+        if (changed) reflect();
+      }
       label.textContent = action;
       open.setAttribute("aria-label", action);
       open.setAttribute("title", action);
       time.textContent = formatTime(state.position) + " / " + formatTime(state.duration);
       if (status.textContent !== state.message) status.textContent = state.message;
-    });
+    }, advance);
+    if (shell) {
+      var root = new URL('../', win.location.href);
+      transport = doc.createElement('section');
+      transport.className = 'story-transport';
+      transport.setAttribute('aria-label', '边听边读');
+      current = doc.createElement('a'); current.href = win.location.href;
+      current.textContent = doc.querySelector('h1').textContent;
+      play = doc.createElement('button'); play.type = 'button'; play.addEventListener('click', controls.toggle);
+      play.className = 'story-toggle';
+      next = doc.createElement('button'); next.type = 'button'; next.className = 'story-next';
+      next.setAttribute('aria-label','播放下一篇');
+      next.addEventListener('click', advance);
+      clock = doc.createElement('span');
+      var copy = doc.createElement('div');
+      copy.append(current, clock);
+      transport.append(copy, play, next);
+      doc.body.appendChild(transport);
+      reflect = shell.mount(win, {
+        playing:function () { return active; },
+        id:function () { return selected.id; },
+        choose:choose,
+        queue:function (tracks) { queue=tracks;next.disabled=!upcoming(); },
+        collapse:function () {}, returned:function () {}
+      });
+    }
     function toggle() {
+      if (selected.id !== item.id) {
+        queue = []; selected = item; transport.classList.remove('story-alternate');
+        current.href = win.location.href; current.textContent = doc.querySelector('h1').textContent;
+        controls.select(item);
+      }
       if (player.hidden) {
         player.hidden = false;
         open.setAttribute("aria-expanded", "true");
@@ -245,6 +323,6 @@
     return controls;
   }
 
-  return {boot:boot, controller:controller, restored:restored, resumeStore:resumeStore,
+  return {boot:boot, finished:finished, controller:controller, restored:restored, resumeStore:resumeStore,
     formatTime:formatTime, safeRate:safeRate, rates:RATES.slice()};
 });

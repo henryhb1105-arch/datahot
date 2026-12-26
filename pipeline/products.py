@@ -187,6 +187,7 @@ def render_product_body(product, events, cases, render_card, *, reference_time=N
 
 
 def render_paths_body(payload, events, cases):
+    from reader_brief import practice
     event_map = {e["event_id"]:e for e in events}
     sections = []
     for path in payload["paths"]:
@@ -199,7 +200,7 @@ def render_paths_body(payload, events, cases):
               <div class="research-evidence" aria-label="参考材料">{evidence}{examples}</div></li>''')
         sections.append(f'''<section class="research-path" id="{path['id']}"><p class="research-kicker">{esc(path['category'])} · {esc(path.get('reviewed_at', payload['reviewed_at']))} 核对</p>
           <h2>{esc(path['title'])}</h2><p>{esc(path['goal'])}</p><p class="research-deliverable"><b>最终产物：</b>{esc(path['deliverable'])}</p>
-          <ol>{''.join(steps)}</ol></section>''')
+          {practice(path["id"])}<ol>{''.join(steps)}</ol></section>''')
     links = ''.join(f'<a href="#{p["id"]}">{esc(p["category"])}</a>' for p in payload["paths"])
     return f'''<main class="wrap research-page research-detail"><header class="research-head">
       <p class="research-kicker">从阅读到动手</p><h1>实施参考路径</h1><p>选一个你正在解决的问题，按步骤交付可检查的结果。</p>

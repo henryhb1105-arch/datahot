@@ -154,6 +154,11 @@ async function main() {
     await noOverflow();
     if (width < 600) {
       const density = await page.evaluate(() => ({
+        visibleCards: [...document.querySelectorAll('#timeline .item')].slice(0,3).map(card => {
+          const bottom = query => card.querySelector(query)?.getBoundingClientRect().bottom;
+          return {title:bottom('h3'),source:bottom('.card-source'),value:bottom('.glance') || bottom('.sum'),
+            expandable:!!card.querySelector('.glance')};
+        }),
         firstTitleY: document.querySelector('#timeline .item h3').getBoundingClientRect().top,
         firstTitleBottom: document.querySelector('#timeline .item h3').getBoundingClientRect().bottom,
         firstReasonBottom: document.querySelector('#timeline .item .why')?.getBoundingClientRect().bottom,
@@ -163,6 +168,10 @@ async function main() {
         duplicatedPreview: !!document.querySelector('.today-hot'),
         vendorCounts: !!document.querySelector('.vendor-rank-card'),
       }));
+      if (density.visibleCards.length === 3 && density.visibleCards.every(row => row.expandable)) {
+        assert(density.visibleCards.every(row => Math.max(row.title,row.source,row.value) <= Math.min(783,density.availableBottom)),
+          'Three comparable titles, sources and visible judgments should fit a 390 × 844 phone');
+      }
       assert(density.firstTitleY < 600, 'Phone timeline must start in the first screen');
       assert(density.firstTitleBottom < density.availableBottom, 'First complete headline fits above navigation');
       assert(density.firstReasonBottom < density.availableBottom, 'First article value is readable above navigation');
@@ -198,17 +207,21 @@ async function main() {
     const reason = page.locator('#timeline .item[data-event-id="' + completeReason.event_id + '"] .why');
     await reason.waitFor({state:'visible'});
     await reason.scrollIntoViewIfNeeded();
-    assert(await reason.evaluate(el => el.open), 'Reason must be expanded by default');
-    assert(await reason.locator('p').isVisible(), 'Expanded recommendation text must be readable');
+    assert(!(await reason.evaluate(el => el.open)), 'Keep supporting text folded on the timeline');
+    const glance = reason.locator('.glance');
+    assert(await glance.isVisible() && (await glance.innerText()).trim(), 'A concrete judgment is immediately readable');
+    assert(await reason.locator('.sum').isHidden());
     const reasonUrl = page.url();
     await reason.locator('summary').click();
-    assert(!(await reason.evaluate(el => el.open)), 'Recommendation disclosure must close');
-    assert(!(await reason.locator('p').isVisible()), 'Closed recommendation text must be hidden');
-    assert.equal(page.url(), reasonUrl, 'Toggling a recommendation must not navigate the card');
+    assert(await reason.evaluate(el => el.open), 'Expand in place');
+    assert(await reason.locator('.sum').isVisible());
+    assert.equal((await glance.innerText()).trim(), completeReason.reason.replace(/^\s*推荐理由\s*[:：]\s*/, '').trim());
+    assert.equal(page.url(), reasonUrl);
     await reason.locator('summary').click();
-    assert(await reason.evaluate(el => el.open), 'Recommendation disclosure must reopen');
-    assert(await reason.locator('p').isVisible());
-    assert.equal(page.url(), reasonUrl, 'Reopening a recommendation must not navigate the card');
+    assert(!(await reason.evaluate(el => el.open)));
+    assert(await glance.isVisible());
+    assert(await reason.locator('.sum').isHidden());
+    assert.equal(page.url(), reasonUrl, 'Toggling a recommendation never navigates the surrounding card');
     await noOverflow();
     await shot('timeline');
     const forward = await search('Snowflake Cortex');

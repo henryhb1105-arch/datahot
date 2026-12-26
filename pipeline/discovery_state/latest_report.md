@@ -1,7 +1,7 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-25T13:58:46.738055+00:00
-- 本轮原始发现：24
+- 生成时间：2026-12-26T13:46:17.384491+00:00
+- 本轮原始发现：25
 - 未收录文章候选：43
 - 新信源候选：124
 - 已收录链接去重：1
@@ -10,7 +10,7 @@
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
+- hn_official: ok · 3 条
 - accepted_link_graph: ok · 22 条
 
 ## 优先检查的新信源
@@ -31,6 +31,10 @@
 - **www.expressvpn.com** · PROBATION · 1 篇 · hn
 - **techcommunity.microsoft.com** · PROBATION · 1 篇 · accepted_link_graph
 
+## 现有信源健康提醒
+
+- **雷锋网** · DEGRADED · 连续失败 3 次
+
 ## 优先检查的文章
 
 - [Forms at U.S. banks sending hashed data, including SSNs, to X or Reddit](https://www.melurna.com/research/psa-online-forms-can-collect-your-data-even-if-you-never-hit-submit) · hn
@@ -46,7 +50,7 @@
 - [Zerotier Data Security Incident](https://status.zerotier.com/posts/details/PEAUZTB) · hn
 - [Luxir: Open-source, Full-text, vector and faceted search with analytics engine](https://luxir.org/) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
-- [Predicting LoRA size for any dataset](https://engram.com/blog/lora-size) · hn
+- [Happy Eyeballs v3 in Firefox](https://datatracker.ietf.org/meeting/125/materials/slides-125-happy-hev3-in-firefox-00) · hn
 - [A Wave of Data Leaks in Japan Comes from a Single Marketing Tool](https://unseen-japan.com/karte-data-leak-japan-banks) · hn
 - [Loading the Dice in SQLite](https://philipotoole.com/loading-the-dice-in-sqlite) · hn
 - [A map of almost 40k places in the US that have been renamed](https://www.beautifulpublicdata.com/places-renamed) · hn

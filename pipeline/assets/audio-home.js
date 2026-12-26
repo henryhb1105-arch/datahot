@@ -217,13 +217,70 @@
     doc.getElementById('audioBack').addEventListener('click', back);
     search.addEventListener('input', function () { limit = PAGE_SIZE; render(); });
     mode.addEventListener('change', function () { limit = PAGE_SIZE; render(); });
-    container.querySelectorAll('[data-audio-category]').forEach(function (button) { button.addEventListener('click', function () {
-      category = button.dataset.audioCategory; chronological = false; limit = PAGE_SIZE;
-      container.querySelectorAll('[data-audio-category]').forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry === button)); }); render();
+    var categories = Array.from(container.querySelectorAll('[data-audio-category]'));
+    function selectCategory(value) {
+      category = categories.some(function (entry) { return entry.dataset.audioCategory === value; }) ? value : 'all';
+      categories.forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry.dataset.audioCategory === category)); });
+    }
+    categories.forEach(function (button) { button.addEventListener('click', function () {
+      selectCategory(button.dataset.audioCategory); chronological = false; limit = PAGE_SIZE; render();
     }); });
     more.addEventListener('click', function () { limit += PAGE_SIZE; render(); });
+
+    // Save only this tab's list entry. Search terms stay out of URLs and
+    // persistent storage; media position belongs to the exact-file player.
+    doc.addEventListener('click', function (event) {
+      var link = event.target.closest('#audioList h2 a, #audioNowTitle');
+      if (!link || event.defaultPrevented || event.button > 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var row = link.closest('[data-audio-id]');
+      var state = {
+        q:search.value, category:category, mode:mode.value, chronological:chronological, limit:limit,
+        filters:filters.getAttribute('aria-expanded') === 'true',
+        expanded:expand.getAttribute('aria-expanded') === 'true',
+        row:row && row.dataset.audioId, top:row && row.getBoundingClientRect().top, y:win.scrollY
+      };
+      try {
+        win.history.replaceState(Object.assign({}, win.history.state, {datahotAudio:state}), '');
+      } catch (_) { /* Native back remains available in restricted browsers. */ }
+    });
+    function restoreList(saved) {
+      search.value = typeof saved.q === 'string' ? saved.q : '';
+      mode.value = saved.mode;
+      if (!mode.value) mode.value = 'all';
+      selectCategory(saved.category);
+      chronological = saved.chronological === true;
+      limit = Number.isInteger(saved.limit) ? Math.max(PAGE_SIZE, Math.min(saved.limit, items.length)) : PAGE_SIZE;
+      openFilters(saved.filters === true);
+      openPlayer(saved.expanded === true);
+    }
+    var saved = win.history.state && win.history.state.datahotAudio;
+    if (saved) restoreList(saved);
     render();
     restore();
+    win.addEventListener('pageshow', function () {
+      var entry = win.history.state && win.history.state.datahotAudio;
+      if (!entry) return;
+      // Consume the hand-off once. A later visit must not resurrect a cleared
+      // search or move focus back to a previous story.
+      try {
+        var state = Object.assign({}, win.history.state);
+        delete state.datahotAudio;
+        win.history.replaceState(state, '');
+      } catch (_) {}
+      // The back/forward cache keeps the live DOM. A cold return has already
+      // rebuilt the filtered list above. Wait for native scroll restoration.
+      win.requestAnimationFrame(function () {
+        reserveSpace();
+        var row = Array.from(list.querySelectorAll('[data-audio-id]')).find(function (node) {
+          return node.dataset.audioId === entry.row;
+        });
+        var link = row ? row.querySelector('h2 a') : !entry.row && !dock.hidden && title;
+        if (link) link.focus({preventScroll:true});
+        if (row && Number.isFinite(entry.top)) win.scrollBy(0, row.getBoundingClientRect().top - entry.top);
+        else if (Number.isFinite(entry.y)) win.scrollTo(0, Math.max(0,entry.y));
+      });
+    });
     if (win.navigator.mediaSession) {
       [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }

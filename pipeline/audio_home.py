@@ -107,10 +107,12 @@ def time_label(duration):
 CATEGORIES = {'business': '业务应用', 'technology': '技术实现', 'industry': '行业观察'}
 
 
-def spectrum_art():
-    # Reuse one set of vector covers across the entire playlist.
-    colors = [('lead', '#304cde', '#81e3ff'), ('business', '#304cde', '#81e3ff'),
-              ('technology', '#114f61', '#76f9cc'), ('industry', '#663982', '#ffb783')]
+def spectrum_art(*, lead_only=False):
+    """Use the same orbital artwork for the playlist and reading covers."""
+    colors = [('lead', '#304cde', '#81e3ff')]
+    if not lead_only:
+        colors.extend([('business', '#304cde', '#81e3ff'),
+                       ('technology', '#114f61', '#76f9cc'), ('industry', '#663982', '#ffb783')])
     shapes = []
     for n, (name, base, edge) in enumerate(colors, 1):
         ellipses = ''.join(
@@ -119,6 +121,8 @@ def spectrum_art():
         )
         shapes.append(f'''<linearGradient id="paint-{name}" x2=".85" y2="1"><stop stop-color="{edge}"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="{base}"/></linearGradient>
         <g id="art-{name}"><rect width="100" height="112" fill="{base}"/><g transform="translate(50 56)" fill="url(#paint-{name})" stroke="{edge}" stroke-width=".8">{ellipses}</g></g>''')
+    if lead_only:
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">' + shapes[0] + '</svg>'
     return '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>' + ''.join(shapes) + '</defs></svg>'
 
 

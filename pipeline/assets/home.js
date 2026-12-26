@@ -303,6 +303,8 @@
       return '<span class="vtag">' + escapeHtml(vendor) + "</span>";
     }).join("");
     var pending = event.enrichment_status === "pending";
+    var summary = String(event.zh_summary || "");
+    if (!pending) summary = summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
     var reviewRequired = Boolean(event.body_gap) && !pending;
     var reason = event.reason && !pending ? '<details class="why" open><summary>' + (reviewRequired ? "收录理由（正文待核验）" : "为什么值得关注") + '</summary><p>' +
       escapeHtml(cleanReason(event.reason)) + "</p></details>" : "";
@@ -325,7 +327,7 @@
     var topRankHtml = topRank && !pending ? '<span class="top-rank" aria-label="热点第 ' + topRank +
       ' 名">TOP ' + topRank + "</span>" : "";
     var flameIcon = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c4.4 0 8-3.5 8-7.8 0-3.9-2.9-6-4.6-9.1C14.9 3.6 13.4 2.4 12 2c-.4 2.9-1.9 4.4-3.4 6C6.6 9.6 4 11.6 4 15.1 4 19 7.6 22 12 22z"></path></svg>';
-    var bookmarkIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"></path></svg>';
+    var heartIcon = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"></path></svg>';
     var url = "e/" + encodeURIComponent(event.event_id) + ".html";
     var favoriteRecord = {
       event_id: event.event_id,
@@ -349,13 +351,13 @@
       '" data-analytics-list="1" data-event-id="' + escapeHtml(event.event_id) +
       '" data-category="' + escapeHtml(event.category) + '" data-source="' + escapeHtml(source) + '">' +
       '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" +
-      '<p class="sum">' + escapeHtml(event.zh_summary) + "</p>" + reason +
+      '<p class="sum">' + escapeHtml(summary) + "</p>" + reason +
       '<div class="top card-meta"><span class="card-source"><span class="srcbadge">' + escapeHtml(sourceBadge) +
       '</span><span class="card-source-name">' + escapeHtml(source) + '</span><span class="card-time">' +
       escapeHtml(cardTime(event)) + '</span>' + flagHtml + '</span>' + topRankHtml + '<span class="heatnum' + (status && !reviewRequired && !pending ? ' is-featured' : '') +
       '" title="' + statusTitle + '">' + (pending ? '' : flameIcon + ' ') + escapeHtml(heatLabel) + '</span><button class="favbtn" data-fav="' +
       escapeHtml(event.event_id) + '" data-fav-record="' + escapeHtml(JSON.stringify(favoriteRecord)) +
-      '" type="button" title="收藏" aria-label="收藏" aria-pressed="false">' + bookmarkIcon + '</button></div>' +
+      '" type="button" title="收藏" aria-label="收藏" aria-pressed="false">' + heartIcon + '</button></div>' +
       ((topics || vendors) ? '<div class="vendors">' + topics + vendors + "</div>" : "") + also + "</div>";
   }
 

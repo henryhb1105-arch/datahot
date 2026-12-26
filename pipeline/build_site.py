@@ -8,7 +8,7 @@ from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from urllib.parse import quote, urlparse
 from article_time import TZ, article_time, fmt_date
-from audio_home import catalog as audio_catalog, body as audio_body
+from audio_home import catalog as audio_catalog, body as audio_body, spectrum_art
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
 from content_blocks import (
@@ -99,7 +99,10 @@ ICONS = {
  "radar": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M13.5 10.5 18 6"/></svg>',
  "file": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg>',
  "list": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>',
- "more": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg>',
+ "news": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>',
+ "discover": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>',
+ "heart": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>',
+ "more": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg>',
  "rss": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>',
  "star": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9 2.9-6z"/></svg>',
  "bookmark": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-4.5L5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17z"/></svg>',
@@ -733,7 +736,7 @@ FOR_ME_CSS = """
 .fm-signal-top{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;margin-bottom:6px}
 .fm-signal-badge,.fm-new{display:inline-flex;flex-shrink:0;white-space:nowrap;align-items:center;min-height:21px;padding:2px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:10px;font-weight:800}
 .fm-new{background:var(--accent);color:#fff}
-.fm-date{flex-shrink:0;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sub);font-size:11px}
+.fm-date{flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sub);font-size:11px}
 .fm-source{margin-bottom:9px;overflow-wrap:anywhere;color:var(--sub);font-size:11px;line-height:1.5}
 .fm-signal-summary{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:3;margin:9px 0 0;color:var(--txt2);font-size:12.5px;line-height:1.7}
 .fm-why{display:flex;align-items:flex-start;gap:7px;margin-top:13px;padding:9px 10px;border-radius:9px;background:var(--soft);color:var(--txt2);font-size:11.5px;line-height:1.55}
@@ -804,12 +807,12 @@ body:has(#fmSettings[open]){overflow:hidden}
 def sidebar(active, gen=None, prefix=""):
     """桌面端左侧菜单栏（≥1200px 显示，窄屏由底部 Tab 承担导航）"""
     menu_active = active
-    items = [("最新", "clock", "index.html", "home"),
-             ("推荐", "radar", "for-me.html", "for-me"),
+    items = [("最新", "news", "index.html", "home"),
+             ("推荐", "discover", "for-me.html", "for-me"),
              ("音频", "headphones", "audio.html", "audio"),
              ("案例", "image", "cases.html", "cases")]
     items += [("主题", "map", "topics.html", "topics"),
-             ("收藏", "star", "favorites.html", "favorites"),
+             ("收藏", "heart", "favorites.html", "favorites"),
              ("信源", "rss", "sources.html", "sources")]
     menu = '<nav class="sidebar-nav" aria-label="主导航">' + "".join(
         f'<a class="mi{" on" if k == menu_active else ""}" href="{prefix}{u}"'
@@ -845,7 +848,7 @@ def render_timeline_toolbar():
     return f'''<div class="section-title timeline-toolbar">
   <div class="timeline-searchbox">
     <span class="timeline-search-icon" aria-hidden="true">{ic("search",18)}</span>
-    <input id="q" class="tlsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索标题、关键词…" aria-label="搜索时间轴" aria-controls="timeline" title="搜索范围：全部在站时间轴的标题、摘要与标签；多个关键词用空格分隔，不限词序">
+    <input id="q" class="tlsearch" type="search" enterkeyhint="search" autocomplete="off" placeholder="搜索资讯" aria-label="搜索时间轴" aria-controls="timeline" title="搜索范围：全部在站时间轴的标题、摘要与标签；多个关键词用空格分隔，不限词序">
     <button id="qClear" class="timeline-clear" type="button" style="display:none" aria-label="清除搜索" title="清除搜索">✕</button>
   </div>
   <a class="reading-view-link" href="hot.html">本周热榜 <span aria-hidden="true">↗</span></a>
@@ -896,10 +899,10 @@ ROOT_READING_PARAMS = ['q', 'topic', 'category', 'view', 'page']
 
 
 def tabbar(active, prefix=""):
-    items = [("最新", ic("clock",20), "index.html", "home"),
-             ("推荐", ic("radar",20), "for-me.html", "for-me"),
+    items = [("最新", ic("news",20), "index.html", "home"),
+             ("推荐", ic("discover",20), "for-me.html", "for-me"),
              ("音频", ic("headphones",20), "audio.html", "audio"),
-             ("收藏", ic("star",20), "favorites.html", "favorites")]
+             ("收藏", ic("heart",20), "favorites.html", "favorites")]
     primary = "".join(
         f'<a href="{prefix}{u}" class="{"on" if k == active else ""}"'
         f'{" data-home-top" if k == "home" else ""}{" aria-current=page" if k == active else ""}><span class="ico">{i}</span><span>{n}</span></a>'
@@ -1229,15 +1232,28 @@ def favorite_snapshot(e):
     }
 
 
-def favorite_button(e, *, class_name="favbtn", icon_size=15, label=""):
+def favorite_button(e, *, class_name="favbtn", icon_size=18, label=""):
     record = esc(json.dumps(favorite_snapshot(e), ensure_ascii=False, separators=(",", ":")))
     event_id = safe_event_id(e.get("event_id"))
     label_html = f'<span class="sbtn-label">{esc(label)}</span>' if label else ""
     return (
         f'<button class="{esc(class_name)}" type="button" data-fav="{event_id}" '
         f'data-fav-record="{record}" title="收藏" aria-label="收藏" aria-pressed="false">'
-        f'{ic("bookmark", icon_size)}{label_html}</button>'
+        f'{ic("heart", icon_size)}{label_html}</button>'
     )
+
+def reading_cover_css():
+    # Include the image only on the two pages that display a lead story.
+    artwork = quote(spectrum_art(lead_only=True), safe="")
+    return f'body{{--reading-art:url("data:image/svg+xml,{artwork}")}}'
+
+
+def card_summary(text, pending):
+    """Stop after a whole sentence. Preserve unprocessed publisher copy."""
+    if pending or not text:
+        return text
+    return re.sub(r"^(.{22,}?[。！？][”’」』]?).*$", r"\1", text, flags=re.S)
+
 
 def render_card(e, prefix="", top_rank=None):
     event_id = safe_event_id(e["event_id"])
@@ -1283,7 +1299,7 @@ def render_card(e, prefix="", top_rank=None):
     flag_html = flag_spans
     return f'''<div class="item" data-cat="{esc(e["category"])}" data-topics="{esc("|".join(e.get("topics", [])))}" data-editorial="{str(bool(e.get("editorial_pick")) and not pending).lower()}" data-link="{url}" data-analytics-list="1" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{esc(e["items"][0]["source"])}">
       <h3><a href="{url}">{esc(pangu(e["zh_title"]))}</a></h3>
-      <p class="sum">{esc(pangu(e["zh_summary"]))}</p>
+      <p class="sum">{esc(pangu(card_summary(e["zh_summary"], pending)))}</p>
       {reason}
       <div class="top card-meta"><span class="card-source"><span class="srcbadge">{src_badge(e["items"][0]["source"])}</span><span class="card-source-name">{esc(src_display(e["items"][0]["source"]))}</span><span class="card-time">{card_time(e)}</span>{flag_html}</span>
       {rank_html}
@@ -2993,7 +3009,7 @@ def render_favorites_page(css, data_url="data/latest-lite.json"):
 <main class="wrap favorites-page" data-favorites-page data-favorites-data-url="{esc(data_url)}">
   <header class="favorites-head">
     <div>
-      <h1 class="favorites-title">{ic("bookmark",22)} 我的收藏 <span class="favorites-count" id="favoritesCount">0 条</span></h1>
+      <h1 class="favorites-title">{ic("heart",22)} 我的收藏 <span class="favorites-count" id="favoritesCount">0 条</span></h1>
       <p class="favorites-trust">仅保存在当前浏览器 · 不上传；清除浏览器数据可能丢失。<a href="privacy.html">了解隐私</a></p>
     </div>
   </header>
@@ -3078,7 +3094,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
 <script defer src="for-me.js?v={hashlib.sha256(FOR_ME_ASSET.read_bytes()).hexdigest()[:12]}"></script>'''
     return page_shell(
         "为你 · DataHot", "只看与你相关的数据与 AI 重要变化",
-        css + FOR_ME_CSS, body, tabbar("for-me"), prefix="", active="for-me",
+        css + FOR_ME_CSS + reading_cover_css(), body, tabbar("for-me"), prefix="", active="for-me",
         indexable=False,
     )
 
@@ -3417,6 +3433,7 @@ def main():
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>{css}
 {SHARED_CSS}
+{reading_cover_css()}
 #ptr{{position:fixed;top:0;left:0;right:0;height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;background:var(--bg);z-index:60;transition:height .12s ease-out}}
 #ptr span{{font-size:12.5px;color:var(--sub);padding-bottom:8px}}
 </style></head><body class="has-sb home-page" data-page="home">
@@ -3556,7 +3573,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         study_html = page_shell(
             study["product"] + " · " + study["title"] + " · DataHot",
             study["problem"], study_css,
-            render_study_body(study, design_studies, all_events, ic("bookmark", 18)),
+            render_study_body(study, design_studies, all_events, ic("heart", 18)),
             tabbar("cases", "../"), prefix="../", active="cases",
             canonical_path=study_path(study),
         )
@@ -3567,7 +3584,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     for case in reference_cases:
         reference_html = page_shell(
             case["product"] + " · 设计案例 · DataHot", case["user_problem"], study_css,
-            render_reading_body(case, reference_events[case["event_id"]], ic("bookmark", 18)),
+            render_reading_body(case, reference_events[case["event_id"]], ic("heart", 18)),
             tabbar("cases", "../"), prefix="../", active="cases", canonical_path=reading_path(case),
         )
         (SITE / reading_path(case)).write_text(reference_html, encoding="utf-8")

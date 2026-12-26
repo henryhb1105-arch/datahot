@@ -153,7 +153,7 @@ test("detail return accepts same-site reading entries and keeps home intent sepa
     "https://example.com/datahot/index.html?topic=Data+Agent&page=3", current, 4
   ), true);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/", current, 2), true);
-  for (const page of ["hot.html", "for-me.html", "favorites.html", "topics/data-agent.html"]) {
+  for (const page of ["audio.html", "audio.html?qa=1", "hot.html", "for-me.html", "favorites.html", "topics/data-agent.html"]) {
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4), true);
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4, true), false);
   }
@@ -185,6 +185,27 @@ function detailReturnWindow(referrer, historyLength = 4) {
   detail.boot(win);
   return { win, links, listeners, clickHandlers, timers, backCalls: () => backCalls };
 }
+
+test("an audio article returns to its library without repurposing Latest", () => {
+  const referrer = "https://example.com/datahot/audio.html?qa=1";
+  const ctx = detailReturnWindow(referrer);
+  assert.equal(ctx.links[0].href, referrer);
+  assert.equal(ctx.links[1].href, "https://example.com/datahot/index.html");
+  ctx.clickHandlers.home({ preventDefault() { assert.fail("latest must remain a home link"); } });
+  ctx.clickHandlers.back({ preventDefault() {} });
+  assert.equal(ctx.backCalls(), 1);
+  for (const bad of ["https://outside.example/datahot/audio.html", "https://example.com/other/audio.html"]) {
+    assert.equal(detailReturnWindow(bad).links[0].href, "https://example.com/datahot/index.html");
+  }
+});
+
+test("filtered reading cards stop at a complete sentence without shortening pending publisher copy", () => {
+  const lead = "上新了。数据湖支持多种分析引擎，团队可以从同一份数据里验证结论。";
+  const article = {...event(1), zh_summary:lead + "详情里还有相关技术说明。"};
+  assert.ok(home.renderTimeline([article]).includes('<p class="sum">' + lead + '</p>'));
+  const pending = {...article, enrichment_status:"pending"};
+  assert.ok(home.renderTimeline([pending]).includes('<p class="sum">' + pending.zh_summary + '</p>'));
+});
 
 test("top return traverses article hash entries one at a time and latest stays a home link", () => {
   const context = detailReturnWindow("https://example.com/datahot/hot.html");

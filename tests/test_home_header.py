@@ -12,6 +12,20 @@ import build_site  # noqa: E402
 
 
 class HomeHeaderTests(unittest.TestCase):
+    def test_opening_sentence_retains_the_point_and_preserves_original_copy(self):
+        lead = "上新了。数据湖支持多种分析引擎，团队可以从同一份数据里验证结论。"
+        summary = lead + "详情里还有相关技术说明。"
+        self.assertEqual(build_site.card_summary(summary, False), lead)
+        self.assertEqual(build_site.card_summary(summary, True), summary)
+        self.assertEqual(build_site.card_summary("版本号 3.5.1", False), "版本号 3.5.1")
+
+    def test_mobile_navigation_uses_the_same_icons_on_nested_routes(self):
+        for active, prefix in (("audio", ""), ("home", "../"), ("cases", "../../")):
+            bar = build_site.tabbar(active, prefix)
+            for icon in ("news", "discover", "headphones", "heart", "more"):
+                self.assertIn(build_site.ic(icon, 20), bar)
+            self.assertIn(f'href="{prefix}audio.html"', bar)
+
     def test_additional_sources_count_publishers_not_duplicate_entries(self):
         item = {
             "event_id": "123456789abc", "zh_title": "标题", "zh_summary": "摘要",
@@ -83,7 +97,7 @@ class HomeHeaderTests(unittest.TestCase):
         source = (ROOT / "pipeline" / "build_site.py").read_text(encoding="utf-8")
         self.assertNotIn("不限时间 · 每批 {DEFAULT_PAGE_SIZE} 条", source)
         self.assertIn('data-category="insight">AI分析</button>', source)
-        self.assertIn('placeholder="搜索标题、关键词…"', source)
+        self.assertIn('placeholder="搜索资讯"', source)
         chips = build_site.render_home_filter_chips([])
         self.assertIn('data-topic="all">全部</button>', chips)
         self.assertIn('data-editorial="true">编辑精选</button>', chips)
@@ -225,7 +239,7 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertNotIn("精选 59", card)
         self.assertIn('aria-label="收藏"', card)
         self.assertIn('aria-pressed="false"', card)
-        self.assertIn('M19 21l-7-4.5L5 21', card)
+        self.assertIn(build_site.ic('heart', 18), card)
         self.assertNotIn("官网·RSS", card)
         self.assertNotIn('<span class="star">精选</span>', card)
         self.assertIn(".card-source-name{min-width:0;overflow:hidden;text-overflow:ellipsis", css)

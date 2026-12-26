@@ -122,13 +122,23 @@ async function main() {
       Object.defineProperty(navigator, 'globalPrivacyControl', {get:() => true});
     });
     const errors = [], broken = [], analyticsAttempts = [];
-    await context.route('**/*', route => {
+    await context.route('**/*', async route => {
       const request = route.request(), url = new URL(request.url());
       if (/metrics\.datahot\.|\/api\/events|\/collect(?:\?|$)/.test(url.href)) {
         analyticsAttempts.push(url.origin + url.pathname);
         return route.abort();
       }
       if (url.origin !== new URL(base).origin) return route.abort();
+      // Chromium's in-memory script cache can bypass the reader's network
+      // holds on repeat visits. Keep the URL and actual response bytes.
+      if (production && request.resourceType() === 'script' && /^\/(detail|navigation)\.js$/.test(url.pathname)) {
+        const response = await route.fetch({maxRedirects:0});
+        const hash = crypto.createHash('sha256').update(await response.body()).digest('hex').slice(0,12);
+        if (!response.ok() || hash !== url.searchParams.get('v')) broken.push('Unexpected script version: ' + url.href);
+        const headers = {...response.headers(), 'cache-control':'no-store'};
+        delete headers.expires;
+        return route.fulfill({response, headers});
+      }
       return route.continue();
     });
     const page = await context.newPage();

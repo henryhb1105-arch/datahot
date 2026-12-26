@@ -54,20 +54,17 @@ class FavoritesTests(unittest.TestCase):
         self.assertNotIn("收藏的内容已过期", page)
         self.assertNotIn("localStorage.getItem('dh_favs')", page)
 
-    def test_detail_and_topic_cards_use_the_shared_favorite_client(self):
+    def test_detail_and_list_cards_use_the_shared_favorite_client(self):
         item = event()
         detail = build_site.render_detail(item, [item], "")
         self.assertRegex(detail, r'<script defer src="\.\./favorites\.js\?v=[a-f0-9]{12}"></script>')
         self.assertIn('class="sbtn ghost favbtn"', detail)
         self.assertNotIn("function dhFavs()", detail)
 
-        topic = {"name": "Data Agent", "slug": "data-agent", "desc": "主题说明"}
-        topic_page = build_site.render_topic_page(
-            topic, [item], "", reference_time=build_site.datetime.fromisoformat("2026-08-23T12:00:00+08:00")
-        )
-        self.assertIn('class="topic-recent-wrap"', topic_page)
-        self.assertIn('class="favbtn topic-recent-fav"', topic_page)
-        self.assertRegex(topic_page, r'<script defer src="\.\./favorites\.js\?v=[a-f0-9]{12}"></script>')
+        card = build_site.render_card(item)
+        self.assertIn('data-fav-record=', card)
+        self.assertIn('&quot;topics&quot;:[&quot;Data Agent&quot;]', card)
+        self.assertNotIn('href="topics/', card)
 
     def test_timeline_snapshot_keeps_favorite_action_after_hot_cards_are_removed(self):
         item = event()

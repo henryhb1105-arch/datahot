@@ -14,7 +14,7 @@ class ForMeBuildTests(unittest.TestCase):
         sidebar = build_site.sidebar("for-me")
         self.assertLess(sidebar.index(">最新</a>"), sidebar.index(">推荐</a>"))
         self.assertLess(sidebar.index(">推荐</a>"), sidebar.index(">案例</a>"))
-        self.assertLess(sidebar.index(">案例</a>"), sidebar.index(">主题</a>"))
+        self.assertLess(sidebar.index(">案例</a>"), sidebar.index(">收藏</a>"))
         self.assertIn('class="mi on" href="for-me.html"', sidebar)
 
         primary = build_site.tabbar("for-me").split("</nav>", 1)[0]
@@ -44,11 +44,10 @@ class ForMeBuildTests(unittest.TestCase):
         self.assertIn('data-lite-url="data/latest-lite.json"', page)
         self.assertIn('data-nav-active="for-me"', page)
 
-    def test_topic_page_can_seed_a_local_follow(self):
-        topic = {"name": "Data Agent", "slug": "data-agent", "desc": "desc"}
-        page = build_site.render_topic_page(topic, [], "")
+    def test_detail_can_still_seed_a_local_follow(self):
+        page = build_site.reader_brief.related_practice({"topics": ["Data Agent"], "category": "agent"})
         self.assertIn('../for-me.html?follow=topic:Data%20Agent', page)
-        self.assertIn("＋ 关注此主题，在为你查看", page)
+        self.assertNotIn('href="../topics/', page)
 
     def test_mobile_navigation_uses_five_slots_without_overflow_prone_labels(self):
         self.assertIn("grid-template-columns:repeat(5,minmax(0,1fr))", build_site.SHARED_CSS)
@@ -56,7 +55,7 @@ class ForMeBuildTests(unittest.TestCase):
         for label in ("最新", "推荐", "音频", "收藏", "更多"):
             self.assertIn(f"<span>{label}</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
-        self.assertIn('href="topics.html"', build_site.tabbar("home").split("</nav>", 1)[1])
+        self.assertNotIn('href="topics.html"', build_site.tabbar("home").split("</nav>", 1)[1])
 
     def test_privacy_page_discloses_local_for_me_state(self):
         page = build_site.render_privacy_page("")

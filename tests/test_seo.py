@@ -29,15 +29,14 @@ class SitemapTests(unittest.TestCase):
     def test_public_allowlist_contains_only_current_content_pages(self):
         paths = public_sitemap_paths(
             ["abc123.html", "def456.html"],
-            ["data-agent.html"],
         )
         self.assertIn("", paths)
         self.assertIn("cases.html", paths)
         self.assertIn("e/abc123.html", paths)
-        self.assertIn("topics/data-agent.html", paths)
+        self.assertNotIn("topics/data-agent.html", paths)
         self.assertNotIn("weekly/2026-W32.html", paths)
         for excluded in (
-            "index.html", "favorites.html", "for-me.html", "daily.html",
+            "index.html", "topics.html", "sources.html", "favorites.html", "for-me.html", "daily.html",
             "privacy.html", "feed.xml", "data/latest.json",
         ):
             self.assertNotIn(excluded, paths)
@@ -112,10 +111,10 @@ class SearchMetadataTests(unittest.TestCase):
 
     def test_page_shell_can_emit_canonical_url_and_noindex(self):
         document = build_site.page_shell(
-            "标题", "描述", "", "", "", canonical_path="topics.html",
+            "标题", "描述", "", "", "", canonical_path="cases.html",
         )
-        self.assertIn(f'<link rel="canonical" href="{SITE_BASE}/topics.html">', document)
-        self.assertIn(f'<meta property="og:url" content="{SITE_BASE}/topics.html">', document)
+        self.assertIn(f'<link rel="canonical" href="{SITE_BASE}/cases.html">', document)
+        self.assertIn(f'<meta property="og:url" content="{SITE_BASE}/cases.html">', document)
         self.assertNotIn('name="robots" content="noindex', document)
 
         private_document = build_site.page_shell(

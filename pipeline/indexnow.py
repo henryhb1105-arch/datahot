@@ -27,7 +27,7 @@ EVENT_ID_RE = re.compile(r"[a-f0-9]{12}")
 MAX_URLS = 10_000
 BOOTSTRAP_WINDOW_HOURS = 24
 BOOTSTRAP_EVENT_LIMIT = 20
-PUBLIC_LISTING_PATHS = ("", "hot.html", "cases.html", "topics.html")
+PUBLIC_LISTING_PATHS = ("", "hot.html", "cases.html")
 
 
 def validate_key(key: str) -> str:
@@ -161,15 +161,8 @@ def changed_public_urls(
 
     paths = {f"e/{event_id}.html" for event_id in changed_ids}
     listings_changed = bool(changed_ids) or baseline.get("top") != candidate.get("top")
-    sources_changed = baseline.get("sources") != candidate.get("sources")
     if listings_changed:
         paths.update(PUBLIC_LISTING_PATHS)
-        topics_dir = Path(site_root) / "topics"
-        if topics_dir.is_dir():
-            paths.update(f"topics/{path.name}" for path in topics_dir.glob("*.html"))
-    if listings_changed or sources_changed:
-        paths.add("sources.html")
-
     return validate_urls(
         (_public_url(path, site_base) for path in paths),
         site_base=site_base,

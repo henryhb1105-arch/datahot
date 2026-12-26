@@ -336,21 +336,31 @@ async function main() {
     assert.deepEqual(analyticsAttempts, [], 'Acceptance attempted analytics despite opt-out');
     summary.viewports.push({width,search_results:forward,completed_reason:completeReason.event_id,pending_original:pendingOriginalCheck,
       follow:{kind:followKind,value:followValue},screenshots:screenshotCount,errors,broken,analyticsAttempts});
-    // Simulate a transient network outage in a fresh page before idle prefetch.
+    // Browsing and leaving the static first page must not start an index download.
     const recovery = await context.newPage();
-    let offline = true;
-    await recovery.route('**/data/latest-lite.json*', route => offline ? route.abort() : route.continue());
+    let offline = true, attempts = 0;
+    await recovery.route('**/data/latest-lite.json*', route => {
+      attempts++;
+      return offline ? route.abort() : route.continue();
+    });
+    await recovery.goto(base + 'index.html', {waitUntil:'domcontentloaded'});
+    await recovery.locator('#timeline .item h3 a').first().click();
+    await recovery.waitForURL('**/e/*.html');
+    assert.equal(attempts, 0, 'A quick visit to an article needs no index request');
     await recovery.goto(base + 'index.html', {waitUntil:'networkidle'});
     const existingIds = await recovery.locator('#timeline .item').evaluateAll(nodes => nodes.map(n => n.dataset.eventId));
+    assert.equal(attempts, 0, 'The idle static feed needs no index request');
     const loadMore = recovery.locator('#loadMore');
     await loadMore.click();
     await recovery.waitForFunction(() => document.querySelector('#loadMore').textContent.includes('点击重试'));
+    assert.equal(attempts, 1, 'The first explicit load starts exactly one request');
     assert.equal(await loadMore.isEnabled(), true, 'Network failure must offer usable retry');
     assert.deepEqual(await recovery.locator('#timeline .item').evaluateAll(nodes => nodes.map(n => n.dataset.eventId)), existingIds);
     await recovery.screenshot({path:path.join(out, `${width}-load-retry.png`)});
     offline = false;
     await loadMore.click();
     await recovery.waitForFunction(() => new URL(location.href).searchParams.get('page') === '2');
+    assert.equal(attempts, 2, 'A real failure can retry the same index once');
     assert.equal(await recovery.locator('#timeline .item').count(), existingIds.length * 2, 'Retry must not skip ahead to page 3');
     await recovery.screenshot({path:path.join(out, `${width}-load-recovered.png`)});
     summary.viewports[summary.viewports.length - 1].loadMoreRecovery = 'PASS: retained cards and retried page 2';

@@ -618,14 +618,21 @@
       if (countLabel) countLabel.textContent = phase === "loading" ? "正在查找" :
         (phase === "error" ? "加载失败" : (active ? "条匹配" : "条资讯"));
     }
+    function bindTimelineCards() {
+      if (typeof win.dhInitFav === "function") win.dhInitFav();
+      if (win.DataHotAnalytics && typeof win.DataHotAnalytics.observeList === "function") {
+        win.DataHotAnalytics.observeList(root);
+      }
+    }
     function restoreInitialTimeline() {
-      renderVersion += 1;
       if (timer) win.clearTimeout(timer);
-
-      retryMore = false;
       state = { q: "", topic: "all", category: "", editorial: false, page: 1 };
       if (qInput) qInput.value = "";
-      if (qClear) qClear.style.display = "none";
+      showInitialTimeline();
+    }
+    function showInitialTimeline() {
+      renderVersion += 1;
+      retryMore = false;
       root.innerHTML = initialTimeline;
       syncTodayLabels();
       syncSearchControls(total);
@@ -636,11 +643,15 @@
       }
       syncChips();
       persistUrl();
-      if (typeof win.dhInitFav === "function") win.dhInitFav();
+      bindTimelineCards();
     }
     function refresh() {
-      var requestVersion = ++renderVersion;
       var filteredRequest = hasActiveFilter(state);
+      if (!filteredRequest && state.page === 1) {
+        showInitialTimeline();
+        return Promise.resolve(null);
+      }
+      var requestVersion = ++renderVersion;
       syncSearchControls(count ? count.textContent : total, !allEvents && filteredRequest ? "loading" : "");
       if (!allEvents && filteredRequest) {
         root.innerHTML = '<div class="scard" role="status" style="color:var(--sub)">正在加载筛选结果…</div>';
@@ -659,10 +670,7 @@
           more.hidden = result.visible.length >= result.filtered.length;
           more.textContent = "加载更多（" + result.visible.length + "/" + result.filtered.length + "）";
         }
-        if (typeof win.dhInitFav === "function") win.dhInitFav();
-        if (win.DataHotAnalytics && typeof win.DataHotAnalytics.observeList === "function") {
-          win.DataHotAnalytics.observeList(root);
-        }
+        bindTimelineCards();
         persistUrl();
         return result;
       }).catch(function () {
@@ -776,13 +784,8 @@
         cleanHistoryState, "", win.location.pathname + searchForState(state) + win.location.hash
       );
     }
-    var initialRender = null;
-    if (state.q || state.topic !== "all" || state.category || state.editorial || state.page > 1) initialRender = refresh();
-    else {
-      var prefetch = function () { fetchEvents().catch(function () {}); };
-      if (typeof win.requestIdleCallback === "function") win.requestIdleCallback(prefetch, { timeout: 1500 });
-      else win.setTimeout(prefetch, 500);
-    }
+    // The first page is already in the HTML. Only deep links need data before interaction.
+    var initialRender = hasActiveFilter(state) || state.page > 1 ? refresh() : null;
     if (forceTopAtBoot) {
       if (initialRender) initialRender.then(function () { scrollHomeToTop("auto"); });
       else scrollHomeToTop("auto");

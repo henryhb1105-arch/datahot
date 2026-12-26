@@ -197,12 +197,12 @@ def render_paths_body(payload, events, cases):
             steps.append(f'''<li><h3>{esc(step['title'])}</h3><p>{esc(step['task'])}</p>
               <p class="research-done"><b>完成标志：</b>{esc(step['done_when'])}</p>
               <div class="research-evidence" aria-label="参考材料">{evidence}{examples}</div></li>''')
-        sections.append(f'''<section class="research-path" id="{path['id']}"><p class="research-kicker">{esc(path['category'])}</p>
+        sections.append(f'''<section class="research-path" id="{path['id']}"><p class="research-kicker">{esc(path['category'])} · {esc(path.get('reviewed_at', payload['reviewed_at']))} 核对</p>
           <h2>{esc(path['title'])}</h2><p>{esc(path['goal'])}</p><p class="research-deliverable"><b>最终产物：</b>{esc(path['deliverable'])}</p>
           <ol>{''.join(steps)}</ol></section>''')
     links = ''.join(f'<a href="#{p["id"]}">{esc(p["category"])}</a>' for p in payload["paths"])
     return f'''<main class="wrap research-page research-detail"><header class="research-head">
       <p class="research-kicker">从阅读到动手</p><h1>实施参考路径</h1><p>选一个你正在解决的问题，按步骤交付可检查的结果。</p>
-      <p class="research-note">DataHot 编辑建议 · {esc(payload['reviewed_at'])} 核对。原文提供案例证据，以下步骤是实施建议，不是厂商功能承诺。</p>
+      <p class="research-note">DataHot 编辑建议。原文提供参考，以下步骤是实施建议，不是厂商功能承诺。</p>
       <nav class="research-path-nav" aria-label="选择实施方向">{links}</nav></header>{''.join(sections)}
       <div class="research-next"><a href="products.html">按产品继续研究 →</a><a href="favorites.html">整理我的项目资料 →</a></div></main>'''

@@ -71,7 +71,10 @@ class AudioHomeTests(unittest.TestCase):
             markup = audio_home.body([record], 'abc')
             self.assertNotIn('</script><script>alert', markup)
             self.assertIn('href="https://example.org/read?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"', markup)
-            self.assertIn('12/01 发布</time></div><h2>', markup)
+            self.assertIn('12/01 发布</time><a class="audio-original"', markup)
+            self.assertIn('<strong>今日精选</strong><span>技术实现</span><span>0:45</span>', markup)
+            self.assertEqual(markup.count('id="radio-dial"'), 1)
+            self.assertIn('<use href="#radio-dial"/>', markup)
             self.assertEqual(markup.count('href="e/012345abcdef.html"'), 1)
             self.assertNotIn('class="audio-read"', markup)
             self.assertIn('<span class="audio-source">S</span>', markup.split('class="audio-original"', 1)[1].split("</a>")[0])
@@ -132,6 +135,25 @@ class AudioHomeTests(unittest.TestCase):
                     translated = audio_home.catalog([dict(event, **fields)], manifest, directory)[0]
                     self.assertFalse(translated["untranslated"])
                     self.assertNotIn("正文未翻译", audio_home.row(translated))
+
+    def test_feature_occupies_one_position_and_rows_share_prints(self):
+        entries = []
+        for index, (category, title) in enumerate([('technology', '文章'), ('technology', '智能体'),
+                                                    ('business', '实践'), ('industry', '市场分析')]):
+            entries.append(dict(id=str(index), title=title, category=category, source='来源',
+                                summary='', modeLabel='正文朗读', duration=72, href=f'e/{index}.html'))
+        entries.append(dict(entries[0], id='b43210afe765', href='e/b43210afe765.html'))
+        page = audio_home.body(entries, 'v')
+        stage = page.split('id="audioStage"', 1)[1].split('</ul>', 1)[0]
+        queue = page.split('id="audioList"', 1)[1].split('</ul>', 1)[0]
+        self.assertIn('data-audio-id="0"', stage)
+        self.assertEqual(stage.count('data-audio-play='), 1)
+        self.assertEqual(queue.count('data-audio-play='), 4)
+        self.assertNotIn('data-audio-id="0"', queue)
+        self.assertLess(queue.index('data-audio-id="2"'), queue.index('data-audio-id="1"'))
+        for name in ('business', 'technology', 'industry', 'agents', 'ribbons'):
+            self.assertEqual(page.count(f'id="art-{name}"'), 1)
+            self.assertIn(f'href="#art-{name}"', page)
 
     def test_navigation_has_audio_and_keeps_reading_explicit(self):
         primary = build_site.tabbar('audio').split('</nav>')[0]

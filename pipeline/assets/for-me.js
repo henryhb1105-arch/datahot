@@ -648,7 +648,14 @@
       var source = element("span", "fm-source", primarySource(event) || sourceText);
       top.insertBefore(source, top.firstChild);
 
-      var link = element("a", "fm-signal-title", String(event.zh_title || "未命名变化"));
+      var title = String(event.zh_title || "未命名变化"), split = title.indexOf("：") + 1;
+      var link = element("a", "fm-signal-title", title);
+      if (split && split < title.length) {
+        var heading = element("span");
+        heading.appendChild(element("span", "fm-clause", title.slice(0, split)));
+        heading.appendChild(element("span", "fm-clause", title.slice(split)));
+        link.replaceChildren(heading);
+      }
       link.href = "e/" + encodeURIComponent(id) + ".html";
       article.appendChild(link);
       var summary = String(event.zh_summary || "");

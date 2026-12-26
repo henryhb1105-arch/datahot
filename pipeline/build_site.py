@@ -10,7 +10,8 @@ from urllib.parse import quote, urlparse
 from article_time import TZ, article_time, fmt_date
 from source_dates import repair_source_dates
 import reader_brief
-from audio_home import catalog as audio_catalog, body as audio_body, spectrum_art
+from audio_home import catalog as audio_catalog, body as audio_body
+from cover_art import reading_art
 from agent_page import AGENT_PAGE_CSS, publish_skill_bundle, render_agent_body
 from agent_feed import build_agent_feed, validate_agent_feed
 from content_blocks import (
@@ -219,7 +220,7 @@ body{overflow-x:clip}
 main,.layout>*,.hotlist>*{min-width:0}
 .d-only{display:inline-block}
 @media(max-width:1199px){.d-only{display:none}}
-.chip{display:inline-block;font-size:11px;background:#eef2ff;color:var(--blue);border-radius:99px;padding:1px 10px;text-decoration:none}
+.chip{display:inline-block;font-size:11px;background:#edf8ec;color:var(--blue);border-radius:99px;padding:1px 10px;text-decoration:none}
 .tlsearch{margin-left:auto;border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:12.5px;width:120px;outline:none;background:var(--card)}
 .tlsearch:focus{width:160px;border-color:var(--accent);transition:width .2s}
 .chiprow{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 18px 12px 0;margin-bottom:4px;position:relative;scroll-padding-inline:8px}
@@ -898,8 +899,8 @@ def apply_site_theme(document):
     document = document.replace('</head>', theme + '\n</head>', 1)
     return document.replace(
         '<meta name="theme-color" content="#1a1d23">',
-        '<meta name="theme-color" content="#f2f5fb" media="(prefers-color-scheme: light)">'
-        '<meta name="theme-color" content="#0e1527" media="(prefers-color-scheme: dark)">',
+        '<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)">'
+        '<meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">',
     )
 
 
@@ -1102,9 +1103,9 @@ def favorite_button(e, *, class_name="favbtn", icon_size=18, label=""):
         f'{ic("heart", icon_size)}{label_html}</button>'
     )
 
-def reading_cover_css():
+def reading_cover_css(*, recommended=False):
     # Include the image only on the two pages that display a lead story.
-    artwork = quote(spectrum_art(lead_only=True), safe="")
+    artwork = quote(reading_art(recommended=recommended), safe="")
     return f'body{{--reading-art:url("data:image/svg+xml,{artwork}")}}'
 
 
@@ -1483,7 +1484,7 @@ def render_product_case_breakdown(product_case):
 
 
 AUDIO_RANGE_CSS = """\
-:is(.audio-timeline input,.tts-progress){min-width:0;flex:1;height:44px;appearance:none;cursor:pointer;margin:0;padding:0;border:0;background:transparent;--track:linear-gradient(to right,var(--accent) var(--played,0%),var(--rail,#586783) var(--played,0%))}
+:is(.audio-timeline input,.tts-progress){min-width:0;flex:1;height:44px;appearance:none;cursor:pointer;margin:0;padding:0;border:0;background:transparent;--track:linear-gradient(to right,var(--accent) var(--played,0%),var(--rail,#668e79) var(--played,0%))}
 :is(.audio-timeline input,.tts-progress)::-webkit-slider-runnable-track{height:4px;background:var(--track);border-radius:4px}
 :is(.audio-timeline input,.tts-progress)::-moz-range-track{height:4px;background:var(--track);border-radius:4px}
 :is(.audio-timeline input,.tts-progress)::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:-5px}
@@ -2118,15 +2119,15 @@ function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
 }
 function posterPalette(dark){
   return dark ? {
-    bg:['#0e1527','#162341','#1a2849'], title:'#eef2ff', sum:'#c7d2ea',
-    reasonBg:'#253769', reasonHd:'#a3b8ff', reasonTxt:'#d8e0fd',
-    meta:'#aebbd8', dash:'#303f5e', name:'#eef2ff', foot:'#aebbd8',
-    qrBox:'#ffffff', qrBorder:null, topic:'#a3b8ff', topicBd:'#5873bf', brand:'#304cde'
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
   } : {
-    bg:['#ffffff','#f2f5fb','#e6eaff'], title:'#15213d', sum:'#475572',
-    reasonBg:'#e6eaff', reasonHd:'#304cde', reasonTxt:'#344368',
-    meta:'#5b6881', dash:'#dce1eb', name:'#15213d', foot:'#5b6881',
-    qrBox:'#ffffff', qrBorder:'#dce1eb', topic:'#304cde', topicBd:'#9faff9', brand:'#304cde'
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
   };
 }
 function posterLayout(x,W,P,qrImg){
@@ -2626,7 +2627,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
 <script defer src="for-me.js?v={hashlib.sha256(FOR_ME_ASSET.read_bytes()).hexdigest()[:12]}"></script>'''
     return page_shell(
         "为你 · DataHot", "只看与你相关的数据与 AI 重要变化",
-        css + FOR_ME_CSS + reading_cover_css(), body, tabbar("for-me"), prefix="", active="for-me",
+        css + FOR_ME_CSS + reading_cover_css(recommended=True), body, tabbar("for-me"), prefix="", active="for-me",
         indexable=False,
     )
 

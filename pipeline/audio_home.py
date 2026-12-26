@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from article_time import article_time, fmt_date
+from cover_art import listening_art
 from taxonomy import business_topics
 from talk_preview import is_talk_preview, is_untranslated
 
@@ -114,23 +115,13 @@ def time_label(duration):
 CATEGORIES = {'business': '业务应用', 'technology': '技术实现', 'industry': '行业观察'}
 
 
-def spectrum_art(*, lead_only=False):
-    """Use the same orbital artwork for the playlist and reading covers."""
-    colors = [('lead', '#304cde', '#81e3ff')]
-    if not lead_only:
-        colors.extend([('business', '#304cde', '#81e3ff'),
-                       ('technology', '#114f61', '#76f9cc'), ('industry', '#663982', '#ffb783')])
-    shapes = []
-    for n, (name, base, edge) in enumerate(colors, 1):
-        ellipses = ''.join(
-            f'<ellipse rx="{42 - i*.33:.2f}" ry="{13 + i*.2:.1f}" transform="rotate({i*5+n*26})"/>'
-            for i in range(34)
-        )
-        shapes.append(f'''<linearGradient id="paint-{name}" x2=".85" y2="1"><stop stop-color="{edge}"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="{base}"/></linearGradient>
-        <g id="art-{name}"><rect width="100" height="112" fill="{base}"/><g transform="translate(50 56)" fill="url(#paint-{name})" stroke="{edge}" stroke-width=".8">{ellipses}</g></g>''')
-    if lead_only:
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 112">' + shapes[0] + '</svg>'
-    return '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>' + ''.join(shapes) + '</defs></svg>'
+def cover_name(item):
+    if item['category'] != 'technology':
+        return item['category']
+    if re.search(r'agent|智能体', item['title'], re.I):
+        return 'agents'
+    # The first hex digit is stable across filtering, playback and new releases.
+    return 'ribbons' if re.match(r'^[13579bdf]', item['id'], re.I) else 'technology'
 
 
 def explore(records):
@@ -150,18 +141,24 @@ def row(item, index=0):
     e = html.escape
     lead = index == 0 and not item.get('preview')
     category = item['category']
-    headline = e(item['title'])
-    if lead and item.get('shortTitle'):
-        headline = e(item['shortTitle']).replace("谈企业", "谈<br>企业")
+    title = item.get('shortTitle') if lead and item.get('shortTitle') else item['title']
+    # Keep clauses together if they fit. CSS still wraps long clauses and narrow screens.
+    headline = e(title)
+    if '：' in title:
+        parent, _, child = title.partition('：')
+        headline = f'<span>{e(parent)}：</span><span>{e(child)}</span>'
     label = CATEGORIES[category]
     stamp = (f'<time datetime="{e(item["date"])}" title="{e(item["dateInfo"])}" aria-label="{e(item["dateInfo"])}">{e(item["displayDate"])}</time>' if item.get('date') else '')
     if item.get("dateNote"):
         stamp = f'<span class="audio-date-note">{e(item["displayDate"])}</span>'
     tooltip = f' title="{e(item["recording"])}"' if item.get("recording") else ""
-    kicker = f'<div class="audio-kicker">今日精选　/　{label}{stamp}</div>' if lead else ''
-    if lead:
-        stamp = ""
-    source = f'<span class="audio-source">{e(item["source"])}</span>'
+    duration = time_label(item['duration'])
+    kicker = (f'<div class="audio-kicker"><strong>今日精选</strong><span>{label}</span><span>{duration}</span></div>'
+              if lead else '')
+    dial = '<svg class="audio-dial" aria-hidden="true" viewBox="-80 -80 160 160"><use href="#radio-dial"/></svg>' if lead else ''
+    name, mark, suffix = item['source'].partition('（')
+    detail = f'<span class="audio-source-detail">{e(mark + suffix)}</span>' if mark else ''
+    source = f'<span class="audio-source">{e(name)}{detail}</span>'
     original = original_url(item.get("original"))
     if original:
         source = (
@@ -170,11 +167,11 @@ def row(item, index=0):
             f'{source}<span class="audio-source-short">原文</span> ↗</a>'
         )
     return f'''<li class="audio-row{' audio-lead' if lead else ''}" data-audio-id="{e(item['id'])}">
-  <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-{'lead' if lead else category}"/></svg>
-  <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span></button>
+  <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><use href="#art-{cover_name(item)}"/></svg>
+  <button class="audio-row-play" type="button" data-audio-play="{e(item['id'])}" aria-label="播放：{e(item['title'])}" aria-pressed="false"><span class="audio-play-symbol" aria-hidden="true">▶</span>{dial}</button>
   <div class="audio-row-copy">{kicker}<h2><a href="{e(item['href'])}" aria-label="{e(item['title'])}">{headline}</a></h2>
     <p class="audio-description">{e(item['summary'])}</p>
-    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration"{tooltip}>{time_label(item['duration'])}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}{stamp}{source}{'<span>会议预告</span>' if item.get('preview') else ''}</div>
+    <div class="audio-row-meta"><span class="audio-topic">{label}</span><span class="audio-duration"{tooltip}>{duration}</span><span>{e(item['modeLabel'])}</span>{'<span>正文未翻译</span>' if item.get('untranslated') else ''}{stamp}{source}{'<span>会议预告</span>' if item.get('preview') else ''}</div>
   </div>
 </li>'''
 
@@ -183,11 +180,14 @@ def body(records, asset_version, player_version="", *, week_ids=(), listening_ve
     e = html.escape
     data = json.dumps(records, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
     ordered = explore(records)
-    listing = "".join(row(item, i) for i, item in enumerate(ordered[:PAGE_SIZE]))
+    rows = [row(item, i) for i, item in enumerate(ordered[:PAGE_SIZE])]
+    lead = rows.pop(0) if rows and not ordered[0].get('preview') else ''
+    listing = "".join(rows)
     positions = {item["id"]: i for i, item in enumerate(ordered)}
     order = ",".join(str(positions[item["id"]]) for item in records)
-    return f'''<main class="audio-home wrap" id="audioHome" data-order="{order}" data-week="{e(",".join(week_ids))}">
-  {spectrum_art()}
+    return f'''<div class="audio-layout wrap">
+<main class="audio-home" id="audioHome" data-order="{order}" data-week="{e(",".join(week_ids))}">
+  {listening_art()}
   <header class="audio-heading">
     <h1><span class="audio-masthead" aria-hidden="true">DataHot</span><span class="audio-heading-label">音频</span></h1><span id="audioCount" role="status" aria-live="polite">{len(records)} 篇</span>
     <button type="button" id="audioSearchToggle" aria-label="搜索音频" aria-expanded="false" aria-controls="audioSearchPanel">
@@ -197,6 +197,7 @@ def body(records, asset_version, player_version="", *, week_ids=(), listening_ve
       <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 6h19M2 17h19M15 3v6M7 14v6"/></svg>
     </button>
   </header>
+  <ul class="audio-stage" id="audioStage" aria-label="今日精选">{lead}</ul>
   <section class="audio-library" aria-label="音频列表">
     <div class="audio-library-head">
       <div class="audio-filters" role="group" aria-label="内容分类">
@@ -226,13 +227,16 @@ def body(records, asset_version, player_version="", *, week_ids=(), listening_ve
   </section>
 </main>
 <section class="audio-dock" id="audioDock" aria-label="当前播放" hidden>
+  <svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><use id="audioArtwork"/></svg>
   <div class="audio-dock-inner">
     <button type="button" id="audioExpand" aria-label="展开播放控制" aria-expanded="false" aria-controls="audioBack audioRate audioTimeline">
       <span id="audioMiniTitle"></span>
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg>
     </button>
     <div class="audio-now">
+      <div class="audio-kicker"><strong id="audioState"></strong><span id="audioCategory"></span><span id="audioLength"></span></div>
       <a id="audioNowTitle" href="index.html"></a>
+      <p class="audio-description" id="audioSummary"></p>
       <div class="audio-credit"><span id="audioClock"></span><span id="audioNarration"></span><span id="audioOrigin"></span></div>
       <div id="audioStatus" role="status" aria-live="polite"></div>
     </div>
@@ -248,13 +252,14 @@ def body(records, asset_version, player_version="", *, week_ids=(), listening_ve
           <text x="16" y="22" text-anchor="middle" fill="currentColor" font-size="12" font-weight="bold">15</text>
         </svg>
       </button>
-      <button type="button" id="audioToggle" aria-label="播放" class="audio-main-play">播放</button>
+      <button type="button" id="audioToggle" aria-label="播放" class="audio-main-play"><span id="audioToggleLabel">播放</span><svg class="audio-dial" aria-hidden="true" viewBox="-80 -80 160 160"><use href="#radio-dial"/></svg></button>
       <button type="button" id="audioNext" aria-label="播放下一篇" title="播放下一篇"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M5 4v16l12-8z"/><rect x="17" y="4" width="2.5" height="16" rx="1.25"/></svg></button>
       <select autocomplete="off" id="audioRate" aria-label="播放速度" title="播放速度"><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
     </div>
     <audio id="audioElement" preload="none"></audio>
   </div>
 </section>
+</div>
 <script type="application/json" id="audioCatalog">{data}</script>
 <script defer src="tts-player.js?v={e(player_version)}"></script>
 <script defer src="listening.js?v={e(listening_version)}"></script>

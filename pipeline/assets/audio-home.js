@@ -6,6 +6,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (player) {
   'use strict';
   var PAGE_SIZE = 20, time = player.formatTime;
+  // Encoders may report extra padding. All labels prefer the catalog length.
+  function durationLabel(seconds, mediaSeconds) { return time(Math.round(seconds || mediaSeconds)); }
   function escape(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function filtered(items, query, mode, category) {
     var terms = String(query || '').toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
@@ -63,21 +65,31 @@
       escape(item.source) + '原文：' + escape(item.title) + '">' +
       (source ? source + '<span class="audio-source-short">原文</span>' : '原文') + ' ↗</a>';
   }
+  var categoryLabels = {business:'业务应用', technology:'技术实现', industry:'行业观察'};
+  function coverName(item) {
+    if (item.category !== 'technology') return item.category;
+    if (/agent|智能体/i.test(item.title)) return 'agents';
+    return /^[13579bdf]/i.test(item.id) ? 'ribbons' : 'technology';
+  }
   function row(item, index, lead) {
-    var label = {business:'业务应用', technology:'技术实现', industry:'行业观察'}[item.category];
+    var label = categoryLabels[item.category];
     var feature = lead && !index && !item.preview;
-    var headline = feature && item.shortTitle ? escape(item.shortTitle).replace('谈企业', '谈<br>企业') : escape(item.title);
-    var source = '<span class="audio-source">' + escape(item.source) + '</span>';
+    var headline = escape(feature && item.shortTitle ? item.shortTitle : item.title);
+    if (headline.includes('：')) headline = '<span>' + headline.replace('：', '：</span><span>') + '</span>';
+    var names = String(item.source || '').split('（');
+    var source = '<span class="audio-source">' + escape(names.shift()) +
+      (names.length ? '<span class="audio-source-detail">（' + escape(names.join('（')) + '</span>' : '') + '</span>';
     var recording = item.recording ? ' title="' + escape(item.recording) + '"' : '';
-    var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + timestamp(item) + '</div>' : '';
+    var kicker = feature ? '<div class="audio-kicker"><strong>今日精选</strong><span>' + label + '</span><span>' + durationLabel(item.duration) + '</span></div>' : '';
+    var dial = feature ? '<svg class="audio-dial" aria-hidden="true" viewBox="-80 -80 160 160"><use href="#radio-dial"/></svg>' : '';
     return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
-      '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
+      '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><use href="#art-' + escape(coverName(item)) + '"/></svg>' +
       '<button class="audio-row-play" type="button" data-audio-play="' + escape(item.id) + '" aria-label="播放：' + escape(item.title) + '" aria-pressed="false">' +
-      '<span class="audio-play-symbol" aria-hidden="true">▶</span></button>' +
+      '<span class="audio-play-symbol" aria-hidden="true">▶</span>' + dial + '</button>' +
       '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '" aria-label="' + escape(item.title) + '">' + headline + '</a></h2>' +
       '<p class="audio-description">' + escape(item.summary) + '</p>' +
-      '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration"' + recording + '>' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
-      (item.untranslated ? '<span>正文未翻译</span>' : '') + (feature ? '' : timestamp(item)) + (originalLink(item, source) || source) +
+      '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration"' + recording + '>' + durationLabel(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
+      (item.untranslated ? '<span>正文未翻译</span>' : '') + timestamp(item) + (originalLink(item, source) || source) +
       (item.preview ? '<span>会议预告</span>' : '') + '</div></div></li>';
   }
   function boot(win) {
@@ -87,6 +99,7 @@
     try { items = JSON.parse(doc.getElementById('audioCatalog').textContent); } catch (_) { return; }
     var list = doc.getElementById('audioList'), search = doc.getElementById('audioSearch'), more = doc.getElementById('audioMore'), empty = doc.getElementById('audioEmpty'), count = doc.getElementById('audioCount');
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
+    var stage = doc.getElementById('audioStage'), toggleLabel = doc.getElementById('audioToggleLabel');
     var mode = doc.getElementById('audioMode'), category = 'all';
     var selection = doc.getElementById('audioSelection'), scenes = doc.getElementById('audioScenes');
     var base = new URL('./', win.location.href);
@@ -145,7 +158,7 @@
     var current = null, queue = [], limit = PAGE_SIZE, desired = false, failed = false;
     var filters = doc.getElementById('audioSearchToggle'), modeToggle = doc.getElementById('audioModeToggle'), clear = doc.getElementById('audioClear');
     var expand = doc.getElementById('audioExpand'), nav = doc.querySelector('.tabbar');
-    var compact = win.matchMedia('(max-width: 700px), (max-width: 1199px) and (max-height: 500px)');
+    var compact = win.matchMedia('(max-width: 879px), (max-height: 500px)');
     function selectedFilters() {
       var active = [search.value.trim(), mode.value === 'all' ? '' : mode.options[mode.selectedIndex].text].filter(Boolean);
       clear.hidden = !active.length || filters.getAttribute('aria-expanded') === 'true';
@@ -184,15 +197,28 @@
     dock.addEventListener('keydown', function (event) {
       if (compact.matches && event.key === 'Escape') { openPlayer(false); expand.focus(); }
     });
+    // Keep the featured row in the queue. Before playback it occupies the
+    // player position. Once a host exists the same row belongs in the list.
+    function placeLead() {
+      var lead = container.querySelector('.audio-lead');
+      if (!lead) return;
+      if (current || host) {
+        if (lead.parentNode !== list) list.insertBefore(lead, list.querySelector('.audio-row'));
+      } else if (lead.parentNode !== stage) stage.appendChild(lead);
+    }
+    function condense() { stage.classList.toggle('is-compact', win.scrollY > 64); }
+    win.addEventListener('scroll', condense, {passive:true});
+    condense();
     // Reserve exactly the measured tab bar (including the safe area) and player.
     function reserveSpace() {
       var bottom = nav ? nav.getBoundingClientRect().height : 0;
       doc.documentElement.style.setProperty('--audio-nav', bottom + 'px');
-      doc.documentElement.style.setProperty('--audio-bar', dock.getBoundingClientRect().height + 'px');
+      doc.documentElement.style.setProperty('--audio-bar', (dock.hidden ? stage : dock).getBoundingClientRect().height + 'px');
     }
     if (win.ResizeObserver) {
       var resize = new win.ResizeObserver(reserveSpace);
       resize.observe(dock, {box:'border-box'});
+      resize.observe(stage, {box:'border-box'});
       if (nav) resize.observe(nav, {box:'border-box'});
     }
     win.addEventListener('resize', reserveSpace);
@@ -216,7 +242,8 @@
     }
     function nextItem() { var index = queue.indexOf(current && current.id); return index + 1 < queue.length ? items.find(function (item) { return item.id === queue[index + 1]; }) : null; }
     function syncRows() {
-      list.querySelectorAll('[data-audio-play]').forEach(function (button) {
+      placeLead();
+      container.querySelectorAll('[data-audio-play]').forEach(function (button) {
         var active = Boolean(current && button.dataset.audioPlay === current.id), playing = active && desired;
         button.closest('.audio-row').classList.toggle('is-current', active);
         var item = items.find(function (entry) { return entry.id === button.dataset.audioPlay; });
@@ -233,14 +260,20 @@
       dock.classList.toggle('has-error', failed);
       dock.classList.toggle('is-playing', desired);
       dock.style.setProperty('--played', state.played);
-      if (toggle.textContent !== state.label) {
-        toggle.textContent = state.label;
+      if (toggleLabel.textContent !== state.label) {
+        toggleLabel.textContent = state.label;
         toggle.setAttribute('aria-label', failed ? '重试播放' : state.label);
       }
+      var stateLabel = doc.getElementById('audioState');
+      var stateText = failed ? '播放失败' : desired ? '正在播放' : '已暂停';
+      if (stateLabel.textContent !== stateText) stateLabel.textContent = stateText;
       if (status.textContent !== state.message) status.textContent = state.message;
-      doc.getElementById('audioClock').textContent = time(state.position) + ' / ' + time(state.duration);
-      doc.getElementById('audioElapsed').textContent = time(state.position);
-      doc.getElementById('audioDuration').textContent = time(state.duration);
+      var elapsed = time(state.position), length = durationLabel(current.duration, state.duration);
+      doc.getElementById('audioClock').textContent = elapsed + ' / ' + length;
+      doc.getElementById('audioElapsed').textContent = elapsed;
+      doc.getElementById('audioDuration').textContent = length;
+      doc.getElementById('audioLength').textContent = length;
+      progress.setAttribute('aria-valuetext', elapsed + '，共 ' + length);
       if (changed) { syncRows(); reflect(); }
       if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !state.loading ? 'playing' : 'paused'; } catch (_) {} }
     }, advance, restore);
@@ -265,14 +298,15 @@
       var explore = unfiltered() && visible.length && !visible[0].preview;
       list.setAttribute('aria-label', edition ? (edition === 'week' ? '本周精选' : '今日听单') : (explore && !chronological ? '精选和主题之后，' : '') + '按原文或收录日期从新到旧排列，会议预告置后');
       container.classList.toggle('is-filtered', !unfiltered());
+      stage.replaceChildren();
       list.innerHTML = visible.slice(0, limit).map(function (item, i) {
         var html = row(item, i, explore && !chronological);
         if (explore && !i && visible.length > 1) {
-          var chooser = !chronological && daily.length ? '<button id="audioDaily" type="button">今日听单 · ' + total(daily) + '</button>' +
+          var chooser = !chronological && daily.length ? '<button id="audioDaily" type="button">今日听单 · <span>' + total(daily) + '</span></button>' +
             (week.length ? '<button type="button" id="audioWeek">本周精选</button>' : '') : '<strong>全部音频</strong>';
           var group = '<li class="audio-group">' + chooser +
             '<button type="button" id="audioViewAll">' + (chronological ? '探索主题' : '查看全部') + '<span aria-hidden="true"> ›</span></button></li>';
-          return chronological ? group + html : html + group;
+          return group + html;
         }
         return html;
       }).join('');
@@ -290,13 +324,17 @@
       current = item;
       dock.hidden = false;
       doc.body.classList.add('audio-has-player');
+      doc.getElementById('audioArtwork').setAttribute('href', '#art-' + coverName(item));
       title.textContent = title.title = item.title;
       title.href = new URL(item.href, base).href;
       doc.getElementById('audioMiniTitle').textContent = item.shortTitle || item.title;
       expand.setAttribute('aria-description', item.title);
       doc.getElementById('audioOrigin').innerHTML = timestamp(item) + originalLink(item);
-      doc.getElementById('audioNarration').textContent =
-        [item.mode === 'full' ? '' : item.modeLabel, item.recording].filter(Boolean).join(' · ');
+      doc.getElementById('audioCategory').textContent = categoryLabels[item.category];
+      doc.getElementById('audioSummary').textContent = item.summary;
+      var narration = doc.getElementById('audioNarration');
+      narration.textContent = item.modeLabel;
+      narration.title = item.recording || '';
       controls.select(Object.assign({}, item, {src:new URL(item.audio,base).href}));
       next.disabled = !nextItem();
       syncRows();
@@ -314,7 +352,7 @@
       }
     }
     function advance() { var item = nextItem(); if (item) select(item, true); }
-    list.addEventListener('click', function (event) {
+    container.addEventListener('click', function (event) {
       if (event.target.closest('#audioDaily, #audioWeek')) {
         changeList(event.target.closest('#audioWeek') ? 'week' : 'today');
         doc.getElementById('audioPlaySelection').focus({preventScroll:true}); return;
@@ -359,7 +397,7 @@
       return {datahotAudio:state};
     };
     doc.addEventListener('click', function (event) {
-      var link = event.target.closest('#audioList h2 a, #audioNowTitle');
+      var link = event.target.closest('#audioHome h2 a, #audioNowTitle');
       if (!link || event.defaultPrevented || event.button > 0 ||
           event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var view = win.DataHotCaptureView(link);
@@ -383,7 +421,7 @@
     function restorePosition(entry) {
       win.requestAnimationFrame(function () {
         reserveSpace();
-        var row = Array.from(list.querySelectorAll('[data-audio-id]')).find(function (node) {
+        var row = Array.from(container.querySelectorAll('[data-audio-id]')).find(function (node) {
           return node.dataset.audioId === entry.row;
         });
         var link = row ? row.querySelector('h2 a') : !entry.row && !dock.hidden && title;
@@ -438,5 +476,5 @@
       [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }
   }
-  return {time:time,dailyList:dailyList,filtered:filtered,restored:player.restored,row:row,boot:boot};
+  return {time:time,durationLabel:durationLabel,dailyList:dailyList,filtered:filtered,restored:player.restored,row:row,boot:boot};
 });

@@ -25,6 +25,19 @@ test('time and row remain readable and injection safe', () => {
   assert(!api.row({...items[0],title:'<script>x</script>',href:'e/a.html',modeLabel:'原文选读',dateLabel:'原文 2026-12-01'}).includes('<script>'));
 });
 
+test('round total duration consistently without rounding elapsed media position', () => {
+  assert.equal(api.durationLabel(368.94), '6:09');
+  assert.equal(api.durationLabel(776, 776.92), '12:56');
+  assert.equal(api.durationLabel(266, 266.84), '4:26');
+  assert.equal(api.durationLabel(0, 368.94), '6:09');
+  assert.equal(api.durationLabel(368.49), '6:08');
+  assert.equal(api.durationLabel(359.51), '6:00');
+  assert.equal(api.time(368.94), '6:08');
+  const row = api.row({...items[0], category:'technology',duration:368.94}, 0, true);
+  assert.match(row, /class="audio-duration">6:09<\/span>/);
+  assert.match(row, /<span>技术实现<\/span><span>6:09<\/span>/);
+});
+
 test('category intersects search and narration mode without changing order', () => {
   const catalog = items.map((item,i) => ({...item, category:i ? 'business' : 'technology'}));
   assert.deepEqual(api.filtered(catalog, '', 'all', 'business').map(x=>x.id), ['b','c']);
@@ -50,7 +63,10 @@ test('filtered audio links keep detail navigation and identify the publication d
     assert.match(markup, /class="audio-original"[^>]*><span class="audio-source">Databricks<\/span>/);
     assert.match(markup, /href="https:\/\/example.org\/story\?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"/);
     assert.match(markup, /datetime="2026-12-12"[^>]*>12\/12 发布<\/time>/);
-    assert.equal(markup.includes('12/12 发布</time></div><h2>'), feature);
+    assert.match(markup, /class="audio-row-meta".*12\/12 发布<\/time><a class="audio-original"/);
+    assert.equal(markup.includes('<strong>今日精选</strong><span>技术实现</span><span>17:06</span>'), feature);
+    assert.equal(markup.includes('href="#radio-dial"'), feature);
+    assert.match(markup, /href="#art-technology"/);
   }
   for (const original of ['javascript:alert(1)', '//example.org', 'https://a:b@example.org', '']) {
     assert.doesNotMatch(api.row({...entry, original}), /class="audio-original"/);
@@ -79,5 +95,20 @@ test('one shared store keeps exact-media checkpoints, drops completed files and 
     assert.equal(again.rate(),2);
     again.save(b,0,2);
     assert.equal(again.position(b),0);
+  }
+});
+
+test('row illustrations are local, stable when filtered and include agent technology', () => {
+  const cases = [['business', '业务', 'business'], ['industry','行业','industry'],
+    ['technology','数据平台','technology'], ['technology','Agent 框架','agents'], ['technology','智能体','agents'],
+    ['technology','数据平台','ribbons','b43210afe765'], ['technology','智能体','agents','b43210afe765']];
+  for (const [category, title, art, id = items[0].id] of cases) {
+    const item = {...items[0], id, category, title};
+    for (const i of [0, 1, 23]) {
+      const row = api.row(item, i, true);
+      assert(row.includes('<use href="#art-' + art + '"'));
+      assert.equal(row.includes('audio-lead'), !i);
+      assert.equal((row.match(/data-audio-play=/g) || []).length, 1);
+    }
   }
 });

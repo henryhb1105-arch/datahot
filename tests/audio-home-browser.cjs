@@ -32,6 +32,25 @@ module.exports = async function (context, base, out, width) {
   assert.equal(media.length, 0, 'Browsing the library must not preload MP3 assets');
   const catalog = await page.locator('#audioCatalog').textContent().then(JSON.parse);
   assert(catalog.length > 0);
+  async function checkFooter() {
+    const reachable = await page.evaluate(async () => {
+      const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+      const start = scrollY;
+      scrollTo(0, document.documentElement.scrollHeight);
+      await frame(); await frame(); // allow the featured row to fold and ResizeObserver to measure it
+      scrollTo(0, document.documentElement.scrollHeight);
+      await frame();
+      const links = [...document.querySelectorAll('.site-footer a')];
+      const visible = links.length > 0 && links.every(link => {
+        const r = link.getBoundingClientRect();
+        return link.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+      });
+      scrollTo(0, start);
+      await frame(); await frame();
+      return visible;
+    });
+    assert(reachable, 'All footer links are tappable above the fixed transport and navigation');
+  }
   async function checkSource(locator, item) {
     if (item.date) {
       assert(await locator.locator('time,.audio-date-note').isVisible());
@@ -53,7 +72,9 @@ module.exports = async function (context, base, out, width) {
   if (catalog[0].original && (width >= 1200 || !catalog[0].preview)) {
     const source = page.locator('.audio-row').first().locator('.audio-original .audio-source');
     assert(await source.isVisible());
-    assert.equal(await source.innerText(), catalog[0].source);
+    assert.equal(await source.textContent(), catalog[0].source);
+    assert.equal(await source.innerText(), await source.locator('.audio-source-detail').isVisible()
+      ? catalog[0].source : catalog[0].source.split('（')[0]);
   }
   assert.equal(await page.locator('.audio-lead').count(), catalog[0].preview ? 0 : 1);
   assert.equal(await page.locator('.audio-row').first().getAttribute('data-audio-id'), catalog[0].id);
@@ -62,6 +83,35 @@ module.exports = async function (context, base, out, width) {
   const shown = () => page.locator('.audio-row').evaluateAll(rows => rows.map(row => row.dataset.audioId));
   assert.deepEqual(await shown(), featured.slice(0,20).map(item => item.id));
   if (catalog.length > 1 && !catalog[0].preview) {
+    const lead = page.locator('#audioStage .audio-lead');
+    assert.equal(await lead.getAttribute('data-audio-id'), featured[0].id);
+    assert.equal(await page.locator('#audioList .audio-row').first().getAttribute('data-audio-id'), featured[1].id);
+    assert(await lead.locator('.audio-dial').isVisible());
+    const geometry = () => page.evaluate(() => {
+      const rect = selector => document.querySelector(selector).getBoundingClientRect();
+      const lead = rect('#audioStage'), nav = rect('.tabbar'), list = rect('#audioList .audio-row');
+      const dial = rect('#audioStage button'), firstPlay = rect('#audioList [data-audio-play]');
+      const clickable = box => Boolean(document.elementFromPoint(box.left + box.width/2, box.top + box.height/2)?.closest('button[data-audio-play]'));
+      return {lead, list, nav, dial, firstPlay, bothPlayable:clickable(dial) && clickable(firstPlay)};
+    });
+    const layout = await geometry();
+    assert(layout.bothPlayable, 'Featured and first list track must be directly playable');
+    assert(layout.dial.width >= 44 && layout.dial.height >= 44 && layout.firstPlay.width >= 44 && layout.firstPlay.height >= 44);
+    if (await page.locator('#audioSearchToggle').isVisible()) {
+      assert(Math.abs(layout.nav.top - layout.lead.bottom) < 2, 'The featured player must touch the top of the navigation');
+      assert(layout.list.bottom <= layout.lead.top, 'The first queued track must be unobscured');
+      if (layout.lead.height > 120 && catalog.length >= 10) {
+        await page.evaluate(() => scrollBy(0,160));
+        await page.locator('#audioStage.is-compact').waitFor();
+        const folded = await geometry();
+        assert(folded.lead.height < layout.lead.height && folded.lead.height >= 44);
+        await checkFooter();
+        await page.evaluate(() => scrollTo(0,0));
+        await page.locator('#audioStage:not(.is-compact)').waitFor();
+      }
+    } else {
+      assert(layout.lead.left > layout.list.right, 'Desktop player has its own column');
+    }
     await page.locator('#audioViewAll').click();
     assert.deepEqual(await shown(), catalog.slice(0,20).map(item => item.id));
     assert.equal(await page.locator('.audio-lead').count(), 0);
@@ -81,6 +131,18 @@ module.exports = async function (context, base, out, width) {
   await page.screenshot({path:path.join(out, `${width}-audio-library.png`)});
   await page.locator('[data-audio-play]').first().click();
   await page.waitForFunction(() => { const audio=document.querySelector('#audioElement'); return !audio.paused && audio.currentTime > .1; });
+  const duration = await page.locator('#audioElement').evaluate(audio => audio.duration);
+  const rounded = Math.round(featured[0].duration || duration);
+  const label = Math.floor(rounded / 60) + ':' + String(rounded % 60).padStart(2, '0');
+  for (const selector of ['#audioDuration', '#audioLength', '.audio-row.is-current .audio-duration']) {
+    assert.equal(await page.locator(selector).textContent(), label, selector + ' matches the catalog duration');
+  }
+  assert((await page.locator('#audioClock').textContent()).endsWith(' / ' + label));
+  assert((await page.locator('#audioProgress').getAttribute('aria-valuetext')).endsWith('，共 ' + label));
+  assert.equal(Number(await page.locator('#audioProgress').getAttribute('max')), duration, 'Seek precision is unchanged');
+  assert(!await page.locator('#audioStage').isVisible(), 'No duplicate player during playback');
+  assert(await page.locator('#audioDock').isVisible(), 'Active transport replaces featured player');
+  assert.deepEqual(await shown(), featured.slice(0,20).map(item => item.id));
   // Text fallbacks must not create grid rows that push the glyph down.
   const controls = await page.evaluate(() => {
     const symbols = [...document.querySelectorAll('.audio-play-symbol')].slice(0, 2);
@@ -119,7 +181,7 @@ module.exports = async function (context, base, out, width) {
       return {start:rect('.audio-row').top, player:rect('#audioDock').height,
         gap:rect('.tabbar').top - rect('#audioDock').bottom};
     });
-    assert(geometry.start < 120 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
+    assert(geometry.start < 174 && geometry.player < 78 && Math.abs(geometry.gap) < 2,
       'Compact controls leave room for the queue without a gap above navigation');
     // Exercise the widest common progress label even when the lead changes.
     const fits = await page.evaluate(() => {
@@ -137,16 +199,15 @@ module.exports = async function (context, base, out, width) {
       return t.bottom <= time.top + 3 && Math.abs(r.top - time.top) < 5 && r.right <= button.left;
     });
     assert(fits, 'Long progress, date and original link share one row under the mini title');
-    const metaOffset = await page.evaluate(() => {
-      const lead = document.querySelector('.audio-lead');
-      if (!lead || lead.querySelector('.audio-row-meta').offsetHeight > 28) return 0;
+    const playOffset = await page.evaluate(() => {
+      const lead = document.querySelector('#audioList .audio-row');
       const center = selector => {
         const box = lead.querySelector(selector).getBoundingClientRect();
         return box.top + box.height / 2;
       };
-      return center('.audio-play-symbol') - center('.audio-duration');
+      return center('.audio-play-symbol') - center('.audio-cover');
     });
-    assert(Math.abs(metaOffset) < 1, 'The lead play button must align with the single line of metadata');
+    assert(Math.abs(playOffset) < 1, 'The row button must align with its cover after playback starts');
     const inset = await page.evaluate(() => {
       const root = document.documentElement;
       const measure = () => ['.audio-row','#audioDock','#audioNext'].map(selector =>
@@ -179,7 +240,9 @@ module.exports = async function (context, base, out, width) {
     assert(await page.locator('#audioClear').isVisible(), 'Collapsed filters stay discoverable');
     await page.locator('#audioClear').click();
     assert.equal(await page.locator('#audioCount').innerText(), catalog.length + ' 篇');
+    await checkFooter();
     await page.locator('#audioExpand').click();
+    await checkFooter();
     assert.equal(await page.locator('#audioExpand').getAttribute('aria-expanded'), 'true');
     assert(await page.locator('#audioBack').isVisible());
   }

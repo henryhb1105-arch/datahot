@@ -810,3 +810,43 @@ test('viewport anchoring coalesces events and leaves pinch zoom and unsupported 
   f.viewport.height=0;f.viewportHandlers.resize();f.flush();assert.equal(f.classes.size,0);
   assert.doesNotThrow(()=>nav.syncViewport({document:{},visualViewport:null}));
 });
+
+test("DQC matches concrete rule evidence, keeps active filters, and shows the relevant sentence", () => {
+  const intro = "这篇实践记录了如何在数据目录中登记并查询外部表。";
+  const rule = "用 Snowflake 数据配置数据质量规则并发布结果。";
+  const item = { ...event(1), zh_summary: intro + rule };
+  const other = { ...event(2), zh_title: "数据治理工具选型" };
+  const rows = [
+    item, other,
+    { ...event(3), zh_title: "重视数据质量", reason: "可以考虑 DQC 规则" },
+    { ...event(4), zh_summary: "ADQC2", vendors: ["DQC"] }
+  ];
+  for (const q of ["DQC", " dQc ", "ＤＱＣ", "数据质量检查", "数据质量规则", "DQC Snowflake"]) {
+    assert.deepEqual(home.filterEvents(rows, { q }), [item]);
+  }
+  assert.deepEqual(home.filterEvents(rows, { q: "数据治理与质量" }), [item, other, rows[2]]);
+  for (const filters of [{ topic: "湖仓" }, { category: "bi" }, { editorial: true }, { q: "DQC PostgreSQL" }]) {
+    assert.deepEqual(home.filterEvents(rows, { q: "DQC", ...filters }), []);
+  }
+  assert.ok(home.renderTimeline([item]).includes('<p class="sum">' + intro + '</p>'));
+  assert.ok(home.renderTimeline([item], {}, false, "dqc").includes('<p class="sum">' + rule + '</p>'));
+  assert.equal(item.zh_summary, intro + rule);
+});
+
+test("the quality guide stays separate from event counts and clears on reset", async () => {
+  for (const [search, shown] of [["?q=dQc", true], ["?q=数据治理与质量", true], ["?q=数据质量检查", true],
+    ["?q=质量", false], ["?q=DQC&category=bi", false], ["?q=IDQC", false]]) {
+    const f = failingHomeWindow();
+    f.elements.qualityPath = { hidden: true };
+    f.win.location.search = search;
+    f.allowFetch();
+    home.boot(f.win);
+    await new Promise(setImmediate);
+    assert.equal(f.elements.rCount.textContent, "0");
+    assert.equal(f.elements.qualityPath.hidden, !shown);
+    assert.equal(f.elements.timeline.innerHTML.includes("没有匹配的事件"), !shown);
+    f.listeners.reset();
+    assert.equal(f.elements.qualityPath.hidden, true);
+    assert.equal(f.elements.rCount.textContent, "3");
+  }
+});

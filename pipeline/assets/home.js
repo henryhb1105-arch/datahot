@@ -179,6 +179,17 @@
     return String(value || "").normalize("NFKC").toLocaleLowerCase("zh-CN");
   }
 
+  // Expand explicit rule searches only from article evidence. A recommendation,
+  // vendor or generic mention of data quality is not evidence of a DQC check.
+  var QUALITY_RULE_QUERY = /^(?:dqc|数据质量(?:规则|检查|校验))$/;
+  var QUALITY_RULE_EVIDENCE = /\bdqc\b|数据质量(?:规则|检查|校验)|\bdata quality (?:rules?|checks?|tests?)\b/;
+  function matchesTerm(event, text, term) {
+    if (term !== "dqc" && text.indexOf(term) >= 0) return true;
+    if (!QUALITY_RULE_QUERY.test(term) && term !== "数据治理与质量") return false;
+    if (term === "数据治理与质量" && /数据治理|数据质量/.test(event.zh_title)) return true;
+    return QUALITY_RULE_EVIDENCE.test(normalizeSearchText([event.zh_title, event.zh_summary].join(" ")));
+  }
+
   function filterEvents(events, state) {
     var topic = state.topic && state.topic !== "all" ? state.topic : "";
     var category = normalizedCategory(state.category);
@@ -192,7 +203,7 @@
       var text = normalizeSearchText([event.zh_title, event.zh_summary, event.reason, event.category_label]
         .concat(event.topics || [], event.vendors || [], (event.items || []).map(function (item) { return item.source; }))
         .join(" "));
-      return terms.every(function (term) { return text.indexOf(term) >= 0; });
+      return terms.every(function (term) { return matchesTerm(event, text, term); });
     });
     if (editorial) {
       filtered.sort(function (left, right) {
@@ -293,7 +304,7 @@
     return ranks;
   }
 
-  function renderCard(event, topRanks) {
+  function renderCard(event, topRanks, showRule) {
     var source = event.items && event.items[0] ? event.items[0].source : "";
     var sourceBadge = event.source_badge || "RSS";
     var topics = (event.topics || []).map(function (topic) {
@@ -304,7 +315,12 @@
     }).join("");
     var pending = event.enrichment_status === "pending";
     var summary = String(event.zh_summary || "");
-    if (!pending) summary = summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
+    if (!pending) {
+      var rule = showRule && (summary.match(/[^。！？]+[。！？]?[”’」』]?/gu) || []).find(function (sentence) {
+        return QUALITY_RULE_EVIDENCE.test(normalizeSearchText(sentence));
+      });
+      summary = rule || summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
+    }
     var reviewRequired = Boolean(event.body_gap) && !pending;
     var reason = event.reason && !pending ? '<details class="why" open><summary>' + (reviewRequired ? "收录理由（正文待核验）" : "为什么值得关注") + '</summary><p>' +
       escapeHtml(cleanReason(event.reason)) + "</p></details>" : "";
@@ -361,7 +377,8 @@
       ((topics || vendors) ? '<div class="vendors">' + topics + vendors + "</div>" : "") + also + "</div>";
   }
 
-  function renderTimeline(events, topRanks, editorialView) {
+  function renderTimeline(events, topRanks, editorialView, query) {
+    var showRule = QUALITY_RULE_QUERY.test(normalizeSearchText(query).trim());
     var groups = [], byKey = new Map();
     events.forEach(function (event) {
       var parts = dateParts(
@@ -379,7 +396,7 @@
         '"><div class="day-head"><span class="date" data-date-base="' + escapeHtml(group.parts.head) + '">' + escapeHtml(group.parts.head) +
         '</span><span class="info">' + escapeHtml(group.parts.label) + " · " + group.events.length +
         " 个事件</span></div>" + group.events.map(function (event) {
-          return renderCard(event, topRanks);
+          return renderCard(event, topRanks, showRule);
         }).join("") + "</div>";
     }).join("");
   }
@@ -431,6 +448,7 @@
     var count = doc.getElementById("rCount");
     var countLabel = doc.getElementById("rCountLabel");
     var filterTools = doc.getElementById("filterTools");
+    var qualityPath = doc.getElementById("qualityPath");
     var filterCaption = doc.getElementById("filterSelection");
     var filterReset = doc.getElementById("filterReset");
     var qInput = doc.getElementById("q");
@@ -558,6 +576,11 @@
       var active = hasActiveFilter(state);
       if (qClear) qClear.style.display = qInput && qInput.value ? "" : "none";
       if (filterTools) filterTools.hidden = !active;
+      if (qualityPath) {
+        var query = normalizeSearchText(state.q).trim();
+        qualityPath.hidden = Boolean(phase || state.editorial || state.category || state.topic !== "all" ||
+          !(QUALITY_RULE_QUERY.test(query) || ["数据治理", "数据质量", "数据治理与质量"].includes(query)));
+      }
       if (filterCaption) {
         var labels = [];
         if (state.q) labels.push("搜索：“" + state.q + "”");
@@ -602,9 +625,10 @@
         if (requestVersion !== renderVersion) return null;
         var result = visibleEvents(events, state, pageSize);
         retryMore = false;
-        root.innerHTML = renderTimeline(result.visible, topRanks, state.editorial) || renderNoResults();
-        syncTodayLabels();
         syncSearchControls(result.filtered.length);
+        root.innerHTML = renderTimeline(result.visible, topRanks, state.editorial, state.q) ||
+          (qualityPath && !qualityPath.hidden ? "" : renderNoResults());
+        syncTodayLabels();
         if (more) {
           more.disabled = false;
           more.hidden = result.visible.length >= result.filtered.length;

@@ -171,7 +171,9 @@ def render_home_filter_chips(timeline_events):
     <details class="filter-more" id="filterMore">
       <summary aria-label="更多主题">更多 <span aria-hidden="true">⌄</span></summary>
       <div class="filter-options">
-        <fieldset><legend>技术主题</legend><div class="filter-option-grid">{technical}</div></fieldset>
+        <fieldset><legend>技术主题</legend><div class="filter-option-grid">{technical}</div>
+          <a class="quality-path" href="paths.html#data-quality">数据治理与质量 · DQC 实战 →</a>
+        </fieldset>
         <fieldset><legend>业务场景</legend><div class="filter-option-grid">{business}</div></fieldset>
         <fieldset><legend>内容类型</legend><div class="filter-option-grid">
           <button class="fchip" type="button" aria-pressed="false" data-category="insight">AI分析</button>
@@ -185,6 +187,7 @@ def render_home_filter_chips(timeline_events):
     <span class="timeline-count" role="status" aria-live="polite" aria-atomic="true"><span id="rCount">{len(timeline_events)}</span> <span id="rCountLabel">条资讯</span></span>
     <button id="filterReset" class="timeline-reset" type="button" aria-label="清除搜索和筛选">重置</button>
   </div>
+  <a class="quality-path" id="qualityPath" href="paths.html#data-quality" hidden>DQC 实战 · 日报少了 5 家店，能发布吗？ →</a>
 </div>'''
 
 def src_badge(source_name):
@@ -2987,7 +2990,7 @@ def write_research_pages(events, product_cases, studies, css):
     eligible = [e for e in events if is_list_eligible(e)]
     (SITE / "products").mkdir(exist_ok=True)
     pages = [("products.html", "产品雷达", "按产品持续跟踪数据与 AI 产品动态", render_product_index(eligible), ""),
-             ("paths.html", "实施参考路径", "从数据 Agent 到 AI 看板的五条实施参考路径", render_paths_body(paths, events, cases), "")]
+             ("paths.html", "实施参考路径", "数据 Agent、AI 数据平台、语义层、AI 分析、看板与数据治理的实施参考路径", render_paths_body(paths, events, cases), "")]
     for product in load_products():
         pages.append(("products/" + product["id"] + ".html", product["name"], product["focus"],
                       render_product_body(product, eligible, list(cases.values()), render_card), "../"))

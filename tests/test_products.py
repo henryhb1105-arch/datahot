@@ -87,9 +87,21 @@ class ProductIdentityTests(unittest.TestCase):
             key = study["slug"] if study else "case-" + case["event_id"]
             cases[key] = {"product":case["product"], "href":study_path(study) if study else reading_path(case)}
         payload = load_paths(events, cases)
-        self.assertEqual(len(payload["paths"]), 5)
-        self.assertEqual(sum(len(p["steps"]) for p in payload["paths"]), 15)
+        self.assertEqual(len(payload["paths"]), 6)
+        self.assertEqual(sum(len(p["steps"]) for p in payload["paths"]), 18)
         page = render_paths_body(payload, events, cases)
+        path = next(p for p in payload["paths"] if p["id"] == "data-quality")
+        self.assertIn('href="#data-quality"', page)
+        section = page.split('id="data-quality">')[1].split("</section>")[0]
+        self.assertIn("数据治理与质量", section)
+        self.assertIn(path["reviewed_at"], section)
+        self.assertIn(payload["reviewed_at"], page)
+        self.assertIn("DQC（数据质量检查）示例", section)
+        evergreen = {event["event_id"] for event in events if event.get("shelf") == "evergreen"}
+        for step in path["steps"]:
+            for event_id in step["events"]:
+                self.assertIn(event_id, evergreen)
+                self.assertIn(f'href="e/{event_id}.html"', section)
         self.assertIn("实施建议，不是厂商功能承诺", page)
         self.assertIn("cases/metabase-metabot.html", page)
         for product in load_products():

@@ -102,6 +102,14 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertIn('data-topic="all">全部</button>', chips)
         self.assertIn('data-editorial="true">编辑精选</button>', chips)
 
+    def test_quality_guide_stays_in_more_or_relevant_search_only(self):
+        chips = build_site.render_home_filter_chips([])
+        primary, rest = chips.split('<details', 1)
+        menu, results = rest.split('</details>', 1)
+        self.assertNotIn("DQC", primary)
+        self.assertIn('href="paths.html#data-quality">数据治理与质量', menu)
+        self.assertIn('id="qualityPath" href="paths.html#data-quality" hidden', results)
+
     def test_completed_progressive_timeline_hides_load_more_button(self):
         self.assertIn(".load-more[hidden]{display:none}", build_site.SHARED_CSS)
 

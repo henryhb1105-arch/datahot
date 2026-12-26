@@ -49,7 +49,13 @@
       else restore();
     };
     var entry = story && previousList(win);
-    if (entry) keep(readerURL(entry.list), entry.state);
+    if (entry) {
+      var listURL = readerURL(entry.list);
+      keep(listURL, entry.state);
+      // Audio can now start before detail.js has resolved the Back link.
+      var back = doc.querySelector('[data-smart-back]');
+      if (back && listURL) back.href = listURL.href;
+    }
     win.DataHotListening.active = player;
     frame.id = 'listeningPage';
     frame.title = '边听边读';

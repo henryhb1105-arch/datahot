@@ -231,9 +231,14 @@
     var doc = win.document;
     var player = doc.querySelector("[data-tts-player]");
     if (!player) return null;
-    var shell = win.DataHotListening;
-    if (shell && shell.host(win)) return null;
+    var shell = win.DataHotListening, host = shell && shell.host(win);
     var open = doc.querySelector("[data-tts-open]");
+    if (host) {
+      // A previously opened player may own this new document. It installs
+      // the only playback handler before revealing the page.
+      if (host.whenVisible) host.whenVisible(doc, function () { open.disabled = false; });
+      return null;
+    }
     var audio = player.querySelector("[data-tts-audio]");
     var progress = player.querySelector("[data-tts-progress]");
     var time = player.querySelector("[data-tts-time]");
@@ -320,6 +325,7 @@
       controls.toggle();
     }
     open.addEventListener("click", toggle);
+    open.disabled = false;
     return controls;
   }
 

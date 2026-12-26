@@ -16,6 +16,39 @@
       });
     });
   }
+  function dailyList(items, heard, today) {
+    // Stay close to fifteen minutes, preserve whole tracks, favor unheard
+    // first-hand material and mix sources. Bound the search on large catalogs.
+    var candidates = items.filter(function (i) { return !i.preview && i.duration > 0; });
+    var fresh = candidates.filter(function (i) { return !heard.has(i.audio); });
+    var pool = (fresh.length ? fresh : candidates).slice(0, 20);
+    var combinations = [];
+    var newest = Math.floor(Date.parse(pool[0] && pool[0].date) / 86400000);
+    function visit(selection, start, seconds) {
+      if (selection.length) {
+        var categories = new Set(selection.map(function (i) { return i.category; }));
+        var sources = new Set(selection.map(function (i) { return i.source; }));
+        var distant = selection.reduce(function (value, i) {
+          return value + Math.min(120, Math.max(0,newest - Math.floor(Date.parse(i.date) / 86400000) || 0) * 4);
+        }, 0);
+        var cost = Math.abs(seconds - 900) + (selection.length - sources.size) * 80 +
+          (categories.has('business') ? 0 : 110) + distant + (selection.length === 1 ? 50 : 0);
+        combinations.push({tracks:selection, cost:cost});
+      }
+      if (selection.length === 3 || seconds >= 900) return;
+      for (var i = start; i < pool.length; i++) {
+        visit(selection.concat(pool[i]), i + 1, seconds + pool[i].duration);
+      }
+    }
+    visit([], 0, 0);
+    if (!combinations.length) return [];
+    combinations.sort(function (a,b) {return a.cost-b.cost;});
+    // Rotate distinct lineups every Shanghai day, within the same quality band.
+    var best = combinations.filter(function (entry) {
+      return entry.cost <= combinations[0].cost + 120;
+    }).slice(0,7);
+    return best[today % best.length].tracks;
+  }
   function timestamp(item) {
     if (item.dateNote) return '<span class="audio-date-note">' + escape(item.displayDate) + '</span>';
     return item.date ? '<time datetime="' + escape(item.date) + '" title="' + escape(item.dateInfo) + '" aria-label="' + escape(item.dateInfo) + '">' + escape(item.displayDate) + '</time>' : '';
@@ -35,6 +68,7 @@
     var feature = lead && !index && !item.preview;
     var headline = feature && item.shortTitle ? escape(item.shortTitle).replace('谈企业', '谈<br>企业') : escape(item.title);
     var source = '<span class="audio-source">' + escape(item.source) + '</span>';
+    var recording = item.recording ? ' title="' + escape(item.recording) + '"' : '';
     var kicker = feature ? '<div class="audio-kicker">今日精选　/　' + label + timestamp(item) + '</div>' : '';
     return '<li class="audio-row' + (feature ? ' audio-lead' : '') + '" data-audio-id="' + escape(item.id) + '">' +
       '<svg class="audio-cover" aria-hidden="true" viewBox="0 0 100 112" preserveAspectRatio="xMidYMid slice"><use href="#art-' + (feature ? 'lead' : escape(item.category)) + '"/></svg>' +
@@ -42,7 +76,7 @@
       '<span class="audio-play-symbol" aria-hidden="true">▶</span></button>' +
       '<div class="audio-row-copy">' + kicker + '<h2><a href="' + escape(item.href) + '" aria-label="' + escape(item.title) + '">' + headline + '</a></h2>' +
       '<p class="audio-description">' + escape(item.summary) + '</p>' +
-      '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration">' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
+      '<div class="audio-row-meta"><span class="audio-topic">' + label + '</span><span class="audio-duration"' + recording + '>' + time(item.duration) + '</span><span>' + escape(item.modeLabel) + '</span>' +
       (item.untranslated ? '<span>正文未翻译</span>' : '') + (feature ? '' : timestamp(item)) + (originalLink(item, source) || source) +
       (item.preview ? '<span>会议预告</span>' : '') + '</div></div></li>';
   }
@@ -54,6 +88,60 @@
     var list = doc.getElementById('audioList'), search = doc.getElementById('audioSearch'), more = doc.getElementById('audioMore'), empty = doc.getElementById('audioEmpty'), count = doc.getElementById('audioCount');
     var dock = doc.getElementById('audioDock'), audio = doc.getElementById('audioElement'), title = doc.getElementById('audioNowTitle'), status = doc.getElementById('audioStatus'), toggle = doc.getElementById('audioToggle'), next = doc.getElementById('audioNext'), progress = doc.getElementById('audioProgress'), rate = doc.getElementById('audioRate');
     var mode = doc.getElementById('audioMode'), category = 'all';
+    var selection = doc.getElementById('audioSelection'), scenes = doc.getElementById('audioScenes');
+    var base = new URL('./', win.location.href);
+    var host = win.DataHotListening && win.DataHotListening.host(win);
+    var heard = new Set(player.finished(win));
+    var daily = dailyList(items, heard, Math.floor((Date.now()+8*3600000)/86400000));
+    var week = (container.dataset.week || '').split(',').map(function (id) {
+      return items.find(function (item) { return item.id === id; });
+    }).filter(Boolean);
+    var edition = '', scene = '', reflect = function () {};
+    function total(tracks) { return time(tracks.reduce(function (sum, item) { return sum + item.duration; }, 0)); }
+    function chooseList(name) {
+      edition = name === 'week' && week.length ? 'week' : name === 'today' && daily.length ? 'today' : '';
+      scene = ''; limit = PAGE_SIZE; chronological = false; selectCategory('all');
+      search.value = ''; mode.value = 'all'; openFilters(false);
+      render();
+    }
+    function changeList(name) {
+      var url = new URL(win.location.href);
+      if (name) url.searchParams.set('list', name);
+      else url.searchParams.delete('list');
+      win.history.replaceState(win.history.state, '', url.href);
+      chooseList(name);
+      win.scrollTo(0,0);
+    }
+    function resetList() {
+      if (!edition) return;
+      edition = '';
+      var url = new URL(win.location.href);
+      url.searchParams.delete('list'); win.history.replaceState(win.history.state, '', url.href);
+    }
+    doc.getElementById('audioResetSelection').addEventListener('click', function () {
+      if (scene) { scene = ''; render(); }
+      else changeList('');
+    });
+    doc.getElementById('audioPlaySelection').addEventListener('click', function () {
+      var tracks = results();
+      if (!tracks.length) return;
+      queue = tracks.map(function (item) { return item.id; });
+      if (host) {
+        if (host.id() !== tracks[0].id || !host.playing()) remoteSelection(tracks[0]);
+        return;
+      }
+      if (current && current.id === queue[0]) controls.play();
+      else select(tracks[0], true);
+    });
+    var sceneOptions = Array.from(new Set(items.flatMap(function (item) {return item.scenes || [];})));
+    scenes.innerHTML = sceneOptions.map(function (name) {
+      return '<button type="button" data-scene="' + escape(name) + '" aria-pressed="false">' + escape(name) + '</button>';
+    }).join('');
+    scenes.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-scene]'); if (!button) return;
+      scene = scene === button.dataset.scene ? '' : button.dataset.scene;
+      limit = PAGE_SIZE; render();
+    });
     var current = null, queue = [], limit = PAGE_SIZE, desired = false, failed = false;
     var filters = doc.getElementById('audioSearchToggle'), modeToggle = doc.getElementById('audioModeToggle'), clear = doc.getElementById('audioClear');
     var expand = doc.getElementById('audioExpand'), nav = doc.querySelector('.tabbar');
@@ -113,10 +201,18 @@
     var positions = container.dataset.order.split(',').map(Number);
     var featured = [];
     items.forEach(function (item, i) { featured[positions[i]] = item; });
-    function unfiltered() { return !search.value.trim() && category === 'all' && mode.value === 'all'; }
+    if (heard.size) {
+      featured = featured.filter(function (item) {return !heard.has(item.audio) && !item.preview;})
+        .concat(featured.filter(function (item) {return heard.has(item.audio) && !item.preview;}),
+          featured.filter(function (item) {return item.preview;}));
+    }
+    function unfiltered() { return !edition && !search.value.trim() && category === 'all' && mode.value === 'all'; }
     function results() {
       if (!chronological && unfiltered()) return featured;
-      return filtered(items, search.value, mode.value, category);
+      var tracks = edition === 'week' ? week : edition === 'today' ? daily : items;
+      return filtered(tracks, search.value, mode.value, category).filter(function (item) {
+        return !scene || (item.scenes || []).includes(scene);
+      });
     }
     function nextItem() { var index = queue.indexOf(current && current.id); return index + 1 < queue.length ? items.find(function (item) { return item.id === queue[index + 1]; }) : null; }
     function syncRows() {
@@ -145,24 +241,37 @@
       doc.getElementById('audioClock').textContent = time(state.position) + ' / ' + time(state.duration);
       doc.getElementById('audioElapsed').textContent = time(state.position);
       doc.getElementById('audioDuration').textContent = time(state.duration);
-      if (changed) syncRows();
+      if (changed) { syncRows(); reflect(); }
       if (win.navigator.mediaSession) { try { win.navigator.mediaSession.playbackState = desired && !state.loading ? 'playing' : 'paused'; } catch (_) {} }
     }, advance, restore);
     function render() {
       selectedFilters();
       var visible = results();
+      scenes.hidden = category !== 'business' || !sceneOptions.length;
+      scenes.querySelectorAll('button').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(scene === button.dataset.scene));
+      });
+      selection.hidden = !edition && !scene;
+      if (!selection.hidden) {
+        doc.getElementById('audioSelectionName').textContent = scene || (edition === 'week' ? '本周精选' : '今日听单');
+        doc.getElementById('audioSelectionTime').textContent = total(visible);
+        doc.getElementById('audioPlaySelection').disabled = !visible.length;
+      }
       // Finish the current track, then follow the current selection. A track
       // outside this selection precedes its first result.
       queue = visible.map(function (entry) { return entry.id; });
+      if (host) host.queue(visible);
       next.disabled = !nextItem();
       var explore = unfiltered() && visible.length && !visible[0].preview;
-      list.setAttribute('aria-label', (explore && !chronological ? '精选和主题之后，' : '') + '按原文或收录日期从新到旧排列，会议预告置后');
+      list.setAttribute('aria-label', edition ? (edition === 'week' ? '本周精选' : '今日听单') : (explore && !chronological ? '精选和主题之后，' : '') + '按原文或收录日期从新到旧排列，会议预告置后');
       container.classList.toggle('is-filtered', !unfiltered());
       list.innerHTML = visible.slice(0, limit).map(function (item, i) {
         var html = row(item, i, explore && !chronological);
         if (explore && !i && visible.length > 1) {
-          var group = '<li class="audio-group"><strong>' + (chronological ? '全部音频' : '探索主题') +
-            '</strong><button type="button" id="audioViewAll">' + (chronological ? '探索主题' : '查看全部') + '<span aria-hidden="true"> ›</span></button></li>';
+          var chooser = !chronological && daily.length ? '<button id="audioDaily" type="button">今日听单 · ' + total(daily) + '</button>' +
+            (week.length ? '<button type="button" id="audioWeek">本周精选</button>' : '') : '<strong>全部音频</strong>';
+          var group = '<li class="audio-group">' + chooser +
+            '<button type="button" id="audioViewAll">' + (chronological ? '探索主题' : '查看全部') + '<span aria-hidden="true"> ›</span></button></li>';
           return chronological ? group + html : html + group;
         }
         return html;
@@ -171,18 +280,24 @@
       if (!visible.length) empty.innerHTML = items.length ? '没有找到匹配的音频。试试其他关键词或筛选条件。' : '暂时没有可播放的音频。<a href="index.html">先读最新资讯</a>';
       syncRows();
     }
+    function remoteSelection(item) {
+      host.choose(item.id, item, results());
+      win.DataHotAudioSync();
+    }
     function select(item, autoplay) {
+      if (host) { remoteSelection(item); return; }
       controls.pause();
       current = item;
       dock.hidden = false;
       doc.body.classList.add('audio-has-player');
       title.textContent = title.title = item.title;
-      title.href = item.href;
+      title.href = new URL(item.href, base).href;
       doc.getElementById('audioMiniTitle').textContent = item.shortTitle || item.title;
       expand.setAttribute('aria-description', item.title);
       doc.getElementById('audioOrigin').innerHTML = timestamp(item) + originalLink(item);
-      doc.getElementById('audioNarration').textContent = item.mode === 'full' ? '' : item.modeLabel;
-      controls.select(item);
+      doc.getElementById('audioNarration').textContent =
+        [item.mode === 'full' ? '' : item.modeLabel, item.recording].filter(Boolean).join(' · ');
+      controls.select(Object.assign({}, item, {src:new URL(item.audio,base).href}));
       next.disabled = !nextItem();
       syncRows();
       if (win.navigator.mediaSession && win.MediaMetadata) { try { win.navigator.mediaSession.metadata = new win.MediaMetadata({title:item.title,artist:item.source,album:'DataHot'}); } catch (_) {} }
@@ -200,6 +315,10 @@
     }
     function advance() { var item = nextItem(); if (item) select(item, true); }
     list.addEventListener('click', function (event) {
+      if (event.target.closest('#audioDaily, #audioWeek')) {
+        changeList(event.target.closest('#audioWeek') ? 'week' : 'today');
+        doc.getElementById('audioPlaySelection').focus({preventScroll:true}); return;
+      }
       if (event.target.closest('#audioViewAll')) {
         chronological = !chronological; limit = PAGE_SIZE; render();
         doc.getElementById('audioViewAll').focus({preventScroll:true});
@@ -208,6 +327,7 @@
       }
       var button = event.target.closest('[data-audio-play]'); if (!button) return;
       var item = items.find(function (entry) { return entry.id === button.dataset.audioPlay; }); if (!item) return;
+      if (host) { remoteSelection(item); return; }
       if (current && current.id === item.id) { controls.toggle(); return; }
       queue = results().map(function (entry) { return entry.id; }); select(item, true);
     });
@@ -223,25 +343,29 @@
       categories.forEach(function (entry) { entry.setAttribute('aria-pressed', String(entry.dataset.audioCategory === category)); });
     }
     categories.forEach(function (button) { button.addEventListener('click', function () {
-      selectCategory(button.dataset.audioCategory); chronological = false; limit = PAGE_SIZE; render();
+      resetList(); scene = ''; selectCategory(button.dataset.audioCategory); chronological = false; limit = PAGE_SIZE; render();
     }); });
     more.addEventListener('click', function () { limit += PAGE_SIZE; render(); });
 
-    // Save only this tab's list entry. Search terms stay out of URLs and
-    // persistent storage; media position belongs to the exact-file player.
-    doc.addEventListener('click', function (event) {
-      var link = event.target.closest('#audioList h2 a, #audioNowTitle');
-      if (!link || event.defaultPrevented || event.button > 0 ||
-          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // Keep list context tab-local. Media position belongs to the exact-file player.
+    win.DataHotCaptureView = function (link) {
       var row = link.closest('[data-audio-id]');
       var state = {
-        q:search.value, category:category, mode:mode.value, chronological:chronological, limit:limit,
+        q:search.value, category:category, mode:mode.value, edition:edition, scene:scene, chronological:chronological, limit:limit,
         filters:filters.getAttribute('aria-expanded') === 'true',
         expanded:expand.getAttribute('aria-expanded') === 'true',
         row:row && row.dataset.audioId, top:row && row.getBoundingClientRect().top, y:win.scrollY
       };
+      return {datahotAudio:state};
+    };
+    doc.addEventListener('click', function (event) {
+      var link = event.target.closest('#audioList h2 a, #audioNowTitle');
+      if (!link || event.defaultPrevented || event.button > 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var view = win.DataHotCaptureView(link);
+      if (win.DataHotListening) win.DataHotListening.remember(win, link.href, view);
       try {
-        win.history.replaceState(Object.assign({}, win.history.state, {datahotAudio:state}), '');
+        win.history.replaceState(Object.assign({}, win.history.state, view), '');
       } catch (_) { /* Native back remains available in restricted browsers. */ }
     });
     function restoreList(saved) {
@@ -249,14 +373,38 @@
       mode.value = saved.mode;
       if (!mode.value) mode.value = 'all';
       selectCategory(saved.category);
+      scene = sceneOptions.includes(saved.scene) ? saved.scene : '';
+      edition = ['today','week'].includes(saved.edition) ? saved.edition : '';
       chronological = saved.chronological === true;
       limit = Number.isInteger(saved.limit) ? Math.max(PAGE_SIZE, Math.min(saved.limit, items.length)) : PAGE_SIZE;
       openFilters(saved.filters === true);
       openPlayer(saved.expanded === true);
     }
-    var saved = win.history.state && win.history.state.datahotAudio;
-    if (saved) restoreList(saved);
-    render();
+    function restorePosition(entry) {
+      win.requestAnimationFrame(function () {
+        reserveSpace();
+        var row = Array.from(list.querySelectorAll('[data-audio-id]')).find(function (node) {
+          return node.dataset.audioId === entry.row;
+        });
+        var link = row ? row.querySelector('h2 a') : !entry.row && !dock.hidden && title;
+        if (link) link.focus({preventScroll:true});
+        if (row && Number.isFinite(entry.top)) win.scrollBy(0, row.getBoundingClientRect().top - entry.top);
+        else if (Number.isFinite(entry.y)) win.scrollTo(0, Math.max(0,entry.y));
+      });
+    }
+    var previous = host ? host.view(win.location) : win.history.state;
+    var saved = previous && previous.datahotAudio;
+    if (saved) { restoreList(saved); render(); }
+    else chooseList(new URL(win.location.href).searchParams.get('list'));
+    if (host) {
+      win.DataHotAudioSync = function () {
+        current = items.find(function (entry) {return entry.id === host.id();});
+        desired = host.playing(); syncRows();
+      };
+      win.DataHotAudioSync();
+      if (saved) restorePosition(saved);
+      return;
+    }
     restore();
     win.addEventListener('pageshow', function () {
       var entry = win.history.state && win.history.state.datahotAudio;
@@ -268,22 +416,26 @@
         delete state.datahotAudio;
         win.history.replaceState(state, '');
       } catch (_) {}
-      // The back/forward cache keeps the live DOM. A cold return has already
-      // rebuilt the filtered list above. Wait for native scroll restoration.
-      win.requestAnimationFrame(function () {
-        reserveSpace();
-        var row = Array.from(list.querySelectorAll('[data-audio-id]')).find(function (node) {
-          return node.dataset.audioId === entry.row;
-        });
-        var link = row ? row.querySelector('h2 a') : !entry.row && !dock.hidden && title;
-        if (link) link.focus({preventScroll:true});
-        if (row && Number.isFinite(entry.top)) win.scrollBy(0, row.getBoundingClientRect().top - entry.top);
-        else if (Number.isFinite(entry.y)) win.scrollTo(0, Math.max(0,entry.y));
-      });
+      restorePosition(entry);
+    });
+    if (win.DataHotListening) reflect = win.DataHotListening.mount(win, {
+      playing:function () { return desired; },
+      id:function () { return current && current.id; },
+      choose:function (id) {
+        var item = items.find(function (entry) { return entry.id === id; });
+        if (!item) return;
+        if (current && current.id === id) controls.toggle();
+        else select(item, true);
+      },
+      collapse:function () {openPlayer(false);},
+      returned:function (url, traversing) {
+        var target = url.searchParams.get('list') || '';
+        if (target !== edition && (traversing || target)) chooseList(target);
+      }
     });
     if (win.navigator.mediaSession) {
       [['play',controls.play],['pause',controls.pause],['nexttrack',advance],['seekbackward',back]].forEach(function (entry) { try { win.navigator.mediaSession.setActionHandler(entry[0], entry[1]); } catch (_) {} });
     }
   }
-  return {time:time,filtered:filtered,restored:player.restored,row:row,boot:boot};
+  return {time:time,dailyList:dailyList,filtered:filtered,restored:player.restored,row:row,boot:boot};
 });

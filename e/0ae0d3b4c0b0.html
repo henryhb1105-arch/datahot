@@ -28,10 +28,10 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="0ae0d3b4c0b0" data-category="platform" data-source="Databricks Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -55,6 +55,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-09-07 20:48</span>
+    
     <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 09-09</span>
   </div>
   
@@ -74,6 +75,15 @@
   <div class="fulltext"><h2 class="cb-heading">当代理基于过期数据行动时会出现什么问题</h2><p><em>请举一个具体的代理工作流示例，说明它目前因为读取并基于过期数据行动而出现故障或性能下降的情况。实际发生了什么问题？</em></p><p><strong>Jonathan Katz</strong>：欺诈检测是最明显的例子。信用卡交易在几百毫秒甚至更短时间内完成清算。如果负责捕捉欺诈的代理基于的是几分钟或几小时前的批处理数据副本，那么它根本来不及在交易完成之前捕捉任何欺诈。因此，你希望该代理直接针对运营系统工作。</p><p>但运营系统处理的是持续不断的写入和短查询流，并且它并非为同时吸收重型分析查询而设计。如果代理运行一个扫描客户整个购买历史以检查异常的查询，那么对于针对相反工作负载进行优化的系统来说，这是一个昂贵的查询。它可能降低其他同时尝试清算的交易性能。而且现代架构通常需要来自运营和分析两侧的数据才能做出好的决策，因此代理必须从两者获取数据。一个代理可能负责任地处理这个情况。如果一群代理同时运行类似的查询，并且没有限制它们对系统施加的负载，那么它们可能会迅速压垮运营系统。</p><h2 class="cb-heading">治理、开放性和企业案例</h2><p><em>Databricks目前如何具体实现LTAP？你会如何向已经理解HTAP为何不足的人描述这一点？</em></p><p><strong>Jonathan Katz：</strong> 除了存储机制之外，另一个主要部分是目录。<a href="https://www.databricks.com/blog/2020/01/30/what-is-a-data-lakehouse.html" target="_blank" rel="noopener noreferrer nofollow">Lakehouse </a>真正的创新之一是为组织提供对其所有数据的集中统一视图：谁能访问什么，整个企业的策略一致，这样除非用户在特权组中，否则无法读取社会安全号码等数据。这从未真正适用于运营系统，因为运营系统从一开始就是作为数据孤岛构建的。运营数据和分析数据之间的关系过去是：你构建管道，运送数据，之后祝你好运。没有人负责下游发生什么。LTAP改变了这一点。所有的数据都在一个统一的存储模型下，位于一个目录下。你不必担心运营数据仅仅因为有人需要分析它而离开治理边界。</p><p>还有一个需要建立在开放基础之上的理由。Postgres在DB-Engines排名中正接近成为第三大最受情感青睐的数据库。这不一定是采用率的衡量标准，但它是未来趋势的强烈信号，并显示了灵活性和选择的价值。开源几十年来一直为世界上一些最重要的系统提供动力。LTAP扩展了相同的原则。即使在Postgres内部，你的数据也可以在不同Postgres系统之间移植，但你仍然绑定在Postgres上。使用LTAP的统一存储层，你不再需要移动数据以获得正确的引擎。而是将引擎带入数据。</p><h2 class="cb-heading">核心转变：统一存储</h2><p><em>如果必须用一句话描述LTAP所代表的核心转变，无论你怎么概述，你会怎么说？</em></p><p><strong>Jonathan Katz</strong>：过于简化的版本是统一存储。告诉分析侧的人，他们几乎立刻明白。告诉运营侧的人，他们可能会问你的意思。但是一旦你能将同一数据的运营和分析表示放在一起而无需移动任何东西，无需任何比特改变，它就能化解许多过去看起来不可避免的问题。我不再需要运行管道来将数据放入青铜层或银层。我可以在数据写入的那一刻开始分析。我也可以反过来看：这与其说是发明新东西，不如说是将两个本不应分离的世界重新结合在一起。数据就是数据。我们越能以这种方式对待它，人们以及现在的代理就越容易使用它，而不必每个人先跨管道进行协商。</p><h2 class="cb-heading">将两个世界重新结合在一起</h2><p>四十年来，运营数据和分析数据之间的界限之所以存在，是因为存储的物理条件要求如此。代理是第一个无法容忍该界限造成的延迟的工作负载。LTAP并不试图消除事务和分析查询之间的区别。它消除了同时对同一数据运行两者时曾有的代价。对于数据架构师评估代理工作负载是否真正需要这种模式，Jonathan描述的这个测试很有用：如果代理的下一个决策依赖于仍在稳定中的数据，而该系统旨在保持数据紧密且受保护，那么旧的管道和复制模型将不够快。这就是LTAP为解决而构建的具体问题。</p><p>想了解更多关于LTAP，请阅读<em><a href="https://www.databricks.com/blog/lakebase-ltap-rethinking-database-storage" target="_blank" rel="noopener noreferrer nofollow">从单体到Lakebase再到LTAP：从存储开始重新思考数据库</a></em><a href="https://www.databricks.com/blog/lakebase-ltap-rethinking-database-storage" target="_blank" rel="noopener noreferrer nofollow">。</a></p></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E6%B9%96%E4%BB%93">关注湖仓</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><a class="chip" href="../topics/data-agent.html">Data Agent</a><span class="vtag">Databricks</span></div>
 

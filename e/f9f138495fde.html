@@ -28,10 +28,10 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="f9f138495fde" data-category="platform" data-source="AWS Big Data Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -55,6 +55,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-10-02 00:43</span>
+    
     
   </div>
   
@@ -119,6 +120,15 @@ class GracefulKafkaConsumer:
 }</code></pre><p>使用静态成员身份时：</p><ul><li>在会话超时内的短暂重启不会触发再平衡。</li><li>消费者以相同的分区分配重新加入。</li><li>扩容（添加新消费者）仍然有效。新的 <code>group.instance.id</code> 值仅会触发未分配分区的分配。</li></ul><h2 class="cb-heading" id="article-section-18" data-article-heading>监控与验证</h2><p>应用更改后，确认改进效果：</p><ul><li><strong>检查代理日志：</strong> 确认在正常操作或部署期间不再出现“member session expired”消息。</li><li><strong>监控消费者延迟：</strong> 使用 <code>SumOffsetLag</code> 和 <code>EstimatedMaxTimeLag</code> <a href="https://docs.aws.amazon.com/msk/latest/developerguide/metrics-details.html" target="_blank" rel="noopener noreferrer nofollow">Amazon CloudWatch 指标</a> 验证再平衡后延迟是否迅速恢复到零。</li><li><strong>描述消费者组：</strong> 使用 <code>kafka-consumer-groups.sh --describe</code> 验证所有成员均处于活动状态且稳定。</li></ul><h2 class="cb-heading" id="article-section-19" data-article-heading>结论</h2><p>实现消费者协议后，对于消费者组重平衡，您应观察到以下行为：</p><ul><li>与经典协议相比，重平衡时间始终更快。</li><li>与会话超时相关的重平衡更少。</li><li>消费者组成员关系更稳定。</li><li>平滑扩缩容操作，不会中断现有消费者。</li><li>使用静态成员资格时，消费者重启期间不必要的重平衡更少。</li><li>使用优雅关闭时，消费者干净退出，无需等待超时到期。</li></ul><p>要开始使用，请在非生产工作负载中尝试消费者协议，并在扩大和缩小工作负载规模时观察重平衡的改进。</p><p>要了解有关 Amazon MSK 和消费者重平衡协议的更多信息，请参阅以下资源：</p><ul><li><a href="https://aws.amazon.com/msk/" target="_blank" rel="noopener noreferrer nofollow">Amazon Managed Streaming for Apache Kafka（Amazon MSK）</a></li><li><a href="https://docs.aws.amazon.com/msk/latest/developerguide/" target="_blank" rel="noopener noreferrer nofollow">Amazon MSK 开发人员指南</a></li><li><a href="https://kafka.apache.org/40/operations/consumer-rebalance-protocol/" target="_blank" rel="noopener noreferrer nofollow">消费者重平衡协议 – Apache Kafka 文档</a></li><li><a href="https://repost.aws/knowledge-center/msk-consumer-group-rebalance" target="_blank" rel="noopener noreferrer nofollow">排查 Amazon MSK 消费者组的持续重平衡问题</a></li></ul></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E5%AE%9E%E6%97%B6%E5%88%86%E6%9E%90">关注实时分析</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/realtime.html">实时分析</a><span class="vtag">AWS</span><span class="vtag">Amazon MSK</span></div>
 

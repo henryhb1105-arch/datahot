@@ -28,10 +28,10 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="01c578964b47" data-category="platform" data-source="DuckDB Engineering Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -55,6 +55,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-08-25 08:00</span>
+    
     
   </div>
   
@@ -92,6 +93,15 @@
 </code></pre><ul><li><strong>Java表函数尚不能打包为DuckDB扩展。</strong>DuckDB扩展是加载到DuckDB进程中的原生共享库，而Java表函数需要JVM运行。因此，该函数只能从DuckDB Java客户端使用。将JVM代码打包为可加载扩展在技术上是可行的，例如通过JNI或<a href="https://openjdk.org/jeps/454" target="_blank" rel="noopener noreferrer nofollow">FFM</a>嵌入JVM的垫片，或编译为GraalVM原生镜像，但目前均不支持。</li><li> <strong>bind和init对象不被自动管理。</strong>在当前版本中，调用者负责从<code>bind</code>和<code>init</code>返回的对象生命周期，例如在查询完成后关闭MongoDB客户端和游标。一个<code><a href="https://duckdb.org/docs/current/clients/java/functions.html#cleaning-up-resources" target="_blank" rel="noopener noreferrer nofollow">DuckDBTableFunctionState</a></code>机制（由社区成员<a href="https://github.com/duckdb/duckdb-java/pull/803" target="_blank" rel="noopener noreferrer nofollow">contributed</a>贡献）为您管理该生命周期。init对象随后变为：</li><li><strong>尚不支持复合DuckDB类型。</strong>向量API目前覆盖标量类型，但<code>STRUCT</code>、<code>LIST</code>和其他嵌套类型计划在未来支持。在此之前，嵌套源数据必须扁平化或序列化为标量列。</li></ul><h2 class="cb-heading" id="article-section-11" data-article-heading> <a href="https://duckdb.org/2026/08/25/table-functions-in-java.html#conclusion" target="_blank" rel="noopener noreferrer nofollow">结论</a></h2><p>对于许多分析工作负载，数据不必移动到集群，也不需要分布式查询引擎来跨系统连接。使用纯Java表函数，已在基础设施中运行的客户端库将远程数据源暴露为SQL表，DuckDB在单个节点上的单个查询中将它们与彼此以及本地文件进行连接，使用您已有的Java客户端库。</p><p>表函数API在“<a href="https://duckdb.org/docs/current/clients/java/functions.html#table-functions" target="_blank" rel="noopener noreferrer nofollow">定义函数</a>”中有文档说明。完整示例可在“<code><a href="https://github.com/staticlibs/duckdb_mongo_example" target="_blank" rel="noopener noreferrer nofollow">duckdb_mongo_example</a></code><a href="https://github.com/staticlibs/duckdb_mongo_example" target="_blank" rel="noopener noreferrer nofollow">”仓库中获取</a>，DuckDB团队始终乐于在DuckDB Discord的“<code>#java</code>”频道讨论Java问题<a href="https://discord.duckdb.org" target="_blank" rel="noopener noreferrer nofollow">DuckDB Discord</a>。</p></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><span class="vtag">DuckDB</span><span class="vtag">MongoDB</span></div>
 <section class="source-section" aria-labelledby="supplementSourcesTitle"><div class="source-heading"><h4 id="supplementSourcesTitle">补充来源</h4><span class="source-summary">1 个信源 · 1 篇报道</span></div><div class="source-group"><div class="source-group-head"><b>DuckDB Engineering Blog</b></div><a class="source-report" href="https://duckdb.org/2026/10/05/import-data-with-java.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="DuckDB Engineering Blog"><span class="source-report-title">Importing Data using Java Table Functions <span aria-hidden="true">↗</span></span><span class="source-report-date">2026-10-05 08:00</span></a></div></section>

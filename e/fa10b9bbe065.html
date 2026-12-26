@@ -32,10 +32,10 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="fa10b9bbe065" data-category="platform" data-source="Snowflake Engineering（Medium）">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -59,6 +59,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-09-18 22:01</span>
+    
     <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 09-19</span>
   </div>
   
@@ -141,6 +142,7 @@ DROP NETWORK RULE home_postgres_rule;
 DROP DATA CONNECTIVITY PROXY home_lab_dcp;</code></pre><h3 class="cb-heading" id="article-section-13" data-article-heading>有几件事值得向所有跟着操作的人特别说明</h3><ul><li><strong>代理只是一根笨管道。</strong> 它在 TCP 层面运作，永远看不到凭据或查询内容。这些内容留在 Snowflake 和 Openflow 连接器内部。</li><li><strong>高可用就是更多代理。</strong> 对于真实部署（不是家庭实验室），至少要在不同的故障域中运行两个代理实例；如果其中一个掉线，控制平面会自动重新路由。</li><li><strong>无需停机即可轮换令牌。</strong> 代理会在每个证书轮换周期重新读取凭据文件，因此替换令牌只需一次原子文件替换。无需重启。</li></ul><p>这就是完整闭环：一个从未接受过来自互联网的入站连接的数据库，却能以某种方式从 Snowflake 访问到。</p><h3 class="cb-heading" id="article-section-14" data-article-heading>下一步</h3><ul><li>在 <a href="https://docs.snowflake.com/en/user-guide/data-integration/openflow/about" target="_blank" rel="noopener noreferrer nofollow">docs.snowflake.com</a></li><li>注册一个 <a href="https://bit.ly/SnowflakeTrial" target="_blank" rel="noopener noreferrer nofollow">Snowflake 试用版</a></li></ul><p>如果你觉得这有用，请在 <a href="https://www.linkedin.com/in/de-wet-conradie-21b02b42/" target="_blank" rel="noopener noreferrer nofollow">LinkedIn </a>上关注我，获取更多数据工程和 Snowflake AI Data Cloud 用例。</p><p><a href="https://medium.com/snowflake/dcp-snowflakes-bridge-to-on-prem-data-21f9680a1d5c" target="_blank" rel="noopener noreferrer nofollow">DCP：Snowflake 通往本地数据的桥梁</a>最初发布于 <a href="https://medium.com/snowflake" target="_blank" rel="noopener noreferrer nofollow">Snowflake Builders Blog: Data Engineers, App Developers, AI, &amp; Data Science</a> 在 Medium 上，人们正在那里通过高亮和回应这个故事来继续对话。</p></div>
   
 </section>
+  
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><span class="vtag">Snowflake</span></div>
 

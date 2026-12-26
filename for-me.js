@@ -125,12 +125,13 @@
   }
   var TOPIC_PRIORITY = [
     "Data Agent", "平台AI化", "语义层", "ChatBI", "BI变局", "实时分析", "湖仓",
-    "数据人", "组织人才", "财务经营", "销售增长", "风险管理"
+    "数据人", "组织人才", "财务经营", "销售增长", "客户运营", "供应链", "风险管理"
   ];
 
   var TASKS = [
     {id: "agent", label: "搭建 Data Agent", topics: ["Data Agent", "语义层", "ChatBI"], pattern: /agent|智能体|语义层|工具调用|评测/i},
     {id: "platform", label: "数据平台选型", topics: ["湖仓", "实时分析", "平台AI化"], pattern: /成本|性能|迁移|兼容|湖仓|benchmark|pricing/i},
+    {id:"practice", label:"找业务实践", topics:TOPIC_PRIORITY.slice(8), pattern:/业务决策|工业质检|智能制造|运营实践|经营分析|业务落地/},
     {id: "design", label: "研究 AI 产品设计", topics: ["ChatBI", "BI变局"], pattern: /交互|产品设计|界面|用户体验|体验设计|dashboard|copilot/i}
   ];
   var DEFAULT_HOME_KEY = "dh_default_home_v1";
@@ -147,11 +148,48 @@
   function inferred(event, state) { return affinity ? affinity.match(event, state.affinity) : []; }
   function relevant(event, state) { return matchReasons(event, state).length > 0 || inferred(event, state).length > 0; }
   function personal(state) { return follows(state).length > 0 || (state.tasks || []).length > 0 || Object.keys(state.affinity && state.affinity.matches || {}).length > 0; }
+  function readingOrder(unread, state, now, personalized, baseline) {
+    if (!state.frontPage || !state.frontPage.length) return unread;
+    var front = new Set(state.frontPage.slice(0,5));
+    var recent = now - 7 * DAY, since = Date.parse(baseline);
+    var eligible = unread.filter(function (event) {
+      return eventTime(event) >= recent && eventTime(event) <= now &&
+        completeIntroduction(event) && !event.talk_preview;
+    });
+    if (!eligible.length) return unread;
+    var selected = [], seen = new Set(), publishers = new Map();
+    function take(entries, sourceCap, count) {
+      entries.some(function (event) {
+        if (selected.length >= count) return true;
+        var source = primarySource(event);
+        if (seen.has(event.event_id) || (publishers.get(source)||0) >= sourceCap) return false;
+        selected.push(event); seen.add(event.event_id);
+        publishers.set(source, (publishers.get(source)||0)+1);
+        return false;
+      });
+    }
+    if (personalized) {
+      // Explicit follows take precedence over differences from the public feed.
+      take(eligible.filter(function (e) {return eventTime(e,'published') > since;}), 1, 2);
+    } else {
+      var fresh = eligible.filter(function (e) {return !front.has(e.event_id);});
+      take(fresh.filter(function (e) {
+        return (e.topics||[]).some(function (t) {return TOPIC_PRIORITY.slice(8).includes(t);});
+      }), 1, 1);
+      take(fresh, 1, 3);
+      take(fresh, 2, 3);
+      take(fresh, Infinity, 3);
+    }
+    take(eligible, 1, 5);
+    take(eligible, 2, 5);
+    return selected.concat(unread.filter(function (e) {return !seen.has(e.event_id);}));
+  }
   function sections(events, state, now, baseline) {
     var personalized = personal(state);
     var allRanked = rankEvents(events, state, now, false);
     var ranked = personalized ? allRanked.filter(function (event) { return relevant(event, state); }) : allRanked;
     var unread = ranked.filter(function (event) { return !isRead(event, state); });
+    unread = readingOrder(unread, state, now, personalized, baseline);
     var cutoff = now - 7 * 86400000;
     var picks = unread.filter(function(event) {
       return event.enrichment_status !== "pending" && event.body_review_required !== true &&
@@ -332,11 +370,11 @@
   function readerContext(event, baseline) {
     var published = eventTime(event, "published");
     var collected = eventTime(event, "first_seen");
-    var date = published ? String(event.published).slice(0, 10) : collected ? String(event.first_seen).slice(0, 10) : "";
+    var date = published || collected ? new Date((published || collected) + 8 * 3600000).toISOString().slice(0,10) : "";
     return {
       badge: isNewSince(event, baseline) ? "新收录" : "",
       date: date,
-      dateLabel: date ? (published ? "发布 " : "收录 ") + date : "日期未注明",
+      dateLabel: event.source_date_label || (date ? (published ? "发布 " : "收录 ") + date : "日期未注明"),
       reason: event.enrichment_status === "pending" ? "中文摘要与推荐理由尚未生成" : event.body_gap || ""
     };
   }
@@ -352,7 +390,7 @@
       var ai = TOPIC_PRIORITY.indexOf(a); var bi = TOPIC_PRIORITY.indexOf(b);
       ai = ai < 0 ? 999 : ai; bi = bi < 0 ? 999 : bi;
       return ai - bi || topicCounts[b] - topicCounts[a] || a.localeCompare(b);
-    }).slice(0, 8).map(function (value) { return { kind: "topic", value: value, count: topicCounts[value] }; });
+    }).slice(0, TOPIC_PRIORITY.length).map(function (value) { return { kind: "topic", value: value, count: topicCounts[value] }; });
     var vendors = Object.keys(vendorCounts).sort(function (a, b) {
       return vendorCounts[b] - vendorCounts[a] || a.localeCompare(b);
     }).slice(0, 8).map(function (value) { return { kind: "vendor", value: value, count: vendorCounts[value] }; });
@@ -420,7 +458,7 @@
       feedList: doc.getElementById("fmFeedList"), watch: doc.getElementById("fmWatch"), discovery: doc.getElementById("fmDiscovery"),
       discoveryList: doc.getElementById("fmDiscoveryList"), empty: doc.getElementById("fmEmpty")
     };
-    var events = [];
+    var events = [], frontPage = [];
     var products = [], productNames = {};
     var setupOpen = false;
     var settingsDialog = doc.getElementById("fmSettings");
@@ -540,6 +578,7 @@
         var nextEvents=Array.isArray(payload.events)?payload.events:[];
         if(!nextEvents.length && events.length) throw new Error("Empty replacement catalog");
         events=nextEvents;lastFetchFailed=false;
+        frontPage=(payload.home_event_ids || []).slice(0,5);
         products=(Array.isArray(payload.products)?payload.products:[]).filter(function(p){return p&&/^[a-z][a-z0-9-]{1,63}$/.test(p.id)&&typeof p.name==="string";});
         productNames={};products.forEach(function(p){productNames[p.id]=p.name;});
       }).catch(function(error){lastFetchFailed=true;throw error;}).finally(function(){fetching=null;});
@@ -614,7 +653,8 @@
       article.appendChild(link);
       var summary = String(event.zh_summary || "");
       if (event.enrichment_status !== "pending") summary = summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
-      if (summary) article.appendChild(element("p", "fm-signal-summary", summary));
+      var description = summary ? element("p", "fm-signal-summary", summary) : null;
+      if (description && (!event.reason || event.enrichment_status === "pending")) article.appendChild(description);
 
       var reasons = matchReasons(event, state), learned = inferred(event, state)[0];
       var why = learned
@@ -622,10 +662,18 @@
         : reasons.length ? "与你选择的 " + reasons.map(followLabel).join("、") + " 相关"
         : contextInfo.reason;
       if (event.reason && event.enrichment_status !== "pending") {
-        var impact = element("p", "fm-impact");
-        if (event.body_gap) impact.appendChild(element("b", "", "原收录理由（待核验）："));
-        impact.appendChild(doc.createTextNode(String(event.reason).replace(/^\s*推荐理由\s*[:：]\s*/, "")));
-        article.appendChild(impact);
+        var disclosure = element("details", "fm-introduction");
+        var short = element("summary", "fm-glance");
+        var impact = element("span", "fm-impact");
+        if (event.body_gap) impact.appendChild(element("b", "", "原收录理由（待核验）"));
+        var text = Array.from(String(event.reason).replace(/^\s*推荐理由\s*[:：]\s*/, ""));
+        var cut = event.reason_break || text.length;
+        impact.appendChild(doc.createTextNode(text.slice(0,cut).join("")));
+        if (cut < text.length) impact.appendChild(element("span", "reason-more", text.slice(cut).join("")));
+        short.appendChild(impact);
+        disclosure.appendChild(short);
+        if (description) disclosure.appendChild(description);
+        article.appendChild(disclosure);
       }
       article.appendChild(top);
       if (why) article.appendChild(element("div", "fm-why", why));
@@ -707,11 +755,36 @@
     }
     function renderWatch(ranked) {
       refs.watch.replaceChildren();
+      var updates = doc.getElementById("fmFollowingChanges");
+      if (!updates) {
+        updates = element("details", "fm-following-changes");
+        updates.id = "fmFollowingChanges";
+        refs.must.before(updates);
+      }
+      updates.replaceChildren();
+      var lead = element("summary", "");
+      updates.appendChild(lead);
+      var changed = new Set();
+      var after = Date.parse(baseline) || Date.now() - 7 * DAY;
       follows(state).forEach(function (follow) {
         var related = ranked.filter(function (event) {
           return matchReasons(event, { products: follow.kind === "product" ? [follow.value] : [], topics: follow.kind === "topic" ? [follow.value] : [], vendors: follow.kind === "vendor" ? [follow.value] : [] }).length;
         });
         related.sort(function (a, b) { return eventTime(b) - eventTime(a); });
+        var added = related.filter(function (event) {
+          return !isRead(event,state) && eventTime(event, "published") > after &&
+            eventTime(event, "published") <= Date.now() && !event.talk_preview;
+        });
+        var list = element("section", "fm-change-list");
+        var heading = element("h3","",followLabel(follow) + " · " + added.length);
+        list.appendChild(heading);
+        added.forEach(function (event) {
+          var link = element("a","",String(event.zh_title));
+          link.href = "e/" + encodeURIComponent(event.event_id) + ".html";
+          if (event.reason) link.appendChild(element("span","",String(event.reason).split(/(?<=[。！？])/u)[0]));
+          list.appendChild(link); changed.add(event.event_id);
+        });
+        if (added.length) updates.appendChild(list);
         var row = element("div", "fm-watch-row");
         var label = element("div", "fm-watch-label");
         label.appendChild(element("span", "fm-follow-kind", kindLabel(follow.kind)));
@@ -724,13 +797,16 @@
         remove.addEventListener("click", function () { removeFollow(follow.kind, follow.value); setupOpen = true; render(); });
         row.appendChild(label); row.appendChild(remove); refs.watch.appendChild(row);
       });
+      updates.hidden = !changed.size;
+      lead.textContent = (baseline ? "上次来过后" : "最近 7 天") + " · 关注的变化 " + changed.size;
+
     }
     function render() {
       if(!ready) return;
       var followed = follows(state);
       if (reading) {state.reading = reading.load(storage);state.affinity = affinity.profile(events, state, Date.now());}
       var now = Date.now();
-      state.visit=round.visit;state.exposure=exposureMemory;
+      state.visit=round.visit;state.exposure=exposureMemory;state.frontPage=frontPage;
       if(round.preferences!==preferenceKey(state)) {round.groups=null;round.preferences=preferenceKey(state);}
       if(!round.groups) {
         round.personalized=personal(state);
@@ -889,7 +965,7 @@
   }
 
   return {
-    decodePayload: decode,
+    decodePayload: decode, readingOrder: readingOrder,
     STORAGE_KEY: STORAGE_KEY, EXPOSURE_KEY: EXPOSURE_KEY, VISIT_KEY: VISIT_KEY, ROUND_KEY: ROUND_KEY,
     mergeStateChange:mergeStateChange, visitState:visitState, normalizeExposure:normalizeExposure,
     recordExposure:recordExposure, exposureSeconds:exposureSeconds, rotateLead:rotateLead,

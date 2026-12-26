@@ -32,10 +32,10 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="663664951a62" data-category="platform" data-source="AWS Big Data Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -59,6 +59,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-08-04 23:55</span>
+    
     
   </div>
   
@@ -148,6 +149,15 @@ embedding-pipeline:
 }</code></pre><p>这确保了针对德国市场的查询只会命中包含德国产品的分片，从而降低延迟和计算开销。</p><h3 class="cb-heading" id="article-section-11" data-article-heading>刷新间隔</h3><p>由于产品嵌入索引每天仅通过OSIS批处理管道更新一次，因此不需要默认的1秒刷新间隔。Delivery Hero在摄取期间为索引配置了更长的刷新间隔，并在夜间批处理完成后触发手动刷新和强制合并。</p><h2 class="cb-heading" id="article-section-12" data-article-heading>对业务的影响</h2><p>从自管理的Kubernetes上的Lucene迁移到Amazon OpenSearch Service实现了<strong>p95延迟降低约50%</strong>，将响应时间从不稳定的200ms以上降至稳定的100ms基线。这一转变通过消除先前架构中的高方差和节律性延迟峰值，显著提高了系统一致性。</p><figure class="cb-figure"><a class="cb-media-link" href="https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/06/26/BDB-5826-6.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/fcbb71f56c86efce41f9-480.webp" alt="在foodpanda和yemeksepeti上推出基于OpenSearch的语义搜索后，端到端服务延迟降至稳定的100ms基线" loading="lazy" decoding="async" width="1436" height="640" srcset="../derived-media/fcbb71f56c86efce41f9-480.webp 480w, ../derived-media/fcbb71f56c86efce41f9-960.webp 960w, ../derived-media/fcbb71f56c86efce41f9-1436.webp 1436w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>在foodpanda和yemeksepeti上推出基于OpenSearch的语义搜索后的最终服务延迟。</p><p>除了原始延迟，运营收益也很显著：</p><ul><li>降低基础设施复杂性：消除独立的Lucene服务移除了一整套部署管道、监控栈和值班轮换。</li><li>更快的实验：新嵌入模型可以通过创建新索引并调整查询路由来测试，无需代码部署。</li><li>成本效率：使用 OpenSearch 的托管基础设施和批量摄取模式（每天刷新一次）相比运行常驻 Kubernetes Pod 和内存索引，降低了计算成本。</li></ul><h2 class="cb-heading" id="article-section-13" data-article-heading>结论</h2><p>通过结合径向搜索和词汇检索，Delivery Hero 团队构建了一个能动态适应查询意图的系统。它为具体查询返回精确结果，为一般查询返回更广泛的候选集。</p><p>迁移到 Amazon OpenSearch Service 表明，托管搜索平台如何简化向量搜索的运维复杂性，同时提升性能。</p><p>要开始使用 Amazon OpenSearch Service 上的向量搜索，请参阅<a href="https://docs.opensearch.org/latest/vector-search/ai-search/index/" target="_blank" rel="noopener noreferrer nofollow">AI 搜索文档</a>和<a href="https://docs.opensearch.org/latest/vector-search/specialized-operations/radial-search-knn/" target="_blank" rel="noopener noreferrer nofollow">OpenSearch 径向搜索指南</a>。</p></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><span class="vtag">AWS</span><span class="vtag">Amazon OpenSearch Service</span></div>
 

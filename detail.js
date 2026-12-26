@@ -117,6 +117,13 @@
   function boot(win) {
     var returning = false, returnUrl = "", fallbackTimer = null;
     var articlePath = new URL(win.location.href).pathname;
+    function openPractice() {
+      if (win.location.hash !== "#practice" || !win.document.getElementById) return;
+      var note = win.document.getElementById("practice");
+      if (note) note.open = true;
+    }
+    openPractice();
+    if (win.addEventListener) win.addEventListener("hashchange", openPractice);
     function clearFallback() {
       if (fallbackTimer !== null && win.clearTimeout) win.clearTimeout(fallbackTimer);
       fallbackTimer = null;

@@ -256,10 +256,15 @@
     return { key: key, head: parts.month + "月" + parts.day + "日", label: parts.weekday || "" };
   }
 
+  function yearLabel(date) {
+    var year = function (d) {return new Date(d.getTime() + 8 * 3600000).getUTCFullYear();};
+    return year(date) !== year(new Date()) ? year(date) + "-" : "";
+  }
+
   function absoluteStamp(value) {
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("zh-CN", {
+    return yearLabel(date) + new Intl.DateTimeFormat("zh-CN", {
       timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
       hour12: false
     }).format(date).replace(/\//g, "-").replace(/,/g, "").replace(/\s+/g, " ").trim();
@@ -268,11 +273,13 @@
   function cardTime(event) {
     if (event.editorial_pick && event.curated_at) {
       var curated = monthDay(event.curated_at);
-      var published = event.source_date_label || monthDay(event.published);
+      if (event.source_date_label) return curated + " 收录 · " + event.source_date_label;
+      var published = monthDay(event.published);
       return published ? curated + " 收录 · 原文 " + published : curated + " 收录";
     }
     if (event.source_date_label) return String(event.source_date_label);
     if (event.published) {
+      if (event.publication_precision === "day") return "原文 " + dateParts(event.published).key;
       var publishedStamp = absoluteStamp(event.published);
       return publishedStamp ? "原文 " + publishedStamp : "";
     }
@@ -287,7 +294,7 @@
     if (!value) return "";
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    return new Intl.DateTimeFormat("zh-CN", {
+    return yearLabel(date) + new Intl.DateTimeFormat("zh-CN", {
       timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit"
     }).format(date).replace(/\//g, "-");
   }
@@ -322,8 +329,16 @@
       summary = rule || summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
     }
     var reviewRequired = Boolean(event.body_gap) && !pending;
-    var reason = event.reason && !pending ? '<details class="why" open><summary>' + (reviewRequired ? "收录理由（正文待核验）" : "为什么值得关注") + '</summary><p>' +
-      escapeHtml(cleanReason(event.reason)) + "</p></details>" : "";
+    var introduction = '<p class="sum">' + escapeHtml(summary) + '</p>';
+    if (event.reason && !pending) {
+      var value = Array.from(cleanReason(event.reason)), split = event.reason_break || value.length;
+      var short = escapeHtml(value.slice(0,split).join(""));
+      var more = split < value.length ? '<span class="reason-more">' + escapeHtml(value.slice(split).join("")) + '</span>' : "";
+      var hint = reviewRequired ? "收录理由（正文待核验）" : "为什么值得关注";
+      // A rule-specific query should show its matching evidence immediately.
+      introduction = '<details class="why"' + (rule ? ' open' : '') + '><summary title="' + hint +
+        '"><span class="glance">' + short + more + '</span></summary>' + introduction + '</details>';
+    }
     var seenSources = new Set([String(source || "").trim().toLowerCase()]);
     var additionalSources = (event.items || []).slice(1).map(function (item) {
       return String(item.source || "").trim();
@@ -356,6 +371,7 @@
       original_url: ""
     };
     var flags = [];
+    if (reviewRequired) flags.push("正文待核验");
     if (event.talk_preview === true) flags.push("会议预告");
     if (event.untranslated === true && !pending) flags.push("英文原文");
     var flagHtml = flags.map(function (flag) {
@@ -367,7 +383,7 @@
       '" data-analytics-list="1" data-event-id="' + escapeHtml(event.event_id) +
       '" data-category="' + escapeHtml(event.category) + '" data-source="' + escapeHtml(source) + '">' +
       '<h3><a href="' + url + '">' + escapeHtml(event.zh_title) + "</a></h3>" +
-      '<p class="sum">' + escapeHtml(summary) + "</p>" + reason +
+      introduction +
       '<div class="top card-meta"><span class="card-source"><span class="srcbadge">' + escapeHtml(sourceBadge) +
       '</span><span class="card-source-name">' + escapeHtml(source) + '</span><span class="card-time">' +
       escapeHtml(cardTime(event)) + '</span>' + flagHtml + '</span>' + topRankHtml + '<span class="heatnum' + (status && !reviewRequired && !pending ? ' is-featured' : '') +
@@ -541,8 +557,15 @@
         anchorOffset: rect ? rect.top : 0
       };
     }
+    var reader = win.DataHotListening && win.DataHotListening.host(win);
+    win.DataHotCaptureView = function (link) {
+      return historyStateWithSnapshot({}, state, positionForCard(link.closest(".item")));
+    };
     function saveHomePosition(card) {
       var historyState = historyStateWithSnapshot(win.history.state, state, positionForCard(card));
+      if (!reader && win.DataHotListening) {
+        win.DataHotListening.remember(win, card.dataset.link, {datahotHome:historyState[HOME_HISTORY_KEY]});
+      }
       win.history.replaceState(
         historyState, "", win.location.pathname + searchForState(state) + win.location.hash
       );
@@ -742,7 +765,8 @@
       if (cardNavigation) win.location.href = card.dataset.link;
     });
 
-    var initialSnapshot = restoreInitialSnapshot ? snapshotFromHistory(win.history.state, state) : null;
+    var initialSnapshot = reader ? snapshotFromHistory(reader.view(win.location), state)
+      : restoreInitialSnapshot ? snapshotFromHistory(win.history.state, state) : null;
     if (!restoreInitialSnapshot && win.history.state && win.history.state[HOME_HISTORY_KEY]) {
       var cleanHistoryState = Object.assign({}, win.history.state);
       delete cleanHistoryState[HOME_HISTORY_KEY];

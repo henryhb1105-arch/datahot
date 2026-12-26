@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-DF3Zemnyrku8o9dxhaYbg9Zc1X2cnqCdfG746yIcCAA=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-v+1hrtb16JRlODR/+FTxsm5Qu8G7sgPmqzQWFzq4yQk='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-DF3Zemnyrku8o9dxhaYbg9Zc1X2cnqCdfG746yIcCAA=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-v+1hrtb16JRlODR/+FTxsm5Qu8G7sgPmqzQWFzq4yQk='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Hardwood 1.1：Parquet 库从只读进化到本地与 S3 并行写入 · DataHot</title>
@@ -28,11 +28,12 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
-<script defer src="../tts-player.js?v=10aad646ac25"></script>
+<script defer src="../listening.js?v=9e888a49d7c8"></script>
+<script defer src="../tts-player.js?v=5375987d4a41"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="b4a3d08f248f" data-category="platform" data-source="InfoQ（AI/数据工程）">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -56,6 +57,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-12-25 14:06</span>
+    
     <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-26</span>
   </div>
   
@@ -93,6 +95,15 @@ WriterConfig config = WriterConfig.builder()
 </code></pre><p><a href="https://www.infoq.com/podcasts/chasing-efficient-java-development/" target="_blank" rel="noopener noreferrer nofollow">Morling 解释说，以 AI 原生方式构建 Hardwood</a> 之所以进展顺利，很大程度上是因为 Apache Parquet 的格式规范文档完善，但他强调，人工参与对于保持清晰的设计、维持最小的公共 API 以及防范回归仍然至关重要。他指出，虽然自动化测试为功能正确性提供了可靠的安全网，但在 AI 辅助开发中捕捉性能回归仍是一个未解的问题。</p><p>Hardwood 1.1 从生产工程角度直接回应了这一关切。该项目建立了一套自动化夜间基准测试套件，在 Intel N300 和 16 核 AMD Ryzen 9 9950X 上运行，使用 Apache Otava 变更点检测来跟踪挂钟时间、CPU 时间、内存分配和峰值存活集。该管道在发布前捕获了一次宽模式回归：扫描 10,000 列时从 101 ms 飙升至 16.8 秒，内存分配从 222 MiB 膨胀至 127 GiB。结合重新设计的作业调度器——在虚拟线程上执行远程 S3 字节范围获取，并在 HardwoodContext 池上进行解码——Hardwood 1.1 在深度嵌套列扫描上实现了 8.5 倍加速（从 4,232 ms 降至 497 ms），在 12 个模拟 S3 文件上实现了 18 倍加速，并且在字典编码的 IN 过滤器上相比 1.0 实现了 50 倍加速。</p><p>除了吞吐量提升之外，Hardwood 1.1 还增加了对 FLOAT 和 FLOAT16 的 FINITE_VECTOR 嵌入列、自适应无损浮点数（ALP）编码、FILE 逻辑类型、宽范围纳秒时间戳以及实验性的页脚缓存和字典 ID 访问的读写支持。读取器还通过严格的边界验证和 Jazzer 模糊测试加强了对不可信文件的处理。</p><p>从 1.0 升级的工程团队应考虑到破坏性变更：对 LogicalType 和 Encoding 的穷尽式 switch 语句必须处理新的变体，投影读取上基于索引的访问器现在遵循投影顺序而非模式顺序。由于 ALP 在 Parquet 规范中仍是预览特性，且 ColumnWriter 仍被标记为实验性，团队应针对每列对编码进行基准测试，并在将其推广到共享数据湖之前验证下游消费者的兼容性。对于 2027 年上半年的 Hardwood 1.2，维护者计划实现模块化加密读取、完整的 VARIANT 写入和过滤支持、复制与转换 API，以及社区对 Apache Arrow 和 GPU 加速解码的持续探索。</p></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E6%B9%96%E4%BB%93">关注湖仓</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/lakehouse.html">湖仓</a><span class="vtag">Hardwood</span><span class="vtag">Apache Iceberg</span><span class="vtag">Delta Lake</span><span class="vtag">DuckLake</span></div>
 

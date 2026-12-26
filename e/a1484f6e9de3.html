@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-CDYTmiG4BWaEfFHvMDjI0c764RsdNjkAwXYj/m5ulP8=' 'sha256-CoSijRtxN31ZpZMR/q81Xo73Z9xgflMolt+CF1U5FAg=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-CDYTmiG4BWaEfFHvMDjI0c764RsdNjkAwXYj/m5ulP8=' 'sha256-CoSijRtxN31ZpZMR/q81Xo73Z9xgflMolt+CF1U5FAg=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Temporal 用 ClickHouse 从零搭建安全监测体系 · DataHot</title>
@@ -28,11 +28,12 @@
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v=be504db1051c"></script>
+<script defer src="../detail.js?v=dc902c35c0ea"></script>
 <script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
-<script defer src="../tts-player.js?v=10aad646ac25"></script>
+<script defer src="../listening.js?v=9e888a49d7c8"></script>
+<script defer src="../tts-player.js?v=5375987d4a41"></script>
 <script defer src="../navigation.js?v=803bfc46260e"></script>
-<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=02324eea933f">
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=d42c69e9427b">
 </head><body class="has-sb mobile-detail" data-page="detail" data-event-id="a1484f6e9de3" data-category="platform" data-source="ClickHouse Blog">
 <aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../topics.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>主题</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a><a class="mi" href="../sources.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5"/></svg>信源</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
 <header class="detail-brand-header"><div class="wrap nav">
@@ -56,6 +57,7 @@
     <span class="meta-content-mode">AI 逐段翻译</span>
     
     <span title="原文日期">发布于 2026-12-15 08:00</span>
+    
     <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-17</span>
   </div>
   
@@ -83,6 +85,15 @@
   <div class="fulltext"><p><a href="https://temporal.io/" target="_blank" rel="noopener noreferrer nofollow">Temporal</a>是一家专注于持久执行（durable execution）的云 SaaS 提供商，为分布式系统提供近乎万无一失的代码执行能力。公司拥有近 400 名员工，客户对隐私和可靠性的要求达到最高级别，因此该公司需要一个能够匹配其技术复杂度的企业级安全计划。</p><p>当 Dave Green 加入 Temporal 担任威胁检测与响应负责人时，他面临一项艰巨的任务：从零开始建立一个全面的安全计划。“我们什么都没有，”Dave 解释道。“任何地方都没有 SIEM，也没有 EDR。”</p><p>现有的安全态势非常简陋；CloudTrail 日志放在 S3 存储桶里，每当有人需要调查某些事情时，团队只能依靠 Athena 中的临时查询。由于没有数据模式或通用框架，Dave 知道他们需要一种更系统化的安全监控方法。</p><p>Temporal 那些对隐私敏感、注重可靠性的客户，也期待一个成熟的安全计划，能够展示真正的能力，并随组织规模扩展。</p><h2 class="cb-heading">传统 SIEM 的两难困境 </h2><p>当 Dave 评估传统 SIEM 解决方案时，他很快发现了为什么从零开始构建对许多公司来说似乎如此有吸引力。传统 SIEM 的经济性和技术不灵活性，对于像 Temporal 这样的成长型公司来说根本行不通。</p><p>“如果你有 Splunk，那么以我们产生日志的速率开始摄取日志将会极其昂贵，”他解释道。</p><p>厂商锁定问题同样令人担忧。大多数传统 SIEM 提供商使用专有的索引和后端技术，一旦你投入其中，迁移几乎不可能。“当你因为某个 SIEM 提供商处理索引和后端技术的方式而选择它时，你基本上就被锁定在他们那里了，”Dave 说。</p><p>更复杂的是，Temporal 独特的云架构带来了额外挑战。该公司在其云基础设施服务中采用即时供应（just-in-time provisioning），确保不存在 IAM 用户等永久凭证及其关联的长期访问密钥。利用集中位置来签发凭证使这一方案易于实现；然而，供应/取消供应的持续循环使检测变得更加困难，因为人类用户主体不断变化。</p><p>这种架构意味着大多数开箱即用的检测规则根本不适用于 Temporal 的环境，需要大量定制化，而传统 SIEM 对此处理得并不好。</p><p>ClickHouse Security 在数据灵活性方面的现代方法意味着 Temporal 无需为了迎合厂商的期望而重建其架构。“能够以我希望的任何格式直接接收我的数据”对于一家拥有如此独特云态势的公司来说至关重要。</p><h2 class="cb-heading">实施与即时收益 </h2><p>实施 ClickHouse Security 立即带来了回报。ClickHouse Security 开箱即提供默认模式和转换，关键在于允许无惩罚的管道化。“我可以在开箱即用的状态下对其进行转换和添加，而不必事先自己进行管道化工作和转换。”这与传统 SIEM 形成鲜明对比——在传统 SIEM 中，非标准数据转换可能颇具挑战、需要手动操作，而且可搜索性较差。</p><p>对开发者友好的方法对团队建设也很有价值。通过使用标准 SQL 而不是专有查询语言，Dave 帮助建立了一支需要广泛技术技能而非昂贵 SIEM 认证的团队。</p><p>最出乎意料的收益之一是 ClickHouse Security 在安全团队之外的影响。集中式日志基础设施现在在整个组织中服务于多种用途。</p><p>“有时我们会受邀协助处理来自基础设施团队的事件，”Dave 解释道。“能够以他们可以查询的方式提供 CloudTrail 或等效的 GCP 日志访问权限，或帮助他们解决任何问题，这非常有用。”</p><p>这种跨团队价值也带来了文化上的变化。“当人们来向我们询问基础设施变更时，这真的很棒，”Dave 指出。“人们一直在关注，这一点变得更加明显，”这鼓励了整个工程团队更主动地思考安全问题。</p><h2 class="cb-heading">自信地扩展 </h2><p>随着 Temporal 的发展，ClickHouse Security 也在与之共同演进。“现在，[ClickHouse Security] 发布的功能比我们有人力去部署运营的还要多，”Dave 说，这对他的团队来说是个好问题。定期的错误修复和功能发布体现了 ClickHouse Security 对持续改进的承诺。</p><p>近期新增的开放 API 规范和 CLI 工具使集成更加容易。“现在它对开发者友好得多，因此我可以更快地把东西呈现在人们面前，”Dave 指出。</p><h2 class="cb-heading">展望未来 </h2><p>Temporal 的安全团队有着雄心勃勃的计划，要利用他们的 ClickHouse Security 基础。他们正在探索基于机器学习的检测、与 Temporal 自身工作流编排平台的更深集成，以及扩展他们的自定义检测库。</p><p>“我们真的希望能推出规模大得多的自定义检测语料库，”Dave 解释道。“高保真、低噪音的规则”，充分利用他们全面的数据收集。</p><p>归根结底，对于希望在没有厂商锁定和过高成本这些传统约束的情况下建立严肃安全计划的公司来说，Temporal 的经历表明，正确的合作伙伴关系可以将安全从合规勾选项转变为战略优势。</p></div>
   
 </section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E5%B9%B3%E5%8F%B0AI%E5%8C%96">关注平台AI化</a>
+    </nav>
+  </details>
   <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
   <div class="vendors article-tags" aria-label="文章主题"><a class="chip" href="../topics/platform-ai.html">平台AI化</a><span class="vtag">ClickHouse</span></div>
 

@@ -599,12 +599,12 @@
       var contextInfo = readerContext(event, baseline);
       if (contextInfo.badge) {
         var newBadge = element("span", "fm-new", contextInfo.badge);
-        newBadge.title = "上次访问后收录；原文发布日期见右侧";
+        newBadge.title = "上次访问后收录";
         top.appendChild(newBadge);
       }
       var date = element(contextInfo.date ? "time" : "span", "fm-date", contextInfo.dateLabel);
       if (contextInfo.date) date.dateTime = contextInfo.date;
-      top.appendChild(date);
+      top.insertBefore(date, top.firstChild);
       var sourceText = (event.items || []).length > 1 ? (event.items.length + " 个来源") : (primarySource(event) || "DataHot");
       var source = element("span", "fm-source", primarySource(event) || sourceText);
       top.insertBefore(source, top.firstChild);
@@ -612,7 +612,9 @@
       var link = element("a", "fm-signal-title", String(event.zh_title || "未命名变化"));
       link.href = "e/" + encodeURIComponent(id) + ".html";
       article.appendChild(link);
-      if (event.zh_summary) article.appendChild(element("p", "fm-signal-summary", String(event.zh_summary)));
+      var summary = String(event.zh_summary || "");
+      if (event.enrichment_status !== "pending") summary = summary.replace(/^(.{22,}?[。！？][”’」』]?).*$/su, "$1");
+      if (summary) article.appendChild(element("p", "fm-signal-summary", summary));
 
       var reasons = matchReasons(event, state), learned = inferred(event, state)[0];
       var why = learned

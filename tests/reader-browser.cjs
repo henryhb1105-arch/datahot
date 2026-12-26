@@ -117,9 +117,17 @@ module.exports = async function checkListening(page, base) {
   await page.locator('#audioToggle').click();
 
   // A reader starting from a deep link also has one active media element.
-  await page.goto(base + catalog[0].href);
-  await page.locator('[data-tts-open]').click();
-  await playingAfter(.1, catalog[0].audio);
+  // The first visible tap must work even while the rest of the page waits.
+  await holdScript(page, /\/detail\.js(?:\?|$)/, async script => {
+    await Promise.all([
+      page.waitForRequest(script),
+      page.goto(base + catalog[0].href, {waitUntil:'commit'})
+    ]);
+    await page.locator('[data-tts-open]').click();
+    await playingAfter(.1, catalog[0].audio);
+    assert.equal(await page.evaluate(() => document.readyState), 'interactive');
+  });
+  await page.waitForLoadState('domcontentloaded');
   await page.locator('.tabbar a[href$="audio.html"]').click();
   await frame.locator('html.listening-child #audioDaily').waitFor();
   await playingAfter(.2, catalog[0].audio);

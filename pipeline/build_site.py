@@ -1491,7 +1491,7 @@ def render_tts_ui(item, event_id=""):
     mode = item.get('narration_mode', 'legacy-summary')
     label = {'full': '正文朗读', 'excerpt': '原文选读', 'summary': '摘要朗读'}.get(mode, '摘要朗读')
     button = (
-        '<button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle '
+        '<button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle disabled '
         'aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读">'
         f'{ic("headphones",15)} <span class="sbtn-label" data-tts-open-label>朗读</span></button>'
     )
@@ -1760,6 +1760,7 @@ DETAIL_PAGE_CSS = AUDIO_RANGE_CSS + """\
 .fulltext p,.fulltext li{font-size:16px;line-height:1.86;color:var(--txt3);overflow-wrap:anywhere}
 .tts-player{display:grid;grid-template-columns:auto minmax(100px,1fr) auto auto;align-items:center;gap:0 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:2px auto 18px}
 .tts-player[hidden]{display:none}
+.tts-open:disabled{visibility:hidden}
 .tts-copy{display:flex;flex-direction:column;line-height:1.5;font-size:13px;color:var(--ink)}
 .tts-copy span{font-size:11px;color:var(--sub)}
 .tts-time{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2102,10 +2103,11 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="theme-color" content="#1a1d23">
 {feed_discovery()}
+{tts_script}
+<script defer src="../detail.js?v={hashlib.sha256(DETAIL_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 {analytics_head("../")}
 {favorites_head("../")}
 <script defer src="../content-feedback.js"></script>
-<script defer src="../detail.js?v={hashlib.sha256(DETAIL_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="../reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script type="application/ld+json">{jsonld}</script>
 {detail_style}</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="{event_id}" data-category="{esc(e["category"])}" data-source="{main_src}">
@@ -2155,7 +2157,6 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
 </div>
 {site_footer("../")}
 {tabbar("cases" if product_case else "home", "../")}
-{tts_script}
 </body></html>'''
     share = share_ui(e, page_url)
     # The share component also styles the article topbar. These rules must

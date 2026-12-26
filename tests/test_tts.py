@@ -581,6 +581,11 @@ class TTSDetailRenderingTests(unittest.TestCase):
         self.assertIn("../audio/2026/08/0123456789ab-aaaaaaaaaaaa.mp3", page)
         self.assertRegex(page, r'src="\.\./tts-player\.js\?v=[a-f0-9]{12}"')
         self.assertIn("data-tts-open data-tts-toggle", page)
+        self.assertIn("data-tts-open data-tts-toggle disabled", page)
+        self.assertIn(".tts-open:disabled{visibility:hidden}", page)
+        self.assertLess(page.index("listening.js?v="), page.index("tts-player.js?v="))
+        for script in ("detail.js?v=", "favorites.js?v=", "content-feedback.js", "reading-profile.js?v="):
+            self.assertLess(page.index("tts-player.js?v="), page.index(script))
         self.assertEqual(page.count("data-tts-toggle"), 1)
         self.assertIn('<option value="2">2×</option>', page)
         self.assertIn("aria-label=\"摘要朗读\"", page)

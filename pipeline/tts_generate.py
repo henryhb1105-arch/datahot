@@ -980,6 +980,7 @@ def process_jobs(
             raise ValueError(f"unsafe audio path: {job.audio_path}")
         try:
             if capacity and (capacity['audio_bytes']+MAX_ITEM_BYTES>MAX_AUDIO_BYTES or capacity['site_bytes']+MAX_ITEM_BYTES>MAX_SITE_BYTES):
+                capacity['reserve_deferred'] = capacity.get('reserve_deferred', 0) + 1
                 print(f'[tts] deferred {job.event_id}: published tree plus reserved audio exceeds capacity; existing assets retained')
                 continue
             if isinstance(backend,CachedChunkBackend):backend.mark_pending(job)
@@ -1195,7 +1196,7 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
                         raise SystemExit('source or narration differs from approved plan; review again before generation')
             if args.dry_run:
                 print(json.dumps({'voice_version':args.voice_version,'jobs':[job.__dict__ for job in jobs]},ensure_ascii=False,indent=2));return 0, {}
-            completed=failed=0
+            capacity = None
             if jobs:
                 if not args.model_source or not args.reference_audio.is_file() or not args.reference_text_file.is_file():
                     raise SystemExit('local model, reference audio and transcript files are required')
@@ -1232,9 +1233,29 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
         guard.result('deferred', reason='wall_clock_budget', completed_articles=completed,
                      cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
         return DEFERRED_EXIT, {}
-    guard.result('failed' if failed else 'completed', completed_articles=completed, failed_articles=failed,
-                 cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
-    print(f"[tts] completed={completed} failed={failed} pruned={len(removed)}")
+    # A normal return has only two non-error skips: the published reserve
+    # before synthesis, or the per-article ceiling. Resource exits above are
+    # separate; keep exit 0 for durable output and let the workflow read the receipt.
+    skipped = len(jobs) - completed - failed
+    status = 'failed' if failed else 'deferred' if skipped else 'completed'
+    details = {}
+    if skipped:
+        reserved = (capacity or {}).get('reserve_deferred', 0)
+        reasons = {}
+        if reserved:
+            reasons['published_capacity_reserve'] = reserved
+            details.update(reserve_bytes=MAX_ITEM_BYTES,
+                           audio_headroom_bytes=MAX_AUDIO_BYTES - capacity['audio_bytes'],
+                           site_headroom_bytes=MAX_SITE_BYTES - capacity['site_bytes'])
+        if skipped > reserved:
+            reasons['per_article_capacity'] = skipped - reserved
+        details['deferred_reasons'] = reasons
+        if not failed:
+            details['reason'] = next(iter(reasons)) if len(reasons) == 1 else 'multiple_capacity_limits'
+    guard.result(status, planned_articles=len(jobs), completed_articles=completed, failed_articles=failed,
+                 deferred_articles=skipped, cache_hits=getattr(backend,'hits',0),
+                 new_cache_parts=getattr(backend,'generated',0), **details)
+    print(f"[tts] completed={completed} failed={failed} deferred={skipped} pruned={len(removed)}")
     return (1 if failed and not completed else 0), {}
 
 

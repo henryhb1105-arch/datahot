@@ -120,6 +120,80 @@ class ResourceTests(unittest.TestCase):
                     self.fail('unsafe body entered')
             launch.assert_not_called()
 
+    def test_capacity_receipts_do_not_trigger_resource_retries_or_hide_failures(self):
+        import tts_generate as generation
+        reserve = generation.MAX_ITEM_BYTES
+        cases = [
+            # Stub outcomes apply only after admission. A first success consumes
+            # a byte of headroom even when the initial reserve fits exactly.
+            # planned, audio left, site left, outcomes, exit, status, deferral counts
+            (0, 11_311_828, reserve, [], 0, 'completed', {}),
+            (1, 11_311_828, reserve, [], 0, 'deferred', {'published_capacity_reserve': 1}),
+            (2, 11_311_828, reserve, [], 0, 'deferred', {'published_capacity_reserve': 2}),
+            (1, reserve, reserve-1, [], 0, 'deferred', {'published_capacity_reserve': 1}),
+            (1, reserve, reserve, ['ok'], 0, 'completed', {}),
+            (2, reserve, reserve, ['ok'], 0, 'deferred', {'published_capacity_reserve': 1}),
+            (1, reserve, reserve, ['large'], 0, 'deferred', {'per_article_capacity': 1}),
+            (3, reserve, reserve, ['large', 'ok'], 0, 'deferred',
+             {'per_article_capacity': 1, 'published_capacity_reserve': 1}),
+            (2, reserve, reserve, ['error', 'large'], 1, 'failed', {'per_article_capacity': 1}),
+            (3, reserve, reserve, ['error', 'ok'], 0, 'failed', {'published_capacity_reserve': 1}),
+        ]
+        for n, audio, site, outcomes, code, status, reasons in cases:
+            with self.subTest(planned=n, audio=audio, site=site, outcomes=outcomes), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                with patch.object(sys, 'argv', ['tts_generate']):
+                    args = generation.parse_args()
+                args.site_root = root
+                args.cache_dir, args.lock_file = root/'cache', root/'lock'
+                args.data, args.manifest, args.run_status = root/'data.json', root/'manifest.json', root/'result.json'
+                args.data.write_text('{"events":[]}')
+                args.reference_audio = args.reference_text_file = root/'fixture'
+                args.reference_text_file.write_text('fixture')
+                args.model_source, args.profile, args.backend, args.event_ids = 'fixture', 'source-v2', 'mlx', ''
+                keys = ['117e8d3b5016', 'abcdef123456', '0123456789ab']
+                jobs = [generation.NarrationJob(key, '示例。', key*4, f'audio/2026/12/{key}-{key}.mp3', '2026-12-07')
+                        for key in keys[:n]]
+                capacity = {'audio_bytes': generation.MAX_AUDIO_BYTES-audio,
+                            'site_bytes': generation.MAX_SITE_BYTES-site, 'files': {}}
+                effects = {'ok': None, 'large': generation.ItemCapacityExceeded(), 'error': RuntimeError()}
+                with (
+                    patch.object(generation, 'parse_args', return_value=args),
+                    patch.object(generation, 'synthesis_identity', return_value={'model': 'fixture'}),
+                    patch.object(generation, 'published_capacity', return_value=capacity),
+                    patch.object(generation, 'select_jobs', return_value=jobs) as select,
+                    patch.object(generation.CachedChunkBackend, 'synthesize',
+                                 side_effect=[effects[item] for item in outcomes]) as synth,
+                    patch.object(generation, 'encode_mp3', side_effect=lambda _, path, **kw: path.write_bytes(b'x')),
+                    patch.object(generation, 'audio_info', return_value={'duration_seconds': 1, 'bytes': 1, 'sha256': 'fixture'}),
+                    patch.object(resources.ResourceGuard, '__enter__', lambda guard: guard),
+                    patch.object(resources, 'snapshot', return_value=healthy()),
+                    patch.object(generation.time, 'sleep') as sleep,
+                ):
+                    self.assertEqual(generation.main(), code)
+                sleep.assert_not_called()
+                select.assert_called_once()
+                self.assertEqual(synth.call_count, len(outcomes))
+                receipt = json.loads(args.run_status.read_text())
+                self.assertEqual(receipt['status'], status)
+                self.assertEqual(receipt['planned_articles'], n)
+                self.assertEqual(receipt['completed_articles'], outcomes.count('ok'))
+                self.assertEqual(receipt['failed_articles'], outcomes.count('error'))
+                self.assertEqual(receipt['deferred_articles'], sum(reasons.values()))
+                self.assertEqual(receipt.get('deferred_reasons', {}), reasons)
+                if status == 'deferred':
+                    self.assertEqual(receipt['reason'], next(iter(reasons)) if len(reasons)==1 else 'multiple_capacity_limits')
+                else:
+                    self.assertNotIn('reason', receipt)
+                if 'published_capacity_reserve' in reasons:
+                    self.assertEqual(receipt['reserve_bytes'], reserve)
+                    self.assertEqual(receipt['audio_headroom_bytes'], audio-outcomes.count('ok'))
+                    self.assertEqual(receipt['site_headroom_bytes'], site-outcomes.count('ok'))
+                manifest = json.loads(args.manifest.read_text())
+                self.assertEqual(set(manifest['items']), {k for k, result in zip(keys, outcomes) if result == 'ok'})
+                for record in manifest['items'].values():
+                    self.assertEqual((root/record['audio_path']).read_bytes(), b'x')
+
     def test_receipt_counts_durable_articles_not_legacy_default_fields(self):
         import tts_generate as generation
         for completed in (0,1):

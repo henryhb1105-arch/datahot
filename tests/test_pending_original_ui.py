@@ -2,7 +2,6 @@ import json
 import re
 import sys
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -163,18 +162,12 @@ class PendingOriginalRenderingTests(unittest.TestCase):
         self.assertEqual(share_payload(page)["heat"], 97)
         self.assertEqual(share_payload(page)["reason"], "已完成的推荐理由")
 
-    def test_topic_updates_label_pending_and_do_not_promote_as_intro_reading(self):
+    def test_pending_tags_remain_metadata_without_promoting_an_archive(self):
         event = pending_event()
-        topic = next(topic for topic in build_site.TOPICS_META if topic["name"] == "平台AI化")
-        page = build_site.render_topic_page(
-            topic, [event], "", reference_time=datetime(2026, 11, 7, 6, tzinfo=timezone.utc),
-        )
-        self.assertEqual(page.count(" · 原文待处理"), 2)
-        self.assertNotIn('id="topicReading"', page)
-        normal = dict(event, enrichment_status="complete")
-        normal_page = build_site.render_topic_page(topic, [normal], "")
-        self.assertIn('id="topicReading"', normal_page)
-        self.assertNotIn("原文待处理", normal_page)
+        card = build_site.render_card(event)
+        self.assertIn('data-topics=', card)
+        self.assertNotIn('href="topics/', card)
+        self.assertNotIn('class="reader-practice"', build_site.render_detail(event, [event], ""))
 
     def test_pending_and_rejected_originals_are_not_promoted_as_related_reading(self):
         pending = pending_event()

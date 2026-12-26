@@ -153,9 +153,12 @@ test("detail return accepts same-site reading entries and keeps home intent sepa
     "https://example.com/datahot/index.html?topic=Data+Agent&page=3", current, 4
   ), true);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/", current, 2), true);
-  for (const page of ["audio.html", "audio.html?qa=1", "hot.html", "for-me.html", "favorites.html", "topics/data-agent.html"]) {
+  for (const page of ["audio.html", "audio.html?qa=1", "hot.html", "for-me.html", "favorites.html", "cases.html", "cases/compare.html"]) {
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4), true);
     assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + page, current, 4, true), false);
+  }
+  for (const retired of ["sources.html", "topics.html", "topics/data-agent.html"]) {
+    assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/" + retired, current, 4), false);
   }
   assert.equal(detail.shouldUseHistoryBack("https://outside.example/article", current, 4), false);
   assert.equal(detail.shouldUseHistoryBack("https://example.com/datahot/index.html", current, 1), false);

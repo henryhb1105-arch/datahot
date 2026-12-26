@@ -80,7 +80,7 @@ async function checkFavoriteEditing(browser, base, out, viewport, colorScheme) {
 module.exports = async function(browser, base, out) {
   const result = {status:'RUNNING', loads:[], interactions:[]};
   const routes = ['index.html','hot.html','for-me.html','cases.html',
-    'topics.html','favorites.html','sources.html','agent.html','privacy.html'];
+    'audio.html','favorites.html','agent.html','privacy.html'];
   const views = [{width:320,height:720},{width:390,height:844},
     {width:844,height:390},{width:1440,height:900},{width:1440,height:390}];
   const origin = new URL(base).origin;
@@ -96,20 +96,21 @@ module.exports = async function(browser, base, out) {
         const response = await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});
         assert.equal(response.status(),200,route);
         const state = await page.evaluate(() => ({
-          retiredLinks:document.querySelectorAll('a[href*="weekly/"],a[href$="weekly.html"],a[href$="daily.html"]').length,
+          retiredLinks:[...document.links].filter(link => link.origin === location.origin &&
+            /\/(?:weekly\/|topics\/|(?:topics|sources|weekly|daily)\.html$)/.test(link.pathname)).length,
           overflow:document.documentElement.scrollWidth>innerWidth+1,
-          chrome:[...document.querySelectorAll('.sidebar,.logo,.topic-counts')].map(n=>n.textContent).join('\n'),
+          chrome:[...document.querySelectorAll('.sidebar,.logo,.more-sheet')].map(n=>n.textContent).join('\n'),
           sidebar:document.querySelector('.sfoot')?.textContent||'',
           main:document.querySelectorAll('main').length,
           h1:document.querySelectorAll('h1').length,
           footer:[...document.querySelectorAll('.site-footer a')].map(n=>n.getAttribute('href'))
         }));
-        assert.equal(state.retiredLinks,0,`${route}: no retired brief links`);
+        assert.equal(state.retiredLinks,0,`${route}: no links to retired pages`);
         assert(!state.overflow,`${route} ${viewport.width}x${viewport.height} ${colorScheme}: horizontal overflow`);
         assert(!/每\s*6\s*小时/.test(state.chrome),`${route}: schedule promise in reading chrome`);
         assert(!/GitHub|Bluesky|资讯分享/.test(state.sidebar),`${route}: operational footer in fixed navigation`);
-        assert(state.footer.includes('sources.html')&&state.footer.includes('privacy.html'),`${route}: public secondary routes remain discoverable`);
-        if (['sources.html','privacy.html'].includes(route)) {
+        assert(state.footer.includes('privacy.html')&&state.footer.some(href=>href.startsWith('https://github.com/')),`${route}: public secondary routes remain discoverable`);
+        if (route==='privacy.html') {
           assert.equal(state.main,1,`${route}: one main landmark`);
           assert.equal(state.h1,1,`${route}: one page headline`);
         }
@@ -118,16 +119,10 @@ module.exports = async function(browser, base, out) {
       await page.goto(new URL('index.html',base).href,{waitUntil:'networkidle'});
       const updated = page.locator('.content-updated').filter({visible:true});
       assert.equal(await updated.count(),1,'One visible content timestamp per viewport');
-      await updated.focus();
-      await page.keyboard.press('Enter');
-      await page.waitForURL(/sources\.html#updates$/);
-      assert(await page.locator('#updates').isVisible());
-      assert((await page.locator('#updates').innerText()).includes('可能延迟或失败'));
-      // A box inside the viewport can still be hidden under a sticky header.
-      // Wait for native anchor scrolling, then hit-test every rendered text line
-      // in the heading, timestamp and complete update explanation.
-      await page.waitForTimeout(1200);
-      const readable = await page.locator('#updates').evaluate(section => {
+      assert(await updated.evaluate(el=>!el.closest('a,button,[role="link"],[tabindex]')&&
+        !!el.querySelector('time[datetime]')&&el.textContent.includes('内容更新')), 'Read-only update time');
+      await updated.scrollIntoViewIfNeeded();
+      const readable = await updated.locator('time').evaluate(section => {
         const walker=document.createTreeWalker(section,NodeFilter.SHOW_TEXT), lines=[];
         while(walker.nextNode()) {
           const node=walker.currentNode;if(!node.textContent.trim())continue;
@@ -141,12 +136,22 @@ module.exports = async function(browser, base, out) {
         }
         return lines;
       });
-      assert(readable.length>=3&&readable.every(line=>line.readable),
-        `Update heading, date and explanation must be unobscured: ${JSON.stringify(readable)}`);
+      assert(readable.length>=1&&readable.every(line=>line.readable),
+        `Update timestamp must be unobscured: ${JSON.stringify(readable)}`);
       await page.screenshot({path:path.join(out,`${viewport.width}x${viewport.height}-${colorScheme}-updates.png`)});
-      result.interactions.push({check:'content time opens truthful update information by keyboard',...viewport,colorScheme});
+      result.interactions.push({check:'readable content time without a retired link',...viewport,colorScheme});
 
+      if (viewport.width===390 && colorScheme==='light') {
+        for (const legacy of ['topics.html','topics/data-agent.html','sources.html#updates']) {
+          await page.goto(new URL(legacy,base).href,{waitUntil:'commit'});
+          await page.waitForURL(new URL('index.html',base).href,{waitUntil:'domcontentloaded'});
+          await page.locator('#timeline .item h3 a').first().waitFor();
+          result.interactions.push({check:'bookmark opens latest feed',legacy});
+        }
+      }
       if (viewport.width===1440 && viewport.height===390) {
+        // Keep the keyboard/scroll stress test even with two fewer menu items.
+        await page.setViewportSize({width:viewport.width,height:300});
         await page.goto(new URL('index.html',base).href,{waitUntil:'networkidle'});
         const sidebar = page.locator('.sidebar');
         await page.locator('.slogo a').focus();
@@ -158,11 +163,11 @@ module.exports = async function(browser, base, out) {
             return {inSidebar:!!el.closest('.sidebar'),top:r.top,bottom:r.bottom,
               hit:document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)?.closest('a')===el};
           });
-          assert(focus.inSidebar&&focus.top>=0&&focus.bottom<=viewport.height&&focus.hit,
+          assert(focus.inSidebar&&focus.top>=0&&focus.bottom<=300&&focus.hit,
             'Every sidebar link stays visible and hit-testable during keyboard navigation');
         }
         assert((await sidebar.evaluate(el=>el.scrollTop))>0,'Keyboard focus scrolls short sidebar');
-        await page.screenshot({path:path.join(out,`1440x390-${colorScheme}-sidebar-focus.png`)});
+        await page.screenshot({path:path.join(out,`1440x300-${colorScheme}-sidebar-focus.png`)});
         await sidebar.evaluate(el=>{el.scrollTop=0;});
         const bodyBefore=await page.evaluate(()=>scrollY);
         await page.mouse.move(100,200);await page.mouse.wheel(0,400);

@@ -66,7 +66,7 @@ class ProductCasesPageTests(unittest.TestCase):
     def test_navigation_keeps_cases_in_desktop_and_mobile_more(self):
         desktop = build_site.sidebar("cases")
         self.assertLess(desktop.index(">推荐</a>"), desktop.index(">案例</a>"))
-        self.assertLess(desktop.index(">案例</a>"), desktop.index(">主题</a>"))
+        self.assertLess(desktop.index(">案例</a>"), desktop.index(">收藏</a>"))
         self.assertIn('class="mi on" href="cases.html"', desktop)
 
         mobile = build_site.tabbar("cases")
@@ -74,7 +74,7 @@ class ProductCasesPageTests(unittest.TestCase):
         for label in ("最新", "推荐", "音频", "收藏", "更多"):
             self.assertIn(f"<span>{label}</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
-        self.assertIn('href="topics.html"', more)
+        self.assertNotIn('href="topics.html"', more)
         self.assertIn('class="more-link on" href="cases.html"', more)
 
     def test_cases_page_leads_with_design_questions_and_supports_comparison(self):

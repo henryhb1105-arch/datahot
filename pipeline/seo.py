@@ -13,8 +13,6 @@ PUBLIC_ROOT_PAGES = (
     "",
     "hot.html",
     "cases.html",
-    "topics.html",
-    "sources.html",
     "agent.html",
 )
 
@@ -48,13 +46,10 @@ def absolute_public_url(path: str, site_base: str) -> str:
     return f"{base}/{normalized}" if normalized else f"{base}/"
 
 
-def public_sitemap_paths(
-    detail_names=(), topic_names=(),
-):
+def public_sitemap_paths(detail_names=()):
     """Build the canonical allowlist from pages emitted in the current build."""
     paths = list(PUBLIC_ROOT_PAGES)
     paths.extend(f"e/{Path(name).name}" for name in detail_names)
-    paths.extend(f"topics/{Path(name).name}" for name in topic_names)
     return tuple(sorted({_normalize_path(path) for path in paths}, key=lambda value: (value != "", value)))
 
 

@@ -66,10 +66,8 @@ def inspect(browser, base, out, width, height):
     else:
         raise RuntimeError('No full article among first five items')
     for path, target in {
-        'topics': '.tcard-main h3',
         'for-me': '.fm-signal-title',
         'favorites': '#favList .favorites-empty',
-        'sources': '.source-name',
         'audio': '.audio-row-copy h2',
         'cases': '.case-card-body',
     }.items():

@@ -50,7 +50,6 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DETAIL_DIR = SITE / "e"
 QR_DIR = SITE / "qr"
-TOPIC_DIR = SITE / "topics"
 ANALYTICS_ASSET = ROOT / "pipeline" / "assets" / "analytics.js"
 CONTENT_FEEDBACK_ASSET = ROOT / "pipeline" / "assets" / "content-feedback.js"
 HOME_ASSET = ROOT / "pipeline" / "assets" / "home.js"
@@ -80,12 +79,6 @@ CAT_BADGE = {
 CAT_LABEL = CATEGORY_LABELS
 WEEK_CN = "一二三四五六日"
 HEAT_FORMULA = "内容质量45% + 趋势55%（48小时半衰新鲜度、社区信号与多信源印证）"
-UPDATE_MECHANISM = (
-    "DataHot 计划在北京时间 02:17、08:17、14:17、20:17 启动内容更新。"
-    "信源采集、筛选去重、内容整理和发布需要时间，也可能延迟或失败；"
-    "内容是否已更新，以页面显示的实际内容时间为准。"
-)
-
 ICONS = {
  "flame": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4.4 0 8-3.5 8-7.8 0-3.9-2.9-6-4.6-9.1C14.9 3.6 13.4 2.4 12 2c-.4 2.9-1.9 4.4-3.4 6C6.6 9.6 4 11.6 4 15.1 4 19 7.6 22 12 22z"/></svg>',
  "map": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>',
@@ -128,22 +121,9 @@ HOME_FILTER_TOPIC_LABELS = {
     "实时分析": "实时",
 }
 
-# 首页筛选允许标签重叠；主题地图则提供稳定的阅读层级。
-TOPIC_TECH_MAINLINES = (
-    "Data Agent", "语义层", "平台AI化", "BI变局", "湖仓", "实时分析", "数据人",
-)
 TOPIC_BUSINESS_SCENES = (
     "组织人才", "财务经营", "销售增长", "客户运营", "供应链", "风险管理",
 )
-TOPIC_CHILDREN = {"Data Agent": ("ChatBI",)}
-TOPIC_PARENTS = {
-    child: parent
-    for parent, children in TOPIC_CHILDREN.items()
-    for child in children
-}
-TOPIC_RECENT_DAYS = 7
-TOPIC_READING_LIMIT = 3
-TOPIC_UPDATE_PAGE_SIZE = 10
 
 def src_display(name):
     """信源显示名：站内术语转外部可读 + 英文语境半角括号"""
@@ -233,7 +213,6 @@ def source_public_url(source):
             return f"{parsed.scheme}://{parsed.netloc}/"
         return candidate
     return kind_fallbacks.get(source.get("kind"), "")
-TOPIC_SLUG = {t["name"]: t["slug"] for t in TOPICS_META}
 
 SHARED_CSS = """
 body{overflow-x:clip}
@@ -259,47 +238,6 @@ main,.layout>*,.hotlist>*{min-width:0}
   .chiprow .fchip{background:var(--card);color:var(--sub);border-color:var(--line)}
 }
 .scard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 20px;margin-bottom:14px}
-.source-page{padding:30px 20px 60px;max-width:820px}
-.source-intro{position:static;margin-bottom:30px}
-.source-intro h1{font-size:27px;line-height:1.35;margin:0 0 10px}
-.source-intro p{font-size:14px;line-height:1.8;color:var(--txt2);margin:0;max-width:720px}
-.source-alert{margin-top:14px;padding:10px 12px;border-left:3px solid var(--amber);background:var(--soft);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.7;color:var(--txt2)}
-.source-alert b{color:var(--ink);margin-right:6px}
-.source-group{margin:0 0 28px}
-.source-group-head{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}
-.source-group-head h2{font-size:16px;line-height:1.4;margin:0}
-.source-group-head span{font-size:11.5px;color:var(--sub)}
-.source-row{display:flex;align-items:center;gap:12px;min-height:49px;border-bottom:1px solid var(--soft)}
-.source-name{display:inline-flex;align-items:center;gap:4px;min-width:0;color:var(--ink);font-size:13.5px;font-weight:650;line-height:1.5;text-decoration:none}
-.source-name svg{flex:0 0 auto}
-.source-focus{margin-left:auto;color:var(--sub);font-size:11.5px;line-height:1.45;text-align:right}
-.source-health{color:var(--amber);font-size:11.5px;white-space:nowrap}
-.source-disabled{margin:2px 0 28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.source-disabled summary{cursor:pointer;padding:13px 0;font-size:13px;font-weight:650;color:var(--txt2)}
-.source-disabled .source-row{align-items:flex-start;padding:11px 0;min-height:0}
-.source-disabled-reason{margin-left:auto;max-width:62%;font-size:11.5px;line-height:1.6;color:var(--sub);text-align:right}
-.source-contribute{display:flex;align-items:center;gap:18px;background:var(--soft);border-radius:var(--radius);padding:17px 18px;margin-bottom:20px}
-.source-contribute-copy{min-width:0;flex:1}
-.source-contribute h2{font-size:15px;margin:0 0 4px}
-.source-contribute p{font-size:12.5px;line-height:1.6;color:var(--sub);margin:0}
-.source-cta{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:99px;background:var(--ink);color:var(--bg);padding:8px 14px;font-size:12px;font-weight:650;text-decoration:none}
-.source-principle{font-size:12px;line-height:1.75;color:var(--sub);margin:0}
-@media(max-width:600px){
-  .source-page{padding:22px 18px 52px}
-  .source-intro{margin-bottom:25px}
-  .source-intro h1{font-size:24px}
-  .source-row{gap:8px}
-  .source-name{font-size:13px;min-height:44px}
-  .source-focus{max-width:45%;font-size:11px}
-  .source-disabled .source-row{display:block}
-  .source-disabled-reason{max-width:none;margin:4px 0 0;text-align:left}
-  .source-contribute{align-items:flex-start;flex-direction:column;gap:12px}
-}
-.crow{display:flex;align-items:baseline;gap:8px;padding:9px 0;border-bottom:1px solid var(--soft);text-decoration:none;color:var(--ink)}
-.crow:last-child{border-bottom:none}
-.cpin{width:18px;flex-shrink:0;font-size:12px}
-.ctitle{font-size:13.5px;font-weight:600;line-height:1.55;flex:1}
-.cmeta{font-size:11px;color:var(--sub);white-space:nowrap}
 .favbtn{appearance:none;min-width:36px;min-height:36px;border:none;background:none;color:var(--sub);cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%}
 .favbtn.on{color:var(--accent)}
 .favbtn.on svg{fill:currentColor}
@@ -429,86 +367,10 @@ main,.layout>*,.hotlist>*{min-width:0}
   .more-link.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
   body.more-open{overflow:hidden}
 }
-.fchip:focus-visible,.timeline-clear:focus-visible,.favbtn:focus-visible,.fav-toast-action:focus-visible,.favorites-search:focus-visible,.favorites-filter:focus-visible,.favorites-empty-cta:focus-visible,.favorite-card-main:focus-visible,.load-more:focus-visible,.today-hot-row:focus-visible,.today-hot-more:focus-visible,.rank-row:focus-visible,.rank-note summary:focus-visible,.more-close:focus-visible,.more-link:focus-visible,.tabbar a:focus-visible,.tabbar button:focus-visible,.sidebar a:focus-visible,.source-name:focus-visible,.source-cta:focus-visible,.tcard-main:focus-visible,.tchild-link:focus-visible,.scenario-row:focus-visible,.topic-back:focus-visible,.topic-follow:focus-visible,.topic-recent-card:focus-visible,.topic-update-row:focus-visible,.topic-load-more:focus-visible,.topic-vendors summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fchip:focus-visible,.timeline-clear:focus-visible,.favbtn:focus-visible,.fav-toast-action:focus-visible,.favorites-search:focus-visible,.favorites-filter:focus-visible,.favorites-empty-cta:focus-visible,.favorite-card-main:focus-visible,.load-more:focus-visible,.today-hot-row:focus-visible,.today-hot-more:focus-visible,.rank-row:focus-visible,.rank-note summary:focus-visible,.more-close:focus-visible,.more-link:focus-visible,.tabbar a:focus-visible,.tabbar button:focus-visible,.sidebar a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:600px){.favbtn{min-width:44px;min-height:44px}}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-.topic-map-page,.topic-page{max-width:900px;padding-top:28px;padding-bottom:60px}
-.topic-family{margin-top:26px}
-.topic-family:first-of-type{margin-top:0}
-.topic-family-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
-.topic-family-head h2{font-size:17px;font-weight:800}
-.topic-family-head p{font-size:12px;color:var(--sub)}
-.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
-@media(max-width:960px){.tgrid{grid-template-columns:minmax(0,1fr)}}
-.tcard{min-width:0;width:100%;overflow:hidden;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;transition:.15s}
-.tcard-main{display:block;min-width:0;padding:18px 20px;text-decoration:none;color:var(--ink);flex:1}
-.tcard h3{font-size:17px;font-weight:800;margin-bottom:6px}
-.tcard .td{font-size:12.5px;color:var(--sub);line-height:1.6;margin-bottom:12px}
-.topic-counts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:650}
-.topic-counts .recent{color:var(--accent)}
-.topic-counts .total{color:var(--sub);font-weight:500}
-.tchildren{display:flex;align-items:center;gap:7px;border-top:1px solid var(--soft);padding:10px 20px;font-size:11.5px;color:var(--sub)}
-.tchild-link{display:inline-flex;align-items:center;min-height:30px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:650;padding:3px 10px;text-decoration:none}
-.scenario-list{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.scenario-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;min-height:58px;padding:10px 16px;border-bottom:1px solid var(--soft);color:var(--ink);text-decoration:none}
-.scenario-row:last-child{border-bottom:none}
-.scenario-copy{min-width:0}
-.scenario-name{display:block;font-size:14px;font-weight:750}
-.scenario-desc{display:block;margin-top:2px;font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scenario-count{font-size:11.5px;color:var(--sub);white-space:nowrap}
-.scenario-count.is-active{color:var(--accent);font-weight:650}
-.topic-hero{margin-bottom:24px}
-.topic-back{display:inline-flex;align-items:center;min-height:36px;color:var(--sub);font-size:13px;text-decoration:none}
-.topic-hero h1{font-size:28px;font-weight:800;margin:10px 0 6px}
-.topic-hero-desc{font-size:14px;color:var(--sub);line-height:1.7;margin:0 0 8px}
-.topic-follow{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:7px 0 4px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;text-decoration:none}
-.topic-parent{font-size:12px;color:var(--sub);margin-top:9px}
-.topic-parent a{color:var(--accent);font-weight:650;text-decoration:none}
-.topic-section{margin-top:24px}
-.topic-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.topic-section-head h2{font-size:16px;font-weight:800}
-.topic-section-head p{font-size:11.5px;color:var(--sub);text-align:right}
-.topic-recent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.topic-recent-wrap{position:relative;min-width:0}
-.topic-recent-card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-decoration:none;color:var(--ink)}
-.topic-recent-wrap .topic-recent-card{display:block;height:100%;padding-right:54px}
-.topic-recent-fav{position:absolute;top:7px;right:7px;z-index:2}
-.topic-recent-card h3{font-size:14px;line-height:1.55;margin:6px 0}
-.topic-recent-card p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.65;color:var(--txt2)}
-.topic-recent-meta{font-size:10.5px;color:var(--sub)}
-.topic-empty{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 16px;color:var(--sub);font-size:12.5px}
-.topic-reading{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:6px 16px 10px}
-.topic-updates{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.topic-update-row{display:grid;grid-template-columns:88px minmax(0,1fr) 150px;gap:12px;align-items:center;min-height:52px;padding:9px 14px;border-bottom:1px solid var(--soft);color:var(--ink);text-decoration:none}
-.topic-update-row:last-child{border-bottom:none}
-.topic-update-row.is-extra{display:none}
-.topic-update-date{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
-.topic-update-title{min-width:0;font-size:13px;font-weight:650;line-height:1.5}
-.topic-update-source{min-width:0;font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
-.topic-load-more{appearance:none;width:100%;min-height:48px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:12.5px;font-weight:650;cursor:pointer}
-.topic-vendors{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:0 14px}
-.topic-vendors summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;font-size:12.5px;font-weight:650;cursor:pointer;list-style:none}
-.topic-vendors summary::-webkit-details-marker{display:none}
-.topic-vendors summary span{color:var(--sub);font-size:11px;font-weight:500}
-.topic-vendors[open] summary span{color:var(--accent)}
-.topic-vendors .vendors{padding:0 0 14px;margin-top:0}
-@media(max-width:720px){.topic-recent-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){
-  .topic-map-page,.topic-page{padding-top:18px;padding-right:var(--mobile-page-right);padding-left:var(--mobile-page-left)}
-  .topic-family-head{display:block}
-  .topic-family-head p{margin-top:3px}
-  .tcard-main{padding:15px 16px}
-  .tchildren{padding:8px 16px}
-  .scenario-row{padding:10px 14px}
-  .scenario-desc{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .topic-hero h1{font-size:26px}
-  .topic-follow{min-height:44px}
-  .topic-section-head{display:block}
-  .topic-section-head p{text-align:left;margin-top:3px}
-  .topic-update-row{grid-template-columns:70px minmax(0,1fr);gap:3px 10px;padding:10px 12px}
-  .topic-update-source{grid-column:2;text-align:left}
 }
 .favorites-page{max-width:900px;min-height:calc(100vh - 145px);padding:28px 20px 60px}
 .favorites-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:18px}
@@ -557,17 +419,10 @@ main,.layout>*,.hotlist>*{min-width:0}
   .fav-toast{bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 @media(hover:hover) and (pointer:fine){
-  .chip:hover{background:#dbe4ff}
-  a.source-name:hover,.crow:hover .ctitle,.fav-entry:hover,.hrow:hover .ht,.rank-row:hover .rank-title{color:var(--accent)}
-  .source-cta:hover{opacity:.86}
+  .fav-entry:hover,.hrow:hover .ht,.rank-row:hover .rank-title{color:var(--accent)}
   .load-more:hover{border-color:var(--accent);color:var(--accent)}
   .today-hot-row:hover .today-hot-title,.today-hot-more:hover{color:var(--accent)}
   .sidebar a.mi:hover{background:var(--hover);color:var(--ink)}
-  .tcard:hover,.topic-recent-card:hover{border-color:#d1d5db;box-shadow:0 4px 16px rgba(0,0,0,.05)}
-  .tcard-main:hover h3,.scenario-row:hover .scenario-name,.topic-update-row:hover .topic-update-title,.topic-follow:hover{color:var(--accent)}
-}
-@media(prefers-color-scheme:dark) and (hover:hover) and (pointer:fine){
-  .chip:hover{background:rgba(110,168,255,.26)}
 }
 """
 
@@ -816,10 +671,8 @@ def sidebar(active, gen=None, prefix=""):
     items = [("最新", "news", "index.html", "home"),
              ("推荐", "discover", "for-me.html", "for-me"),
              ("音频", "headphones", "audio.html", "audio"),
-             ("案例", "image", "cases.html", "cases")]
-    items += [("主题", "map", "topics.html", "topics"),
-             ("收藏", "heart", "favorites.html", "favorites"),
-             ("信源", "rss", "sources.html", "sources")]
+             ("案例", "image", "cases.html", "cases"),
+             ("收藏", "heart", "favorites.html", "favorites")]
     menu = '<nav class="sidebar-nav" aria-label="主导航">' + "".join(
         f'<a class="mi{" on" if k == menu_active else ""}" href="{prefix}{u}"'
         f'{" data-smart-home-return" if k == "home" else ""}>{ic(i,16)}{n}</a>'
@@ -829,8 +682,8 @@ def sidebar(active, gen=None, prefix=""):
         f'<a class="mi{" on" if active == "agent" else ""}" href="{prefix}agent.html">'
         f'{ic("sparkle",16)}接入 Agent</a></nav>'
     )
-    foot = (f'<div class="sfoot"><a href="{prefix}sources.html#updates" class="content-updated">'
-            f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time></a>'
+    foot = (f'<div class="sfoot"><span class="content-updated">'
+            f'<time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time></span>'
             f'<span class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></div>') if gen else ""
     logo_label = ' aria-label="刷新 DataHot 首页" title="刷新首页"' if active == "home" else ""
     return ('<aside class="sidebar">'
@@ -840,13 +693,13 @@ def sidebar(active, gen=None, prefix=""):
 
 
 def render_home_brand_update(gen):
-    """首页保留实际内容时间，更新机制在信源页集中说明。"""
+    """展示实际内容更新时间与新鲜度。"""
     return f'''<a class="logo home-logo" href="audio.html" aria-label="DataHot 音频首页">Data<em>Hot</em></a>
-  <a class="upd-time content-updated" href="sources.html#updates" aria-label="查看内容更新时间与更新说明">{ic("clock",12)} <time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time><span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></a>'''
+  <span class="upd-time content-updated">{ic("clock",12)} <time datetime="{esc(gen.isoformat())}">{gen.strftime("%m-%d %H:%M")} 内容更新</time><span id="contentFreshness" class="content-freshness" data-content-freshness data-generated-at="{esc(gen.isoformat())}" hidden></span></span>'''
 
 
 def site_footer(prefix=""):
-    return f'''<footer class="site-footer" aria-label="网站信息"><a href="{prefix}sources.html">信源与更新</a><a href="{prefix}privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a>{BLUESKY_FOOTER_LINK}</footer>'''
+    return f'''<footer class="site-footer" aria-label="网站信息"><a href="{prefix}privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a>{BLUESKY_FOOTER_LINK}</footer>'''
 
 
 def render_timeline_toolbar():
@@ -913,11 +766,9 @@ def tabbar(active, prefix=""):
         f'<a href="{prefix}{u}" class="{"on" if k == active else ""}"'
         f'{" data-home-top" if k == "home" else ""}{" aria-current=page" if k == active else ""}><span class="ico">{i}</span><span>{n}</span></a>'
         for n, i, u, k in items)
-    more_items = [("案例", "image", "cases.html", "cases")]
-    more_items += [
-        ("主题", "map", "topics.html", "topics"),
+    more_items = [
+        ("案例", "image", "cases.html", "cases"),
         ("完整榜单", "list", "hot.html", "hot"),
-        ("信源", "rss", "sources.html", "sources"),
         ("接入 Agent", "sparkle", "agent.html", "agent"),
         ("隐私说明", "file", "privacy.html", "privacy"),
     ]
@@ -1299,9 +1150,7 @@ def render_card(e, prefix="", top_rank=None, *, compact=False):
         reason = (f'<details class="why"><summary title="{hint}"><span class="glance">{short}{more}</span>'
                   f'</summary>{summary}</details>')
         summary = ""
-    tchips = "".join(
-        f'<a class="chip" href="{prefix}topics/{TOPIC_SLUG[t]}.html">{esc(t)}</a>'
-        for t in e.get("topics", []) if t in TOPIC_SLUG)
+    tchips = "".join(f'<span class="chip">{esc(t)}</span>' for t in e.get("topics", []))
     vtags = "".join(f'<span class="vtag">{esc(v)}</span>' for v in e.get("vendors", []))
     vbox = f'<div class="vendors">{tchips}{vtags}</div>' if (tchips or vtags) else ""
     url = prefix + detail_url(e)
@@ -1857,9 +1706,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     detail_back_label = "返回案例" if product_case else "返回"
     primary_item = detail_primary_item(e)
     supplement_sources = render_supplement_sources(e, primary_item)
-    tchips = "".join(
-        f'<a class="chip" href="../topics/{TOPIC_SLUG[t]}.html">{esc(t)}</a>'
-        for t in e.get("topics", []) if t in TOPIC_SLUG)
+    tchips = "".join(f'<span class="chip">{esc(t)}</span>' for t in e.get("topics", []))
     vtags = tchips + "".join(f'<span class="vtag">{esc(v)}</span>' for v in e.get("vendors", []))
     desc = esc(e["zh_summary"][:150])
     main_url = _safe_source_url(primary_item.get("link"))
@@ -2042,7 +1889,7 @@ def render_detail(e, all_events, css, tts_item=None, product_case=None, site_roo
     if pending and not e.get("zh_summary"):
         brief_html = ""
     topic_html = (
-        f'<div class="vendors article-tags" aria-label="文章主题">{vtags}</div>'
+        f'<div class="vendors article-tags" aria-label="文章标签">{vtags}</div>'
         if vtags else ""
     )
     page_url = f"{SITE_BASE}/e/{event_id}.html"
@@ -2384,253 +2231,6 @@ document.querySelectorAll('[data-share-action]').forEach(function(control){
 });
 </script>""".replace("__EV_JSON__", ev_json).replace("__SHARE_CSS__", SHARE_CSS)
 
-def _topic_reference_time(events, reference_time=None):
-    if reference_time is not None:
-        return reference_time if reference_time.tzinfo else reference_time.replace(tzinfo=TZ)
-    timestamps = [event_timestamp(event) for event in events]
-    timestamps = [timestamp for timestamp in timestamps if timestamp is not None]
-    return max(timestamps) if timestamps else datetime.now(TZ)
-
-
-def _topic_sorted_events(events):
-    floor = datetime(1970, 1, 1, tzinfo=timezone.utc)
-
-    def key(event):
-        timestamp = event_timestamp(event) or floor
-        try:
-            importance = int(event.get("importance", 50))
-        except (TypeError, ValueError):
-            importance = 50
-        try:
-            heat = int(event.get("heat", 0))
-        except (TypeError, ValueError):
-            heat = 0
-        return timestamp, importance, heat
-
-    return sorted(events, key=key, reverse=True)
-
-
-def _topic_recent_events(events, reference_time):
-    window = timedelta(days=TOPIC_RECENT_DAYS)
-    recent = []
-    for event in events:
-        timestamp = event_timestamp(event)
-        age = reference_time - timestamp.astimezone(reference_time.tzinfo) if timestamp else None
-        if age is not None and timedelta(0) <= age <= window:
-            recent.append(event)
-    return _topic_sorted_events(recent)
-
-
-def _topic_event_date(event):
-    timestamp = event_timestamp(event)
-    return timestamp.astimezone(TZ).strftime("%Y-%m-%d") if timestamp else "未知日期"
-
-
-def _topic_event_source(event):
-    items = event.get("items") or []
-    return src_display(items[0].get("source", "")) if items else ""
-
-
-def _topic_event_status(event):
-    if is_pending_original(event):
-        return " · 原文待处理"
-    return " · 正文待核验" if reader_body_gap(event) else ""
-
-
-def render_topics_map(events, css, reference_time=None):
-    """主题地图页：稳定呈现技术主线，业务场景作为第二层导航。"""
-    reference_time = _topic_reference_time(events, reference_time)
-    meta_by_name = {topic["name"]: topic for topic in TOPICS_META}
-
-    cards = []
-    for name in TOPIC_TECH_MAINLINES:
-        topic = meta_by_name.get(name)
-        if not topic:
-            continue
-        topic_events = [event for event in events if name in event.get("topics", [])]
-        if not topic_events:
-            continue
-        recent_count = len(_topic_recent_events(topic_events, reference_time))
-        children = []
-        for child_name in TOPIC_CHILDREN.get(name, ()):
-            child = meta_by_name.get(child_name)
-            if child and any(child_name in event.get("topics", []) for event in events):
-                children.append(
-                    f'<a class="tchild-link" href="topics/{child["slug"]}.html">{esc(child_name)}</a>'
-                )
-        children_html = (
-            f'<div class="tchildren"><span>子议题</span>{"".join(children)}</div>'
-            if children else ""
-        )
-        recent_copy = f"近 7 天新增 {recent_count}" if recent_count else "近 7 天暂无新增"
-        cards.append(f'''<article class="tcard">
-  <a class="tcard-main" href="topics/{topic["slug"]}.html">
-    <h3>{esc(name)}</h3>
-    <div class="td">{esc(topic["desc"])}</div>
-    <div class="topic-counts"><span class="recent">{recent_copy}</span><span class="total">累计 {len(topic_events)}</span></div>
-  </a>{children_html}
-</article>''')
-
-    scenarios = []
-    for name in TOPIC_BUSINESS_SCENES:
-        topic = meta_by_name.get(name)
-        if not topic:
-            continue
-        topic_events = [event for event in events if name in event.get("topics", [])]
-        if not topic_events:
-            continue
-        recent_count = len(_topic_recent_events(topic_events, reference_time))
-        count_class = "scenario-count is-active" if recent_count else "scenario-count"
-        count_copy = (
-            f"近 7 天 +{recent_count} · 累计 {len(topic_events)}"
-            if recent_count else f"观察中 · 累计 {len(topic_events)}"
-        )
-        scenarios.append(f'''<a class="scenario-row" href="topics/{topic["slug"]}.html">
-  <span class="scenario-copy"><span class="scenario-name">{esc(name)}</span><span class="scenario-desc">{esc(topic["desc"])}</span></span>
-  <span class="{count_class}">{count_copy}</span>
-</a>''')
-
-    body = f'''
-<main class="wrap topic-map-page">
-  <div class="section-title"><h1 class="topic-map-title">{ic("map",18)} 主题地图</h1></div>
-  <section class="topic-family" aria-labelledby="techMainlines">
-    <div class="topic-family-head"><h2 id="techMainlines">技术主线</h2><p>稳定的长期议题，不按短期热度排名</p></div>
-    <div class="tgrid">{"".join(cards)}</div>
-  </section>
-  <section class="topic-family" aria-labelledby="businessScenes">
-    <div class="topic-family-head"><h2 id="businessScenes">业务场景</h2><p>用分析回答具体业务问题</p></div>
-    <div class="scenario-list">{"".join(scenarios)}</div>
-  </section>
-</main>'''
-    return page_shell(
-        "主题地图 · DataHot", "按主题理解数据领域持续演进的技术主线与业务场景",
-        css, body, tabbar("topics"), active="topics", canonical_path="topics.html",
-    )
-
-
-def render_topic_page(t, events, css, reference_time=None):
-    """单个主题页：近期进展、入门阅读与渐进式历史动态。"""
-    reference_time = _topic_reference_time(events, reference_time)
-    topic_events = _topic_sorted_events([
-        event for event in events if t["name"] in event.get("topics", [])
-    ])
-    recent = _topic_recent_events(topic_events, reference_time)
-    vendors = sorted({vendor for event in topic_events for vendor in event.get("vendors", [])})
-
-    recent_cards = "".join(f'''<article class="topic-recent-wrap" data-event-id="{safe_event_id(event["event_id"])}">
-  <a class="topic-recent-card" href="../{detail_url(event)}">
-  <span class="topic-recent-meta">{_topic_event_date(event)} · {esc(_topic_event_source(event))}{_topic_event_status(event)}</span>
-  <h3>{esc(event["zh_title"])}</h3>
-  <p>{esc(event.get("zh_summary", ""))}</p>
-</a>
-  {favorite_button(event, class_name="favbtn topic-recent-fav")}
-</article>''' for event in recent[:3])
-    recent_html = (
-        f'<div class="topic-recent-grid">{recent_cards}</div>'
-        if recent_cards else '<div class="topic-empty">近 7 天暂无新增，以下保留该主题的历史脉络。</div>'
-    )
-
-    reading = sorted(
-        (event for event in topic_events if event.get("shelf") == "evergreen" and not is_pending_original(event)),
-        key=lambda event: (
-            not event.get("pinned"),
-            -int(event.get("importance", 50) or 50),
-            -(event_timestamp(event) or datetime(1970, 1, 1, tzinfo=timezone.utc)).timestamp(),
-        ),
-    )[:TOPIC_READING_LIMIT]
-    reading_html = ""
-    if reading:
-        rows = "".join(f'''<a class="crow" href="../{detail_url(event)}">
-  <span class="cpin">{"📌" if event.get("pinned") else ""}</span>
-  <span class="ctitle">{esc(event["zh_title"])}{_topic_event_status(event)}</span>
-  <span class="cmeta">{_topic_event_date(event)}</span>
-</a>''' for event in reading)
-        reading_html = f'''
-  <section class="topic-section" aria-labelledby="topicReading">
-    <div class="topic-section-head"><h2 id="topicReading">{ic("bookmark",14)} 入门阅读</h2><p>精选长期内容，最多 {TOPIC_READING_LIMIT} 篇</p></div>
-    <div class="topic-reading">{rows}</div>
-  </section>'''
-
-    update_rows = []
-    for index, event in enumerate(topic_events):
-        extra_class = " is-extra" if index >= TOPIC_UPDATE_PAGE_SIZE else ""
-        update_rows.append(f'''<a class="topic-update-row{extra_class}" data-topic-update href="../{detail_url(event)}">
-  <time class="topic-update-date">{_topic_event_date(event)}</time>
-  <span class="topic-update-title">{esc(event["zh_title"])}{_topic_event_status(event)}</span>
-  <span class="topic-update-source">{esc(_topic_event_source(event))}</span>
-</a>''')
-    visible_count = min(TOPIC_UPDATE_PAGE_SIZE, len(topic_events))
-    load_more = ""
-    progressive_fallback = ""
-    if len(topic_events) > TOPIC_UPDATE_PAGE_SIZE:
-        load_more = (
-            f'<button class="topic-load-more" type="button" data-topic-load-more '
-            f'data-step="{TOPIC_UPDATE_PAGE_SIZE}" aria-controls="topicUpdates">'
-            f'加载更多（{visible_count}/{len(topic_events)}）</button>'
-        )
-        progressive_fallback = '''<noscript><style>
-.topic-update-row.is-extra{display:grid!important}.topic-load-more{display:none!important}
-</style></noscript>
-<script>
-document.addEventListener('DOMContentLoaded',function(){
-  var button=document.querySelector('[data-topic-load-more]');
-  if(!button){return;}
-  var rows=Array.from(document.querySelectorAll('[data-topic-update]'));
-  var step=parseInt(button.getAttribute('data-step')||'10',10);
-  var shown=rows.filter(function(row){return !row.classList.contains('is-extra');}).length;
-  button.addEventListener('click',function(){
-    rows.slice(shown,shown+step).forEach(function(row){row.classList.remove('is-extra');});
-    shown=Math.min(shown+step,rows.length);
-    if(shown>=rows.length){button.remove();return;}
-    button.textContent='加载更多（'+shown+'/'+rows.length+'）';
-  });
-});
-</script>'''
-
-    vendor_html = ""
-    if vendors:
-        vtags = "".join(f'<span class="vtag">{esc(vendor)}</span>' for vendor in vendors)
-        vendor_html = f'''
-  <section class="topic-section" aria-label="相关厂商">
-    <details class="topic-vendors"><summary>涉及 {len(vendors)} 个厂商 <span>展开查看</span></summary><div class="vendors">{vtags}</div></details>
-  </section>'''
-
-    parent_html = ""
-    parent_name = TOPIC_PARENTS.get(t["name"])
-    if parent_name:
-        parent = next((topic for topic in TOPICS_META if topic["name"] == parent_name), None)
-        if parent:
-            parent_html = f'<p class="topic-parent">所属主线：<a href="{parent["slug"]}.html">{esc(parent_name)}</a></p>'
-
-    body = f'''
-<main class="wrap topic-page">
-  <header class="topic-hero">
-    <a class="topic-back" href="../topics.html">← 主题地图</a>
-    <h1>{esc(t["name"])}</h1>
-    <p class="topic-hero-desc">{esc(t["desc"])}</p>
-    <a class="topic-follow" href="../for-me.html?follow=topic:{quote(t['name'], safe='')}">＋ 关注此主题，在为你查看</a>
-    <div class="topic-counts"><span class="recent">近 7 天新增 {len(recent)}</span><span class="total">累计 {len(topic_events)}</span></div>
-    {parent_html}
-  </header>
-  <section class="topic-section" aria-labelledby="recentProgress">
-    <div class="topic-section-head"><h2 id="recentProgress">近期进展</h2><p>最近 7 天内最新的 3 条</p></div>
-    {recent_html}
-  </section>
-  {reading_html}
-  <section class="topic-section" aria-labelledby="allUpdates">
-    <div class="topic-section-head"><h2 id="allUpdates">全部动态</h2><p>按发布时间倒序</p></div>
-    <div class="topic-updates" id="topicUpdates">{"".join(update_rows)}</div>
-    {load_more}
-  </section>
-  {vendor_html}
-</main>
-{progressive_fallback}'''
-    return page_shell(
-        f"{t['name']} · DataHot 主题", t["desc"], css, body,
-        tabbar("topics", "../"), prefix="../", active="topics",
-        canonical_path=f"topics/{t['slug']}.html",
-    )
-
 def page_shell(
     title, desc, css, body, tabbar_html, prefix="", active="", *,
     canonical_path=None, indexable=True,
@@ -2879,112 +2479,6 @@ def source_health_text(row):
     return label
 
 
-def render_sources_page(events, payload, css):
-    """公开信源页：信源目录、异常提示与单一推荐入口。"""
-    ss_path = SITE / "data" / "sources_status.json"
-    ss = json.load(open(ss_path)) if ss_path.exists() else {}
-    all_sources = json.load(open(ROOT / "pipeline" / "sources.json"))
-    gen = datetime.fromisoformat(payload["generated_at"])
-    enabled_sources = [source for source in all_sources if source.get("enabled")]
-    disabled_sources = [source for source in all_sources if not source.get("enabled")]
-
-    def source_row(source, *, disabled=False):
-        public_url = source_public_url(source)
-        name = esc(source["name"])
-        if public_url:
-            name_html = (
-                f'<a class="source-name" href="{esc(public_url)}" target="_blank" rel="noopener noreferrer" '
-                f'data-analytics="outbound" data-source="{esc(source["name"])}">'
-                f'{name}{ic("arrow", 13)}</a>'
-            )
-        else:
-            name_html = f'<span class="source-name">{name}</span>'
-
-        if disabled:
-            reason = esc(source.get("note") or "暂不更新")
-            return (
-                f'<div class="source-row">{name_html}'
-                f'<span class="source-disabled-reason">{reason}</span></div>'
-            )
-
-        focus = " · ".join(
-            CAT_LABEL.get(category, category)
-            for category in (source.get("focus_categories") or [])
-        )
-        focus_html = f'<span class="source-focus">{esc(focus)}</span>' if focus else ""
-        fails = int((ss.get(source["name"]) or {}).get("fails", 0) or 0)
-        health_html = (
-            f'<span class="source-health">{esc(source_health_text(ss.get(source["name"]) or {}))}</span>'
-            if fails else ""
-        )
-        return f'<div class="source-row">{name_html}{focus_html}{health_html}</div>'
-
-    group_specs = (
-        ("官方与厂商", "vendor"),
-        ("行业媒体", "media"),
-        ("社区", "community"),
-    )
-    group_html = []
-    for label, source_type in group_specs:
-        sources = [source for source in enabled_sources if source.get("type") == source_type]
-        if not sources:
-            continue
-        rows = "".join(source_row(source) for source in sources)
-        group_html.append(f'''<section class="source-group">
-  <div class="source-group-head"><h2>{label}</h2><span>{len(sources)} 个</span></div>
-  <div class="source-list">{rows}</div>
-</section>''')
-
-    failed_sources = [
-        source for source in enabled_sources
-        if int((ss.get(source["name"]) or {}).get("fails", 0) or 0) > 0
-    ]
-    alert_html = ""
-    if failed_sources:
-        alert_html = (
-            f'<div class="source-alert"><b>{len(failed_sources)} 个信源更新异常</b>'
-            '其余信源继续正常更新，异常项已在下方标出。</div>'
-        )
-
-    disabled_html = ""
-    if disabled_sources:
-        rows = "".join(source_row(source, disabled=True) for source in disabled_sources)
-        disabled_html = f'''<details class="source-disabled">
-  <summary>已停用信源（{len(disabled_sources)}）</summary>
-  <div class="source-list">{rows}</div>
-</details>'''
-
-    body = f'''
-<main class="wrap source-page">
-  <header class="source-intro">
-    <h1>信源</h1>
-    <p>DataHot 当前监控 {len(enabled_sources)} 个信源，覆盖 Data Agent、AI 数据平台、BI、数据产品和 AI 分析。</p>
-    {alert_html}
-  </header>
-
-  <section class="source-update" id="updates" aria-labelledby="sourceUpdateTitle">
-    <h2 id="sourceUpdateTitle">内容更新</h2>
-    <p><time datetime="{esc(gen.isoformat())}">{gen.strftime("%Y-%m-%d %H:%M")} 内容更新</time></p>
-    <p>{esc(UPDATE_MECHANISM)}</p>
-  </section>
-
-  {''.join(group_html)}
-  {disabled_html}
-
-  <section class="source-contribute">
-    <div class="source-contribute-copy">
-      <h2>推荐新信源</h2>
-      <p>没有你关注的官方博客、行业媒体或数据社区？</p>
-    </div>
-    <a class="source-cta" href="https://github.com/henryhb1105-arch/datahot/issues/new" target="_blank" rel="noopener noreferrer" data-analytics="outbound">推荐新信源</a>
-  </section>
-
-  <p class="source-principle">DataHot 优先收录官方发布、工程实践和有明确数据行业价值的内容；提供摘要、可用的原文或译文及来源链接，正文状态以文章页说明为准。</p>
-</main>
-'''
-    return page_shell("信源 · DataHot", "DataHot 正在监控的公开信源与选源原则", css, body,
-                      tabbar("sources"), prefix="", active="sources", canonical_path="sources.html")
-
 def render_hot_page(events, css, reference_time=None, *, selection_html=""):
     """热度排序沿用主阅读流的文章语法，完整显示标题与阅读价值。"""
     top = rank_hot_events(
@@ -3125,7 +2619,7 @@ def render_for_me_page(css, data_url="data/latest-lite.json"):
 
     <details class="fm-section"><summary>已读内容（最近排序最多 12 条）</summary><div class="fm-feed-list" id="fmReadList"></div></details>
   </div>
-  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯和主题。</div></noscript>
+  <noscript><div class="fm-error">为你页面需要浏览器 JavaScript 来保存本地关注。你仍可继续浏览最新资讯。</div></noscript>
 </main>
 <script defer src="content-affinity.js?v={hashlib.sha256(AFFINITY_ASSET.read_bytes()).hexdigest()[:12]}"></script>
 <script defer src="reading-profile.js?v={hashlib.sha256(READING_ASSET.read_bytes()).hexdigest()[:12]}"></script>
@@ -3242,6 +2736,32 @@ def remove_retired_public_pages(site_root=SITE):
         for page in archive.glob("*.html"):
             if re.fullmatch(r"[0-9]{4}-W[0-9]{2}\.html", page.name):
                 page.unlink()
+
+
+def write_retired_navigation_redirects(site_root):
+    """Keep old bookmarks working, including slugs left by earlier builds."""
+    root = Path(site_root)
+    directory = root / "topics"
+    if directory.is_symlink():
+        raise ValueError("unsafe retired page directory")
+    directory.mkdir(exist_ok=True)
+    names = {path.name for path in directory.glob("*.html")}
+    names.update(t["slug"] + ".html" for t in TOPICS_META)
+    for folder, files, home in (
+        (root, ("topics.html", "sources.html"), "index.html"),
+        (directory, sorted(names), "../index.html"),
+    ):
+        document = finalize_html_security(
+            '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8">'
+            '<meta name="robots" content="noindex,follow">'
+            f'<meta http-equiv="refresh" content="0;url={home}">'
+            f'<title>DataHot</title></head><body><a href="{home}">DataHot</a></body></html>'
+        )
+        for name in files:
+            path = folder / name
+            if path.parent != folder or path.is_symlink():
+                raise ValueError("unsafe retired page path")
+            path.write_text(document, encoding="utf-8")
 
 
 def write_bluesky_handle_verification(site_root=SITE):
@@ -3393,22 +2913,6 @@ def main():
     elif feed_path.exists():
         feed_path.unlink()
 
-    # ── 主题地图 + 主题页 ──
-    TOPIC_DIR.mkdir(parents=True, exist_ok=True)
-    (SITE / "topics.html").write_text(
-        render_topics_map(qualified_events, css, reference_time=gen), encoding="utf-8",
-    )
-    valid_topic_slugs = set()
-    for t in TOPICS_META:
-        if any(t["name"] in e.get("topics", []) for e in qualified_events):
-            valid_topic_slugs.add(t["slug"] + ".html")
-            (TOPIC_DIR / (t["slug"] + ".html")).write_text(
-                render_topic_page(t, qualified_events, css, reference_time=gen), encoding="utf-8",
-            )
-    for f in TOPIC_DIR.glob("*.html"):
-        if f.name not in valid_topic_slugs:
-            f.unlink()
-
     # ── 时间轴 ──
     initial_events = home_first_page if lite_enabled else home_ranking
     days = defaultdict(list)
@@ -3485,8 +2989,6 @@ def main():
 <div id="ptr"><span>下拉刷新</span></div>
 <header class="home-header"><div class="wrap nav">
   {render_home_brand_update(gen)}
-  <a class="tab d-only" href="topics.html" style="text-decoration:none">{ic("map",14)} 主题</a>
-  <a class="tab d-only" href="sources.html" style="text-decoration:none">{ic("rss",14)} 信源</a>
 </div></header>
 
 <div class="wrap"><div class="layout"><main>
@@ -3613,7 +3115,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     )
     (SITE / "audio.html").write_text(audio_page, encoding="utf-8")
     print(f"[audio] 可播放音频 {len(audio_records)} 篇")
-    (SITE / "sources.html").write_text(render_sources_page(timeline_events, payload, css), encoding="utf-8")
+    write_retired_navigation_redirects(SITE)
     (SITE / "cases.html").write_text(render_cases_page(product_cases, all_events, css, design_studies, site_root=SITE), encoding="utf-8")
     study_css = css + (ROOT / "pipeline/assets/design-studies.css").read_text(encoding="utf-8")
     (SITE / "cases").mkdir(exist_ok=True)
@@ -3665,9 +3167,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
 
     out = SITE / "index.html"
     out.write_text(page, encoding="utf-8")
-    sitemap_paths = public_sitemap_paths(
-        valid_ids, valid_topic_slugs,
-    )
+    sitemap_paths = public_sitemap_paths(valid_ids)
     sitemap_paths = (*sitemap_paths, "audio.html", *research_paths, *(study_path(study) for study in design_studies),
                      *(reading_path(case) for case in reference_cases), "cases/compare.html")
     sitemap_day = gen.astimezone(TZ).date().isoformat()

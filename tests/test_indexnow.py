@@ -71,12 +71,15 @@ class IndexNowTests(unittest.TestCase):
                 baseline, candidate, site_root=directory, site_base=SITE_BASE,
             )
         for path in (
-            "", "hot.html", "cases.html", "topics.html", "sources.html", "topics/data-agent.html",
+            "", "hot.html", "cases.html",
             "e/aaaaaaaaaaaa.html", "e/bbbbbbbbbbbb.html", "e/cccccccccccc.html",
         ):
             expected = f"{SITE_BASE}/{path}" if path else f"{SITE_BASE}/"
             self.assertIn(expected, urls)
         self.assertFalse(any("favorites" in url or "for-me" in url for url in urls))
+        self.assertFalse(any("topics" in url or "sources.html" in url for url in urls))
+        source_change = dict(candidate, sources=[{"name": "C"}])
+        self.assertEqual(indexnow.changed_public_urls(candidate, source_change, site_root=ROOT / "site"), ())
 
     def test_unchanged_release_has_no_urls_after_initial_bootstrap(self):
         payload = {"top": ["aaaaaaaaaaaa"], "sources": [], "events": [self.event("aaaaaaaaaaaa")]}

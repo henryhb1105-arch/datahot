@@ -53,7 +53,7 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertIn('data-source="Bluesky"', build_site.BLUESKY_FOOTER_LINK)
         self.assertIn(build_site.BLUESKY_FOOTER_LINK, footer)
         self.assertIn('href="../privacy.html"', footer)
-        self.assertIn('href="../sources.html"', footer)
+        self.assertNotIn("sources.html", footer)
         self.assertNotIn("GitHub", sidebar)
         self.assertNotIn("Bluesky", sidebar)
         self.assertNotIn("每 6 小时", sidebar)
@@ -65,27 +65,26 @@ class HomeHeaderTests(unittest.TestCase):
             self.assertEqual(path, Path(directory) / ".well-known" / "atproto-did")
             self.assertEqual(path.read_bytes(), build_site.BLUESKY_DID.encode("utf-8"))
 
-    def test_brand_returns_to_audio_and_update_explanation_is_accessible(self):
+    def test_brand_returns_to_audio_and_update_time_is_plain_text(self):
         generated = datetime(2026, 8, 12, 8, 20, tzinfo=timezone.utc)
         header = build_site.render_home_brand_update(generated)
         self.assertIn('href="audio.html"', header)
         self.assertNotIn("data-home-refresh", header)
         self.assertIn('aria-label="DataHot 音频首页"', header)
-        self.assertIn('href="sources.html#updates"', header)
+        self.assertIn('<span class="upd-time content-updated">', header)
         self.assertIn('datetime="2026-08-12T08:20:00+00:00"', header)
         self.assertIn("08-12 08:20 内容更新", header)
         self.assertIn("data-content-freshness", header)
         self.assertNotIn("每 6 小时", header)
-        self.assertNotIn(build_site.UPDATE_MECHANISM, header)
+        self.assertNotIn("sources.html", header)
 
-    def test_sources_explain_schedule_without_promising_completion(self):
-        page = build_site.render_sources_page([], {"generated_at": "2026-08-12T08:20:00+08:00"}, "")
-        self.assertIn('id="updates"', page)
-        self.assertEqual(page.count(build_site.UPDATE_MECHANISM), 1)
-        self.assertIn("02:17、08:17、14:17、20:17", page)
-        self.assertIn("可能延迟或失败", page)
-        self.assertEqual(page.count('<main '), 1)
-        self.assertEqual(page.count('</main>'), 1)
+    def test_sidebar_exposes_the_same_time_without_a_link(self):
+        generated = datetime(2026, 8, 12, 8, 20, tzinfo=timezone.utc)
+        markup = build_site.sidebar("home", generated, "../").split('class="sfoot">', 1)[1]
+        self.assertNotIn("<a ", markup)
+        self.assertIn('datetime="2026-08-12T08:20:00+00:00"', markup)
+        self.assertIn('08-12 08:20 内容更新', markup)
+        self.assertIn('data-content-freshness', markup)
 
     def test_privacy_has_one_main_and_headline(self):
         page = build_site.render_privacy_page("")
@@ -169,25 +168,10 @@ class HomeHeaderTests(unittest.TestCase):
             build_site.SHARED_CSS,
         )
 
-    def test_topic_map_cards_shrink_to_the_ios_content_width(self):
-        page = build_site.render_topics_map([
-            {"topics": ["Data Agent"], "zh_title": "很长的主题事件标题" * 8},
-        ], build_site.load_css())
-        self.assertIn('class="wrap topic-map-page"', page)
-        self.assertNotIn('style="padding:28px 20px 60px;max-width:900px"', page)
-        self.assertIn(
-            ".tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))",
-            build_site.SHARED_CSS,
-        )
-        self.assertIn(
-            "@media(max-width:960px){.tgrid{grid-template-columns:minmax(0,1fr)}}",
-            build_site.SHARED_CSS,
-        )
-        self.assertIn(".tcard{min-width:0;width:100%;overflow:hidden", build_site.SHARED_CSS)
-        self.assertIn(
-            ".topic-map-page,.topic-page{padding-top:18px;padding-right:var(--mobile-page-right)",
-            build_site.SHARED_CSS,
-        )
+    def test_retired_directory_styles_do_not_ship_on_the_timeline(self):
+        theme = (ROOT / "pipeline" / "assets" / "theme.css").read_text(encoding="utf-8")
+        for selector in (".topic-map-page", ".topic-follow", ".source-page", ".source-update", ".chip:hover"):
+            self.assertNotIn(selector, build_site.SHARED_CSS + theme)
 
     def test_filter_chips_are_semantic_toggle_buttons(self):
         chips = build_site.render_home_filter_chips([{"topics": ["Data Agent"]}])
@@ -330,7 +314,7 @@ class HomeHeaderTests(unittest.TestCase):
         self.assertNotIn("栏目说明", source)
         self.assertNotIn("更新状态", source)
         self.assertNotIn('class="home-secondary"', source)
-        self.assertIn('href="sources.html"', build_site.site_footer())
+        self.assertNotIn("sources.html", build_site.site_footer())
         self.assertIn(".today-hot-row:focus-visible,.today-hot-more:focus-visible", build_site.SHARED_CSS)
 
     def test_home_hot_list_limits_output_to_top_three(self):
@@ -421,19 +405,19 @@ class HomeHeaderTests(unittest.TestCase):
 
         self.assertIn(
             "@media(hover:hover) and (pointer:fine){\n"
-            "    .update-info:hover .upd-time,.tab:hover",
+            "    .tab:hover",
             css,
         )
         self.assertIn(
             "@media(hover:hover) and (pointer:fine){\n"
-            "  .chip:hover{background:#dbe4ff}",
+            "  .fav-entry:hover,.hrow:hover .ht",
             shared,
         )
         for selector in (
-            "a.source-name:hover", ".crow:hover .ctitle", ".fav-entry:hover",
-            ".hrow:hover .ht", ".source-cta:hover",
+            ".fav-entry:hover",
+            ".hrow:hover .ht",
             ".load-more:hover",
-            ".sidebar a.mi:hover", ".tcard:hover",
+            ".sidebar a.mi:hover",
         ):
             self.assertIn(selector, shared)
         self.assertIn(

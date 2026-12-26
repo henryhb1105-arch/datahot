@@ -132,15 +132,17 @@ class BuildPathRegressionTests(unittest.TestCase):
         self.assertIn("<span>收藏</span>", primary)
         self.assertIn("<span>更多</span>", primary)
         self.assertNotIn("<span>主题</span>", primary)
-        for label in ("主题", "完整榜单", "信源", "接入 Agent", "隐私说明"):
+        for label in ("案例", "完整榜单", "接入 Agent", "隐私说明"):
             self.assertIn(label, markup)
         self.assertNotIn("典藏", markup)
         self.assertNotIn("classics.html", markup)
+        self.assertNotIn("topics.html", markup)
+        self.assertNotIn("sources.html", markup)
 
     def test_more_pages_highlight_more_tab(self):
-        sources = build_site.tabbar("sources")
-        self.assertIn('class="tabbar-more on"', sources)
-        self.assertIn('class="more-link on" href="sources.html"', sources)
+        hot = build_site.tabbar("hot")
+        self.assertIn('class="tabbar-more on"', hot)
+        self.assertIn('class="more-link on" href="hot.html"', hot)
         favorites = build_site.tabbar("favorites")
         self.assertNotIn('class="tabbar-more on"', favorites)
         self.assertIn('href="favorites.html" class="on"', favorites)
@@ -160,11 +162,11 @@ class BuildPathRegressionTests(unittest.TestCase):
         primary = sidebar.split('<nav class="sidebar-nav" aria-label="主导航">', 1)[1].split("</nav>", 1)[0]
         tools = sidebar.split('<nav class="sidebar-tools" aria-label="工具">', 1)[1].split("</nav>", 1)[0]
 
-        labels = ("最新", "推荐", "音频", "案例", "主题", "收藏", "信源")
+        labels = ("最新", "推荐", "音频", "案例", "收藏")
         self.assertEqual(primary.count('<a class="mi'), len(labels))
         positions = [primary.index(f">{label}</a>") for label in labels]
         self.assertEqual(positions, sorted(positions))
-        for old_label in ("For Me", "周报", "每周简报", "我的收藏", "完整榜单", "典藏", "接入 Agent"):
+        for old_label in ("主题", "信源", "For Me", "周报", "每周简报", "我的收藏", "完整榜单", "典藏", "接入 Agent"):
             self.assertNotIn(old_label, primary)
         self.assertNotIn("classics.html", primary)
 
@@ -178,8 +180,8 @@ class BuildPathRegressionTests(unittest.TestCase):
 
     def test_section_and_detail_use_shared_navigation_shells(self):
         section = build_site.page_shell(
-            "Topic", "Desc", "", "<main></main>",
-            build_site.tabbar("topics"), active="topics",
+            "Cases", "Desc", "", "<main></main>",
+            build_site.tabbar("cases"), active="cases",
         )
         self.assertIn('class="has-sb mobile-section"', section)
         self.assertIn('class="section-brand-header"', section)
@@ -207,7 +209,7 @@ class BuildPathRegressionTests(unittest.TestCase):
         )
         self.assertEqual(detail.count('<aside class="sidebar">'), 1)
         self.assertIn('class="mi on" href="../index.html"', detail)
-        self.assertIn('class="mi" href="../topics.html"', detail)
+        self.assertIn('class="mi" href="../cases.html"', detail)
         self.assertEqual(detail.count("data-smart-home-return"), 1)
         self.assertGreaterEqual(detail.count('href="../audio.html"'), 3)
         self.assertIn('href="../index.html" class="on" data-home-top', detail)
@@ -240,13 +242,13 @@ class BuildPathRegressionTests(unittest.TestCase):
 
     def test_nested_page_sidebar_uses_page_prefix(self):
         page = build_site.page_shell(
-            "Topic", "Desc", "", "<main></main>",
-            build_site.tabbar("topics", "../"), prefix="../", active="topics",
+            "Cases", "Desc", "", "<main></main>",
+            build_site.tabbar("cases", "../"), prefix="../", active="cases",
         )
         self.assertIn('class="slogo"><a href="../audio.html"', page)
         self.assertNotIn("classics.html", page)
         self.assertNotIn("典藏", page)
-        self.assertIn('class="mi on" href="../topics.html"', page)
+        self.assertIn('class="mi on" href="../cases.html"', page)
 
     def test_old_evergreen_keeps_detail_while_orphan_is_removed(self):
         old = event("old-evergreen", evergreen=True, published="2025-01-01T12:00:00+08:00")

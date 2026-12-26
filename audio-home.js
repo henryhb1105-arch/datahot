@@ -402,7 +402,8 @@
         desired = host.playing(); syncRows();
       };
       win.DataHotAudioSync();
-      if (saved) restorePosition(saved);
+      if (saved && host.whenVisible) host.whenVisible(doc, function () { restorePosition(saved); });
+      else if (saved) restorePosition(saved);
       return;
     }
     restore();

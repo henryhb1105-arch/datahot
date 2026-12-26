@@ -584,7 +584,9 @@
         restoredSnapshot = true;
         syncBackToTop();
       };
-      win.requestAnimationFrame(function () { win.requestAnimationFrame(apply); });
+      function schedule() { win.requestAnimationFrame(function () { win.requestAnimationFrame(apply); }); }
+      if (reader && reader.whenVisible) reader.whenVisible(doc, schedule);
+      else schedule();
     }
     function fetchEvents() {
       if (!payloadPromise) {

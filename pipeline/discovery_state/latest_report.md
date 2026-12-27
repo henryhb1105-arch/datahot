@@ -1,9 +1,9 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-26T13:46:17.384491+00:00
+- 生成时间：2026-12-27T13:40:53.524185+00:00
 - 本轮原始发现：25
-- 未收录文章候选：43
-- 新信源候选：124
+- 未收录文章候选：45
+- 新信源候选：126
 - 已收录链接去重：1
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
@@ -33,10 +33,11 @@
 
 ## 现有信源健康提醒
 
-- **雷锋网** · DEGRADED · 连续失败 3 次
+- **雷锋网** · DEGRADED · 连续失败 6 次
 
 ## 优先检查的文章
 
+- [Frontier AI arrives in laptop-sized open models approximately 11 months later](https://epoch.ai/data-insights/laptop-open-models-eci-gap) · hn
 - [Forms at U.S. banks sending hashed data, including SSNs, to X or Reddit](https://www.melurna.com/research/psa-online-forms-can-collect-your-data-even-if-you-never-hit-submit) · hn
 - [Claude Opus 5.6 requires data retention by default](https://claude.com/changelog/claude-opus-5-6-data-retention) · hn
 - [Nvidia partners with SpaceX to launch datacenters into space](https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880) · hn
@@ -49,11 +50,10 @@
 - [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [Zerotier Data Security Incident](https://status.zerotier.com/posts/details/PEAUZTB) · hn
 - [Luxir: Open-source, Full-text, vector and faceted search with analytics engine](https://luxir.org/) · hn
+- [Dither is a programming language for creative coding](https://dither-lang.netlify.app/) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
 - [Happy Eyeballs v3 in Firefox](https://datatracker.ietf.org/meeting/125/materials/slides-125-happy-hev3-in-firefox-00) · hn
 - [A Wave of Data Leaks in Japan Comes from a Single Marketing Tool](https://unseen-japan.com/karte-data-leak-japan-banks) · hn
 - [Loading the Dice in SQLite](https://philipotoole.com/loading-the-dice-in-sqlite) · hn
 - [A map of almost 40k places in the US that have been renamed](https://www.beautifulpublicdata.com/places-renamed) · hn
 - [www.snowflake.com](https://www.snowflake.com/content/dam/snowflake-site/developers/blog/streamlit-chart-agents-data-viz/chartify_tool_calls.png?v=1da9b696) · accepted_link_graph
-- [www.snowflake.com](https://www.snowflake.com/en/blog/apache-ossie-open-semantic-interchange-incubator) · accepted_link_graph
-- [www.infoq.com](https://www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed) · accepted_link_graph

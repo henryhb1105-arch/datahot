@@ -35,6 +35,7 @@ from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
                       build_tts_script, build_narration_plan, narration_chunks, safe_narration_cuts, narration_hash)
 import tts_mlx_worker
 from tts_resources import ResourceGuard, ResourceDeferred, DEFERRED_EXIT, reason_for
+from tts_publication import archived_tracks
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -235,13 +236,16 @@ def select_jobs(
         cooled = {key: index + 1 for index, key in enumerate(cooling_ids)}
         candidates.sort(key=lambda event: cooled.get(event.get('event_id'), 0))
     jobs = []
+    # Reserve one place for a recent article if a batch of stranded jobs
+    # would otherwise take every slot. A single-job run still resumes FIFO.
+    front = [key for key in pending_ids if key not in cooling_ids][:max(1, limit - 1)]
     # Scan past short news without retaining the entire corpus of plans.
     # Stable ties preserve pending order and otherwise favor newer articles.
     def priority(job):
         if job.event_id in cooling_ids:
             return (6, 0)
         if job.event_id in pending_ids:
-            return (0, 0)
+            return (0, 0) if job.event_id in front else (2, float('inf'))
         fresh = _event_date({'published': job.published}) >= recent
         size = len(job.text)
         if size < 700:
@@ -541,8 +545,8 @@ def synthesis_identity(args: argparse.Namespace) -> dict:
             'chunk_characters':100,'pause_seconds':.14,'bitrate':args.bitrate,
             'encode':'mono-24000-loudnorm-I-16-LRA11-TP-1.5','ffmpeg':ffmpeg,'packages':packages,
             'guard':'repository-owned-isolated-worker-v2',
-            'mps_high_watermark':os.getenv('PYTORCH_MPS_HIGH_WATERMARK_RATIO','.65'),
-            'mps_low_watermark':os.getenv('PYTORCH_MPS_LOW_WATERMARK_RATIO','.50')}
+            'mps_high_watermark':os.getenv('PYTORCH_MPS_HIGH_WATERMARK_RATIO','0.65'),
+            'mps_low_watermark':os.getenv('PYTORCH_MPS_LOW_WATERMARK_RATIO','0.50')}
     if mlx:
         from importlib.metadata import distribution
         tts_mlx_worker.model_config(args.model_source)
@@ -659,6 +663,43 @@ def prior_b_signature(identity: dict) -> str:
     return identity_hash({**identity, "worker_code_sha256": PREVIOUS_B_WORKER})
 
 
+def _article_chunks(text: str) -> list[str]:
+    """Preserve ordinary chunk boundaries, including all existing seed indices."""
+    try:
+        return narration_chunks(text)
+    except ValueError:
+        if '、' not in text:
+            raise
+        # Only retry paragraphs the original splitter could not handle.
+        # Keep every list item and its punctuation. An indivisible oversized
+        # term still fails validation; there is no character slicing fallback.
+        paragraphs = []
+        for paragraph in text.splitlines():
+            try:
+                narration_chunks(paragraph)
+            except ValueError:
+                paragraph = re.sub(r'(?<!\d)、|、(?!\d)', '、\n', paragraph)
+            paragraphs.append(paragraph)
+        return narration_chunks('\n'.join(paragraphs))
+
+
+def _known_token_limit(output: Path, expected: dict, characters: int, depth: int) -> bool:
+    """Only replay an exact, deterministic B failure as a request to split."""
+    cap = max(384, characters * 6)
+    required = {**expected, 'exit_code': 77, 'reason': 'token_limit',
+                'retry_depth': depth, 'characters': characters,
+                'details': {'generated_tokens': cap, 'token_limit': cap}}
+    failures = output.parents[2] / 'failures'
+    for path in failures.glob(output.stem + '-*.json'):
+        try:
+            record = json.loads(path.read_text())
+            if isinstance(record, dict) and all(record.get(k) == v for k, v in required.items()):
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
 class CachedChunkBackend:
     """One bounded child per chunk; cache survives checkout cleanup and retries."""
     def __init__(self, args: argparse.Namespace, identity: dict, deadline: float):
@@ -746,6 +787,17 @@ class CachedChunkBackend:
             path=self.cache_dir/state/f'{job.event_id}.json'
             if path.is_file():path.unlink()
 
+    def mark_failed(self, job: NarrationJob, reason: str) -> None:
+        """A failed render rotates immediately. Host deferrals never call this."""
+        path = self.cache_dir / 'pending' / f'{job.event_id}.json'
+        if not path.is_file():
+            return
+        record = json.loads(path.read_text())
+        if record.get('content_hash') == job.content_hash:
+            record['last_failure'] = reason
+            record['retry_after'] = (utc_now() + timedelta(hours=12)).isoformat()
+            write_manifest(path, record)
+
     def mark_deferred(self,job: NarrationJob) -> None:
         write_manifest(self.cache_dir/'deferred'/f'{job.event_id}.json',{
             'event_id':job.event_id,'content_hash':job.content_hash,'source_hash':job.source_hash,
@@ -806,6 +858,16 @@ class CachedChunkBackend:
                 return cached
         if cache_only:
             return None
+        # Keep the normal seed, cache and first render. Only an actual MLX
+        # token ceiling permits shorter (12–15 character) clause/word edges.
+        # Prefer the later word edge on a tie, e.g. after "464 MiB", never
+        # between a quantity and its unit. Whitespace does not count as text.
+        token_cuts = cuts
+        if self.mlx and not cuts and depth == 0:
+            token_cuts = [i for i in reversed(safe_narration_cuts(text))
+                          if min(len(text[:i].strip()), len(text[i:].strip())) >= 12]
+        known_limit = (self.mlx and depth < 2 and bool(token_cuts)
+                       and _known_token_limit(output, expected, len(text), depth))
         remaining=self.deadline-time.monotonic()
         if remaining < 150:raise GenerationDeadline('generation wall-clock budget reached; completed chunks retained')
         with tempfile.TemporaryDirectory(prefix='render-',dir=self.cache_dir) as raw:
@@ -823,7 +885,11 @@ class CachedChunkBackend:
             started=time.monotonic()
             metrics={}
             if self.mlx:
-                code,metrics=self._mlx_synthesize(payload,wav)
+                if known_limit:
+                    print('[tts] matched prior token ceiling; retrying validated boundaries', flush=True)
+                    code = 77
+                else:
+                    code,metrics=self._mlx_synthesize(payload,wav)
                 log.write_text(json.dumps(metrics)+'\n')
             else:
                 with log.open('wb') as stream:
@@ -837,7 +903,7 @@ class CachedChunkBackend:
                             try:os.killpg(process.pid,signal.SIGKILL)
                             except ProcessLookupError:pass
                             process.wait(timeout=10)
-            if self.mlx and code:
+            if self.mlx and code and not known_limit:
                 failures=self.cache_dir/'failures';failures.mkdir(exist_ok=True,mode=0o700)
                 details=metrics.get('details',{})
                 reason=metrics.get('reason','worker_timeout' if code==124 else 'worker_exit')
@@ -849,7 +915,9 @@ class CachedChunkBackend:
                 # Retry only at an existing clause/word boundary. Completed
                 # halves are independently cached if another run must resume.
                 # A token ceiling is never accepted as a complete sentence.
-                if code == 77 and fallback_seed is not None:
+                if code == 77:
+                    cuts = token_cuts
+                if code == 77 and not cuts and fallback_seed is not None:
                     # Re-enter all admission, timeout and validation checks.
                     # The high seed bit prevents resampling a fallback.
                     return self._part(text, depth=depth+1, seed=fallback_seed)
@@ -882,7 +950,7 @@ class CachedChunkBackend:
     def _article_parts(self, text: str) -> Iterator[Path]:
         # Preserve the logical 100-character key, old parent WAVs, and seed
         # sequence. As with token-limit retries, children inherit parent seed.
-        for index, chunk in enumerate(narration_chunks(text)):
+        for index, chunk in enumerate(_article_chunks(text)):
             seed = 42 + index if self.mlx else None
             pieces = low_memory_parts(chunk) if self.mlx else [chunk]
             if len(pieces) > 1:
@@ -943,7 +1011,7 @@ def chunk_worker(request_path: Path,output: Path) -> int:
         if backend:backend.close()
 
 
-def published_capacity(site_root: Path, published_ref: str) -> dict:
+def published_capacity(site_root: Path, published_ref: str, *, active_ids=None) -> dict:
     """Union actual published files and local files; no sparse-checkout fiction."""
     result=subprocess.run(['git','ls-tree','-r','-l',published_ref],cwd=ROOT,
                           capture_output=True,text=True,check=True)
@@ -956,6 +1024,11 @@ def published_capacity(site_root: Path, published_ref: str) -> dict:
         if path.is_file():
             relative=path.relative_to(site_root).as_posix()
             files[relative]=max(files.get(relative,0),path.stat().st_size)
+    # Mirror the staging filter, but never subtract a live article, a remote-only
+    # asset or an unknown file. The release guard remeasures the actual build.
+    for key, path in archived_tracks(site_root, active=active_ids).items():
+        if f'e/{key}.html' not in files:
+            files.pop(path, None)
     return {'site_bytes':sum(files.values()),'audio_bytes':sum(size for name,size in files.items() if name.startswith('audio/')),
             'published_ref':published_ref,'files':files}
 
@@ -1004,6 +1077,7 @@ def process_jobs(
     now: Callable[[], datetime] = utc_now,
     capacity: dict | None = None,
     manifest_path: Path | None = None,
+    failed_jobs: list[dict] | None = None,
 ) -> tuple[int, int]:
     completed = failed = 0
     for job in jobs:
@@ -1087,7 +1161,23 @@ def process_jobs(
             if isinstance(error, OSError) and error.errno == errno.ENOSPC:
                 raise ResourceDeferred('disk_write_failed') from error
             failed += 1
-            print(f"[tts] failed {job.event_id}: {type(error).__name__}; existing narration retained")
+            # Emit only bounded categories, never article text or private paths.
+            reason = type(error).__name__
+            if str(error) == 'narration passage has no safe chunk boundary':
+                reason = 'no_safe_boundary'
+            elif str(error) in ('isolated synthesis failed (exit 77); existing narration retained',
+                               'possible token-limited narration ending'):
+                reason = 'token_limit'
+            if failed_jobs is not None:
+                failed_jobs.append({'event_id': job.event_id, 'reason': reason})
+            if isinstance(backend, CachedChunkBackend):
+                try:
+                    backend.mark_failed(job, reason)
+                except OSError as exc:
+                    if exc.errno == errno.ENOSPC:
+                        raise ResourceDeferred('disk_write_failed') from exc
+                    print(f'[tts] failed to write retry state for {job.event_id}', flush=True)
+            print(f"[tts] failed {job.event_id}: {reason}; existing narration retained")
     return completed, failed
 
 
@@ -1191,6 +1281,7 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
     manifest = {}
     before = None
     completed = failed = 0
+    failed_jobs = []
     try:
         with (nullcontext() if args.dry_run else guard), generation_time_limit(max(1,deadline-time.monotonic())):
             args.resource_guard = None if args.dry_run else guard
@@ -1234,12 +1325,12 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
                     raise SystemExit('local model, reference audio and transcript files are required')
                 reference_text=args.reference_text_file.read_text().strip()
                 if not reference_text:raise SystemExit('reference transcript is empty')
-                capacity=published_capacity(args.site_root,args.published_ref) if identity else None
+                capacity=published_capacity(args.site_root,args.published_ref,active_ids=active_ids) if identity else None
                 wait_for_admission(guard, deadline)
                 backend=CachedChunkBackend(args,identity,deadline) if identity else QwenVoiceCloneBackend(args.model_source,args.reference_audio,reference_text,device=args.device)
                 try:
                     completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
-                        bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest)
+                        bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest,failed_jobs=failed_jobs)
                 finally:backend.close()
             # Empty or missing input cannot establish which articles expired.
             removed = [] if args.no_cleanup or not active_ids else prune_expired(
@@ -1257,12 +1348,12 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
         complete = sum(value != before.get(key) and value.get('status') == 'ready'
                        for key,value in durable.items()) if before is not None else 0
         result = guard.result('deferred', reason=error.reason, snapshot=error.snapshot,
-                     completed_articles=complete, cache_hits=getattr(backend,'hits',0),
+                     completed_articles=complete, failed_jobs=failed_jobs, cache_hits=getattr(backend,'hits',0),
                      new_cache_parts=getattr(backend,'generated',0))
         return DEFERRED_EXIT, result
     except GenerationDeadline:
         print('[tts] wall-clock budget reached; previous playable manifest and completed cache retained')
-        guard.result('deferred', reason='wall_clock_budget', completed_articles=completed,
+        guard.result('deferred', reason='wall_clock_budget', completed_articles=completed, failed_jobs=failed_jobs,
                      cache_hits=getattr(backend,'hits',0),new_cache_parts=getattr(backend,'generated',0))
         return DEFERRED_EXIT, {}
     # A normal return has only two non-error skips: the published reserve
@@ -1285,6 +1376,7 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
         if not failed:
             details['reason'] = next(iter(reasons)) if len(reasons) == 1 else 'multiple_capacity_limits'
     guard.result(status, planned_articles=len(jobs), completed_articles=completed, failed_articles=failed,
+                 planned_ids=[job.event_id for job in jobs], failed_jobs=failed_jobs,
                  deferred_articles=skipped, cache_hits=getattr(backend,'hits',0),
                  new_cache_parts=getattr(backend,'generated',0), **details)
     print(f"[tts] completed={completed} failed={failed} deferred={skipped} pruned={len(removed)}")

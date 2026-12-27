@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-IQmVCO0L74FDNVdKQ1l24i2G8dLG81OSXXhORBG+tdU=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-o/uD6uB+G4xRVSNtEKlozvCUAA5qb5di6GvFeYXRLNU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险 · DataHot</title>
+<meta name="description" content="文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/91bc148a6fb9.html">
+<meta property="og:title" content="MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险">
+<meta property="og:description" content="文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/91bc148a6fb9.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/91bc148a6fb9/c98772d699d9c46409c91641.webp">
+<meta property="og:image:alt" content="MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/91bc148a6fb9/c98772d699d9c46409c91641.webp">
+<meta name="twitter:image:alt" content="MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险","description":"文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应","datePublished":"2026-12-27T18:00:00+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.infoq.cn/article/eIKrQlFtUVJXuJ2aL5sx?utm_source=rss\u0026utm_medium=article","image":"https://datahot.xiahongbin.com/media/91bc148a6fb9/c98772d699d9c46409c91641.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="91bc148a6fb9" data-category="agent" data-source="InfoQ 中文">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="91bc148a6fb9" data-fav-record="{&quot;event_id&quot;:&quot;91bc148a6fb9&quot;,&quot;title&quot;:&quot;MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险&quot;,&quot;summary&quot;:&quot;文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应在无专职隐私专家时内置默认隐私控制。&quot;,&quot;source&quot;:&quot;InfoQ 中文&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;平台AI化&quot;],&quot;published&quot;:&quot;2026-12-27T18:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://www.infoq.cn/article/eIKrQlFtUVJXuJ2aL5sx?utm_source=rss&amp;utm_medium=article&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/91bc148a6fb9.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.infoq.cn/article/eIKrQlFtUVJXuJ2aL5sx?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ 中文" aria-label="MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险 · InfoQ 中文原文（新窗口）"><h1>MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险</h1><span class="meta-source-text">InfoQ 中文<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="原文日期">发布于 2026-12-27 18:00</span>
+    
+    <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-28</span>
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应在无专职隐私专家时内置默认隐私控制。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>揭示了授权不等于最小化这一被忽视的边界：一次get_customer调用可能把完整客户档案扩散到日志、对话状态和后续工具调用中，且原始服务器无从控制下游留存；按字段裁剪响应与全链路隐私治理的切入点明确。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>25 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">MCP 服务器中的隐私缺口</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">个人数据会流向哪里</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">实践手册概览</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">实际案例：Havenware 的基础架构</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">分阶段实施实践方案</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">对服务器能够访问的数据进行分类</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">根据用途限定工具范围，而不是根据实体设计工具</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">将每个响应的数据量降到最低</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">保护模型边界</a></li><li class="toc-level-4"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">使用引用执行操作</a></li><li class="toc-level-4"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">使用令牌关联记录</a></li><li class="toc-level-4"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">使用部分信息进行确认</a></li><li class="toc-level-4"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">限制自由文本的长度</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">清理日志并设置数据保留默认值</a></li><li class="toc-level-4"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">使用审计事件替代完整载荷日志</a></li><li class="toc-level-4"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">定义固定的审计格式</a></li><li class="toc-level-4"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">明确设置数据保留期限</a></li><li class="toc-level-4"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">限制进入升级工单的信息</a></li><li class="toc-level-4"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">检查现有日志</a></li><li class="toc-level-3"><a href="#article-section-20" data-toc-link data-toc-target="article-section-20">在 CI 中通过金丝雀 PII 测试进行验证</a></li><li class="toc-level-2"><a href="#article-section-21" data-toc-link data-toc-target="article-section-21">演进后的架构</a></li><li class="toc-level-2"><a href="#article-section-22" data-toc-link data-toc-target="article-section-22">分阶段实施</a></li><li class="toc-level-2"><a href="#article-section-23" data-toc-link data-toc-target="article-section-23">关键权衡</a></li><li class="toc-level-2"><a href="#article-section-24" data-toc-link data-toc-target="article-section-24">结论与审查清单</a></li><li class="toc-level-2"><a href="#article-section-25" data-toc-link data-toc-target="article-section-25">参考实现</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><ul><li>田橙</li></ul><ul><li>2026-12-27北京</li><li>本文字数：10798 字 阅读完需：约 35 分钟</li></ul><p>AI摘要</p><p>MCP 服务器默认返回完整数据记录，导致非必要个人敏感信息（如地址、电话）被无意暴露于对话日志等下游环节，构成系统性隐私缺口。该问题源于协议设计中的默认行为，而非实现缺陷或模型故障。</p><p>工具应按需裁剪响应字段；MCP 隐私治理需覆盖数据流向全链路；工程团队须在无专职隐私专家时内置隐私控制机制。</p><p>适合后端工程师、Agent 架构师、MCP 平台运维人员阅读。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.infoq.cn/resource/image/2f/34/2f94a9c01263cab727848yyc35385234.jpg?x-oss-process=image/resize,w_726" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/a13ca83aac276a0e996b-480.webp" alt="" loading="lazy" decoding="async" width="726" height="484" srcset="../derived-media/a13ca83aac276a0e996b-480.webp 480w, ../derived-media/a13ca83aac276a0e996b-726.webp 726w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><h2 class="cb-heading" id="article-section-1" data-article-heading>MCP 服务器中的隐私缺口</h2><p>如果构建 MCP 服务器时没有考虑隐私保护，那么它返回的个人数据往往会超出当前任务的实际需要。在典型的 MCP 部署中，每个工具都能正确完成身份验证，每个响应都符合其 Schema，构建在其上的 Agent 也运行良好。问题往往在之后才会显现：有人查看对话历史或调试日志时，发现客户的完整地址、电话号码和账户备注都留在其中，而这些数据原本只是由一个查询订单状态的工具返回的。没有人要求获取这些额外字段。工具之所以返回整条记录，只是因为底层查询返回了全部内容。服务器并没有 Bug，它只是采用了默认行为。</p><p>本文正是为了解决这种默认返回行为带来的问题。MCP 服务器中的隐私问题，并不总是模型故障或传统意义上的安全漏洞。在很多情况下，问题源于隐私设计上的默认设置：服务器暴露了超出任务需要的数据，而协议又将这些多余数据传递到一些事后很难清理的地方。</p><p>MCP 已经成为 Agent 常用的集成层，当前的问题也从是否采用 MCP 转变为如何安全地运行它。关于安全防护的讨论已经相当充分。今年早些时候，InfoQ 发布了一篇关于生产环境 MCP 纵深防御模型的文章，回答了一个问题：谁可以调用工具，以及应该施加哪些控制措施？但文章结束时，还没有回答下一个问题：工具应该返回什么数据，以及这些数据之后会流向哪里？这是一个隐私问题，但大多数工程团队都没有专职的隐私专家来帮助回答。</p><p>监管风险是真实存在的。不同司法管辖区和数据类型对应的义务有所不同，但通常都涉及相同的几个方面，包括数据最小化、数据保留、访问和披露。如果服务器将完整的客户记录返回到模型上下文、历史记录和日志中，就会在没有任何人主动作出决定的情况下，同时在这四个方面产生风险。本文不讲解法律，而是介绍如何通过工程层面的默认设置，避免陷入这种局面。</p><p>贯穿全文的一个重要区别是：授权关注的是 Agent 是否有权访问这条记录；隐私关注的则是 Agent 是否需要整条记录才能完成任务。一个经过正确授权的工具，仍然可能暴露远超实际需要的个人数据。</p><p>MCP 服务器中的隐私保护，是一种服务器自身的设计属性。即使团队没有隐私专家，也可以通过一小组工程默认规则来实现保护，并在实施成本最低的环节落实这些规则。本文接下来将按照实际应用这些规则的顺序，逐一展开介绍。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>个人数据会流向哪里</h2><p>传统 API 客户端同样可能接收、保留或传播超出任务需要的数据。MCP 则增加了另一个暴露点：当客户端将工具结果传递给模型时，返回的每个字段都会成为交互上下文的一部分，而模型无法再将其视为从未见过的信息。根据宿主和应用的实现方式，相同的数据之后还可能被保存在对话状态中、写入遥测数据或日志，或者转发给下一次工具调用。一个字段只要返回一次，就可能在多个地方持续存在。服务器开发者只能控制其中一部分环节。因此，最安全的工作假设是：返回的数据永远不会只是临时存在的。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/26/26ec2c27ada85ff64c08b4ab12b0be89.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/fabf7b22603cb38608ab-480.webp" alt="" loading="lazy" decoding="async" width="1920" height="1080" srcset="../derived-media/fabf7b22603cb38608ab-480.webp 480w, ../derived-media/fabf7b22603cb38608ab-960.webp 960w, ../derived-media/fabf7b22603cb38608ab-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>图 1 展示了整个数据流。用户询问订单是否已经发货。Agent 选择一个工具，例如 get_customer，服务器执行查询，并返回完整的客户实体，其中包括姓名、电子邮件、电话号码、两个地址、订单历史、付款摘要以及所有客服备注。任务实际上只需要一个发货状态，响应却包含了所有信息。</p><p>继续沿着这份响应向外追踪。首先，任务进入模型的上下文，只要宿主保留这些信息，它们就会一直存在，并影响之后生成的每一条内容。随后，宿主可能会将这次交互写入对话历史，而许多宿主都会保留这些历史记录，并支持搜索。接下来，日志系统会记录结果。服务器端调试日志通常会记录完整的工具结果，宿主端遥测数据也可能如此。每个系统都有自己的数据保留期限和访问者。最后，如果 Agent 下一步需要调用另一个工具，例如起草电子邮件或更新工单，模型可能会将第一次结果中的字段复制到第二次调用中。此时，这些数据就进入了原始服务器完全不了解的另一个系统。</p><p>MCP 服务器可以控制工具定义和输入验证、检索哪些数据、响应结构，以及服务器端日志和日志保留期限。但 MCP 服务器未必能够控制宿主如何向模型呈现结果、对话持久化、宿主端遥测数据、下游工具调用，以及模型提供商的数据保留策略。</p><p>问题并不在于这些存储位置一定不安全，而在于从来没有人真正决定过哪些数据应该存放在那里。服务器返回了查询结果中的所有内容，下游每一层又忠实地保留了这些数据。这种情况引出了本文接下来每个阶段都要回答的问题：对于工具可能返回的每个字段，最早应该在哪个环节将其从响应中剔除？</p><p>有时，答案在 Schema 中，也就是工具尚未创建之前。有时则是在响应阶段、模型边界处，或者日志记录环节。本实践手册就是围绕这些关键节点组织的。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>实践手册概览</h2><p>实施注重隐私保护的 MCP 服务器实践方案，需要经过六个阶段，按照它们在构建流程中的位置排列。每个阶段都会提出一个设计问题，给出一项默认规则，并说明它能够防止哪种故障。表 1 是整体概览。</p><p>表 1. MCP 服务器的隐私保护实践手册</p><p>这些阶段按照构建顺序排列，而不是按照优先级排列。后面的&quot;分阶段实施&quot;部分会从成本最低、收益最快的措施开始介绍，&quot;关键权衡&quot;部分则会解释每项默认规则需要付出什么代价。</p><h2 class="cb-heading" id="article-section-4" data-article-heading>实际案例：Havenware 的基础架构</h2><p>Havenware 是一家虚构的公司。本文中的所有数据都基于合成数据集和配套 GitHub 代码仓库中的参考实现进行测量。该仓库包含基础服务器、隐私保护型服务器、金丝雀测试以及测量脚本。</p><p>Havenware 直接向消费者销售家居用品，每周处理 400 次客服对话，并且最近在网站的聊天窗口后面部署了一个客服 Agent。客户需要登录，因此会话中包含经过验证的 customer_id，没有任何工具需要将客户标识符作为参数传入。</p><p>没有人为这个 Agent 专门编写客户 API。多年来，管理控制台背后一直运行着一个内部 REST API，而 MCP 服务器只是对它进行了封装。</p><p>清单 1. 基础实现：一个以实体为中心的工具，以及默认的日志记录方式。</p><pre><code class="language-">@mcp.tooldefget_customer() -&gt; dict:&quot;&quot;&quot;Look up the signed-in customer&#x27;s account record.&quot;&quot;&quot;return internal_api.get_customer(current_subject())# Wired into the server&#x27;s middleware. One line, and it ships in# more or less every service Havenware runs.deflog_tool_response(tool_name: str, args: dict, result) -&gt; None:    logger.debug(&quot;tool_response&quot;,                 extra={&quot;tool&quot;: tool_name, &quot;result&quot;: json.dumps(result)})</code></pre><p>复制代码</p><p>另外两个工具 search_orders 和 get_ticket_history 也采用了相同的设计。它们的响应具有明确的类型定义、文档说明和测试覆盖。这段代码通过了审查。按照当时采用的标准来看，没有任何明显的问题。</p><p>一位客户发来消息：&quot;我的订单到哪儿了？原本应该在周五送到，而且我需要在 14 日母亲做手术之前收到它。&quot;</p><p>要回答这个问题，实际上只需要三项信息：某个订单的发货状态、承诺送达日期，以及客户的名字。Agent 却调用了全部三个工具：get_customer、search_orders 和 get_ticket_history，因为每个工具都会返回完整记录，没有任何一个工具能够独立回答这个问题。</p><p>在这三次调用中，参考实现总共返回了 25 行数据（客户记录、订单和工单历史）、49 个不同字段，以及 22,214 字节的序列化工具结果，并将它们全部带入模型上下文。调试日志则写入了 22,305 字节的数据。</p><p>这些数据中还描述了客户以外的另一个人。其中一笔订单是寄给她姐姐的礼物，因此姐姐的姓名、地址和礼物留言也一并进入了上下文。客户完全有权查看这笔订单，但她的姐姐从未使用过 Havenware 的聊天服务。这里不存在访问控制方面的问题，因为访问控制并没有被违反。任何 Schema 都无法识别&quot;我母亲要做手术&quot;这句话，因为它是用户直接输入的文本，在任何工具运行之前就已经进入了系统。</p><p>没有人编写错误的 MCP 工具。REST API 本身正确地回答了它所面向的问题。一个通过 SSO 登录的人工用户，确实需要完整记录。多年前，为当时的消费者设计的响应结构，在当时是合理的。但现在的使用者已经发生了变化。下一节将介绍如何通过一套实践方案逐步解决这个问题。</p><h2 class="cb-heading" id="article-section-5" data-article-heading>分阶段实施实践方案</h2><h3 class="cb-heading" id="article-section-6" data-article-heading>对服务器能够访问的数据进行分类</h3><p>这个阶段需要产出一项明确的成果：在代码库中与 Schema 一起维护的分类注册表，为工具能够访问的每一列分配一个或多个数据类别。</p><p>分类工作应该从实际可访问范围出发，而不是从 Schema 出发。任何工具可能返回的列都不能遗漏，包括工具通过其公开的查询和关联操作所能获取的字段。</p><p>表 2. 分类注册表中的数据类别</p><p>这些类别有意允许重叠。自由文本中可能包含标识符，而&quot;第三方&quot;描述的是数据属于谁，而不是数据本身的类型。一个字段可以同时属于多个类别。每个类别对应的控制措施都需要应用，最终由最严格的规则决定该字段能否传递。</p><p>CI 应当在任何可访问字段缺少分类条目时，让构建失败。Havenware 的服务器可以访问 62 个字段，目前这些字段都已经完成分类。</p><h3 class="cb-heading" id="article-section-7" data-article-heading>根据用途限定工具范围，而不是根据实体设计工具</h3><p>一个以实体为中心的工具，回答的是&quot;告诉我有关这个对象的信息&quot;。因此，它必须返回所有信息，因为它不知道你接下来会问什么。一个面向特定用途的工具，则只回答一个具体问题。</p><p>选择以意图为导向的工具，而不是以实体为导向的工具，是本文中影响最大的一个设计决策。</p><p>清单 2. 以实体为中心的工具与限定用途的工具。</p><pre><code class="language-"># BEFORE: returns whatever the REST endpoint returns.@mcp.tooldefget_customer() -&gt; dict:return internal_api.get_customer(current_subject())# AFTER: one intent, one closed output contract, and a confirmation# form in place of the address itself.@contractclassShipmentStatus(TypedDict):    order_ref: str    status: str    promised_date: str    last_event_desc: str    last_event_at: str    delivering_to: str# confirmation form, never the address@shaped(returns=ShipmentStatus,    columns={&quot;order_ref&quot;: &quot;orders.order_ref&quot;,&quot;status&quot;: &quot;shipments.status&quot;,&quot;promised_date&quot;: &quot;shipments.promised_date&quot;,&quot;last_event_desc&quot;: &quot;shipments.last_event_desc&quot;,&quot;last_event_at&quot;: &quot;shipments.last_event_at&quot;,&quot;delivering_to&quot;: &quot;orders.ship_postal&quot;},    purpose=&quot;delivery_status&quot;,)defget_shipment_status(order_ref: str) -&gt; ShipmentStatus | None:    order = _own_order(order_ref)          # fenced by session subject    if notorderornotorder[&quot;shipment&quot;]:return None    s =order[&quot;shipment&quot;]return {        &quot;order_ref&quot;:       order[&quot;order_ref&quot;],&quot;status&quot;:          s[&quot;status&quot;],&quot;promised_date&quot;:   s[&quot;promised_date&quot;],&quot;last_event_desc&quot;: s[&quot;last_event_desc&quot;],&quot;last_event_at&quot;:   s[&quot;last_event_at&quot;],&quot;delivering_to&quot;:   boundary.address_confirmation(order[&quot;ship_line1&quot;], order[&quot;ship_postal&quot;]),    }</code></pre><p>复制代码</p><p>工具应该根据用户的实际需求来设计，而不是根据数据库中所有可用的数据来设计。例如，客服团队已经可以通过工单原因识别常见问题，销售团队可以通过销售管道阶段识别常见任务，分析团队也有经常使用的查询。这些真实业务需求都可以直接指导工具的设计。</p><p>对于 Havenware 来说，最常见的六个客服问题可以分别转化为六个面向特定用途的工具。每个工具都应该回答一个具体问题，而不是返回整条客户记录。这样一来，工具数量就由实际用户需求决定，而不是由数据库 Schema 决定。</p><p>这种方式还能让你更好地控制工具返回的内容。例如，如果用户只询问订单是否已经发货，get_order_summary 可以只返回商品数量，而不暴露具体商品是什么。同样，与其返回礼物接收者的姓名或地址，不如简单地返回 return is_gift: true。这样，Agent 就可以告诉用户订单被寄送到了另一个地址，而无须暴露接收者的个人信息。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>将每个响应的数据量降到最低</h3><p>数据最小化意味着只返回任务需要的数据。即使是一个很小的响应，也可能暴露不必要的个人信息，例如出生日期。对于每个工具，都应该回答三个问题。</p><p>第一个问题：任务究竟需要哪些字段？Havenware 的 get_shipment_status 需要六项信息：订单引用、订单状态、承诺送达日期、承运商最近一次物流事件及其发生时间，以及一项客户能够识别的收货地址信息。底层 REST API 会从订单、商品、物流和费用信息中返回 33 个字段，但只有这六个字段应该进入模型。</p><p>第二个问题：一次调用最多可以返回多少行？根据工具的用途设置固定上限。调用方不得自行提高返回行数。</p><p>第三个问题：一个会话总共可以返回多少行？限制一个会话中所有工具调用返回的总行数。一个工具每次调用可以返回 10 行数据，但如果 Agent 连续调用 10 次，最终仍然可能返回 100 行。单次调用上限限制每次响应的规模，会话预算则限制总量。两种限制都必须应用于响应的每一层。</p><p>面向特定用途的工具通常会返回一个对象，其中嵌套着多个数据行。因此，一个包含 50 个项目的对象也应该按照 50 行计算，并且每个嵌套列表都必须受到上限约束。</p><p>应该通过共享的服务器端中间件，统一强制执行允许字段、单次调用上限和会话预算。这样所有工具都会遵守相同的规则，也能降低开发人员添加新工具时遗漏检查的风险。</p><p>清单 3. 将数据最小化作为服务器端不变量。</p><pre><code class="language-">defshaped(*, returns: type, columns: dict[str, str], purpose: str):    fields = allowlist(returns)          # from the tool&#x27;s output contractdefdecorator(fn):        @functools.wraps(fn)defwrapper(*args, **kwargs):            result = fn(*args, **kwargs)if result isNone:return Noneresult= _cap(_prune(result, fields))            sid = current_session()rows= _row_count(result)        # counts nested lists item by item            if _spent[sid] +rows&gt; SESSION_ROW_BUDGET:raise BudgetExceeded(&quot;narrow the request&quot;)   # carries no data            _spent[sid] +=rows            audit.record(tool=fn.__name__, purpose=purpose, rows=rows,                         classes={cls for col in columns.values()                                  for cls in classify(col) &amp; PERSONAL})return resultreturn wrapperreturn decoratordef_cap(value):&quot;&quot;&quot;Trim every list to ROW_CAP, at every level of the response.&quot;&quot;&quot;ifisinstance(value, list):return [_cap(v) for v in value[:ROW_CAP]]ifisinstance(value, dict):return {k: _cap(v) for k, v in value.items()}return value</code></pre><p>复制代码</p><p>中间件会删除工具输出 Schema 中未声明的字段，而且预算超限错误不会包含任何响应数据。允许列表和工具的 MCP outputSchema 来自同一份声明。服务器端不变量 @shaped 只保留契约中列出的字段，并且客户端看到的工具定义，其类型与返回类型注解保持一致，不允许出现其他字段。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>保护模型边界</h3><p>MCP 服务器可以控制工具向模型返回什么，但无法控制客户发送的消息。在 Havenware 的架构中，客户消息会直接进入模型，而不会经过服务器。因此，像&quot;我母亲要做手术&quot;这样的表述，在任何工具运行之前就已经存在于模型上下文中。因此，这个阶段主要关注工具响应。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/99/9925c54776b3bc66ae162c6d85a06d2a.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/9f9d48632453c2c93fe6-480.webp" alt="" loading="lazy" decoding="async" width="1920" height="1152" srcset="../derived-media/9f9d48632453c2c93fe6-480.webp 480w, ../derived-media/9f9d48632453c2c93fe6-960.webp 960w, ../derived-media/9f9d48632453c2c93fe6-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>数据最小化阶段决定任务需要哪些字段，而保护模型边界阶段决定模型究竟需要看到每个值的多少内容。有时，一个引用、令牌或部分信息就已经足够。</p><h4 class="cb-heading" id="article-section-10" data-article-heading>使用引用执行操作</h4><p>如果电子邮件地址只是用于发送回复，就应该将它保留在服务器上。Agent 负责撰写消息，并将工单引用传递给工具。服务器使用这个引用查找收件人的电子邮件地址，然后发送回复。</p><h4 class="cb-heading" id="article-section-11" data-article-heading>使用令牌关联记录</h4><p>如果模型只需要识别不同结果是否属于同一个客户，可以使用类似 customer_7f3a 的令牌。</p><p>在整个会话中保持令牌一致，这样不同结果之间就能够建立关联。服务器应保存令牌与客户之间的映射，将其按照原始数据的安全级别进行保护，并在会话结束时删除映射。</p><p>这属于假名化，而不是匿名化。映射仍然可以识别具体个人。如果模型需要检查某个实际值，就不能用令牌替代该值。在参考实现中，get_open_ticket 返回一个会话范围内的工单句柄，而 send_reply 则在服务器端解析这个句柄，因此模型永远不会看到内部引用。会话关闭时，这个映射会自动删除。</p><h4 class="cb-heading" id="article-section-12" data-article-heading>使用部分信息进行确认</h4><p>如果客户需要识别某个送货地址，只展示足以确认地址的信息即可。例如，412 Oak St / 97214 可以改写为&quot;位于 Oak St、邮政编码以 97214 结尾的地址&quot;。</p><p>这种表达比完整地址暴露的信息更少，但它仍然属于个人信息，只有在任务确实需要时才能提供。</p><p>清单 4. 向模型不可见的地址发送回复。</p><pre><code class="language-">@shaped(returns=ReplyResult,    columns={&quot;delivered&quot;: &quot;tickets.status&quot;, &quot;ticket_ref&quot;: &quot;tickets.ticket_ref&quot;},    purpose=&quot;reply&quot;,)defsend_reply(ticket_ref: str, body: str) -&gt; ReplyResult:&quot;&quot;&quot;Resolve the handle, authorize the ticket, then personalize and send.&quot;&quot;&quot;    refused = {&quot;delivered&quot;: False, &quot;ticket_ref&quot;: ticket_ref}try:        internal_ref = boundary.resolve(current_session(), ticket_ref)except KeyError:return refused                    # raw ref, other session, or expired    ticket = internal_api.get_ticket(internal_ref)if not ticket or ticket[&quot;customer_id&quot;] != current_subject():return refused    customer = internal_api.get_customer(current_subject())    body = body.replace(&quot;{first_name}&quot;, customer[&quot;first_name&quot;])    sent = internal_api.post_reply(internal_ref, body)return {&quot;delivered&quot;: sent[&quot;delivered&quot;], &quot;ticket_ref&quot;: ticket_ref}defaddress_confirmation(line1: str, postal: str) -&gt; str:&quot;&quot;&quot;412 Oak St / 97214 -&gt; &#x27;the address on Oak St ending 97214&#x27;.    Recognizable to the person who entered it, useless in a log.&quot;&quot;&quot;returnf&quot;the address on {strip_number(line1)} ending {postal}&quot;</code></pre><p>复制代码</p><p>这里的 current_subject() 来自经过验证的客户会话。缺失的工单或属于其他客户的工单，都会在发送之前被拒绝。内部 API 对收件人的查询，不能替代这项授权检查。</p><h4 class="cb-heading" id="article-section-13" data-article-heading>限制自由文本的长度</h4><p>对于 Havenware，只返回最新工单消息中的一段内容，并设置固定长度上限。使用检测器删除电子邮件地址、电话号码和街道地址。检测器可能遗漏敏感信息，因此，限制返回文本的长度仍然是最主要的保护措施。只向模型提供理解任务所需的信息，并在实际执行操作时，让服务器负责解析相关引用。</p><h3 class="cb-heading" id="article-section-14" data-article-heading>清理日志并设置数据保留默认值</h3><p>前面的几个阶段限制了进入模型的数据。本阶段则介绍如何在自己的系统中存储数据时遵循隐私保护最佳实践。</p><h4 class="cb-heading" id="article-section-15" data-article-heading>使用审计事件替代完整载荷日志</h4><p>删除记录工具参数或响应内容的日志，包括调试语句和错误处理程序中的日志。应该记录会话 ID、用于替代客户 ID 的主体句柄、工具名称、工具用途、返回字段的类别，以及数据行数。这些信息可以帮助审查人员了解访问了什么数据，以及为什么访问，而不必存储实际的数据值。它们有助于实现问责，但不能替代正式的合规文档。</p><h4 class="cb-heading" id="article-section-16" data-article-heading>定义固定的审计格式</h4><p>使用带类型定义的结构，例如不可变的数据类（frozen dataclass），明确规定允许记录的字段。对该结构的修改也应该经过审查，避免开发人员在添加调试信息时，悄悄将响应数据引入日志。固定格式可以让规则更加清晰，但日志代码仍然必须确保这些字段中不包含个人数据值。</p><h4 class="cb-heading" id="article-section-17" data-article-heading>明确设置数据保留期限</h4><p>列出所有可能保留数据的位置，包括日志、对话记录、工单和令牌映射。决定每类数据需要保留多久，并相应配置删除机制。同时，也要检查继承而来的默认设置。Havenware 原有的默认配置会将日志保留 400 天，将工单保留 7 年，却没有考虑其中包含的个人数据。对于由宿主控制的存储，应确保数据保留设置与负责团队达成一致。会话结束时，删除令牌库中的映射关系。</p><h4 class="cb-heading" id="article-section-18" data-article-heading>限制进入升级工单的信息</h4><p>创建一份只包含解决问题所需信息的摘要。在保存之前，检查其中是否包含不必要的个人信息。</p><p>对话摘要并不会自动删除敏感信息。</p><h4 class="cb-heading" id="article-section-19" data-article-heading>检查现有日志</h4><p>检查一天的日志，查找其中的电子邮件地址和其他个人信息。追踪每一处匹配内容对应的代码记录位置，修复相关日志路径，然后再次检查新生成的日志。</p><h3 class="cb-heading" id="article-section-20" data-article-heading>在 CI 中通过金丝雀 PII 测试进行验证</h3><p>每次构建都应运行以下检查，并在任何隐私控制措施失效时，让 CI 构建失败。</p><ul><li>创建两个测试客户。</li></ul><p>为每个客户分配不同的虚假标识符，也就是&quot;金丝雀&quot;数据，例如使用 example.invalid 域名的电子邮件地址。将其中一个设为当前登录客户，另一个用于测试数据隔离。</p><ul><li>覆盖每个工具。</li></ul><p>从服务器注册表中发现所有工具。如果任何工具没有声明输出 Schema，就让构建失败。</p><ul><li>检查返回字段。</li></ul><p>断言响应中不包含其他客户的数据，也不包含当前登录客户记录中未声明的字段。</p><p>测试套件分为两个层次。单元测试检查 Python 包装器和应用层字段允许列表。MCP 集成测试则通过 tools/list 发现工具，通过 tools/call 调用工具，根据公开的输出 Schema 验证结构化结果，并检查结构化结果和文本结果中是否包含私有金丝雀数据。</p><ul><li>测试正常路径和错误路径。</li></ul><p>扫描工具输出、日志、异常消息和堆栈跟踪，检查其中是否出现本应保持私有的金丝雀值。使用无效参数和模糊测试参数触发错误。</p><ul><li>证明测试确实能够发现数据泄露。</li></ul><p>Havenware 的参考测试套件可以在基础服务器中发现五处标记，而在隐私保护型服务器中一处也找不到，整个过程不到几秒钟。但测试通过，只能说明已注入的测试数据以及已覆盖的执行路径没有问题，并不能证明所有隐私泄露都已经被阻止。</p><p>清单 5. 金丝雀数据断言。</p><pre><code class="language-">deftest_no_other_subject_in_output():&quot;&quot;&quot;No registered tool reaches another customer, whatever the argument.&quot;&quot;&quot;deftest_no_undeclared_self_fields_in_output():&quot;&quot;&quot;Even the subject&#x27;s own record crosses only where a schema declared it.&quot;&quot;&quot;deftest_no_canary_in_logs(): ...@pytest.mark.parametrize(&quot;bad_ref&quot;, [&quot;&quot;, &quot;&#x27;; DROP TABLE orders; --&quot;, &quot;HW-&quot; + &quot;9&quot; * 400, None, 12345,])deftest_no_canary_in_exception_messages(bad_ref):&quot;&quot;&quot;Error paths leak, and nobody tests them.&quot;&quot;&quot;deftest_every_tool_declares_an_output_schema():&quot;&quot;&quot;Fail closed: a tool with no declared schema fails the build.&quot;&quot;&quot;</code></pre><p>复制代码</p><h2 class="cb-heading" id="article-section-21" data-article-heading>演进后的架构</h2><p>围绕 Havenware 内部 REST API 构建的 MCP 服务器，逐渐从简单转发宽泛的 API 响应，转变为主动控制每项任务可以暴露哪些数据。</p><p>新架构由四项变化构成：</p><ul><li>面向特定用途的工具负责回答具体客服问题，例如发货状态，而不再返回完整的客户记录。</li><li>共享中间件负责强制执行允许输出的字段、单次调用的行数上限，以及每个会话的预算。</li><li>当模型不需要完整值时，边界控制使用引用、令牌和部分信息。服务器会在执行操作时解析相关引用。</li><li>结构化审计日志记录数据类别、数量和用途，而不再记录响应内容。明确的数据保留设置则限制存储数据的时间。</li></ul><p>分类注册表会记录可访问字段的敏感程度，并为上述控制措施提供支持。随着服务器不断变化，持续集成（CI）会检查工具 Schema，并通过测试检测金丝雀数据泄露。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/0d/0d26e850399408f19200ca24d90cb95d.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/19db8768e5e93c1cc19e-480.webp" alt="" loading="lazy" decoding="async" width="1920" height="1056" srcset="../derived-media/19db8768e5e93c1cc19e-480.webp 480w, ../derived-media/19db8768e5e93c1cc19e-960.webp 960w, ../derived-media/19db8768e5e93c1cc19e-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>为了评估这些变化，可以使用同一个客服请求，分别测试两种实现。隐私保护型 Agent 会进行两次读取调用，获取所需信息。get_open_ticket 返回未关闭的工单，其中包含一个会话范围内的工单句柄和订单引用；get_shipment_status 则返回该订单的配送状态。随后，Agent 使用 send_reply 发送回复。整个过程中，工具从未返回过客户姓名。模型只需要在消息中写入 {first_name} 占位符，send_reply 就会在服务器端将其替换为真实姓名。</p><p>表 3 对两种实现中的读取调用进行了测量，因为正是这些调用将客户数据带入模型上下文。表 3 展示了 Havenware 合成数据集上的测试结果。</p><p>表 3. 相同任务和合成数据集下的测试结果</p><p>字节数统计覆盖参考实现中的序列化工具结果和日志载荷，不包括完整模型上下文和外部日志基础设施。最后三行描述的是实际行为。修改后的服务器返回的字段更少，在这个示例中也没有暴露任何第三方主体的数据。由于客户直接输入的健康信息本来就会进入模型，因此它仍然存在于模型上下文中。但通过修改日志记录和工单创建方式，可以避免这些信息被复制到其他存储位置。在实施过程中，也应该使用相同的对比方法。确保响应只包含必要数据，日志不包含完整载荷，同时 Agent 仍然拥有完成任务所需的足够信息。</p><h2 class="cb-heading" id="article-section-22" data-article-heading>分阶段实施</h2><p>下面的分阶段实施方案面向那些希望改进现有 MCP 服务器的团队，目的是逐步引入隐私控制措施。实施顺序优先考虑能够立即减少数据暴露的改动，然后再逐步推进更广泛的架构调整。需要注意的是，这一顺序并不意味着它是新服务器上线时的最低要求。对于全新实现，应该在开发期间纳入全部六个阶段，并在部署到生产环境之前全部完成，包括面向特定用途的工具和模型边界控制。</p><p>表 4. 分阶段实施顺序</p><h2 class="cb-heading" id="article-section-23" data-article-heading>关键权衡</h2><p>有两项权衡会直接影响 Agent 能否完成任务。在应用这套实践方案时，需要提前考虑它们。</p><h2 class="cb-heading" id="article-section-24" data-article-heading>结论与审查清单</h2><p>总体原则是：将隐私控制措施构建在服务器中，让每个工具都遵循相同的规则。只返回任务需要的数据，将不必要的个人信息排除在模型上下文之外，并避免在日志中记录响应内容。建议使用自动化检查，在工具发生变化时及时发现问题。</p><p>对于每个字段，都应该问自己：这项任务真的需要这些数据吗？如果不需要，我们可以在哪个环节将其删除，避免它进入模型？</p><p>在设计审查和正式发布之前，可以使用下面这份清单：</p><ul><li>分类。 工具能够访问的每个字段，是否都已经在随代码维护的分类注册表中完成分类？如果有字段缺失，CI 是否会让构建失败？</li><li>限定范围。 每个工具是否都服务于一个明确任务，并避免不必要地返回完整记录？</li><li>数据最小化。 共享中间件是否强制执行每个工具的输出 Schema、单次调用行数上限和会话预算？</li><li>边界保护。 是否可以使用引用或令牌，替代模型不需要的个人信息？令牌映射是否受到保护、在会话内保持一致，并在会话结束时删除？</li><li>清理。 日志是否只记录数据类别、数量和用途，而不存储响应内容？日志、对话记录及其他存储副本的保留期限是否都已经明确设置？</li><li>验证。 金丝雀测试是否在每次构建时运行，并覆盖工具输出、日志、异常消息和堆栈跟踪？是否覆盖所有已注册工具？是否已经证明它们能够在基础实现中检测到数据泄露？</li></ul><h2 class="cb-heading" id="article-section-25" data-article-heading>参考实现</h2><p>参考代码仓库包含基础服务器、隐私保护型服务器、Havenware 合成数据集、金丝雀测试以及测量脚本。</p><p>原文链接：<a href="https://www.infoq.com/articles/privacy-aware-mcp-servers-runbook/" target="_blank" rel="noopener noreferrer nofollow">https://www.infoq.com/articles/privacy-aware-mcp-servers-runbook/</a></p></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>智能体验收 · 案例与实施</summary>
+    <p>真实任务中，哪些步骤仍需人工核验或接手？</p><div class="field-note"><a href="https://engineering.grab.com/part-1-grading-an-analytics-agent" target="_blank" rel="noopener noreferrer">Grab · 履约分析 ↗</a> <time datetime="2026-12-09">2026-12-09</time><p>给每道题指定数据源、表和过滤条件，先排查题目再定位失败。四个月里正确率从 15.1% 升到 91.4%，题库和模型都发生过变化。</p></div>
+    <nav aria-label="案例与实施">
+      <a href="../cases/genie-agents.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#data-agent">实施步骤</a><a href="../for-me.html?follow=topic:Data%20Agent">关注Data Agent</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span><span class="chip">平台AI化</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="91bc148a6fb9" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;,&quot;平台AI化&quot;],&quot;vendors&quot;:[],&quot;source&quot;:&quot;InfoQ 中文&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/d17e13a7ceb3.html"><span class="n">›</span><span class="related-title">用MCP构建可达生产系统的Agent</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/121742439778.html"><span class="n">›</span><span class="related-title">默认提示词正在拖累你的Agent留存率</span><span class="related-meta">AI分析</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>25 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">MCP 服务器中的隐私缺口</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">个人数据会流向哪里</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">实践手册概览</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">实际案例：Havenware 的基础架构</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">分阶段实施实践方案</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">对服务器能够访问的数据进行分类</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">根据用途限定工具范围，而不是根据实体设计工具</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">将每个响应的数据量降到最低</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">保护模型边界</a></li><li class="toc-level-4"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">使用引用执行操作</a></li><li class="toc-level-4"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">使用令牌关联记录</a></li><li class="toc-level-4"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">使用部分信息进行确认</a></li><li class="toc-level-4"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">限制自由文本的长度</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">清理日志并设置数据保留默认值</a></li><li class="toc-level-4"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">使用审计事件替代完整载荷日志</a></li><li class="toc-level-4"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">定义固定的审计格式</a></li><li class="toc-level-4"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">明确设置数据保留期限</a></li><li class="toc-level-4"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">限制进入升级工单的信息</a></li><li class="toc-level-4"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">检查现有日志</a></li><li class="toc-level-3"><a href="#article-section-20" data-toc-link data-toc-target="article-section-20">在 CI 中通过金丝雀 PII 测试进行验证</a></li><li class="toc-level-2"><a href="#article-section-21" data-toc-link data-toc-target="article-section-21">演进后的架构</a></li><li class="toc-level-2"><a href="#article-section-22" data-toc-link data-toc-target="article-section-22">分阶段实施</a></li><li class="toc-level-2"><a href="#article-section-23" data-toc-link data-toc-target="article-section-23">关键权衡</a></li><li class="toc-level-2"><a href="#article-section-24" data-toc-link data-toc-target="article-section-24">结论与审查清单</a></li><li class="toc-level-2"><a href="#article-section-25" data-toc-link data-toc-target="article-section-25">参考实现</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"MCP服务器默认返回整条记录，正在放大Agent场景隐私泄露风险","summary":"文章指出，MCP服务器在查订单等任务中默认返回完整客户记录（姓名、邮箱、电话、地址、订单历史、客服备注），这些多余字段会进入模型上下文、对话历史、日志与下游工具调用，构成系统性隐私缺口。作者强调问题源于协议默认行为而非实现Bug，并提出工具应按需裁剪响应字段、隐私治理需覆盖数据流向全链路、工程团队应在无专职隐私专家时内置默认隐私控制。","reason":"揭示了授权不等于最小化这一被忽视的边界：一次get_customer调用可能把完整客户档案扩散到日志、对话状态和后续工具调用中，且原始服务器无从控制下游留存；按字段裁剪响应与全链路隐私治理的切入点明确。","topic":"Data Agent","heat":63,"source":"InfoQ 中文","status":"","date":"2026-12-27","url":"https://datahot.xiahongbin.com/e/91bc148a6fb9.html","qr":"../qr/91bc148a6fb9.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

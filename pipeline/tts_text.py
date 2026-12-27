@@ -635,6 +635,18 @@ def _spoken_source_text(text: str, postgres_context: bool, kind: str = '') -> tu
     # Match presentation-only markup alongside pronunciations so offsets
     # always refer to the original block, even after an earlier substitution.
     pattern = r'(?<![A-Za-z0-9_./-])(?:WAL|24/7)(?![A-Za-z0-9_./-])'
+    # Byte counts keep their numeric literal and distinguish IEC from SI.
+    # Match standalone measurements only, never identifiers or file paths.
+    byte_units = {
+        'KiB': '二进制千字节', 'MiB': '二进制兆字节', 'GiB': '二进制吉字节', 'TiB': '二进制太字节',
+        'KB': '千字节', 'MB': '兆字节', 'GB': '吉字节', 'TB': '太字节',
+    }
+    pattern += (r'|(?<![A-Za-z0-9_./\\-])(?<![0-9],)'
+                r'(?:(?<=[\u3400-\u9fff]) +)?(?P<amount>[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)[ \t]*'
+                r'(?P<unit>KiB|MiB|GiB|TiB|KB|MB|GB|TB)'
+                r'(?![A-Za-z0-9_/\\-]|\.[A-Za-z0-9_])(?: +(?=[\u3400-\u9fff]))?')
+    pattern += (r'|(?<![./\\_-])(?P<yearly>每年 *x% *每年增长)(?![/\\_-])'
+                r'|(?<![A-Za-z0-9_./\\*×÷-])x%(?![A-Za-z0-9_/\\*×÷-]|\.[A-Za-z0-9_])')
     if kind == 'heading':
         pattern += r'|(?<=\S) *🔗$'
     elif kind == 'list':
@@ -643,7 +655,13 @@ def _spoken_source_text(text: str, postgres_context: bool, kind: str = '') -> tu
     def replace(match: re.Match) -> str:
         original = match.group()
         spoken = None
-        if original.strip() in {'🔗', '；'}:
+        if match['unit']:
+            spoken = match['amount'] + byte_units[match['unit']]
+        elif match['yearly']:
+            spoken = '每年增长百分之艾克斯'
+        elif original == 'x%':
+            spoken = '百分之艾克斯'
+        elif original.strip() in {'🔗', '；'}:
             spoken = ''
         elif original == 'WAL' and postgres_context:
             spoken = '预写日志'

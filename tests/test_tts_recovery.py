@@ -63,6 +63,45 @@ class NarrationBoundaryTests(unittest.TestCase):
                 rebuilt = rebuilt[:left] + change['spoken'] + rebuilt[right:]
             self.assertIn(rebuilt, plan.text)
 
+    def test_binary_decimal_units_and_variable_have_exact_source_offsets(self):
+        event = event_fixture()
+        original = ('内存从 464 MiB 增加到了 480 MiB。日志还有 128 KiB 和 7.5 GiB，'
+                    '另外分配了 920 MB 和 16 GB。请求从 463.83 MiB 降到了 463.84 MiB。'
+                    '若初始ACV每年x%每年增长，长期增长率将为 100% + x%。')
+        event['content_blocks'] = [{'type': 'paragraph', 'children': [{'type': 'text', 'text': original}]}]
+        plan = t.build_narration_plan(event)
+        expected = ('内存从464二进制兆字节增加到了480二进制兆字节。日志还有128二进制千字节和7.5二进制吉字节，'
+                    '另外分配了920兆字节和16吉字节。请求从463.83二进制兆字节降到了463.84二进制兆字节。'
+                    '若初始ACV每年增长百分之艾克斯，长期增长率将为 100% + 百分之艾克斯。')
+        self.assertTrue(plan.text.endswith(expected))
+        self.assertEqual(plan.selected[0]['text'], original)
+        self.assertEqual(len(plan.spoken_normalizations), 10)
+        rebuilt = original
+        for change in reversed(plan.spoken_normalizations):
+            left, right = change['source_start'], change['source_end']
+            self.assertEqual(original[left:right], change['original'])
+            self.assertEqual((change['block'], change['id']), (0, plan.selected[0]['id']))
+            rebuilt = rebuilt[:left] + change['spoken'] + rebuilt[right:]
+        self.assertEqual(rebuilt, expected)
+
+    def test_byte_units_require_independent_numeric_argument_and_correct_case(self):
+        from tts_text import _spoken_source_text
+        text = (r'RUBY128MiB cache_12GB x-24MB ./7.5GiB /16GB/ C:\tools\8GB 4MiB.bin '
+                r'4MiB/s 12GiBs 8MiB_2 1.7.5GB 20Gb 30Mib 24mb 5gib 8MBps 9MiB-flag '
+                r'The MiB in MiB is binary. 32 megabytes and KB are units.')
+        self.assertEqual(_spoken_source_text(text, False), (text, []))
+        spoken, _ = _spoken_source_text('1,024.25MiB、2TiB、32KB、4TB、1.25GB。', False)
+        self.assertEqual(spoken, '1,024.25二进制兆字节、2二进制太字节、32千字节、4太字节、1.25吉字节。')
+
+    def test_percentage_variable_is_not_a_path_operator_or_word_suffix(self):
+        from tts_text import _spoken_source_text
+        text = (r'x轴是年份，2 x 3、2x%、3×x%、x%2、x%20、X%、prefix%、id_x% 和 /x%/。'
+                r'模块 C:\bin\x%.txt 保留，x+y 和 x % 2 不变。')
+        self.assertEqual(_spoken_source_text(text, False), (text, []))
+        spoken, changes = _spoken_source_text('每年增长x%，总计 100% + x%。', False)
+        self.assertEqual(spoken, '每年增长百分之艾克斯，总计 100% + 百分之艾克斯。')
+        self.assertEqual([v['original'] for v in changes], ['x%', 'x%'])
+
     def test_list_boundary_fallback_is_lossless_and_preserves_normal_chunking(self):
         items = ['data_pipeline_' + str(i) for i in range(18)]
         body = '依赖列表：' + '、'.join(items) + '。'

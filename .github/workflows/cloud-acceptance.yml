@@ -69,6 +69,10 @@ jobs:
           curl --fail --retry 3 --max-time 60 -o "$baseline/release.json" https://datahot.xiahongbin.com/data/release.json
           jq -r '.events[].event_id | "e/\(.).html"' "$baseline/latest.json" > "$baseline/details.txt"
           python pipeline/build_site.py
+          mkdir -p .local
+          mv site .local/source-site
+          python pipeline/tts_publication.py .local/source-site site
+          python pipeline/check_links.py site
           python pipeline/release_guard.py \
             --baseline-latest "$baseline/latest.json" \
             --baseline-details "$baseline/details.txt" \

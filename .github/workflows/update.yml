@@ -162,7 +162,8 @@ jobs:
             --candidate site/data/latest.json \
             --report "$RUNNER_TEMP/datahot-content-quarantine.json"
           python3 pipeline/build_site.py
-          python3 pipeline/check_links.py site
+          python3 pipeline/tts_publication.py site .local/pages-site
+          python3 pipeline/check_links.py .local/pages-site
 
       - name: 主线数据回写前防缩水
         run: |
@@ -170,7 +171,7 @@ jobs:
           python3 pipeline/release_guard.py \
             --baseline-latest "$baseline/latest.json" \
             --baseline-details "$baseline/details.txt" \
-            --candidate-site site \
+            --candidate-site .local/pages-site \
             --source-sha "${{ github.sha }}" \
             --run-id "update-${{ github.run_id }}" \
             --issue "automatic update" \

@@ -95,7 +95,8 @@ jobs:
           LITE_HOME_ENABLED: ${{ vars.LITE_HOME_ENABLED || 'true' }}
         run: |
           python3 pipeline/build_site.py
-          python3 pipeline/check_links.py site
+          python3 pipeline/tts_publication.py site .local/pages-site
+          python3 pipeline/check_links.py .local/pages-site
 
       - name: 发布前数据防缩水与 manifest
         id: release_guard
@@ -108,11 +109,11 @@ jobs:
             --baseline-latest "$baseline/latest.json"
             --baseline-details "$baseline/details.txt"
             --baseline-manifest "$baseline/release.json"
-            --candidate-site site
+            --candidate-site .local/pages-site
             --source-sha "$(git rev-parse HEAD)"
             --run-id "${{ github.run_id }}"
             --issue "$RELEASE_ISSUE"
-            --output site/data/release.json
+            --output .local/pages-site/data/release.json
             --github-output "$GITHUB_OUTPUT"
           )
           if [ "$ALLOW_SHRINK" = "true" ]; then
@@ -125,7 +126,7 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./site
+          publish_dir: ./.local/pages-site
           cname: datahot.xiahongbin.com
 
       - name: 通知 IndexNow 本轮变化 URL
@@ -141,8 +142,8 @@ jobs:
           fi
           python3 pipeline/indexnow.py \
             --baseline-latest "$baseline/latest.json" \
-            --candidate-latest site/data/latest.json \
-            --site-root site \
+            --candidate-latest .local/pages-site/data/latest.json \
+            --site-root .local/pages-site \
             --expected-source-sha "$(git rev-parse HEAD)" \
             "${bootstrap_args[@]}"
 

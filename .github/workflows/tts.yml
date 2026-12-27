@@ -74,6 +74,8 @@ jobs:
         id: generate
         env:
           PYTORCH_ENABLE_MPS_FALLBACK: "1"
+          PYTORCH_MPS_HIGH_WATERMARK_RATIO: "0.65"
+          PYTORCH_MPS_LOW_WATERMARK_RATIO: "0.50"
           TOKENIZERS_PARALLELISM: "false"
           HF_HUB_OFFLINE: "1"
           TTS_REFERENCE_AUDIO: ${{ vars.TTS_REFERENCE_AUDIO }}
@@ -109,10 +111,16 @@ jobs:
             echo '主机资源或时间预算触发退让；未完成篇目不算成功。仅提交已完成的原子检查点，缓存留待下次正常调度。' >> "$GITHUB_STEP_SUMMARY"
           elif [ "$result" -ne 0 ]; then
             echo "status=failed" >> "$GITHUB_OUTPUT"
+            if [ -s "$status_file" ]; then
+              cat "$status_file" >> "$GITHUB_STEP_SUMMARY"
+            fi
             exit "$result"
           else
             reported=$(/usr/bin/python3 -I -S -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$status_file")
             echo "status=$reported" >> "$GITHUB_OUTPUT"
+            if [ "$reported" = "failed" ]; then
+              echo "::warning::部分文章生成失败，保留断点并发布已完成音频，请查看本轮逐篇回执。"
+            fi
             echo "音频结果：$reported（完成和失败篇数见回执）" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f "$status_file" ]; then

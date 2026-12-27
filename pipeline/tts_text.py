@@ -537,6 +537,15 @@ def _without_publisher_tail(records: list[dict], omitted: list[dict], blocks: li
     return records[:end]
 
 
+# Only a self-contained publisher credit. A human sentence mentioning
+# handles, a source statistic, or a thank-you paragraph remains narration.
+_CONTRIBUTOR_CREDITS = re.compile(
+    r'欢迎(?:我们)?的?(?:首次|新)贡献者[：:]\s*'
+    r'@[A-Za-z0-9][A-Za-z0-9_-]{0,38}'
+    r'(?:\s*(?:、|，|,|和|及)\s*@[A-Za-z0-9][A-Za-z0-9_-]{0,38}){2,}[。！!.]?'
+)
+
+
 def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *, excerpt_limit: int | None = None) -> NarrationPlan:
     """Select whole source passages with explicit full/excerpt/summary identity."""
     records, omitted = _source_records(event)
@@ -546,6 +555,14 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
     import json
     source_hash = hashlib.sha256(json.dumps(canonical, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
     records = _without_publisher_tail(records, omitted, event.get("content_blocks") or [])
+    # Keep the unedited source hash and block IDs for audit and attribution.
+    readable = []
+    for row in records:
+        if row['kind'] == 'paragraph' and _CONTRIBUTOR_CREDITS.fullmatch(row['text']):
+            omitted.append({'block': row['block'], 'id': row['id'], 'reason': 'contributor_credits'})
+        else:
+            readable.append(row)
+    records = readable
     body = '\n'.join(row['text'] for row in records)
     chinese = len(re.findall(r'[\u4e00-\u9fff]', body))
     latin = len(re.findall(r'[A-Za-z]', body))
@@ -591,7 +608,7 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
                 for row in records if row['block'] not in kept]
     mode = 'excerpt' if len(selected) < len(records) else 'full'
     # Figures/tables/code are inherently not a complete spoken representation.
-    if mode == 'full' and any(row['reason'] in {'non_narrative_table', 'non_narrative_code', 'unfinished_source', 'unfinished_source_tail', 'incomplete_example_lead'} for row in omitted):
+    if mode == 'full' and any(row['reason'] in {'non_narrative_table', 'non_narrative_code', 'unfinished_source', 'unfinished_source_tail', 'incomplete_example_lead', 'contributor_credits'} for row in omitted):
         mode = 'excerpt'
     identity = '以下为原文选读，图表请查看文章。' if mode == 'excerpt' else '以下朗读文字正文，图表请查看文章。'
     segments = [title, attribution, identity]
@@ -600,7 +617,7 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
     for row in selected:
         if _fingerprint(row['text']) == _fingerprint(title):
             continue
-        spoken, changes = _spoken_source_text(row['text'], postgres_context)
+        spoken, changes = _spoken_source_text(row['text'], postgres_context, row['kind'])
         segments.append(spoken)
         normalizations.extend(dict(change, block=row['block'], id=row['id']) for change in changes)
     return NarrationPlan('\n'.join(filter(None, segments)), mode, source_hash, total,
@@ -608,18 +625,53 @@ def build_narration_plan(event: dict, target: int = SOURCE_TARGET_CHARACTERS, *,
                          spoken_normalizations=normalizations)
 
 
-def _spoken_source_text(text: str, postgres_context: bool) -> tuple[str, list[dict]]:
+def _spoken_source_text(text: str, postgres_context: bool, kind: str = '') -> tuple[str, list[dict]]:
     """Expand known speech ambiguities without rewriting the source mapping.
 
     Offsets refer to the unchanged selected block, not the expanded speech.
     Identifiers, paths and arithmetic expressions are not pronunciation aliases.
     """
     changes = []
-    token = re.compile(r'(?<![A-Za-z0-9_./-])(?:WAL|24/7)(?![A-Za-z0-9_./-])')
+    # Match presentation-only markup alongside pronunciations so offsets
+    # always refer to the original block, even after an earlier substitution.
+    pattern = r'(?<![A-Za-z0-9_./-])(?:WAL|24/7)(?![A-Za-z0-9_./-])'
+    # Byte counts keep their numeric literal and distinguish IEC from SI.
+    # Match standalone measurements only, never identifiers or file paths.
+    byte_units = {
+        'KiB': '二进制千字节', 'MiB': '二进制兆字节', 'GiB': '二进制吉字节', 'TiB': '二进制太字节',
+        'KB': '千字节', 'MB': '兆字节', 'GB': '吉字节', 'TB': '太字节',
+    }
+    pattern += (r'|(?<![A-Za-z0-9_./\\-])(?<![0-9],)'
+                r'(?:(?<=[\u3400-\u9fff]) +)?(?P<amount>[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)[ \t]*'
+                r'(?P<unit>KiB|MiB|GiB|TiB|KB|MB|GB|TB)'
+                r'(?![A-Za-z0-9_/\\-]|\.[A-Za-z0-9_])(?: +(?=[\u3400-\u9fff]))?')
+    pattern += (r'|(?<![./\\_-])(?P<yearly>每年 *x% *每年增长)(?![/\\_-])'
+                r'|(?<![A-Za-z0-9_./\\*×÷-])x%(?![A-Za-z0-9_/\\*×÷-]|\.[A-Za-z0-9_])')
+    # Keep checksum labels out of number/range normalization. Restrict both
+    # speech aliases to unambiguous prose and retain original block offsets.
+    pattern += (r'|(?<![A-Za-z0-9_./\\-])SHA-512(?=[ \t]*校验和)'
+                r'|(?<=面临)两类(?=问题[：:]一是)')
+    if kind == 'heading':
+        pattern += r'|(?<=\S) *🔗$'
+    elif kind == 'list':
+        pattern += r'|(?<=。)；'
+    token = re.compile(pattern)
     def replace(match: re.Match) -> str:
         original = match.group()
         spoken = None
-        if original == 'WAL' and postgres_context:
+        if match['unit']:
+            spoken = match['amount'] + byte_units[match['unit']]
+        elif match['yearly']:
+            spoken = '每年增长百分之艾克斯'
+        elif original == 'x%':
+            spoken = '百分之艾克斯'
+        elif original == 'SHA-512':
+            spoken = 'S H A 五一二'
+        elif original == '两类':
+            spoken = '两种'
+        elif original.strip() in {'🔗', '；'}:
+            spoken = ''
+        elif original == 'WAL' and postgres_context:
             spoken = '预写日志'
         elif original == '24/7':
             start = max(text.rfind(mark, 0, match.start()) for mark in '。！？；;') + 1

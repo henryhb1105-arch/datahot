@@ -647,6 +647,10 @@ def _spoken_source_text(text: str, postgres_context: bool, kind: str = '') -> tu
                 r'(?![A-Za-z0-9_/\\-]|\.[A-Za-z0-9_])(?: +(?=[\u3400-\u9fff]))?')
     pattern += (r'|(?<![./\\_-])(?P<yearly>每年 *x% *每年增长)(?![/\\_-])'
                 r'|(?<![A-Za-z0-9_./\\*×÷-])x%(?![A-Za-z0-9_/\\*×÷-]|\.[A-Za-z0-9_])')
+    # Keep checksum labels out of number/range normalization. Restrict both
+    # speech aliases to unambiguous prose and retain original block offsets.
+    pattern += (r'|(?<![A-Za-z0-9_./\\-])SHA-512(?=[ \t]*校验和)'
+                r'|(?<=面临)两类(?=问题[：:]一是)')
     if kind == 'heading':
         pattern += r'|(?<=\S) *🔗$'
     elif kind == 'list':
@@ -661,6 +665,10 @@ def _spoken_source_text(text: str, postgres_context: bool, kind: str = '') -> tu
             spoken = '每年增长百分之艾克斯'
         elif original == 'x%':
             spoken = '百分之艾克斯'
+        elif original == 'SHA-512':
+            spoken = 'S H A 五一二'
+        elif original == '两类':
+            spoken = '两种'
         elif original.strip() in {'🔗', '；'}:
             spoken = ''
         elif original == 'WAL' and postgres_context:

@@ -102,6 +102,21 @@ class NarrationBoundaryTests(unittest.TestCase):
         self.assertEqual(spoken, '每年增长百分之艾克斯，总计 100% + 百分之艾克斯。')
         self.assertEqual([v['original'] for v in changes], ['x%', 'x%'])
 
+    def test_spoken_checksum_and_enumeration_preserve_original_and_offsets(self):
+        from tts_text import _spoken_source_text
+        text = '签名和SHA-512 校验和。面临两类问题：一是速度，二是稳定性。'
+        spoken, changes = _spoken_source_text(text, False, 'paragraph')
+        self.assertEqual(spoken, '签名和S H A 五一二 校验和。面临两种问题：一是速度，二是稳定性。')
+        self.assertEqual([c['original'] for c in changes], ['SHA-512', '两类'])
+        restored = text
+        for c in reversed(changes):
+            start, end = c['source_start'], c['source_end']
+            self.assertEqual(text[start:end], c['original'])
+            restored = restored[:start] + c['spoken'] + restored[end:]
+        self.assertEqual(restored, spoken)
+        keep = 'SHA-512.txt ./SHA-512 校验和 my_SHA-512 校验和以及 SHA-512/256。两类模型。'
+        self.assertEqual(_spoken_source_text(keep, False, 'paragraph'), (keep, []))
+
     def test_list_boundary_fallback_is_lossless_and_preserves_normal_chunking(self):
         items = ['data_pipeline_' + str(i) for i in range(18)]
         body = '依赖列表：' + '、'.join(items) + '。'

@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 from urllib.parse import quote
 
 from design_studies import esc, https_url, viewer_markup, versioned_script
 from product_cases import find_case_hero
-from case_visuals import detail_image, focus_caption
+from case_labels import label_for
+from case_view import Frame, gallery, icon, view_header
 
 
 def reading_path(case):
@@ -72,29 +74,70 @@ def reference_sources(event):
     return sources
 
 
-def render_reading_body(case, event, bookmark_icon):
+# Keys are immutable cached figure IDs, not positions in a changing article.
+FLEET_VIEWS = {
+    "b-871709e2466e": ("车队总览", "731 条记录，涉及多少辆车？",
+                       "饼图里标红的是高风险记录。同一辆车可能多次上报，按车辆编号去重后才知道有多少辆车。"),
+    "b-9a3cb5989f46": ("风险分布", "找出高风险记录",
+                       "车队的 25,000 条遥测记录按风险分成三组。红色部分占比约 2.9%，应优先复查。"),
+    "b-fc074fdd0c86": ("使用强度", "对比不同使用强度",
+                       "对比不同使用强度下的风险分布，找到需要优先复查的车辆群体。"),
+    "b-e02717821797": ("风险线索", "核查长时间运行的影响",
+                       "把运行时长和故障风险放到一张散点图上。两者的相关性可以提示检查方向，不能单独证明故障原因。"),
+}
+
+
+def reading_gallery(case, figures, source, site_root):
+    identifier = case["event_id"]
+    featured = FLEET_VIEWS if identifier == "80834225a78b" else {}
+    originals = {figure["id"]: (n, figure) for n, figure in enumerate(figures, 1)}
+    if featured and not featured.keys() <= originals.keys():
+        raise ValueError("fleet analysis requires its reviewed source figures")
+    ordered = [originals[key] for key in featured]
+    ordered.extend((n, f) for n, f in enumerate(figures, 1) if f["id"] not in featured)
+    frames = []
+    for number, figure in ordered:
+        caption = figure["reading_caption"]
+        src = figure["cached_src"]
+        if figure["id"] in featured:
+            name, title, body = featured[figure["id"]]
+            observed = date.fromisoformat(case["observed_at"])
+            checked = f"{observed.year} 年 {observed.month} 月 {observed.day} 日核对"
+            note = f'''<div class="bottomnote"><h2>从看板到检修</h2>
+  <p>原教程用车辆遥测数据演示了风险分析。要用于实际调度，还需连接车辆档案和维修工单。</p>
+  <a href="{esc(source["url"])}" target="_blank" rel="noopener noreferrer">{esc(source["title"].split("（")[0])} · {checked}{icon("external", 14)}</a></div>'''
+            frames.append(Frame(number, src, name, title, f"<p>{esc(body)}</p>",
+                                "把车辆数和异常次数分开展示。调度员先看哪些车反复出现异常，再安排检修。",
+                                note, f"车队预测性维护看板 · {name}"))
+            continue
+        source_url = figure.get("source_url") if https_url(figure.get("source_url")) else source["url"]
+        note = (f'<div class="bottomnote"><a href="{esc(source_url)}" target="_blank" rel="noopener noreferrer">'
+                f'{esc(material_type(case))} · {esc(source["title"])}{icon("external", 14)}</a></div>')
+        if number == 1:
+            name = "界面总览" if material_type(case) == "产品截图" else "概览"
+            title, body, insight = "要解决的问题", case["user_problem"], case["takeaways"][0]
+        else:
+            name = f"配图 {number}"
+            title = caption if caption and len(caption) <= 32 else name
+            body = figure["reading_context"] or (caption if title != caption else "")
+            if not body:
+                body = "原文未单独提供图注，可结合原文阅读。"
+            insight = ""
+        frames.append(Frame(number, src, name, title, f"<p>{esc(body)}</p>", insight, note,
+                            caption or case["product"] + " · " + name))
+    return gallery(frames, group="case-" + identifier, site_root=site_root, highlights=len(featured))
+
+
+
+def render_reading_body(case, event, bookmark_icon, *, site_root=None):
     identifier = case["event_id"]
     figures, sources = reading_figures(case, event), reference_sources(event)
     snapshot = {"event_id": identifier, "title": case["product"], "summary": case["takeaways"][0],
                 "source": sources[0]["title"], "category": "product", "topics": ["产品设计", *case["design_questions"]],
                 "original_url": sources[0]["url"], "detail_path": reading_path(case)}
-    navigation, panels = [], []
-    for index, figure in enumerate(figures, 1):
-        label = "代表界面" if index == 1 and material_type(case) == "产品截图" else ("代表配图" if index == 1 else f"原文配图 {index}")
-        caption = figure["reading_caption"]
-        title = caption if caption and len(caption) <= 32 else label
-        navigation.append(f'<button type="button" data-step-select="{index}" aria-controls="step-{index}" aria-pressed="false"><span>{index:02d}</span>{esc(title)}</button>')
-        source_url = figure.get("source_url") if https_url(figure.get("source_url")) else sources[0]["url"]
-        context = figure["reading_context"]
-        if index == 1:
-            copy = f'<dl><dt>要解决的问题</dt><dd>{esc(case["user_problem"])}</dd></dl><div class="study-insight"><b>可以借鉴 · DataHot 解读</b><p>{esc(case["takeaways"][0])}</p></div>'
-        else:
-            context_html = f'<dt>原文上下文</dt><dd>{esc(context)}</dd>' if context else ''
-            copy = f'<dl><dt>配图说明</dt><dd>{esc(caption or "原文未单独提供图注，可打开完整原文结合上下文阅读。")}</dd>{context_html}</dl>'
-        panels.append(f'''<section class="study-step" id="step-{index}" data-study-step="{index}" aria-labelledby="stepTitle{index}">
-  <figure><a class="study-image" href="{esc(figure['cached_src'])}" data-case-image data-image-group="case-{identifier}" data-image-caption="{esc(case['product'])} · {esc(title)}" aria-label="放大：{esc(title)}">{detail_image(figure['cached_src'], caption or case['product'] + ' · ' + label, 'loading="lazy"' if index > 1 else 'fetchpriority="high"')}<span>查看完整原图 ↗</span></a><figcaption>{focus_caption(figure['cached_src'])}{esc(material_type(case))} · <a href="{esc(source_url)}" target="_blank" rel="noopener noreferrer">{esc(sources[0]['title'])} ↗</a>{(' · ' + esc(caption)) if caption else ''}</figcaption></figure>
-  <div class="study-step-copy"><p class="study-step-number">配图 {index:02d} / {len(figures):02d}</p><h2 id="stepTitle{index}">{esc(title)}</h2>{copy}</div>
-</section>''')
+    label = label_for(case)
+    snapshot["title"] = f"{label.product} · {label.title}"
+    view = reading_gallery(case, figures, sources[0], site_root)
     blocks = []
     for title, field in (("公开材料说明", "official_facts"), ("DataHot 解读", "datahot_interpretation"),
                          ("功能模块", "modules"), ("交互方式 · 案例整理", "interactions"),
@@ -105,14 +148,14 @@ def render_reading_body(case, event, bookmark_icon):
     source_links = ''.join(f'<li><a href="{esc(source["url"])}" target="_blank" rel="noopener noreferrer">{esc(source["title"])} ↗</a></li>' for source in sources)
     questions = ''.join(f'<a href="../cases.html?question={quote(question)}">{esc(question)}</a>' for question in case['design_questions'])
     context = esc(json.dumps({"topics": ["产品设计"], "source": case["product"]}, ensure_ascii=False))
-    return f'''<main class="wrap study-page study-reference" data-study-page data-step-label="配图" data-event-id="{identifier}">
-  <a class="study-back" href="../cases.html">← 数据产品设计库</a>
-  <header class="study-header"><p class="study-product">{esc(case['product_type'])} · {esc(material_type(case))}</p><h1>{esc(case['product'])}</h1><p class="study-problem">{esc(case['user_problem'])}</p><div class="study-header-bottom"><span>{esc(case['task_type'])} · {esc(case['design_questions'][0])}</span><button class="favbtn study-save" type="button" data-fav="{identifier}" data-fav-record="{esc(json.dumps(snapshot, ensure_ascii=False))}" aria-label="收藏案例" aria-pressed="false">{bookmark_icon}<span class="sbtn-label">收藏案例</span></button></div></header>
-  <nav class="study-step-nav" data-step-nav aria-label="界面与配图" hidden>{''.join(navigation)}</nav><div class="study-steps">{''.join(panels)}</div>
-  <div class="study-step-controls" data-step-controls hidden><button type="button" data-step-prev>← 上一张</button><span data-step-status aria-live="polite"></span><button type="button" data-step-next>下一张 →</button></div>
-  <p class="study-version">代表图优先，其余配图保留原文顺序；配图不代表一次连续操作。材料核对于 {esc(case['observed_at'])} · <a href="../e/{identifier}.html">阅读完整原文 →</a></p>
+    return f'''<main class="wrap study-page study-reference case-view" data-study-page data-step-label="配图" data-event-id="{identifier}">
+  {view_header(label, snapshot, bookmark_icon)}
+  {view}
+  <div class="case-support">
+  <p class="study-version">配图不代表一次连续操作。材料核对于 {esc(case['observed_at'])} · <a href="../e/{identifier}.html">阅读完整原文 →</a></p>
   <section class="study-lessons study-reference-details"><h2>设计拆解</h2><div>{''.join(blocks)}</div></section>
   <p class="study-limits"><b>适用边界</b>{esc(limits)}</p><nav class="study-question-links" aria-label="相关设计问题">{questions}</nav>
   <section class="study-sources"><h2>资料出处</h2><ul>{source_links}</ul><a href="../e/{identifier}.html">阅读站内原文 →</a></section>
   <section class="study-feedback content-feedback" data-content-feedback data-feedback-kind="design" data-event-id="{identifier}" data-feedback-context="{context}" aria-label="案例反馈"><h2>对你的产品设计有帮助吗？</h2><div><button type="button" data-feedback-value="useful" aria-pressed="false">有帮助</button><button type="button" data-feedback-value="not_useful" aria-pressed="false">帮助不大</button></div><p data-feedback-status aria-live="polite">反馈与收藏分开保存在当前设备。</p></section>
+  </div>
 </main>{viewer_markup()}<script defer src="{versioned_script('design-studies.js', '../')}"></script><script defer src="../content-feedback.js"></script>'''

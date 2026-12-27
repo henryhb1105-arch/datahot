@@ -37,13 +37,13 @@ from site_config import SITE_BASE_URL, SITE_HOST
 from social_cards import social_image_for_event
 from seo import absolute_public_url, public_sitemap_paths, write_search_discovery
 from indexnow import write_key_file as write_indexnow_key_file
-from product_cases import DESIGN_QUESTIONS, find_case_hero, load_product_cases
+from product_cases import DESIGN_QUESTIONS, load_product_cases
 from design_studies import (
-    load_studies, library_records, resolved_steps, study_path, viewer_markup,
+    load_studies, library_records, study_path, viewer_markup,
     render_study_body, render_comparison_body, COMPARISON_TITLE, versioned_script,
 )
 from case_readings import reading_path, render_reading_body
-from case_visuals import card_image
+import case_catalog
 from pangu import pangu
 from products import load_products, load_paths, render_product_index, render_product_body, render_paths_body
 
@@ -428,68 +428,37 @@ main,.layout>*,.hotlist>*{min-width:0}
 """
 
 CASES_CSS = """
-.cases-page{max-width:1180px;padding:28px 20px 96px}
-.cases-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
-.cases-eyebrow{margin:0 0 7px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
-.cases-head h1{margin:0;font-size:30px;line-height:1.25;letter-spacing:-.025em}
-.cases-head p{max-width:690px;margin:7px 0 0;color:var(--txt2);font-size:13.5px;line-height:1.7}
-.cases-count{flex:0 0 auto;margin-top:25px;color:var(--sub);font-size:12px;white-space:nowrap}
-.cases-question-nav{margin-bottom:14px}
-.cases-question-label{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px;color:var(--ink);font-size:12px;font-weight:800}
-.cases-question-label span{color:var(--sub);font-size:10.5px;font-weight:500}
-.cases-question-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;min-width:0}
-.cases-question{appearance:none;min-width:0;min-height:68px;border:1px solid var(--line);border-radius:11px;padding:9px 10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s ease,background .15s ease,transform .15s ease}
-.cases-question b,.cases-question span{display:block}
-.cases-question b{font-size:11.5px;line-height:1.35}
-.cases-question span{display:-webkit-box;overflow:hidden;margin-top:3px;color:var(--sub);font-size:9.5px;line-height:1.4;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.cases-question.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.cases-question.on span{color:var(--accent)}
-.cases-controls{display:grid;grid-template-columns:minmax(260px,1fr) auto auto;gap:10px;align-items:start;margin-bottom:17px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
-.cases-search-wrap{display:flex;align-items:center;position:relative}
-.cases-search-wrap svg{position:absolute;left:13px;color:var(--sub);pointer-events:none}
-.cases-search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:9px 13px 9px 39px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;outline:none}
-.cases-search:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.cases-more-filters{position:relative;min-width:122px}
-.cases-more-filters summary{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--txt2);font-size:11.5px;font-weight:700;cursor:pointer;list-style:none;white-space:nowrap}
-.cases-more-filters summary::-webkit-details-marker{display:none}
-.cases-more-filters summary::after{content:"⌄";margin-left:7px;color:var(--sub);font-size:12px}
-.cases-more-filters[open] summary{border-color:var(--ink);color:var(--ink)}
-.cases-more-filters[open] summary::after{transform:rotate(180deg)}
-.cases-filter-groups{display:grid;position:absolute;right:0;top:50px;z-index:12;width:min(580px,calc(100vw - 48px));gap:10px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 14px 34px rgba(0,0,0,.13)}
-.cases-filter-group{display:grid;grid-template-columns:66px minmax(0,1fr);gap:9px;align-items:center;min-width:0}
-.cases-filter-label{color:var(--sub);font-size:11.5px;font-weight:700;white-space:nowrap}
-.cases-filter-row{display:flex;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
-.cases-filter-row::-webkit-scrollbar{display:none}
-.cases-filter{appearance:none;flex:0 0 auto;min-height:36px;border:1px solid var(--line);border-radius:99px;padding:6px 11px;background:var(--bg);color:var(--sub);font:inherit;font-size:11.5px;cursor:pointer;white-space:nowrap}
-.cases-filter.on{border-color:var(--ink);background:var(--ink);color:var(--bg);font-weight:750}
-.cases-result-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;color:var(--sub);font-size:11.5px;white-space:nowrap}
-.cases-reset{appearance:none;min-height:34px;border:0;border-radius:8px;padding:5px 8px;background:transparent;color:var(--accent);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
-.cases-reset[hidden]{display:none}
-.cases-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.case-card{display:flex;min-width:0;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:border-color .15s ease,box-shadow .15s ease,transform .15s ease}
-.case-card[hidden]{display:none}
-.case-card-media{display:block;position:relative;aspect-ratio:16/9;overflow:hidden;border-bottom:1px solid var(--line);background:var(--soft)}
-.case-card-media img{display:block;width:100%;height:100%;object-fit:contain;background:var(--soft)}
-.case-card-type{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border-radius:99px;background:rgba(26,29,35,.84);color:#fff;font-size:10px;font-weight:800;backdrop-filter:blur(6px)}
-.case-card-figures{position:absolute;right:9px;top:9px;display:inline-flex;align-items:center;min-height:23px;padding:3px 7px;border-radius:99px;background:rgba(255,255,255,.88);color:#35383f;font-size:9px;font-weight:750;backdrop-filter:blur(6px)}
-.case-card-body{display:flex;min-width:0;flex:1;flex-direction:column;padding:14px}
-.case-card-kicker{display:flex;align-items:center;gap:7px;min-width:0;margin-bottom:7px;color:var(--accent);font-size:10.5px;font-weight:750}
-.case-card-kicker span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.case-card-kicker span+span::before{content:"·";margin-right:7px;color:var(--line)}
-.case-card h2{margin:0;font-size:16.5px;line-height:1.42;letter-spacing:-.01em}
-.case-card-title{color:var(--ink);text-decoration:none}
-.case-card-problem{display:-webkit-box;overflow:hidden;margin:8px 0 0;color:var(--txt2);font-size:11.5px;line-height:1.58;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.case-card-problem b{color:var(--ink);font-size:10px}
-.case-card-takeaway{display:-webkit-box;overflow:hidden;margin:10px 0 0;padding:9px 10px;border-radius:9px;background:var(--accent-soft);color:var(--txt2);font-size:11.5px;line-height:1.55;-webkit-box-orient:vertical;-webkit-line-clamp:3}
-.case-card-takeaway b{display:block;margin-bottom:2px;color:var(--accent);font-size:9.5px;letter-spacing:.06em}
-.case-card-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
-.case-card-tags span{display:inline-flex;align-items:center;min-height:23px;padding:3px 7px;border-radius:7px;background:var(--soft);color:var(--txt2);font-size:9.5px}
-.case-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:12px}
-.case-card-compare{display:inline-flex;align-items:center;justify-content:center;min-height:38px;border-radius:9px;padding:6px 9px;font:inherit;font-size:10.5px;font-weight:750;white-space:nowrap}
-.case-card-compare{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--txt2);cursor:pointer}
-.case-card-compare[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
-.cases-empty{display:none;min-height:240px;padding:40px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);place-items:center;text-align:center;color:var(--sub);font-size:13px;line-height:1.7}
-.cases-empty.show{display:grid}
+.case-hub [hidden]{display:none!important}
+.case-hub .case-card-main{position:relative}
+.case-hub .case-card-title{display:block;color:inherit;text-decoration:none}
+.case-hub .case-card-media{border:0;cursor:pointer}
+.case-hub .case-toolbar,.case-hub .case-links,.case-hub .case-extra{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px}
+.case-hub .case-toolbar{margin:18px 0 22px;font-size:14px;color:var(--sub)}
+.case-hub .case-links{margin-left:auto}
+.case-hub .case-links a,.case-hub .case-extra a,.case-hub button.cases-reset{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);font-size:14px}
+.case-hub .case-extra{margin-top:6px;justify-content:flex-end}
+.case-hub .case-extra a,.case-hub .case-extra button{font-size:14px}
+.case-hub .case-extra button,.case-hub .cases-filter,.case-hub .cases-more-filters summary{padding:0 16px;border-radius:24px;min-height:44px;background:var(--soft);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;font-size:14px}
+.case-hub .case-extra button[aria-pressed=true],.case-hub .cases-filter.active{background:var(--action);color:var(--on-action)}
+.case-hub .cases-more-filters{position:relative}
+.case-hub .cases-more-filters summary{gap:8px;list-style:none}
+.case-hub .cases-more-filters summary::-webkit-details-marker{display:none}
+.case-hub .cases-more-filters summary::after{content:"⌄";margin-top:-5px}
+.case-hub .cases-more-filters[open] summary::after{transform:rotate(180deg);margin-top:5px}
+.case-hub .cases-filter-groups{display:grid;gap:16px;margin-top:8px;padding:16px;position:absolute;z-index:6;inset:100% auto auto 0;width:min(610px,calc(100vw - 275px));max-height:55dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 12px 32px #14291918}
+.case-hub .cases-filter-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.case-hub .cases-filter-label{font-size:14px;font-weight:600}
+.case-hub .cases-empty{padding:40px 0;line-height:1.8;text-align:center;color:var(--sub)}
+.case-hub .cases-empty b{color:var(--ink)}
+.case-hub .cases-empty a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent)}
+.case-hub button:focus-visible,.case-hub a:focus-visible,.case-hub summary:focus-visible,.case-compare-bar button:focus-visible,.case-compare-dialog button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(scripting:enabled){.case-hub.is-home .piece:not([data-front]){display:none}}
+@media(max-width:900px){
+  .case-hub .cases-filter-groups{width:min(520px,calc(100vw - 54px))}
+  .case-hub .case-toolbar{gap:4px 14px;margin:10px 0 16px}
+  .case-hub .case-links{margin-left:0;gap:4px 14px}
+  .case-hub .case-extra{margin:-12px 0 12px}
+}
 .case-compare-bar{position:fixed;left:calc(50% + 92px);bottom:18px;z-index:42;display:flex;align-items:center;gap:12px;width:min(720px,calc(100vw - 230px));min-height:58px;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 10px 8px 15px;background:rgba(25,28,34,.94);box-shadow:0 15px 38px rgba(0,0,0,.24);color:#fff;backdrop-filter:blur(12px)}
 .case-compare-bar[hidden]{display:none}
 .case-compare-status{min-width:0;flex:1;font-size:11.5px;line-height:1.5}
@@ -511,20 +480,10 @@ CASES_CSS = """
 .case-compare-table thead th{position:sticky;top:0;z-index:2;background:var(--card);color:var(--ink);font-size:13px}
 .case-compare-table thead th:first-child{z-index:4}
 .case-compare-table a{color:var(--accent);font-weight:750;text-decoration:none}
-.cases-search:focus-visible,.cases-filter:focus-visible,.cases-question:focus-visible,.cases-reset:focus-visible,.cases-more-filters summary:focus-visible,.case-card-media:focus-visible,.case-card-title:focus-visible,.case-card-compare:focus-visible,.case-compare-clear:focus-visible,.case-compare-open:focus-visible,.case-compare-close:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(hover:hover) and (pointer:fine){.case-card:hover{border-color:#c9ced8;box-shadow:0 8px 24px rgba(0,0,0,.07);transform:translateY(-1px)}.case-card:hover h2{color:var(--accent)}.cases-question:hover{border-color:#c9ced8;transform:translateY(-1px)}}
-@media(max-width:1080px){.cases-question-row{display:flex;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;scroll-snap-type:x proximity}.cases-question-row::-webkit-scrollbar{display:none}.cases-question{flex:0 0 150px;scroll-snap-align:start}.cases-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:720px){.cases-grid{grid-template-columns:1fr}.case-compare-bar{left:50%;width:calc(100vw - 28px)}}
+
+@media(max-width:1080px){.case-compare-bar{left:50%;width:min(720px,calc(100vw - 28px));bottom:calc(76px + env(safe-area-inset-bottom))}}
 @media(max-width:600px){
-  .cases-page{padding:18px var(--mobile-page-right) calc(108px + env(safe-area-inset-bottom)) var(--mobile-page-left)}
-  .cases-head{display:block;margin-bottom:14px}.cases-head h1{font-size:24px}.cases-head p{font-size:12.5px}.cases-count{display:none}
-  .cases-question-label span{display:none}.cases-question-row{margin-left:calc(-1 * var(--mobile-page-left));margin-right:calc(-1 * var(--mobile-page-right));padding:0 var(--mobile-page-right) 3px var(--mobile-page-left)}
-  .cases-question{flex-basis:142px;min-height:64px}
-  .cases-controls{grid-template-columns:minmax(0,1fr) auto;margin-left:calc(-1 * var(--mobile-page-left));margin-right:calc(-1 * var(--mobile-page-right));padding:10px var(--mobile-page-right) 10px var(--mobile-page-left);border-left:0;border-right:0;border-radius:0}
-  .cases-result-tools{grid-column:1/-1;justify-content:space-between;min-height:22px}.cases-more-filters{min-width:112px}.cases-filter-groups{position:fixed;left:14px;right:14px;top:auto;bottom:calc(72px + env(safe-area-inset-bottom));width:auto;max-height:50dvh;overflow:auto}
-  .cases-filter-group{grid-template-columns:1fr;gap:6px}.cases-filter{min-height:40px;padding:7px 12px}
-  .cases-grid{gap:11px}.case-card{display:grid;grid-template-columns:116px minmax(0,1fr)}.case-card-media{height:100%;min-height:238px;aspect-ratio:auto;border-right:1px solid var(--line);border-bottom:0}.case-card-type,.case-card-figures{display:none}.case-card-body{padding:12px}.case-card h2{font-size:15px}.case-card-kicker{margin-bottom:5px}.case-card-problem{font-size:11px}.case-card-takeaway{padding:8px;font-size:11px;-webkit-line-clamp:3}.case-card-tags{display:none}.case-card-foot{padding-top:9px}.case-card-compare{min-height:44px;padding:6px 8px}
-  .case-compare-bar{bottom:calc(68px + env(safe-area-inset-bottom));gap:7px;min-height:58px;padding-left:12px}.case-compare-status{font-size:10px}.case-compare-status b{font-size:11.5px}.case-compare-clear{display:none}.case-compare-open{padding-left:10px;padding-right:10px}
+  .case-compare-bar{gap:7px;min-height:58px;padding-left:12px}.case-compare-status{font-size:10px}.case-compare-status b{font-size:11.5px}.case-compare-open{padding-left:10px;padding-right:10px}
   .case-compare-dialog{width:calc(100vw - 18px);max-height:88dvh}.case-compare-head{padding:14px}.case-compare-head h2{font-size:17px}.case-compare-scroll{max-height:calc(88dvh - 74px)}
 }
 """
@@ -896,6 +855,9 @@ def apply_site_theme(document):
         return document
     version = hashlib.sha256(THEME_ASSET.read_bytes()).hexdigest()[:12]
     theme = f'<link id="datahot-theme" rel="stylesheet" href="{icon.group(1)}theme.css?v={version}">'
+    if 'data-nav-active="cases"' in document:
+        digest = hashlib.sha256((ROOT / "pipeline/assets/case-library.css").read_bytes()).hexdigest()[:12]
+        theme += f'\n<link rel="stylesheet" href="{icon.group(1)}case-library.css?v={digest}">'
     document = document.replace('</head>', theme + '\n</head>', 1)
     return document.replace(
         '<meta name="theme-color" content="#1a1d23">',
@@ -2269,174 +2231,54 @@ def page_shell(
 {tabbar_html}
 </body></html>''')
 
-def _case_root_media_url(cached_src):
-    """Convert a validated detail-relative cache path for a root-level page."""
-    value = str(cached_src or "").replace("\\", "/")
-    while value.startswith("../"):
-        value = value[3:]
-    return value
-
-
 def render_cases_page(product_cases, events, css, studies=(), site_root=None):
-    """A question-led product-design reference and comparison workspace."""
-    product_cases, event_map = library_records(product_cases, events, studies)
-    study_order = {study["slug"]: index for index, study in enumerate(studies)}
-    product_type_order = ("Data Agent", "数据平台", "BI/数据应用")
-    task_type_order = ("找数据", "问数据", "做分析", "看结果", "管任务", "做治理")
-    question_prompts = {
-        "入口与提问": "如何降低开始成本？",
-        "任务编排": "如何展示过程与进度？",
-        "结果表达": "如何让结果可行动？",
-        "可信与溯源": "如何让结论可核验？",
-        "语义与上下文": "如何让 Agent 懂业务？",
-        "治理与评估": "如何控制并持续变好？",
-    }
-    prepared = []
-    for product_case in product_cases:
-        event = event_map.get(str(product_case.get("event_id") or ""))
-        study = product_case.get("study")
-        if study:
-            step = resolved_steps(study, events)[study["hero_step"] - 1]
-            hero = {"cached_src": "../" + step["src"], "alt": step["title"]}
-        else:
-            hero = find_case_hero(event, product_case) if event else None
-        if not event or not hero:
-            continue
-        prepared.append((product_case, event, hero))
-    prepared.sort(
-        key=lambda item: (
-            bool(item[0].get("study")),
-            -study_order.get((item[0].get("study") or {}).get("slug"), 99),
-            str(item[0].get("observed_at") or ""),
-            str(item[1].get("published") or item[1].get("first_seen") or ""),
-        ),
-        reverse=True,
+    """Render one local, linkable collection for the homepage and all filtered lists."""
+    entries = case_catalog.catalog_entries(product_cases, events, studies)
+    lead = next((row for row in entries if row.label.number == case_catalog.HEADLINE), None)
+    cards = "".join(
+        case_catalog.render_card(row, site_root, index == 0, ic("heart", 20))
+        for index, row in enumerate(entries)
     )
-
-    product_types = sorted(
-        {str(case.get("product_type") or "") for case, _, _ in prepared if case.get("product_type")},
-        key=lambda value: (product_type_order.index(value) if value in product_type_order else len(product_type_order), value),
+    tags = list(dict.fromkeys(row.label.tag for row in entries))
+    products = sorted({row.case["product_type"] for row in entries})
+    tasks = sorted({row.case["task_type"] for row in entries})
+    filters = "".join(
+        f'<div class="cases-filter-group"><span class="cases-filter-label">{label}</span>'
+        f'<div class="cases-filter-row" role="group" aria-label="{label}">{case_catalog.filter_row(kind, values)}</div></div>'
+        for label, kind, values in (("设计问题", "question", DESIGN_QUESTIONS),
+                                   ("产品形态", "product", products), ("用户任务", "task", tasks))
     )
-    task_types = sorted(
-        {str(case.get("task_type") or "") for case, _, _ in prepared if case.get("task_type")},
-        key=lambda value: (task_type_order.index(value) if value in task_type_order else len(task_type_order), value),
-    )
-    question_counts = {
-        question: sum(
-            question in (case.get("design_questions") or [])
-            for case, _, _ in prepared
-        )
-        for question in DESIGN_QUESTIONS
-    }
-
-    def filter_row(kind, values):
-        buttons = [
-            f'<button class="cases-filter on" type="button" data-case-filter-kind="{kind}" '
-            f'data-case-filter-value="" aria-pressed="true">全部</button>'
-        ]
-        buttons.extend(
-            f'<button class="cases-filter" type="button" data-case-filter-kind="{kind}" '
-            f'data-case-filter-value="{esc(value)}" aria-pressed="false">{esc(value)}</button>'
-            for value in values
-        )
-        return "".join(buttons)
-
-    question_buttons = [
-        f'''<button class="cases-question on" type="button" data-case-filter-kind="question" data-case-filter-value="" aria-pressed="true">
-  <b>全部案例</b><span>浏览 {len(prepared)} 个已拆解案例</span>
-</button>'''
-    ]
-    question_buttons.extend(
-        f'''<button class="cases-question" type="button" data-case-filter-kind="question" data-case-filter-value="{esc(question)}" aria-pressed="false">
-  <b>{esc(question)} · {question_counts[question]}</b><span>{esc(question_prompts[question])}</span>
-</button>'''
-        for question in DESIGN_QUESTIONS
-    )
-
-    cards = []
-    for card_index, (product_case, event, hero) in enumerate(prepared):
-        study = product_case.get("study")
-        product = str(product_case.get("product") or event.get("zh_title") or "产品案例")
-        product_type = str(product_case.get("product_type") or "")
-        task_type = str(product_case.get("task_type") or "")
-        design_questions = [
-            str(value) for value in (product_case.get("design_questions") or [])
-            if str(value).strip()
-        ]
-        problem = str((study or {}).get("problem") or product_case.get("user_problem") or "")
-        solution_values = product_case.get("datahot_interpretation") or []
-        solution = str(solution_values[0]) if solution_values else ""
-        takeaway_values = product_case.get("takeaways") or []
-        takeaway = str(takeaway_values[0]) if takeaway_values else ""
-        if study:
-            takeaway = study["takeaway"]
-        tradeoff_values = product_case.get("tradeoffs") or []
-        tradeoff = str(tradeoff_values[0]) if tradeoff_values else ""
-        all_modules = [
-            str(value) for value in (product_case.get("modules") or [])
-            if str(value).strip()
-        ]
-        modules = all_modules[:2]
-        tags = "".join(f"<span>{esc(value)}</span>" for value in modules)
-        material = "产品截图"
-        if event['event_id'] in {"c93bfa7909b8", "6c6fc36a363b"}:
-            material = "架构/方法参考"
-        elif event['event_id'] in {"bd501c61d0f5", "c90518881d01"}:
-            material = "官方示意"
-        elif event['event_id'] == "83357b7d65a2":
-            material = "社区实操截图"
-        if study:
-            material = f"{len(study['steps'])} 个操作 · " + study['material_type']
-        search_text = " ".join([
-            product, product_type, task_type, problem, solution, takeaway, tradeoff,
-            *design_questions, *all_modules,
-            *[str(value) for value in (product_case.get("interactions") or [])],
-        ]).casefold()
-        alt = str(hero.get("alt") or hero.get("caption") or f"{product} 设计案例代表图")
-        source_name = str(((event.get("items") or [{}])[0]).get("source") or "")
-        detail_href = study_path(study) if study else reading_path(product_case)
-        study_title = f'<small>{esc(study["title"])}</small>' if study else ''
-        media_url = esc(_case_root_media_url(hero.get('cached_src')))
-        cards.append(f'''<article class="case-card" data-case-card data-case-id="{esc(event['event_id'])}" data-analytics-list="1" data-event-id="{esc(event['event_id'])}" data-category="{esc(event.get('category') or '')}" data-source="{esc(source_name)}" data-product-type="{esc(product_type)}" data-task-type="{esc(task_type)}" data-design-questions="{esc('|'.join(design_questions))}" data-search="{esc(search_text)}" data-compare-product="{esc(product)}" data-compare-problem="{esc(problem)}" data-compare-pattern="{esc(solution)}" data-compare-modules="{esc(' · '.join(all_modules))}" data-compare-takeaway="{esc(takeaway)}" data-compare-tradeoff="{esc(tradeoff)}" data-compare-url="{esc(detail_href)}">
-  <a class="case-card-media" href="{media_url}" data-case-image data-image-group="library" data-image-caption="{esc(product)}：{esc(alt)}" data-case-target="{esc(detail_href)}" aria-label="放大 {esc(product)} 的界面">
-    {card_image(_case_root_media_url(hero.get("cached_src")), alt, site_root=site_root, priority=card_index == 0)}
-    <span class="case-card-type">{esc(product_type)}</span>
-    <span class="case-card-figures">{esc(material)}</span>
-  </a>
-  <div class="case-card-body">
-    <div class="case-card-kicker"><span>{esc(task_type)}</span>{f'<span>{esc(design_questions[0])}</span>' if design_questions else ''}</div>
-    <h2><a class="case-card-title" href="{detail_href}">{esc(product)}{study_title}</a></h2>
-    <p class="case-card-problem"><b>要解决：</b>{esc(problem)}</p>
-    {f'<p class="case-card-takeaway"><b>可借鉴</b>{esc(takeaway)}</p>' if takeaway else ''}
-    {f'<div class="case-card-tags" aria-label="主要功能模块">{tags}</div>' if tags else ''}
-    <div class="case-card-foot"><button class="case-card-compare" type="button" data-case-compare-toggle aria-pressed="false">加入对比</button></div>
-  </div>
-</article>''')
-
-    cards_html = "".join(cards)
     body = f'''
-<main class="wrap cases-page" data-cases-page>
-  <header class="cases-head">
-    <div><p class="cases-eyebrow">PRODUCT DESIGN LIBRARY</p><h1>数据产品设计库</h1><p>带着设计问题来，比较真实产品的界面、交互与取舍，把灵感带回你的 Data Agent 和数据平台。</p></div>
-    <span class="cases-count"><span data-case-count>{len(prepared)}</span> 个案例</span>
+<main class="wrap cases-page">
+<div class="case-hub is-home" data-cases-page>
+  <header class="head home-head">
+    <div class="headmark" data-case-heading>
+      <div class="slogo logo" data-home-only><a href="audio.html">Data<em>Hot</em></a></div><span data-home-only></span>
+      <a class="back" href="cases.html" data-list-only hidden>{case_catalog.icon("back", 21)}案例</a>
+      <b data-list-only hidden>{case_catalog.icon("next", 16)}</b><h1>案例</h1>
+    </div>
+    <label class="search">{ic("search", 19)}<input class="cases-search" id="caseSearch" type="search" data-case-search placeholder="搜索案例、产品或功能" aria-label="搜索案例" enterkeyhint="search" autocomplete="off"></label>
+    <button class="action icon-search" type="button" aria-label="搜索" aria-controls="caseSearch" aria-expanded="false"><span class="search-open">{ic("search", 23)}</span><span class="search-close" hidden>{ic("x", 23)}</span></button>
   </header>
-  <nav class="cases-question-nav" aria-label="从设计问题开始">
-    <div style="display:flex;gap:20px;flex-wrap:wrap;font-size:12px;margin-bottom:16px"><a href="paths.html">按实施路径动手 →</a><a href="products.html">按产品找资料 →</a></div>
-    <div class="cases-question-label">从设计问题开始<span>先选困惑，再看不同产品如何处理</span></div>
-    <div class="cases-question-row">{''.join(question_buttons)}</div>
-  </nav>
-  <section class="cases-controls" aria-label="筛选案例">
-    <label class="cases-search-wrap">{ic("search", 17)}<input class="cases-search" type="search" data-case-search placeholder="搜索产品、问题或功能" aria-label="搜索案例" autocomplete="off"></label>
-    <details class="cases-more-filters" data-case-more-filters><summary>更多筛选</summary><div class="cases-filter-groups">
-      <div class="cases-filter-group"><span class="cases-filter-label">产品形态</span><div class="cases-filter-row">{filter_row("product", product_types)}</div></div>
-      <div class="cases-filter-group"><span class="cases-filter-label">用户任务</span><div class="cases-filter-row">{filter_row("task", task_types)}</div></div>
-    </div></details>
-    <div class="cases-result-tools"><span><span data-case-count>{len(prepared)}</span> 个匹配</span><button class="cases-reset" type="button" data-case-reset hidden>清除筛选</button></div>
-  </section>
-  {f'<a class="cases-study-link" href="cases/compare.html"><span>同题对比：{COMPARISON_TITLE}</span><span>三种做法 →</span></a>' if studies else ''}
-  <div class="cases-grid" data-case-grid aria-live="polite">{cards_html}</div>
-  <div class="cases-empty{' show' if not prepared else ''}" data-case-empty><div><b>没有匹配的案例</b><br>换个设计问题、产品形态、用户任务或关键词试试。</div></div>
-  <noscript><p class="cases-empty show">启用 JavaScript 后可以搜索和筛选；案例内容仍可直接浏览。</p></noscript>
+  <div class="cats" role="navigation" aria-label="案例分类" data-home-only>{case_catalog.category_links(entries)}</div>
+  <div class="sh" data-home-only><h2>精选案例</h2><a href="cases.html?category=all">查看全部{case_catalog.icon("next", 17)}</a></div>
+  {case_catalog.render_headline(lead)}
+  <div class="chooser" role="group" aria-label="筛选分类" hidden>{case_catalog.filter_row("tag", tags)}</div>
+  <div class="case-toolbar" data-case-toolbar hidden>
+    <details class="cases-more-filters" data-case-more-filters data-all-only hidden>
+      <summary>更多筛选</summary><div class="cases-filter-groups">{filters}</div>
+    </details>
+    <span role="status"><span data-case-count>{len(entries)}</span> 个案例</span>
+    <button class="cases-reset" type="button" data-case-reset hidden>清除筛选</button>
+    <div class="case-links" data-all-only hidden>
+      {f'<a href="cases/compare.html" title="{esc(COMPARISON_TITLE)}">同题对比</a>' if studies else ''}
+      <a href="paths.html">实施路径</a><a href="products.html">产品资料</a>
+    </div>
+  </div>
+  <section class="grid front" data-case-grid aria-label="精选案例">{cards}</section>
+  <div class="cases-empty" data-case-empty role="status" hidden><b>没有匹配的案例</b><br>换个关键词，或<a href="cases.html?category=all">查看全部案例</a></div>
+  <noscript><style>.case-hub .front .piece{{display:block!important}}.case-hub .search,.case-hub .icon-search,.case-hub .save{{display:none!important}}</style><p>所有案例均可直接浏览。启用 JavaScript 后可以搜索、筛选和收藏。</p></noscript>
+</div>
 </main>
 <aside class="case-compare-bar" data-case-compare-bar hidden aria-live="polite">
   <div class="case-compare-status" data-case-compare-status><b>已选 0 / 3</b>至少选择 2 个案例</div>
@@ -2810,6 +2652,8 @@ def main():
     shutil.copyfile(FAVORITES_ASSET, SITE / "favorites.js")
     shutil.copyfile(DETAIL_ASSET, SITE / "detail.js")
     shutil.copyfile(CASES_ASSET, SITE / "cases.js")
+    for asset in ("case-library.css", "case-categories.webp"):
+        shutil.copyfile(ROOT / "pipeline/assets" / asset, SITE / asset)
     shutil.copyfile(ROOT / "pipeline/assets/design-studies.js", SITE / "design-studies.js")
     shutil.copytree(ROOT / "pipeline/assets/case-media", SITE / "case-media", dirs_exist_ok=True)
     shutil.copyfile(TTS_ASSET, SITE / "tts-player.js")
@@ -3124,7 +2968,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
         study_html = page_shell(
             study["product"] + " · " + study["title"] + " · DataHot",
             study["problem"], study_css,
-            render_study_body(study, design_studies, all_events, ic("heart", 18)),
+            render_study_body(study, design_studies, all_events, ic("heart", 20), site_root=SITE),
             tabbar("cases", "../"), prefix="../", active="cases",
             canonical_path=study_path(study),
         )
@@ -3135,7 +2979,7 @@ document.querySelectorAll('.item,.hot').forEach(el=>{{
     for case in reference_cases:
         reference_html = page_shell(
             case["product"] + " · 设计案例 · DataHot", case["user_problem"], study_css,
-            render_reading_body(case, reference_events[case["event_id"]], ic("heart", 18)),
+            render_reading_body(case, reference_events[case["event_id"]], ic("heart", 20), site_root=SITE),
             tabbar("cases", "../"), prefix="../", active="cases", canonical_path=reading_path(case),
         )
         (SITE / reading_path(case)).write_text(reference_html, encoding="utf-8")

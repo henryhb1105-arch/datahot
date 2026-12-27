@@ -1,3 +1,6 @@
+import html
+import json
+import re
 import sys
 import tempfile
 import unittest
@@ -77,7 +80,7 @@ class ProductCasesPageTests(unittest.TestCase):
         self.assertNotIn('href="topics.html"', more)
         self.assertIn('class="more-link on" href="cases.html"', more)
 
-    def test_cases_page_leads_with_design_questions_and_supports_comparison(self):
+    def test_cases_page_keeps_search_filters_and_comparison_for_new_records(self):
         page = build_site.render_cases_page(
             [product_case()], [case_event()], build_site.load_css(),
         )
@@ -91,18 +94,63 @@ class ProductCasesPageTests(unittest.TestCase):
         self.assertIn('data-design-questions="入口与提问|可信与溯源"', page)
         self.assertIn('data-analytics-list="1" data-event-id="abcdef123456"', page)
         self.assertIn('src="media/abcdef123456/hero123456789.png"', page)
-        self.assertIn("从设计问题开始", page)
-        self.assertIn("要解决：", page)
-        self.assertIn("可借鉴", page)
+        self.assertIn('aria-label="设计问题"', page)
+        self.assertIn(f'data-compare-problem="{product_case()["user_problem"]}"', page)
+        self.assertIn(f'data-compare-takeaway="{product_case()["takeaways"][0]}"', page)
+        self.assertIn('data-case-category="agent"', page)
+        self.assertIn('data-case-tag="问数据"', page)
         self.assertIn("产品截图", page)
         self.assertNotIn("张原文图", page)
         self.assertIn("data-case-image", page)
         self.assertIn('class="case-card-title"', page)
-        self.assertIn("grid-template-columns:repeat(3,minmax(0,1fr))", page)
+        self.assertIn('class="grid front"', page)
+        self.assertRegex(page, r'href="case-library\.css\?v=[a-f0-9]{12}"')
         self.assertIn("data-case-compare-toggle", page)
         self.assertIn("data-case-compare-dialog", page)
         self.assertIn("@media(max-width:600px)", page)
         self.assertRegex(page, r'src="cases\.js\?v=[a-f0-9]{12}"')
+
+    def test_catalog_uses_the_original_identifiers_and_local_screens(self):
+        events = json.loads((ROOT / "site/data/latest.json").read_text(encoding="utf-8"))["events"]
+        cases = build_site.load_product_cases(events=events)
+        studies = build_site.load_studies(events)
+        page = build_site.render_cases_page(cases, events, "", studies)
+        self.assertIn('<h1>案例</h1>', page)
+        self.assertIn('href="cases.html?category=all"', page)
+        self.assertIn('href="paths.html"', page)
+        self.assertIn('href="products.html"', page)
+        self.assertIn('href="cases/compare.html"', page)
+        self.assertIn('一次分析，<br>如何变成自动周报？', page)
+        self.assertIn('href="cases/case-83357b7d65a2.html" class="headline"', page)
+        self.assertNotIn('.oil-ui', page)
+        self.assertNotIn('ui-mockup', page)
+        cards = re.findall(r'<article class="piece .*?</article>', page, re.S)
+        self.assertEqual(len(cards), 21)
+        for slug, expected in (("agent", 10), ("platform", 5), ("bi", 2), ("business", 4)):
+            self.assertIn(f'href="cases.html?category={slug}"', page)
+            self.assertEqual(sum(f'data-case-category="{slug}"' in c for c in cards), expected)
+            self.assertRegex(page, f'data-category-link="{slug}">[^<]*<span.*?<small>{expected} 个案例')
+        ids = set()
+        for card in cards:
+            saved = json.loads(html.unescape(re.search(r'data-fav-record="([^"]+)"', card)[1]))
+            self.assertIn(f'data-case-id="{saved["event_id"]}"', card)
+            self.assertIn(f'data-fav="{saved["event_id"]}"', card)
+            self.assertIn(f'class="case-card-title" href="{saved["detail_path"]}"', card)
+            self.assertIn('data-case-compare-toggle', card)
+            self.assertIn('data-case-image', card)
+            ids.add(saved["event_id"])
+        self.assertEqual(len(ids), len(cards))
+        for src in re.findall(r'<img [^>]*?src="([^"]+)"', page):
+            local = ROOT / ("pipeline/assets" if src.startswith("case-media/") else "site") / src
+            self.assertTrue(local.is_file(), src)
+        by_name = lambda card: re.search(r'<h3>([^<]*)</h3>', card)[1]
+        self.assertEqual([by_name(c) for c in cards if " data-front" in c],
+                         ["车队里，哪些车该优先检修？", "AI 如何选对图表类型？", "如何把一次对话变成分析项目？"])
+        self.assertEqual([by_name(c) for c in cards if 'data-case-category="business"' in c],
+                         ["车队里，哪些车该优先检修？", "停电后，抢修人员该先去哪？", "云成本如何追溯到具体项目？", "如何监测工地设备的电池？"])
+        for term, path in (("修改 sql", "metabase-metabot"), ("结果不对", "wren-classic"), ("指标口径", "case-6c6fc36a363b")):
+            matching = next(c for c in cards if f'href="cases/{path}.html"' in c)
+            self.assertIn(term, re.search(r'data-search="([^"]+)"', matching)[1])
 
     def test_selected_detail_adds_design_breakdown_without_removing_reader_actions(self):
         event = case_event()

@@ -21,17 +21,61 @@
     record = record || {};
     state = state || {};
     var query = normalized(state.query);
+    if (state.category && state.category !== "all" && record.category !== state.category) return false;
+    if (state.tag && record.tag !== state.tag) return false;
     var product = String(state.product || "");
     var task = String(state.task || "");
     var question = String(state.question || "");
     if (product && String(record.productType || "") !== product) return false;
     if (task && String(record.taskType || "") !== task) return false;
     if (question && questionsFor(record).indexOf(question) === -1) return false;
-    return !query || normalized(record.searchText).indexOf(query) !== -1;
+    if (!query) return true;
+    var text = normalized(record.searchText);
+    return text.replace(/\s+/g, "").includes(query.replace(/\s+/g, "")) ||
+      query.split(/\s+/).every(function (term) { return text.includes(term); });
   }
 
   function filterCases(records, state) {
     return (records || []).filter(function (record) { return matchesCase(record, state); });
+  }
+
+  function emptyState(category) {
+    return { category: category || "", query: "", tag: "", question: "", product: "", task: "" };
+  }
+
+  function stateFromUrl(href, records) {
+    var params = new URL(href, "https://datahot.xiahongbin.com/").searchParams;
+    var state = emptyState();
+    var category = params.get("category");
+    state.query = (params.get("q") || "").trim();
+    if (category && records.some(function (record) { return record.category === category; })) {
+      state.category = category;
+      var tag = params.get("tag");
+      if (tag && records.some(function (record) { return record.category === category && record.tag === tag; })) state.tag = tag;
+      return state;
+    }
+    if (category === "all") state.category = "all";
+    // Older study and reading pages link here using just ?question=...
+    ["question", "product", "task"].forEach(function (key) {
+      var value = params.get(key);
+      if (value && records.some(function (record) {
+        return key === "question" ? questionsFor(record).includes(value) : record[key + "Type"] === value;
+      })) {
+        state[key] = value;
+        state.category = "all";
+      }
+    });
+    return state;
+  }
+
+  function pathForState(href, state) {
+    var url = new URL(href, "https://datahot.xiahongbin.com/");
+    ["category", "tag", "question", "product", "task", "q"].forEach(function (key) {
+      var value = key === "q" ? state.query : state[key];
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+    });
+    return url.pathname + url.search + url.hash;
   }
 
   function selectedAfterToggle(current, id, maximum) {
@@ -70,14 +114,30 @@
     var compareDialog = doc.querySelector("[data-case-compare-dialog]");
     var compareClose = doc.querySelector("[data-case-compare-close]");
     var compareContent = doc.querySelector("[data-case-compare-content]");
-    var state = { query: "", product: "", task: "", question: "" };
-    var selectedIds = [];
+    var grid = page.querySelector("[data-case-grid]");
+    var heading = page.querySelector("[data-case-heading]");
+    var head = page.querySelector(".head");
+    var searchButton = head.querySelector(".icon-search");
+    var chooser = page.querySelector(".chooser");
+    var toolbar = page.querySelector("[data-case-toolbar]");
+    var names = Object.create(null);
+    page.querySelectorAll("[data-category-link]").forEach(function (link) {
+      names[link.getAttribute("data-category-link")] = link.querySelector("strong").textContent;
+    });
+    var records = cards.map(recordFor);
+    var state = stateFromUrl(win.location.href, records);
+    var previous = win.history.state || {};
+    var selectedIds = Array.isArray(previous.caseComparison) ? previous.caseComparison.filter(function (id) {
+      return records.some(function (record) { return id === record.id; });
+    }).slice(0, 3) : [];
     var limitMessage = "";
 
     function recordFor(card) {
       return {
         element: card,
         id: card.getAttribute("data-case-id") || "",
+        category: card.getAttribute("data-case-category") || "",
+        tag: card.getAttribute("data-case-tag") || "",
         productType: card.getAttribute("data-product-type") || "",
         taskType: card.getAttribute("data-task-type") || "",
         designQuestions: card.getAttribute("data-design-questions") || "",
@@ -92,42 +152,81 @@
       };
     }
 
-    function syncFilterButtons(kind) {
+    function syncFilters() {
       buttons.forEach(function (button) {
-        if (button.getAttribute("data-case-filter-kind") !== kind) return;
-        var on = (button.getAttribute("data-case-filter-value") || "") === state[kind];
-        button.classList.toggle("on", on);
-        button.setAttribute("aria-pressed", on ? "true" : "false");
+        var kind = button.getAttribute("data-case-filter-kind");
+        var value = button.getAttribute("data-case-filter-value") || "";
+        var on = value === state[kind];
+        if (kind === "tag") {
+          button.hidden = !!value && !records.some(function (record) {
+            return record.category === state.category && record.tag === value;
+          });
+        }
+        button.classList.toggle("active", on);
+        button.setAttribute("aria-pressed", String(on));
       });
+      var filters = [state.question, state.product, state.task].filter(Boolean);
+      moreSummary.textContent = filters.length ? filters.join(" · ") : "更多筛选";
+      reset.hidden = !(filters.length || state.query || state.tag);
     }
 
-    function updateQuestionUrl() {
-      if (!win.history || typeof win.history.replaceState !== "function" || !win.location) return;
+    function updateUrl() {
       try {
-        var url = new URL(win.location.href);
-        if (state.question) url.searchParams.set("question", state.question);
-        else url.searchParams.delete("question");
-        win.history.replaceState(null, "", url.pathname + url.search + url.hash);
-      } catch (error) {
-        // Filtering still works in older or local-file browsers without URL support.
+        win.history.replaceState(win.history.state, "", pathForState(win.location.href, state));
+      } catch (_) {
+        // A local-file preview can still filter without access to history.
       }
+    }
+
+    function showSearch(open) {
+      head.classList.toggle("is-searching", open);
+      searchButton.setAttribute("aria-expanded", String(open));
+      searchButton.setAttribute("aria-label", open ? "关闭搜索" : "搜索");
+      searchButton.querySelector(".search-open").hidden = open;
+      searchButton.querySelector(".search-close").hidden = !open;
     }
 
     function render() {
-      var visible = 0;
-      cards.forEach(function (card) {
-        var show = matchesCase(recordFor(card), state);
-        card.hidden = !show;
-        if (show) visible += 1;
+      var home = !state.category && !state.query;
+      var all = !home && (!state.category || state.category === "all");
+      var title = home ? "案例" : all ? "全部案例" : names[state.category];
+      page.classList.toggle("is-home", home);
+      page.classList.toggle("is-list", !home);
+      page.classList.toggle("is-all", all);
+      head.classList.toggle("home-head", home);
+      head.classList.toggle("stack", !home);
+      heading.classList.toggle("headmark", home);
+      heading.classList.toggle("bread", !home);
+      heading.querySelector("h1").textContent = title;
+      doc.title = title + " · DataHot";
+      page.querySelectorAll("[data-home-only]").forEach(function (node) { node.hidden = !home; });
+      page.querySelectorAll("[data-list-only]").forEach(function (node) { node.hidden = home; });
+      page.querySelectorAll("[data-all-only]").forEach(function (node) { node.hidden = !all; });
+      if (!all) moreFilters.open = false;
+      chooser.hidden = home || all;
+      toolbar.hidden = !all && !state.query;
+      grid.classList.toggle("front", home);
+      grid.classList.toggle("shelf", !home);
+      grid.setAttribute("aria-label", home ? "精选案例" : title);
+
+      var visible = records.filter(function (record) {
+        return home ? record.element.hasAttribute("data-front") : matchesCase(record, state);
       });
-      counts.forEach(function (count) { count.textContent = String(visible); });
-      if (empty) empty.classList.toggle("show", visible === 0);
-      var active = Boolean(state.query || state.product || state.task || state.question);
-      if (reset) reset.hidden = !active;
-      if (moreSummary) {
-        var secondaryCount = Number(Boolean(state.product)) + Number(Boolean(state.task));
-        moreSummary.textContent = secondaryCount ? "更多筛选 · " + secondaryCount : "更多筛选";
-      }
+      records.forEach(function (record) {
+        var card = record.element;
+        card.hidden = !visible.includes(record);
+        card.classList.toggle("featured", record === visible[0]);
+        card.classList.toggle("last", record === visible[visible.length - 1]);
+        var media = card.querySelector(".photobox");
+        media.classList.toggle("home", home);
+        media.classList.toggle("list", !home);
+        card.querySelector("[data-card-classification]").textContent = home ? names[record.category] : record.tag;
+        card.querySelector("[data-case-image]").setAttribute("data-image-group", card.hidden ? "filtered" : "library");
+      });
+      counts.forEach(function (count) { count.textContent = String(visible.length); });
+      empty.hidden = home || visible.length > 0;
+      syncFilters();
+      updateCompareBar();
     }
 
     function updateCompareBar() {
@@ -139,7 +238,7 @@
         toggle.setAttribute("aria-pressed", selected ? "true" : "false");
         toggle.textContent = selected ? "已加入" : "加入对比";
       });
-      if (compareBar) compareBar.hidden = selectedIds.length === 0;
+      if (compareBar) compareBar.hidden = !page.classList.contains("is-all") || selectedIds.length === 0;
       if (compareOpen) compareOpen.disabled = selectedIds.length < 2;
       if (compareStatus) {
         clearNode(compareStatus);
@@ -221,47 +320,77 @@
       else compareDialog.removeAttribute("open");
     }
 
-    if (win.location) {
-      try {
-        var requestedQuestion = new URL(win.location.href).searchParams.get("question") || "";
-        var validQuestion = buttons.some(function (button) {
-          return button.getAttribute("data-case-filter-kind") === "question" &&
-            button.getAttribute("data-case-filter-value") === requestedQuestion;
-        });
-        if (validQuestion) state.question = requestedQuestion;
-      } catch (error) {
-        // Ignore malformed local URLs.
-      }
+    function applyFilters() {
+      updateUrl();
+      render();
     }
 
-    if (search) {
-      search.addEventListener("input", function () {
-        state.query = search.value || "";
-        render();
-      });
+    function closeSearch() {
+      search.value = state.query = "";
+      showSearch(false);
+      applyFilters();
+      searchButton.focus();
     }
+
+    searchButton.addEventListener("click", function () {
+      if (head.classList.contains("is-searching")) return closeSearch();
+      showSearch(true);
+      search.focus();
+    });
+    search.addEventListener("input", function () {
+      state.query = search.value.trim();
+      if (state.query) showSearch(true);
+      applyFilters();
+    });
+    search.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && head.classList.contains("is-searching")) {
+        event.preventDefault();
+        closeSearch();
+      }
+    });
     buttons.forEach(function (button) {
       button.addEventListener("click", function () {
         var kind = button.getAttribute("data-case-filter-kind");
-        var value = button.getAttribute("data-case-filter-value") || "";
-        if (["product", "task", "question"].indexOf(kind) === -1) return;
-        state[kind] = value;
-        syncFilterButtons(kind);
-        if (kind === "question") updateQuestionUrl();
-        if (kind !== "question" && moreFilters) moreFilters.open = false;
-        render();
+        if (!["product", "task", "question", "tag"].includes(kind)) return;
+        state[kind] = button.getAttribute("data-case-filter-value") || "";
+        if (kind !== "tag") {
+          state.category = "all";
+          moreFilters.open = false;
+          moreSummary.focus();
+        }
+        applyFilters();
       });
     });
-    if (reset) {
-      reset.addEventListener("click", function () {
-        state = { query: "", product: "", task: "", question: "" };
-        if (search) search.value = "";
-        ["product", "task", "question"].forEach(syncFilterButtons);
-        if (moreFilters) moreFilters.open = false;
-        updateQuestionUrl();
-        render();
-      });
-    }
+    doc.addEventListener("click", function (event) {
+      if (!moreFilters.contains(event.target)) moreFilters.open = false;
+    });
+    moreFilters.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        moreFilters.open = false;
+        moreSummary.focus();
+      }
+    });
+    reset.addEventListener("click", function () {
+      state = emptyState(state.category);
+      search.value = "";
+      moreFilters.open = false;
+      showSearch(false);
+      applyFilters();
+    });
+    // Navigation uses ordinary links. Preserve the viewport even when a browser
+    // rebuilds this document instead of restoring it from its back/forward cache.
+    win.addEventListener("pagehide", function () {
+      try {
+        var saved = Object.assign({}, win.history.state, { caseScroll: win.scrollY, caseComparison: selectedIds });
+        win.history.replaceState(saved, "");
+      } catch (_) {}
+    });
+    win.addEventListener("pageshow", function (event) {
+      if (typeof win.dhInitFav === "function") win.dhInitFav();
+      if (!event.persisted && previous.caseScroll > 0) {
+        win.requestAnimationFrame(function () { win.scrollTo(0, previous.caseScroll); });
+      }
+    });
     cards.forEach(function (card) {
       var toggle = card.querySelector("[data-case-compare-toggle]");
       if (!toggle) return;
@@ -298,9 +427,9 @@
       });
     }
 
-    ["product", "task", "question"].forEach(syncFilterButtons);
+    search.value = state.query;
+    showSearch(Boolean(state.query));
     render();
-    updateCompareBar();
   }
 
   return {
@@ -308,6 +437,8 @@
     questionsFor: questionsFor,
     matchesCase: matchesCase,
     filterCases: filterCases,
+    stateFromUrl: stateFromUrl,
+    pathForState: pathForState,
     selectedAfterToggle: selectedAfterToggle,
     boot: boot
   };

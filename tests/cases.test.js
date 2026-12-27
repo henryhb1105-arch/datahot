@@ -71,3 +71,43 @@ test("image viewer only accepts same-origin cached media", () => {
     assert.equal(studies.safeImage(value, base), "");
   }
 });
+
+const catalogue = [
+  { category: "business", tag: "运营管理", searchText: "Dashtera 车队检修" },
+  { category: "business", tag: "财务管理", searchText: "Amazon QuickSight 云成本" },
+  { category: "bi", tag: "查询编辑", searchText: "Metabase 修改 SQL 结果不对" },
+  { category: "agent", tag: "纠错与反馈", searchText: "Wren 修改 SQL 结果不对" },
+  { category: "agent", tag: "语义与上下文", searchText: "Aloudata 指标口径" },
+];
+
+test("category, subcategory and query survive a share or back navigation", () => {
+  const state = cases.stateFromUrl("/cases.html?category=business&tag=运营管理&q=Dashtera", catalogue);
+  assert.deepEqual(cases.filterCases(catalogue, state), [catalogue[0]]);
+  const href = cases.pathForState("/cases.html?utm_source=qa#read", state);
+  assert.ok(href.includes("utm_source=qa"));
+  assert.ok(href.endsWith("#read"));
+  assert.deepEqual(cases.stateFromUrl(href, catalogue), state);
+  state.tag = "财务管理";
+  assert.equal(cases.filterCases(catalogue, state).length, 0);
+  state.query = "";
+  assert.deepEqual(cases.filterCases(catalogue, state), [catalogue[1]]);
+});
+
+test("old design question URLs open the complete catalogue and keep other filters", () => {
+  const state = cases.stateFromUrl("/cases.html?question=任务编排&task=管任务&product=数据平台", records);
+  assert.equal(state.category, "all");
+  assert.deepEqual(cases.filterCases(records, state), [records[1]]);
+  assert.deepEqual(cases.stateFromUrl(cases.pathForState("/cases.html", state), records), state);
+  assert.equal(cases.stateFromUrl("/cases.html?question=无效", records).question, "");
+  assert.equal(cases.stateFromUrl("/cases.html?category=business&tag=查询编辑", catalogue).tag, "");
+});
+
+test("case search tolerates Chinese and Latin spacing, capitalization and word order", () => {
+  for (const query of ["修改 SQL", "修改sql", "修改  SqL", "结果不对"]) {
+    assert.deepEqual(cases.filterCases(catalogue, { query }), catalogue.slice(2, 4));
+  }
+  assert.deepEqual(cases.filterCases(catalogue, { query: "指标口径" }), [catalogue[4]]);
+  assert.deepEqual(cases.filterCases(catalogue, { query: "SQL Metabase" }), [catalogue[2]]);
+  assert.deepEqual(cases.filterCases(catalogue, { query: "结果不对", category: "bi" }), [catalogue[2]]);
+  assert.equal(cases.filterCases(catalogue, { query: "nothing matches this" }).length, 0);
+});

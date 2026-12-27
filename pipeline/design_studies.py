@@ -14,7 +14,8 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from product_cases import DESIGN_QUESTIONS, PRODUCT_TYPES, TASK_TYPES
-from case_visuals import detail_image, focus_caption
+from case_labels import label_for
+from case_view import Frame, gallery, icon, view_header
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "pipeline/design_studies.json"
@@ -224,27 +225,28 @@ def library_records(product_cases, events, studies):
 def viewer_markup():
     return '''<dialog class="case-image-dialog" data-image-dialog aria-labelledby="caseImageTitle">
   <header><h2 id="caseImageTitle" data-image-title>查看界面</h2><button type="button" data-image-close autofocus>关闭</button></header>
-  <div class="case-image-canvas" data-image-canvas><img data-image-full alt=""></div>
+  <div class="case-image-canvas" data-image-canvas></div>
   <footer><button type="button" data-image-prev aria-label="上一张界面">← 上一张</button><span data-image-count aria-live="polite"></span><button type="button" data-image-next aria-label="下一张界面">下一张 →</button><button type="button" data-image-zoom aria-pressed="false">原尺寸</button><a data-image-case hidden>查看案例 →</a></footer>
 </dialog>'''
 
 
-def render_study_body(study, studies, events, bookmark_icon):
+def render_study_body(study, studies, events, bookmark_icon, *, site_root=None):
     steps = resolved_steps(study, events)
     identifier = case_id(study)
     snapshot = {"event_id": identifier, "title": study["product"] + " · " + study["title"], "summary": study["takeaway"], "source": study["sources"][0]["title"], "category": "product", "topics": ["产品设计", *study["design_questions"]], "original_url": study["sources"][0]["url"], "detail_path": study_path(study)}
     question_links = "".join(f'<a href="../cases.html?question={quote(q)}">{esc(q)}</a>' for q in study["design_questions"])
-    nav = "".join(f'<button type="button" data-step-select="{i}" aria-controls="step-{i}" aria-pressed="false"><span>{i:02d}</span>{esc(step["title"])}</button>' for i, step in enumerate(steps, 1))
-    panels = []
+    label = label_for({**study, "study": study, "event_id": identifier, "user_problem": study["problem"]})
+    snapshot["title"] = f"{label.product} · {label.title}"
+    frames = []
     for i, step in enumerate(steps, 1):
-        panels.append(f'''<section class="study-step" id="step-{i}" data-study-step="{i}" aria-labelledby="stepTitle{i}">
-  <figure><a class="study-image" href="../{esc(step['src'])}" data-case-image data-image-group="{esc(study['slug'])}" data-image-caption="{esc(step['title'])}" aria-label="放大：{esc(step['title'])}">{detail_image("../" + step['src'], step['title'] + " — " + step['focus'], 'loading="lazy"' if i > 1 else 'fetchpriority="high"')}<span>点击放大 ↗</span></a>
-  <figcaption>{focus_caption(step['src'])}{esc(study['material_type'])} · <a href="{esc(step['source_url'])}" target="_blank" rel="noopener noreferrer">{esc(step['source_title'])} ↗</a></figcaption></figure>
-  <div class="study-step-copy"><p class="study-step-number">操作 {i:02d} / {len(steps):02d}</p><h2 id="stepTitle{i}">{esc(step['title'])}</h2>
-    <dl><dt>用户操作</dt><dd>{esc(step['action'])}</dd><dt>系统反馈 · 公开材料</dt><dd>{esc(step['feedback'])}</dd><dt>看图重点</dt><dd>{esc(step['focus'])}</dd></dl>
-    <div class="study-insight"><b>DataHot 解读</b><p>{esc(step['insight'])}</p></div>
-  </div>
-</section>''')
+        body = (f'<dl><dt>用户操作</dt><dd>{esc(step["action"])}</dd>'
+                f'<dt>系统反馈 · 公开材料</dt><dd>{esc(step["feedback"])}</dd>'
+                f'<dt>看图重点</dt><dd>{esc(step["focus"])}</dd></dl>')
+        note = (f'<div class="bottomnote"><a href="{esc(step["source_url"])}" target="_blank" rel="noopener noreferrer">'
+                f'{esc(study["material_type"])} · {esc(step["source_title"])}{icon("external", 14)}</a></div>')
+        frames.append(Frame(i, "../" + step["src"], step["title"], step["title"], body,
+                            step["insight"], note, step["title"] + " — " + step["focus"]))
+    view = gallery(frames, group=study["slug"], site_root=site_root)
     lessons = []
     for lesson in study["lessons"]:
         refs = " · ".join(f'<a href="#step-{n}">操作 {n:02d}</a>' for n in lesson["steps"])
@@ -255,21 +257,19 @@ def render_study_body(study, studies, events, bookmark_icon):
     original = f'<a href="../e/{esc(study["event_id"])}.html">阅读站内原文 →</a>' if study.get("event_id") else ""
     comparison = f'<a class="study-compare-link" href="compare.html">同题对比：{COMPARISON_TITLE} →</a>' if study.get("comparison") else ""
     context = esc(json.dumps({"topics": ["产品设计"], "source": study["product"]}, ensure_ascii=False))
-    return f'''<main class="wrap study-page" data-study-page data-event-id="{identifier}">
-  <a class="study-back" href="../cases.html">← 数据产品设计库</a>
-  <header class="study-header"><p class="study-product">{esc(study['product'])} · {esc(study['material_type'])}</p><h1>{esc(study['title'])}</h1>
-    <p class="study-problem">{esc(study['problem'])}</p><div class="study-header-bottom"><span>{esc(study['audience'])}</span><button class="favbtn study-save" type="button" data-fav="{identifier}" data-fav-record="{esc(json.dumps(snapshot, ensure_ascii=False))}" aria-label="收藏案例" aria-pressed="false">{bookmark_icon}<span class="sbtn-label">收藏案例</span></button></div>
-  </header>
-  <nav class="study-step-nav" aria-label="关键操作" data-step-nav hidden>{nav}</nav>
-  <div class="study-steps">{''.join(panels)}</div>
-  <div class="study-step-controls" data-step-controls hidden><button type="button" data-step-prev>← 上一步</button><span data-step-status aria-live="polite"></span><button type="button" data-step-next>下一步 →</button></div>
-  <p class="study-version">{esc(study['version_note'])} · 核对于 {esc(study['observed_at'])}</p>
+    return f'''<main class="wrap study-page case-view" data-study-page data-event-id="{identifier}">
+  {view_header(label, snapshot, bookmark_icon)}
+  {view}
+  <div class="case-support">
+  <p class="study-problem">{esc(study["title"])} · {esc(study["problem"])}</p>
+  <p class="study-version">{esc(study["audience"])} · {esc(study['version_note'])} · 核对于 {esc(study['observed_at'])}</p>
   <section class="study-lessons"><h2>迁移到你的产品 · DataHot 判断</h2><div>{''.join(lessons)}</div></section>
   <p class="study-limits"><b>未验证与边界</b>{esc(study['limits'])}</p>
   {comparison}
   <section class="study-related"><h2>看看其他做法</h2><div>{related_html}</div><nav class="study-question-links" aria-label="相关设计问题">{question_links}</nav></section>
   <section class="study-sources"><h2>资料出处</h2><ul>{sources_html}</ul>{original}</section>
   <section class="study-feedback content-feedback" data-content-feedback data-feedback-kind="design" data-event-id="{identifier}" data-feedback-context="{context}" aria-label="案例反馈"><h2>对你的产品设计有帮助吗？</h2><div><button type="button" data-feedback-value="useful" aria-pressed="false">有帮助</button><button type="button" data-feedback-value="not_useful" aria-pressed="false">帮助不大</button></div><p data-feedback-status aria-live="polite">反馈与收藏分开保存在当前设备。</p></section>
+  </div>
 </main>{viewer_markup()}<script defer src="{versioned_script('design-studies.js', '../')}"></script><script defer src="../content-feedback.js"></script>'''
 
 

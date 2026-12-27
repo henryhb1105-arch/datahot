@@ -1,4 +1,6 @@
 import copy
+import html
+import re
 import json
 import sys
 import unittest
@@ -114,6 +116,51 @@ class DesignStudyTests(unittest.TestCase):
         body = studies.render_study_body(study, self.studies, self.events, "")
         self.assertNotIn('<script>alert("x")</script>', body)
         self.assertIn("&lt;script&gt;", body)
+
+    def test_fleet_view_orders_highlights_without_renumbering_article_links(self):
+        identifier = "80834225a78b"
+        case = next(c for c in self.cases if c["event_id"] == identifier)
+        event = next(e for e in self.events if e["event_id"] == identifier)
+        figures = readings.reading_figures(case, event)
+        body = readings.render_reading_body(case, event, "")
+        self.assertIn('href="../cases.html?category=business"', body)
+        self.assertIn("731 条记录，涉及多少辆车？", body)
+        self.assertIn("按车辆编号去重", body)
+        self.assertIn("2026 年 9 月 4 日核对", body)
+        self.assertIn("其余原文配图（8）", body)
+        primary = body.split("data-step-nav", 1)[1].split("</nav>", 1)[0]
+        self.assertEqual(re.findall(r'data-step-select="(\d+)"', primary), ["1", "11", "9", "12"])
+        for n, figure in enumerate(figures, 1):
+            self.assertEqual(body.count(f'id="step-{n}"'), 1)
+            section = body.split(f'id="step-{n}"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(f'href="{figure["cached_src"]}" data-case-image', section)
+            self.assertEqual(body.count(f'aria-controls="step-{n}"'), 1)
+        # Removing a reviewed screenshot must not attach its interpretation to another chart.
+        with self.assertRaisesRegex(ValueError, "reviewed source figures"):
+            readings.reading_gallery(case, figures[:-1], readings.reference_sources(event)[0], None)
+
+    def test_all_case_headers_follow_the_catalog_and_keep_evidence_local(self):
+        from case_catalog import catalog_entries
+        entries = catalog_entries(self.cases, self.events, self.studies)
+        for entry in entries:
+            case, label = entry.case, entry.label
+            study = case.get("study")
+            if study:
+                body = studies.render_study_body(study, self.studies, self.events, "")
+            else:
+                body = readings.render_reading_body(case, entry.event, "")
+            with self.subTest(product=label.product):
+                self.assertIn(f"<h1>{html.escape(label.title)}</h1>", body)
+                self.assertIn(f'href="../cases.html?category={label.category}"', body)
+                self.assertEqual(body.count("data-case-share"), 1)
+                record = json.loads(html.unescape(re.search(r'data-fav-record="([^"]+)"', body)[1]))
+                self.assertEqual(record["title"], label.product + " · " + label.title)
+                self.assertEqual(record["detail_path"], entry.href)
+                self.assertTrue(studies.https_url(record["original_url"]))
+                self.assertIn(f'href="{html.escape(record["original_url"])}" target="_blank"', body)
+                self.assertNotIn('<img src="http', body)
+                self.assertEqual(body.count("data-step-select="), body.count("data-study-step="))
+
 
     def test_fifteen_reference_readings_preserve_evidence_articles_and_ids(self):
         upgraded = {s.get("event_id") for s in self.studies}

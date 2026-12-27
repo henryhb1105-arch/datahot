@@ -23,51 +23,100 @@
     if (study && study.querySelector("[data-study-step]")) {
       var panels = Array.from(study.querySelectorAll("[data-study-step]"));
       var selectors = Array.from(study.querySelectorAll("[data-step-select]"));
-      var current = stepFromHash(win.location.hash, panels.length);
-      var previous = study.querySelector("[data-step-prev]");
-      var next = study.querySelector("[data-step-next]");
+      var nav = study.querySelector("[data-step-nav]");
+      var originals = study.querySelector("[data-originals]");
+      var status = study.querySelector("[data-step-status]");
       var stepLabel = study.getAttribute("data-step-label") || "操作";
       function selectStep(number, updateUrl, reveal) {
-        current = Math.min(panels.length, Math.max(1, number));
-        panels.forEach(function (panel, i) { panel.hidden = i + 1 !== current; });
-        selectors.forEach(function (button, i) { button.setAttribute("aria-pressed", i + 1 === current ? "true" : "false"); });
-        previous.disabled = current === 1;
-        next.disabled = current === panels.length;
-        study.querySelector("[data-step-status]").textContent = stepLabel + " " + current + " / " + panels.length;
-        var selectedButton = selectors[current - 1];
-        var nav = study.querySelector("[data-step-nav]");
-        if (selectedButton) {
-          var left = selectedButton.offsetLeft - nav.offsetLeft;
-          if (left < nav.scrollLeft) nav.scrollLeft = left;
-          else if (left + selectedButton.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = left + selectedButton.offsetWidth - nav.clientWidth;
+        // Gallery order may differ from the article. Deep links use the original number.
+        var active = study.querySelector('[data-study-step="' + number + '"]');
+        var selected = study.querySelector('[data-step-select="' + number + '"]');
+        if (!active || !selected) return;
+        panels.forEach(function (panel) { panel.hidden = panel !== active; });
+        selectors.forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button === selected));
+        });
+        if (originals && originals.contains(selected)) originals.open = true;
+        status.textContent = stepLabel + " · " + active.querySelector("h3").textContent;
+        if (nav.contains(selected)) {
+          var edge = selected.getBoundingClientRect();
+          var viewport = nav.getBoundingClientRect();
+          if (edge.left < viewport.left) nav.scrollLeft -= viewport.left - edge.left + 6;
+          if (edge.right > viewport.right) nav.scrollLeft += edge.right - viewport.right + 6;
         }
-        if (updateUrl && win.history && win.history.replaceState) {
-          win.history.replaceState(null, "", win.location.pathname + win.location.search + "#step-" + current);
+        if (updateUrl) {
+          win.history.replaceState(win.history.state, "", win.location.pathname + win.location.search + "#step-" + number);
         }
-        if (reveal && win.innerWidth <= 900) panels[current - 1].scrollIntoView({ block: "start", behavior: "auto" });
+        if (reveal) active.querySelector("figure").scrollIntoView({ block: "start" });
       }
       selectors.forEach(function (button) {
-        button.addEventListener("click", function () { selectStep(Number(button.getAttribute("data-step-select")), true); });
+        button.addEventListener("click", function () {
+          selectStep(Number(button.getAttribute("data-step-select")), true, !nav.contains(button));
+        });
       });
-      previous.addEventListener("click", function () { selectStep(current - 1, true, true); });
-      next.addEventListener("click", function () { selectStep(current + 1, true, true); });
-      win.addEventListener("hashchange", function () {
-        selectStep(stepFromHash(win.location.hash, panels.length), false);
-        if (/^#step-/.test(win.location.hash)) panels[current - 1].scrollIntoView({ block: "start" });
-      });
-      study.querySelector("[data-step-nav]").hidden = false;
-      study.querySelector("[data-step-controls]").hidden = false;
-      selectStep(current, false);
+      function followAnchor() {
+        selectStep(stepFromHash(win.location.hash, panels.length), false, /^#step-/.test(win.location.hash));
+      }
+      win.addEventListener("hashchange", followAnchor);
+      study.classList.add("interactive");
+      nav.hidden = selectors.length === 1;
+      if (originals) originals.hidden = false;
+      followAnchor();
+
+      // Preserve filters and list scroll when a case was reached from this tab.
+      var back = study.querySelector("[data-case-back]");
+      var list = new URL("../cases.html", win.location.href);
+      var source = doc.referrer ? new URL(doc.referrer) : null;
+      if (back && source && source.origin === list.origin && source.pathname === list.pathname) {
+        if (source.searchParams.get("category") !== new URL(back.href).searchParams.get("category")) {
+          back.lastChild.textContent = source.searchParams.get("category") === "all" ? "全部案例" : "案例";
+        }
+        back.href = source.href;
+        back.addEventListener("click", function (event) {
+          if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || win.history.length < 2) return;
+          event.preventDefault();
+          win.history.back();
+        });
+      }
+      var share = study.querySelector("[data-case-share]");
+      var feedback = study.querySelector("[data-share-status]");
+      var hideFeedback;
+      function copyLink(url) {
+        if (!win.navigator.clipboard || !win.navigator.clipboard.writeText) {
+          win.prompt("复制案例链接", url);
+          return;
+        }
+        win.navigator.clipboard.writeText(url).then(function () {
+          feedback.textContent = "链接已复制";
+          win.clearTimeout(hideFeedback);
+          hideFeedback = win.setTimeout(function () { feedback.textContent = ""; }, 2000);
+        }).catch(function () { win.prompt("复制案例链接", url); });
+      }
+      if (share) {
+        share.hidden = false;
+        share.addEventListener("click", function () {
+          var url = win.location.href;
+          if (!win.navigator.share) return copyLink(url);
+          win.navigator.share({ title: study.querySelector("h1").textContent, url: url }).catch(function (error) {
+            if (error.name !== "AbortError") copyLink(url);
+          });
+        });
+      }
     }
 
     var dialog = doc.querySelector("[data-image-dialog]");
     if (!dialog || typeof dialog.showModal !== "function") return;
     var links = Array.from(doc.querySelectorAll("[data-case-image]"));
     var selected = [], index = 0, opener = null, scrollOverflow = "";
-    var full = dialog.querySelector("[data-image-full]");
+    var full;
     var canvas = dialog.querySelector("[data-image-canvas]");
     var zoom = dialog.querySelector("[data-image-zoom]");
     function renderImage() {
+      if (!full) {
+        full = doc.createElement("img");
+        full.setAttribute("data-image-full", "");
+        canvas.appendChild(full);
+      }
       var link = selected[index];
       var image = link.querySelector("img");
       full.src = safeImage(link.href, win.location.href);

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-X0VlHVHxUr03mmC0l4txnklym5u+U+YNIznalCN984U=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-teuJ4GBdKDBtCyDZ6SHcsdABdck0lfEYqVB2Bc8A+XU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ClickHouse开源WalListener：用Rust进程替代第二个备库 · DataHot</title>
+<meta name="description" content="ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_rec">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/664e16200b7d.html">
+<meta property="og:title" content="ClickHouse开源WalListener：用Rust进程替代第二个备库">
+<meta property="og:description" content="ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_rec">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/664e16200b7d.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"ClickHouse开源WalListener：用Rust进程替代第二个备库","description":"ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_rec","datePublished":"2026-12-29T02:42:51.567000+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://clickhouse.com/blog/inside-wallistener-open-source-technical-deep-dive"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="664e16200b7d" data-category="platform" data-source="ClickHouse Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="664e16200b7d" data-fav-record="{&quot;event_id&quot;:&quot;664e16200b7d&quot;,&quot;title&quot;:&quot;ClickHouse开源WalListener：用Rust进程替代第二个备库&quot;,&quot;summary&quot;:&quot;ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_receivewal，它额外承担了状态判断与归档职责；相比共享存储方案，它保留原生物理复制，不修改 Postgres 引擎代码。代码以 Apache 2.0 许可证发布在 GitHub。&quot;,&quot;source&quot;:&quot;ClickHouse Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;],&quot;published&quot;:&quot;2026-12-29T02:42:51.567000+08:00&quot;,&quot;original_url&quot;:&quot;https://clickhouse.com/blog/inside-wallistener-open-source-technical-deep-dive&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/664e16200b7d.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://clickhouse.com/blog/inside-wallistener-open-source-technical-deep-dive" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="ClickHouse Blog" aria-label="ClickHouse开源WalListener：用Rust进程替代第二个备库 · ClickHouse Blog原文（新窗口）"><h1>ClickHouse开源WalListener：用Rust进程替代第二个备库</h1><span class="meta-source-text">ClickHouse Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-29 02:42</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_receivewal，它额外承担了状态判断与归档职责；相比共享存储方案，它保留原生物理复制，不修改 Postgres 引擎代码。代码以 Apache 2.0 许可证发布在 GitHub。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>用不运行 Postgres 的轻量进程占住同步提交的第二个副本位，把跨可用区高可用从三台服务器降到两台，代价是自建故障切换与 WAL 归档控制逻辑；对 Postgres 高可用架构选型有直接参考意义。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>8 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">WAL 流持久化</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">批处理与唯一确认者模式</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">跟踪主节点</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">主动上传尾部 WAL</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">处理撕裂的 WAL 段</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">灾难恢复与背压</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">在 Kubernetes 上运行它</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">总结</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p>跨可用区的完整数据持久性需要冗余。在开源 Postgres 上，同步复制会让每次提交都等待另一个可用区中的备用节点将其写入磁盘。这提供了持久性，但如果备用节点不可用，提交就会停滞。第二个备用节点可在此类故障期间维持提交继续进行，从而将部署增加到三台服务器。共享存储系统提供了一种替代方案，但它们会在多租户的第一方后端上运行定制的 Postgres 引擎代码，这限制了部署的可移植性。在我们的 <a href="https://clickhouse.com/blog/why-postgres-synchronous-replication-doesnt-have-to-cost-3x" target="_blank" rel="noopener noreferrer nofollow">上一篇文章</a>中，我们引入了一种更便宜的方案：一个备用节点，加上 WalListener——一个小型 Rust 进程，用来替代第二个备用节点：它保存主节点 WAL 的持久副本，并计入同步提交，而无需运行 Postgres。它很轻量，支持物理复制，而且我们已经将其开源（耶！）。代码位于 <a href="https://github.com/ClickHouse/wal-listener" target="_blank" rel="noopener noreferrer nofollow">GitHub</a>，采用 Apache 2.0 许可证。</p><p>在本文中，我们将介绍它的主要功能，以及我们如何在 Kubernetes 上为 ClickHouse Managed Postgres 运行它。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>WAL 流持久化 </h2><p>监听器的职责是持久化来自主节点的 WAL 流。已有几种方式可以做到这一点：</p><ul><li>第一种是 <code>pg_receivewal</code>，它已经接收 WAL 并将其写入本地。它不知道主节点或备用节点的状态，也不会归档 WAL，因此我们需要在其周围再增加一组控制器来做出这些决策。</li><li>业界的另一种选择是分布式日志服务，共享存储系统就使用这种方式。这种方法需要给 Postgres WAL 写入器打补丁，并用自定义协议替换物理复制。相比之下，ClickHouse Managed Postgres 使用 100% 开源的 Postgres，其所有高可用选项都与原生物理复制配合工作。</li></ul><p>我们决定构建 WalListener——一个单一组件，能够高效处理从主节点到对象存储的完整 WAL 路径，并在过程中做出决策。</p><p>WalListener 像备用节点一样通过复制连接连接到主节点，因此它使用相同的协议、身份验证和连接方向，即从副本到主节点。主节点将备用节点和监听器视为一个 <code>ANY 1</code> 对：只要其中任意一方将其写入磁盘，提交就会得到确认。</p><p>监听器从不解析 WAL，而是将 WAL 数据大小转换为日志序列号，以了解段名称和要写入的偏移量。在磁盘上，WalListener 写入与 PostgreSQL 或 <code>pg_receivewal</code> 所写入的相同的 16 MiB WAL 段。这意味着经由监听器的提交只需在本地 NVMe 上进行一次写入和一次 fsync，这就是它只需占用一小部分 CPU 就能运行的原因。</p><h3 class="cb-heading" id="article-section-2" data-article-heading>批处理与唯一确认者模式 </h3><p>WalListener 的目标是匹配双备用节点配置的延迟和吞吐量。每当备用节点无法确认事务时，每次提交都会等待监听器。在这种情况下，监听器必须像本地 NVMe 上的备用节点一样快地 fsync WAL，即使它的磁盘还与其他监听器共享。</p><p>当备用节点健康时，监听器会批量处理 WAL，而不是对每次提交都执行同步。监听器共享磁盘，因此这样可以避免一个繁忙的数据库成为吵闹的邻居。如果监听器解析 WAL，它可以像 Postgres 自身那样只在看到事务提交时执行 fsync，但这会增加复杂性和运行时开销，并使监听器与特定的 Postgres 版本绑定，因为 WAL 并不是一种稳定的格式。我们决定为 WalListener 采用更简单的方法。</p><p>如果备用节点宕机或卡住，批处理窗口就会成为问题，因为此时每次提交都只等待监听器。批处理窗口会增加主节点上的提交延迟，使其超出我们为高可用服务设定的 1 毫秒目标。为了防止额外的提交延迟，WalListener 会切换到 <strong>唯一确认者</strong> 模式：它停止批处理，并对每一帧执行 fsync。一旦备用节点恢复健康，唯一确认者模式就会被禁用。</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>主节点与工作负载</th><th>监听器模式</th><th>WAL 速率</th><th>监听器 CPU</th><th>监听器 IOPS</th><th>监听器 fsync 次数/秒</th></tr><tr><td>64 vCPU，批量插入</td><td>批处理</td><td>368 MB/s</td><td>0.46 vCPU</td><td>3,536</td><td>343</td></tr><tr><td>64 vCPU，批量插入</td><td>唯一确认者</td><td>381 MB/s</td><td>0.51 vCPU</td><td>8,753</td><td>2,915</td></tr><tr><td>2 vCPU，小型提交</td><td>批处理</td><td>1.3 MB/s</td><td>0.018 vCPU</td><td>612</td><td>255</td></tr><tr><td>2 vCPU，小型提交</td><td>唯一确认者</td><td>1.4 MB/s</td><td>0.026 vCPU</td><td>1,684</td><td>1,125</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>WalListener 在两种模式下的 CPU 开销都很低，即使在 WAL 速率约为 375 MB/s 时也仅占用约半个 vCPU。唯一确认者模式真正的代价是磁盘：同样的工作大约需要 2.5 倍的 IOPS。这就是为什么只要备用节点健康，WalListener 就会进行批处理。</p><p>为了知道何时在两种模式之间切换，WalListener 需要了解主节点正在做什么。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>跟踪主节点 </h2><p>为了正确做出行为决策，WalListener 需要知道三件事：另一个备用节点是否健康、WAL 归档器已进行到何处，以及主节点的状态。有几种方法可以获取这些信息：</p><ul><li>监听器自行从主节点获知。</li><li>控制平面将更新推送给监听器。</li><li>主节点运行一个扩展来调用监听器。</li></ul><p>我们选择了第一种方案。由于监听器位于提交路径上，它的决策不应依赖可能反应更慢的控制平面。让监听器连接到主节点，而不是反过来，也能让安全性保持简单：单租户主节点永远不需要连接到运行监听器的共享环境。</p><p>监听器运行两个循环，二者都使用相同的凭据通过相同的网络路径连接到主节点。异步控制循环运行在 tokio 上并跟踪主节点：每 500 毫秒，它从 <code>pg_stat_replication</code> 读取备用节点的 flush LSN；每 30 秒，它从 <code>pg_stat_archiver</code> 读取归档器的进度。</p><p>同步复制循环连接到主节点，流式传输 WAL 记录并将其写入段文件。在同步复制循环的组织上，我们优先考虑简单性：它在自己的线程上使用阻塞式 I/O 运行：从套接字读取 WAL，将其写入对应的偏移量，<code>fdatasync</code>，并发送确认。由于提交路径上没有异步运行时，等待监听器的提交永远不会等待 tokio 任务调度器，而且本地 NVMe 足够快，因此系统无需自定义异步运行时也能高效运行。</p><h3 class="cb-heading" id="article-section-4" data-article-heading>主动上传尾部 WAL </h3><p>当主库发生故障时，从库可能缺少监听器已经确认的提交。监听器会将这些缺失的 WAL 上传到对象存储，从库在提升之前会先重放它。控制平面会在故障切换期间请求这次上传，但当监听器连续 30 秒无法连接到主库时，我们也会主动上传。这增加了冗余：一旦 WalListener 怀疑主库可能已下线，它就会确保尾部 WAL 同时存在于两个地方——其本地磁盘和对象存储。快速上传可以最大限度地降低主库故障时的持久性风险。</p><p>除 WAL 本身之外，WalListener 还会写入一个小的戳文件，记录其时间线和已刷新的 LSN。这样也覆盖了监听器自身发生故障的情况：可能从空磁盘启动的新监听器会读取该戳文件并报告相同的 LSN，从而让控制平面知道 WAL 已刷新到何处。</p><p>WAL 通过以下项目上传到对象存储：<a href="https://github.com/ClickHouse/wal-rus" target="_blank" rel="noopener noreferrer nofollow">wal-rus</a>，这是我们对 WAL-G 的 Rust 移植版本。可在此<a href="https://clickhouse.com/blog/walrus-postgres-backups-in-rust" target="_blank" rel="noopener noreferrer nofollow">博客</a>中了解更多信息。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>处理撕裂的 WAL 段 </h3><p>当主库发生故障时，WAL 流可能在一个 16 MiB 的段中途停止，甚至停在某条 WAL 记录中间。最后一个段因此包含有效的 WAL，后面跟着零填充。由于监听器不解析 WAL，它无法识别最后一条完整记录。它会原样上传该段，让 Postgres 在重放期间进行校验。</p><p>在从库重放该段时，Postgres 会在应用每条记录之前检查其长度、与上一条记录的链接以及校验和。完整的记录会通过校验。最后一条不完整的记录无法通过校验和检查，而末尾的零则无法通过长度检查。重放会停在最后一条有效记录处。</p><p>在提升从库之前，我们会检查重放停在了哪里。如果它停在比监听器所确认的最新 LSN 更早的段中，我们就会阻止故障切换。</p><h2 class="cb-heading" id="article-section-6" data-article-heading>灾难恢复与背压 </h2><p>WalListener 的设计初衷是依赖其运行所在节点的本地磁盘。这意味着它必须管理一种共享资源，而且其本地状态也可以在发生故障时用于恢复。</p><p>单个监听器的 WAL 不应无限制增长。监听器每 30 秒检查一次主库已经归档了什么，并删除多余的 WAL。主库的归档器可能会卡住，导致 WAL 在监听器上堆积。发生这种情况时，监听器会自行归档这些段，而不覆盖主库已经上传的任何内容。每个监听器都有磁盘预算（按主库规模设定）。如果超出该预算，它就会施加背压：继续写入 WAL，但停止向主库确认新的 WAL，直到有足够的 WAL 被归档并删除。</p><p>将 WAL 保留在本地磁盘上还能让监听器恢复自身状态。当监听器正常关闭或与主库失去连接时，它会写入一个小的恢复标记，其中包含最后一个段和它已 fsync 到的 LSN，以及一个校验和。如果它在同一节点上重启，WAL 仍在磁盘上，该标记会准确指明其中有多少内容是有效的。监听器会从该点继续，并且可以上传任何缺失的 WAL 归档。如果它在不同节点上重启，磁盘是空的，也没有本地标记。监听器会改为从对象存储中的戳文件读取其最后位置；它之前上传的任何 WAL 都已存在那里。</p><h2 class="cb-heading" id="article-section-7" data-article-heading>在 Kubernetes 上运行它 </h2><p>由于监听器只需要一小部分 CPU，为它单独分配一台 VM 并不高效。我们在 Kubernetes 上将监听器作为 pod 运行，多个监听器共享每个节点的本地 NVMe。Kubernetes 还让我们能够将每个 pod 固定到某个区域，并为每个监听器设置 CPU 和内存限制。我们的 operator 将监听器作为 StatefulSet 管理，每个数据库对应一个 pod。这些 pod 运行在带有本地 NVMe 的专用节点池上，所处的区域与主库和从库都不同。</p><p>Kubernetes 可以在节点排空、集群升级和监听器发布期间移动 pod。但在 sole-acker 模式下驱逐监听器会导致主库上的提交停滞。在移动 pod 之前，operator 会通过管理 API 询问监听器这样做是否安全。如果不安全，operator 会将监听器的 PodDisruptionBudget 设为 0，以阻止 Kubernetes 驱逐它。operator 还管理监听器升级：它先暂存新版本，然后在重启 pod 之前立即再次与监听器确认。</p><p>故障切换可能会使监听器与新主库或从库处于同一区域。一旦新从库追赶上进度，控制平面就会告知 Kubernetes operator 哪些区域承载主库和从库。operator 会在 sole-acker 模式结束后立即将监听器移动到第三个区域。这恢复了三个区域中各有一份 WAL 的状态。</p><h2 class="cb-heading" id="article-section-8" data-article-heading>总结 </h2><p>WalListener 旨在降低持久性成本，同时不牺牲任何 Postgres 部署中的性能。它是开源的，并且和从库一样，可以运行在独立机器上，也可以与其他租户共享；其大部分时间窗口和限制（例如批处理窗口和磁盘预算）都可配置。它将 WAL 写入本地目录，通过我们的开源项目 wal-rus 归档到 S3 或 GCS，并且由于它从不解析 WAL，因此可与近期版本的开源 Postgres 配合使用，而无需为每个版本重新构建。</p><p>立即在 ClickHouse Cloud 中试用：在预配数据库时选择带同步复制的从库，或稍后从设置页面启用。有关所有选项的说明，请参阅<a href="https://clickhouse.com/docs/products/managed-postgres/high-availability" target="_blank" rel="noopener noreferrer nofollow">高可用性文档</a>。</p><p><em>感谢我们的同事 Kevin Biju 对本文进行了详尽的审阅。</em></p></div>
+  
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E6%B9%96%E4%BB%93">关注湖仓</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">湖仓</span><span class="vtag">ClickHouse</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="664e16200b7d" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;],&quot;vendors&quot;:[&quot;ClickHouse&quot;],&quot;source&quot;:&quot;ClickHouse Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/ba19ed95fa31.html"><span class="n">›</span><span class="related-title">从Neon Postgres迁移到ClickHouse Managed Postgres</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/444ed45732e5.html"><span class="n">›</span><span class="related-title">Ridgeline 用 Iceberg+ClickHouse 统一投资管理分析层</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/a800f5723a86.html"><span class="n">›</span><span class="related-title">ClickHouse测试覆盖率91.8%：如何用LLVM与AI补测试</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>8 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">WAL 流持久化</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">批处理与唯一确认者模式</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">跟踪主节点</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">主动上传尾部 WAL</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">处理撕裂的 WAL 段</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">灾难恢复与背压</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">在 Kubernetes 上运行它</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">总结</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"ClickHouse开源WalListener：用Rust进程替代第二个备库","summary":"ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_receivewal，它额外承担了状态判断与归档职责；相比共享存储方案，它保留原生物理复制，不修改 Postgres 引擎代码。代码以 Apache 2.0 许可证发布在 GitHub。","reason":"用不运行 Postgres 的轻量进程占住同步提交的第二个副本位，把跨可用区高可用从三台服务器降到两台，代价是自建故障切换与 WAL 归档控制逻辑；对 Postgres 高可用架构选型有直接参考意义。","topic":"湖仓","heat":69,"source":"ClickHouse Blog","status":"","date":"2026-12-29","url":"https://datahot.xiahongbin.com/e/664e16200b7d.html","qr":"../qr/664e16200b7d.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

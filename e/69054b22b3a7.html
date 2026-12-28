@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-/QG7iCbKE/LzGzVtneBTWDlqm7Xuyrrbzj1hX84qS4I=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-lV9AShAAukfXZ+sebaRYlECwe45hfycxQqgH8lAWWBA='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码 · DataHot</title>
+<meta name="description" content="Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超51">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/69054b22b3a7.html">
+<meta property="og:title" content="Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码">
+<meta property="og:description" content="Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超51">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/69054b22b3a7.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/69054b22b3a7/2ba547b314b32c757193404f.webp">
+<meta property="og:image:alt" content="Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/69054b22b3a7/2ba547b314b32c757193404f.webp">
+<meta name="twitter:image:alt" content="Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码","description":"Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超51","datePublished":"2026-12-29T03:16:18+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://medium.com/snowflake/fresher-data-less-pipeline-code-snowflake-dynamic-tables-in-2026-45244fd815f6?source=rss----34b6daafc07---4","image":"https://datahot.xiahongbin.com/media/69054b22b3a7/2ba547b314b32c757193404f.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="69054b22b3a7" data-category="platform" data-source="Snowflake Engineering（Medium）">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="69054b22b3a7" data-fav-record="{&quot;event_id&quot;:&quot;69054b22b3a7&quot;,&quot;title&quot;:&quot;Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码&quot;,&quot;summary&quot;:&quot;Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超510张小时级刷新的动态表支撑营销看板，历史数据刷新从3天缩短到40分钟；Travelpass 迁移后一周内上线130多张动态表，让分析师用SQL参与管道建设。&quot;,&quot;source&quot;:&quot;Snowflake Engineering (Medium)&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-29T03:16:18+08:00&quot;,&quot;original_url&quot;:&quot;https://medium.com/snowflake/fresher-data-less-pipeline-code-snowflake-dynamic-tables-in-2026-45244fd815f6?source=rss----34b6daafc07---4&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/69054b22b3a7.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://medium.com/snowflake/fresher-data-less-pipeline-code-snowflake-dynamic-tables-in-2026-45244fd815f6?source=rss----34b6daafc07---4" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Snowflake Engineering（Medium）" aria-label="Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码 · Snowflake Engineering (Medium)原文（新窗口）"><h1>Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码</h1><span class="meta-source-text">Snowflake Engineering (Medium)<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-29 03:16</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超510张小时级刷新的动态表支撑营销看板，历史数据刷新从3天缩短到40分钟；Travelpass 迁移后一周内上线130多张动态表，让分析师用SQL参与管道建设。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把“声明结果+设定新鲜度”替代手工调度管道的机制讲清了，且给出11→4张表、3天→40分钟等可核验的数字，代价与收益边界比一般产品宣传更具体。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>15 节</span></summary><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">客户用更新鲜的数据构建了什么</a></li><li class="toc-level-4"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Optimove：将最新分析嵌入产品内部</a></li><li class="toc-level-4"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Travelpass：让更多人构建管道</a></li><li class="toc-level-4"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Wolt：保持数据湖开放并减少管道代码维护</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">更新鲜的数据在各行业带来的回报</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">定义结果。选择它需要多高的新鲜度。</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">2026年带来了哪些可能</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">知道要优化什么以及如何修复</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">避免不必要的重新计算</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">只需改一项配置即可迁入 dbt 模型</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">在需要时编写你自己的更新逻辑</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">使用 Iceberg 让数据从头到尾保持开放</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">在做出变更之前查看其影响</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">展望 2027 年</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">从一条管道开始并衡量差异</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p><em>从现场忠诚度奖励到营销平台内部的分析，以下是各行业客户在2026年如何借助动态表（Dynamic Tables）让更新鲜的数据发挥作用——以及这对构建管道的团队带来了哪些变化。</em></p><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/1024/1*7DwP9DtDiKMf0D5LQFODCw.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/4d77581ad89c5967fb37-480.webp" alt="" loading="lazy" decoding="async" width="1024" height="576" srcset="../derived-media/4d77581ad89c5967fb37-480.webp 480w, ../derived-media/4d77581ad89c5967fb37-960.webp 960w, ../derived-media/4d77581ad89c5967fb37-1024.webp 1024w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>在 Wind Creek Hospitality，忠诚度奖励在客人仍在酒店时最有价值。但用于确定哪些客人符合餐饮抵扣资格的作业每30分钟才运行一次。等到抵扣到达时，一些客人已经离开了。</p><p>Wind Creek 将这一逻辑迁移到了 Snowflake <a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/overview" target="_blank" rel="noopener noreferrer nofollow">动态表</a>。Openflow 将忠诚度事件摄入 Snowflake，动态表对数据进行转换以确定资格。客人现在会在<strong>符合奖励资格后不到一分钟内</strong>收到抵扣。当团队将资格逻辑迁移到<a href="https://www.snowflake.com/en/blog/engineering/custom-incremental-dynamic-tables/" target="_blank" rel="noopener noreferrer nofollow">自定义增量动态表</a>后，它将管道从11张动态表缩减到4张。<a href="https://www.snowflake.com/en/blog/whats-new-dynamic-tables-faster-flexible/" target="_blank" rel="noopener noreferrer nofollow">阅读 Wind Creek 的故事</a>或<a href="https://www.youtube.com/watch?v=pJ-rI9Cgy5c" target="_blank" rel="noopener noreferrer nofollow">观看工程讲解</a>。</p><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/1024/1*cqffk2On28Hky41wWLLAyg.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/821945749ac6d220a9f9-480.webp" alt="" loading="lazy" decoding="async" width="1024" height="576" srcset="../derived-media/821945749ac6d220a9f9-480.webp 480w, ../derived-media/821945749ac6d220a9f9-960.webp 960w, ../derived-media/821945749ac6d220a9f9-1024.webp 1024w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>Wind Creek 的问题很常见。数据已经存在，但将其转化为决策的管道运行太慢、提高运行频率的成本太高，或者修改耗时太长。今年，更多团队用同样的方式解决了这个问题：用 SQL 描述结果，决定需要多高的新鲜度，然后让 Snowflake 保持其最新。而当管道可以运行得更快或成本更低时，Snowflake 现在会向他们展示需要修改什么。</p><h3 class="cb-heading" id="article-section-1" data-article-heading>客户用更新鲜的数据构建了什么</h3><h4 class="cb-heading" id="article-section-2" data-article-heading>Optimove：将最新分析嵌入产品内部</h4><p>营销团队使用 Optimove 的仪表板来决定对哪些受众和营销活动采取行动。<strong>超过510张动态表每小时刷新一次</strong>以保持这些仪表板的实时性。另外，Optimove 报告称，Snowflake 上的历史数据刷新时间从三天缩短到40分钟。<a href="https://www.snowflake.com/en/customers/all-customers/case-study/optimove/" target="_blank" rel="noopener noreferrer nofollow">阅读 Optimove 案例研究</a>。</p><h4 class="cb-heading" id="article-section-3" data-article-heading>Travelpass：让更多人构建管道</h4><p>在完成 Snowflake 迁移后的一周内，Travelpass 已有<strong>超过130张动态表投入生产</strong>。分析师和其他团队成员可以通过编写 SQL 来参与管道的构建，从而让数据工程师有更多空间去处理需要他们完成的工作。正如数据架构师 David Webb 所说：“我们不再那么关注如何构建，而是更关注构建什么。”Travelpass 报告称，从 Databricks 迁移到 Snowflake 的整体迁移节省了65%的成本。<a href="https://www.snowflake.com/en/customers/all-customers/case-study/travelpass/" target="_blank" rel="noopener noreferrer nofollow">阅读 Travelpass 案例研究</a>。</p><h4 class="cb-heading" id="article-section-4" data-article-heading>Wolt：保持数据湖开放并减少管道代码维护</h4><p>DoorDash 旗下的 Wolt 使用动态 Iceberg 表来丰富和刷新其数据湖中的数据。团队在 Snowflake 中定义查询和新鲜度目标，同时将结果保存在 Apache Iceberg™ 中，以便为每种工作负载选择正确的引擎。数据工程主管 Raimund Kämmerer 表示，这种方法帮助 Wolt 更快地启用了管道并减少了维护时间。<a href="https://www.snowflake.com/en/blog/whats-new-dynamic-tables-faster-flexible/" target="_blank" rel="noopener noreferrer nofollow">阅读 Wolt 如何使用动态 Iceberg 表</a>。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>更新鲜的数据在各行业带来的回报</h3><p>Wind Creek、Optimove、Travelpass 和 Wolt 是<a href="https://www.snowflake.com/en/blog/whats-new-dynamic-tables-faster-flexible/" target="_blank" rel="noopener noreferrer nofollow">数千家客户</a>中使用动态表的四家。跨行业来看，这些管道大多共享相似的架构：从源系统捕获变更，保留每条记录的最新版本，关联参考数据，并将结果聚合给使用它的个人或系统。变化的是数据所支持的决策——以及它需要多高的新鲜度。</p><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/1024/1*CK5W8MucrO0fmVuVNoBd3g.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/042d5bd9236e0ce16cf0-480.webp" alt="" loading="lazy" decoding="async" width="1024" height="576" srcset="../derived-media/042d5bd9236e0ce16cf0-480.webp 480w, ../derived-media/042d5bd9236e0ce16cf0-960.webp 960w, ../derived-media/042d5bd9236e0ce16cf0-1024.webp 1024w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p><strong>有些决策等不到下一批。</strong>一家能源供应商随着批发价格变动，大约每分钟为未来几周的每个半小时重新估值一次其电力对冲，这样交易员可以在价格波动侵蚀利润之前进行调整，风险管理人员也能看到相同的数字。一家运输公司在 SQL 中一次性定义所有运营指标，并将其汇总到一张大约每分钟刷新一次的记分卡中，这样管理者可以在班次内仍有时间时发现正在下滑的指标并采取行动。一家为银行管理信用卡纠纷的金融科技公司会将卡网络的记录关联到每一笔新纠纷，并在几分钟内解码，这样分析师可以在网络截止时间过去之前判断退单权利。</p><p><strong>其他公司则把分散的数据整合成人们可以使用的一个视图。</strong>一家健康保险公司将来自外部提供商的嵌套临床文档转换为每位会员所接受护理的结构化记录，大约每分钟刷新一次，无需单独的解析服务。一家全球航运公司将数百个船载发动机传感器信号浓缩为每艘船每10分钟间隔的一个一致概况，这样船队工程师可以比较船舶并及早发现问题。一家全球娱乐公司为每位订阅者保留一份摘要，大约每分钟刷新一次，将互动和流失信号结合起来供其留存和营销团队使用。</p><p>并非每条管道都需要分钟级的新鲜度。财务结账、参考数据和理赔管道通常每天刷新。在这些场景中，回报是一致性：每个数字在 SQL 中只定义一次，因此每个团队得到相同的答案，审计人员也能看到它是如何计算的。</p><h3 class="cb-heading" id="article-section-6" data-article-heading>定义结果。选择它需要多高的新鲜度。</h3><p>动态表存储 SQL 查询的结果，并在源数据变化时刷新它。借助 Snowflake 托管的调度，你指定结果并用<em>TARGET_LAG</em>设置新鲜度目标。Snowflake 跟踪依赖关系并协调刷新。当表进行增量刷新时，它使用源变更来更新结果，而不是再次运行完整查询。</p><p>该动画展示了新订单流经一条对其进行清理、丰富和聚合的管道。下面的示例使用两个阶段：保留每个订单的最新记录，然后发布每日收入。</p><pre><code class="language-">CREATE DYNAMIC TABLE orders_clean
+TARGET_LAG = DOWNSTREAM
+WAREHOUSE = transform_wh
+REFRESH_MODE = ADAPTIVE
+AS
+SELECT order_id, order_date, amount
+FROM orders_raw
+QUALIFY ROW_NUMBER() OVER (
+PARTITION BY order_id
+ORDER BY updated_at DESC, ingest_seq DESC
+) = 1;
+
+
+CREATE DYNAMIC TABLE daily_revenue
+TARGET_LAG = &#x27;5 minutes&#x27;
+WAREHOUSE = transform_wh
+REFRESH_MODE = ADAPTIVE
+AS
+SELECT order_date, SUM(amount) AS revenue
+FROM orders_clean
+GROUP BY order_date;</code></pre><p><em>daily_revenue </em>设定了相对于 Snowflake 中源数据的五分钟新鲜度目标。orders_clean 按其下游消费者的需要刷新。目标滞后是一个目标，而不是五分钟调度或保证。在衡量业务实际体验时，源摄入和下游交付也需要计入。</p><h3 class="cb-heading" id="article-section-7" data-article-heading>2026年带来了哪些可能</h3><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/1024/1*hNYiO1Ifi1O8qwTaC4unyQ.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/e7eb2c61213f66d6ffb9-480.webp" alt="" loading="lazy" decoding="async" width="1024" height="576" srcset="../derived-media/e7eb2c61213f66d6ffb9-480.webp 480w, ../derived-media/e7eb2c61213f66d6ffb9-960.webp 960w, ../derived-media/e7eb2c61213f66d6ffb9-1024.webp 1024w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>今年的变化帮助团队减少刷新方面的支出，保留他们已经在使用的工具和格式，并更有信心地修改管道。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>知道要优化什么以及如何修复</h3><p>随着管道不断增长，让它们保持快速且经济实惠的难点在于知道该从哪里入手。自九月起，<a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/insights" target="_blank" rel="noopener noreferrer nofollow">Dynamic Tables Insights</a>会主动为你完成这项工作。它会持续分析每张表的 SQL 定义和刷新指标，然后标出导致刷新比实际所需更慢或成本更高的因素。这可能是一种让表无法走上最快增量路径的查询模式，例如埋在子查询中的<em>QUALIFY RANK() = 1</em>过滤器，或是仓库规模太小以至于刷新会溢出到存储。</p><figure class="cb-figure"><a class="cb-media-link" href="https://cdn-images-1.medium.com/max/1024/1*WhVPtzdYelkoZtqylRVFDg.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/818a13d9bb7e99521a5c-480.webp" alt="" loading="lazy" decoding="async" width="1024" height="576" srcset="../derived-media/818a13d9bb7e99521a5c-480.webp 480w, ../derived-media/818a13d9bb7e99521a5c-960.webp 960w, ../derived-media/818a13d9bb7e99521a5c-1024.webp 1024w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>在 Snowsight 的 Dynamic Tables 页面中，Insights 筛选器会列出账户中所有带有活跃建议的表。打开一张被标记的表并选择<strong>Analyze with CoCo</strong>：Snowflake CoCo 会结合其上下游依赖关系审查该表，解释原因并起草 DDL，供你审查和应用。平台团队可以在<em>INFORMATION_SCHEMA.DYNAMIC_TABLES()</em>中查询同样的建议，工程师也可以将 CoCo 检查加入本地开发或 CI，以便在变更发布前发现问题。它的设计目标是在无需专家逐一手动审计每个管道的情况下缩短刷新时间并减少 credit 消耗。<a href="https://www.snowflake.com/en/blog/engineering/optimize-dynamic-tables-performance/" target="_blank" rel="noopener noreferrer nofollow">了解 Insights 和 CoCo 如何协同工作</a>。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>避免不必要的重新计算</h3><p><a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-07-30-dynamic-tables-adaptive-refresh-mode-ga" target="_blank" rel="noopener noreferrer nofollow">ADAPTIVE refresh_mode</a>通常以增量方式处理变更。在一次异常大的变更（例如批量覆盖）之后，如果 Snowflake 估算重建表会显著降低成本，它就可以重建该表，然后恢复增量刷新。自十一月起，对于符合条件的查询，默认的<a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-11-20-dynamic-tables-auto-resolves-to-adaptive" target="_blank" rel="noopener noreferrer nofollow">AUTO 模式</a>会在创建时选择 ADAPTIVE（前提是 Snowflake 预计增量刷新表现良好）。现有表会保留其已确定的模式。</p><p>Snowflake 还测量了<strong>高达 2.8× 的刷新提速</strong>，这是在基准测试的 Dynamic Table 模式上对比 2025 年 5 月基线运行与 2026 年 5 月运行得出的结果。这是<a href="https://www.snowflake.com/en/blog/data-development-simple-as-prompt/" target="_blank" rel="noopener noreferrer nofollow">所测试工作负载</a>的结果，而不是对任何单一管道延迟或账单的预测。</p><h3 class="cb-heading" id="article-section-10" data-article-heading>只需改一项配置即可迁入 dbt 模型</h3><p>Snowflake 上的许多 dbt 项目一开始使用 materialized=&#x27;table&#x27;，这会在每次运行时从头重建每个模型。这样做简单且始终正确，但随着数据增长，它会成为管道中最大的开销项。通常的下一步是增量模型，这意味着要编写和维护处理迟到行、删除以及通过连接产生的变更的逻辑。使用 dbt-snowflake 1.12 或更高版本，或当前的 dbt Fusion 版本，将模型切换为 Dynamic Table 只需编辑配置，SQL 保持不变：</p><pre><code class="language-">- was: materialized=&#x27;table&#x27;
+{{ config(
+materialized=&#x27;dynamic_table&#x27;,
+snowflake_warehouse=&#x27;transform_wh&#x27;,
+refresh_mode=&#x27;AUTO&#x27;
+) }}</code></pre><p>使用 AUTO 时，Snowflake 会在创建时检查该模型是否适合增量刷新。如果适合，模型就会增量刷新，并在变更激增使重建更便宜时自行重建。由于 Snowflake 会跟踪每个输入表中的变更，一个将 orders 与 customers 连接的模型在某位客户从 EMEA 迁到 AMER 时，会更新该客户的所有订单，无需回填逻辑。如果模型不适合增量刷新，它会全量刷新，但在输入未发生变化时跳过运行，并且 Insights 会将其标记出来，让你看到原因。一并转换相互连接的模型，让节省效果在整个 DAG 上叠加，然后检查已确定的刷新模式，并在投入生产前显式设置它。</p><p>如此小的变更很容易自动化：像 Snowflake CoCo 这样的 AI 编码智能体可以在整个项目中应用它，而你的团队照常审查差异。dbt 仍然负责调度。如果没有设置目标滞后，dbt run 会按 DAG 顺序同步刷新各表。如果你使用其他编排器，<a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-03-26-dynamic-table-scheduler-attribute" target="_blank" rel="noopener noreferrer nofollow">SCHEDULER = DISABLE</a>可以让它按你的业务计划发出显式刷新。当结果的时效比作业在哪个小时运行更重要时，设置新鲜度目标，让 Snowflake 改为安排刷新。<a href="https://www.snowflake.com/en/blog/engineering/migrate-dbt-models-snowflake-dynamic-tables/" target="_blank" rel="noopener noreferrer nofollow">阅读 dbt 迁移演练</a>或<a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/dbt" target="_blank" rel="noopener noreferrer nofollow">了解如何在 dbt 中定义 Dynamic Tables</a>。</p><h3 class="cb-heading" id="article-section-11" data-article-heading>在需要时编写你自己的更新逻辑</h3><p>对适合的表使用声明式 SQL。当你需要应用来自 CDC 数据源的删除事件、仅富化新到达的事件（流-静态连接），或需要在 Dynamic Tables 中使用合并逻辑时，<a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/custom-incrementalization" target="_blank" rel="noopener noreferrer nofollow">自定义增量 Dynamic Tables</a>让你编写更新语句，例如<em>MERGE INTO SELF</em>。你负责决定插入、更新或删除什么；Snowflake 仍然可以管理刷新。Wind Creek 正是借此将其奖励管道从 11 张 Dynamic Tables 缩减到四张。标准 Dynamic Tables 和自定义 Dynamic Tables 可以在同一个管道中运行。</p><h3 class="cb-heading" id="article-section-12" data-article-heading>使用 Iceberg 让数据从头到尾保持开放</h3><p>许多团队采用 Apache Iceberg 作为标准，以便不同引擎共享同一份数据。Dynamic Tables 可以从 Iceberg 表读取数据，并将结果写回为 Iceberg 表。Snowflake 让管道保持新鲜，数据保持开放，而且无需导出副本或保持副本同步。</p><p><strong>Iceberg 作为源。</strong> <a href="https://docs.snowflake.com/en/user-guide/tables-iceberg-v3-specification-support" target="_blank" rel="noopener noreferrer nofollow">Iceberg v3</a>自五月起正式可用，使 Iceberg 成为增量管道的一等数据源。其行谱系跨快照跟踪每一行，因此即使变更由另一个引擎完成，Snowflake 也能准确判断哪些行被插入、更新或删除。Dynamic Tables 利用这一点仅处理这些行，而不是重新计算整张表，无论源表由 Snowflake 管理还是由外部目录管理。v3 还新增了删除向量，可加速更新密集型管道，以及用于半结构化数据的 VARIANT 类型。</p><p><strong>Iceberg 作为目标。</strong> <a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/create-iceberg" target="_blank" rel="noopener noreferrer nofollow">Dynamic Iceberg tables</a>拥有与其他 Dynamic Tables 相同的新鲜度目标和刷新模式，但它们将结果存储为 Snowflake 管理的 Iceberg 表，Spark 和 Trino 等引擎可以直接读取。客户正是借此保持其 lakehouse 的开放性。今年，Dynamic Iceberg tables 还获得了生产团队所需的控制能力：分区和文件大小设置以为读取数据的引擎布局数据、用于灾难恢复的复制、用于测试的克隆以及<em>CREATE OR ALTER</em>用于代码化部署，以及在<a href="https://docs.snowflake.com/en/LIMITEDACCESS/iceberg/tables-iceberg-dynamic-externally-managed" target="_blank" rel="noopener noreferrer nofollow">私有预览</a>中使用外部目录来管理这些 Dynamic Iceberg Tables 的能力。如果你的部分数据位于 Delta Lake 中，Dynamic Tables 可以通过<a href="https://docs.snowflake.com/en/release-notes/2026/10_22#dynamic-tables-supported-on-delta-direct-tables-general-availability" target="_blank" rel="noopener noreferrer nofollow">Delta Direct</a>就地读取。</p><h3 class="cb-heading" id="article-section-13" data-article-heading>在做出变更之前查看其影响</h3><p>在部署模型变更之前，使用 <a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-09-15-dynamic-tables-predict-refresh" target="_blank" rel="noopener noreferrer nofollow">EXPLAIN CHANGES</a> 查看 Snowflake 是否预计该表的下一次刷新会将其重新初始化。如果刷新较慢，<a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-03-13-dt-time-distribution" target="_blank" rel="noopener noreferrer nofollow">刷新历史</a> 会显示排队、编译和执行各占用了多少时间。在 Git 中管理管道的团队可以使用 <a href="https://docs.snowflake.com/en/release-notes/2026/other/2026-08-07-dcm-projects-ga" target="_blank" rel="noopener noreferrer nofollow">DCM Projects</a> 以代码形式规划并部署定义。</p><h3 class="cb-heading" id="article-section-14" data-article-heading>展望 2027 年</h3><p>在我们在今年共同取得的一切成果基础上，2027 年将聚焦于通过以下方式自主构建和管理数据管道：</p><ul><li><strong>能够自我优化的管道：</strong> 基于 Insights 和 Snowflake CoCo 构建，让更多调优自动完成，并使管道在数据增长时依然保持快速和成本高效。</li><li><strong>以更低成本获得更新鲜的数据：</strong> 将增量刷新扩展到更多团队已经在编写的 SQL 中，并开箱即用提供更好的性价比。</li><li><strong>开放设计：</strong> 深化对 Iceberg 源和目标的支​​持，并自然地融入团队已经在使用的工具。</li></ul><h3 class="cb-heading" id="article-section-15" data-article-heading>从一条管道开始并衡量差异</h3><p>选择一条有明确使用方和可衡量问题的管道（或让 CoCo 找一条）：奖励到达过晚、仪表板落后，或每日重建占用计算资源。Snowflake CoCo 让您轻松上手 Dynamic Table DAG：只需将其指向正在考虑的管道，说明目标，并提示期望的结果。如果它已经是 dbt 模型，切换只需一处配置变更（将物化方式改为 dynamic_table）。就数据需要多新鲜达成一致，然后对 <strong>从源到使用方的延迟、使用的积分和运营管道所花的时间</strong> 进行基线测量。对于一个由 Snowflake 高管领导团队每天使用的关键数据科学仪表板，CoCo 自动处理了整​​个迁移——对模型进行分类、生成配置并验证正确性。本可能需要数周的手工工作，在零 SQL 重写的情况下不到一小时就完成了。</p><p>让新表与旧表并行运行。通过普通流量、延迟更新、删除和具有代表性的回填来比较结果。在相同的业务要求下衡量新鲜度和计算资源。如果数字支持，就将这一模式推广到下一条管道。</p><p>以下是一个团队的实际情况。一家为数千个老年生活社区提供服务的大型医疗保健提供商，用在 dbt 中管理的 Dynamic Tables 替换了其旧式 ETL 作业。事实表刷新时间从 <strong>超过 30 分钟缩短到数秒</strong>，端到端新鲜度现在低于五分钟，性价比提升了 30–40%。</p><p>管道运行后，查看 <a href="https://docs.snowflake.com/en/user-guide/dynamic-tables/insights" target="_blank" rel="noopener noreferrer nofollow">Dynamic Tables Insights</a> 了解使其更快或更便宜的方法，并使用 <a href="https://www.snowflake.com/en/blog/data-development-simple-as-prompt/" target="_blank" rel="noopener noreferrer nofollow">Snowflake CoCo 的 Dynamic Tables skill</a> 获得设置和故障排查方面的帮助。</p><p><a href="https://www.snowflake.com/en/developers/guides/comprehensive-guide-to-dynamic-tables/" target="_blank" rel="noopener noreferrer nofollow">构建您的第一条 Dynamic Tables 管道</a> · <a href="https://docs.snowflake.com/en/release-notes/new-features-2026" target="_blank" rel="noopener noreferrer nofollow">查看 2026 年发行说明</a></p><p><a href="https://medium.com/snowflake/fresher-data-less-pipeline-code-snowflake-dynamic-tables-in-2026-45244fd815f6" target="_blank" rel="noopener noreferrer nofollow">更新鲜的数据，更少的管道代码：2026 年的 Snowflake Dynamic Tables</a> 最初发布于 <a href="https://medium.com/snowflake" target="_blank" rel="noopener noreferrer nofollow">Snowflake Builders 博客：数据工程师、应用开发者、AI 与数据科学</a>（Medium），人们正在那里通过高亮和回应这篇报道来继续讨论。</p></div>
+  
+</section>
+  
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">湖仓</span><span class="chip">实时分析</span><span class="vtag">Snowflake</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="69054b22b3a7" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;,&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;Snowflake&quot;],&quot;source&quot;:&quot;Snowflake Engineering（Medium）&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/a76452597965.html"><span class="n">›</span><span class="related-title">追踪WAL：Postgres变更如何流入ClickHouse、Snowflake与Databricks</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/24aaffb61aa0.html"><span class="n">›</span><span class="related-title">Samsung Ads如何用Cognito联邦Snowflake Iceberg表</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/067f07bff09e.html"><span class="n">›</span><span class="related-title">Snowflake与Redshift真实负载：数仓主要用作ETL工具</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>15 节</span></div><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">客户用更新鲜的数据构建了什么</a></li><li class="toc-level-4"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Optimove：将最新分析嵌入产品内部</a></li><li class="toc-level-4"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Travelpass：让更多人构建管道</a></li><li class="toc-level-4"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Wolt：保持数据湖开放并减少管道代码维护</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">更新鲜的数据在各行业带来的回报</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">定义结果。选择它需要多高的新鲜度。</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">2026年带来了哪些可能</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">知道要优化什么以及如何修复</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">避免不必要的重新计算</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">只需改一项配置即可迁入 dbt 模型</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">在需要时编写你自己的更新逻辑</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">使用 Iceberg 让数据从头到尾保持开放</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">在做出变更之前查看其影响</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">展望 2027 年</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">从一条管道开始并衡量差异</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"Snowflake Dynamic Tables 2026：更鲜的数据，更少的管道代码","summary":"Snowflake 官方博客汇总了 Dynamic Tables 在 2026 年的客户实践：Wind Creek Hospitality 将忠诚度积分资格判断从每30分钟批处理改为近实时，客人获得积分的时延降至1分钟以内，并通过自定义增量动态表把管道从11张表压缩到4张；Optimove 用超510张小时级刷新的动态表支撑营销看板，历史数据刷新从3天缩短到40分钟；Travelpass 迁移后一周内上线130多张动态表，让分析师用SQL参与管道建设。","reason":"把“声明结果+设定新鲜度”替代手工调度管道的机制讲清了，且给出11→4张表、3天→40分钟等可核验的数字，代价与收益边界比一般产品宣传更具体。","topic":"湖仓","heat":67,"source":"Snowflake Engineering (Medium)","status":"","date":"2026-12-29","url":"https://datahot.xiahongbin.com/e/69054b22b3a7.html","qr":"../qr/69054b22b3a7.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

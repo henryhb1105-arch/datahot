@@ -22680,25 +22680,109 @@
    "decided_at": "2026-12-29T20:09:40.073170+08:00",
    "model": "deepseek-v4-flash",
    "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "276f4ac91cbc21bdf682cc01fbe1b1151bd9cfc2a0485171966a69613fc1924c": {
+   "normalized_url": "https://www.databricks.com/blog/how-global-trading-firm-runs-real-time-dashboards-100x-more-data",
+   "source_id": "Databricks Blog",
+   "content_hash": "0b6a1428e37aba9c1aba0e5b79c10f269ee58a9fe073b14f3559c90d6fa3e16d",
+   "status": "accepted",
+   "decided_at": "2026-12-30T04:18:34.595457+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "全球交易公司用Lakehouse//RT把实时看板数据量提升100倍",
+    "zh_summary": "一家自营交易公司在数万个产品和多个交易场所上需要用看板分钟级监控算法表现，但原先基于Postgres的单看板方案扩展困难。团队改用Databricks后先尝试预聚合立方体，需大量Spark集群常驻仍不够快；最终改为Lakehouse//RT按需计算，在同样时间内覆盖100倍数据量，且一份数据同时服务实时监控与历史研究。",
+    "reason": "该案例把“预计算所有维度组合”与“按需计算+湖仓一份数据”两条路线做了正面对比：预聚合需近全天运行的Spark集群仍追不上长尾产品，而按需计算把覆盖数据量做到100倍并统一了实时与历史两类需求，是实时分析架构选型的量化边界参考。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Databricks",
+     "Postgres"
+    ],
+    "topics": [
+     "湖仓",
+     "实时分析"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "报表与可视化"
+     ],
+     "use_cases": [
+      "看板与报告",
+      "自助分析"
+     ],
+     "decision_concerns": [
+      "成本与性能",
+      "可维护性与复用"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 78,
+    "quality_score": 78,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 18,
+     "information_gain": 20,
+     "actionability_depth": 20
+    },
+    "trend_score": 59,
+    "heat": 67
+   }
+  },
+  "f8a43ba7ae716eedd0b593b28d68ecafa4ffc0abe29fa0cc28948cff06894039": {
+   "normalized_url": "https://www.databricks.com/blog/deconstructing-lakebase",
+   "source_id": "Databricks Blog",
+   "content_hash": "ac3c21ef385ffaae9783e0ae8724cc29efdd58262a078c0a5e4453ab79348e09",
+   "status": "accepted",
+   "decided_at": "2026-12-30T04:18:34.595490+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "拆解 Databricks Lakebase：分离式 Postgres 与 LTAP 架构",
+    "zh_summary": "Databricks 官方博客拆解 Lakebase 的技术内部：它是基于 Neon 架构、完全托管的无服务器 PostgreSQL，存储放在数据湖中，实现计算与存储分离，从而支持亚秒级实例供给、零拷贝即时分支和按负载自动伸缩的计算。文章分三部分展开：Lakebase 的存算分离架构（Safekeeper/Pageserver 分布式存储负责 WAL 摄入、重放与页面物化）、面向开源社区的动态 shared_buffers 在线调整、以及 LTAP 如何通过对象存储直接打通运营型 Postgres 与湖仓计算，实现同步表的零影响批量加载与原地实时分析读取。",
+    "reason": "存算分离把 Postgres 的 WAL 与页面物化下沉到湖上，并用 LTAP 让运营库与湖仓共享同一份对象存储，是湖仓与事务库边界消融的关键工程细节。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Databricks",
+     "Neon"
+    ],
+    "topics": [
+     "湖仓",
+     "实时分析"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "Agent接口与工具"
+     ],
+     "use_cases": [
+      "数据接入",
+      "看板与报告"
+     ],
+     "decision_concerns": [
+      "成本与性能",
+      "可靠性与评估"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 77,
+    "quality_score": 77,
+    "quality_breakdown": {
+     "originality": 22,
+     "evidence_density": 18,
+     "information_gain": 20,
+     "actionability_depth": 17
+    },
+    "trend_score": 47,
+    "heat": 61
+   }
   }
  },
  "runs": [
-  {
-   "run_id": "github-47623117204-1",
-   "started_at": "2026-12-06T15:42:24.000984+08:00",
-   "finished_at": "2026-12-06T15:45:41.477500+08:00",
-   "lookups": 6,
-   "hits": 6,
-   "accepted_hits": 4,
-   "rejected_hits": 2,
-   "misses": 0,
-   "expired": 0,
-   "content_changed": 0,
-   "version_invalidated": 0,
-   "error_backoff_hits": 0,
-   "error_retries": 0,
-   "writes": 0
-  },
   {
    "run_id": "github-47697927006-1",
    "started_at": "2026-12-07T04:40:59.255262+08:00",
@@ -23482,17 +23566,33 @@
    "error_backoff_hits": 0,
    "error_retries": 0,
    "writes": 2
+  },
+  {
+   "run_id": "github-52601525071-1",
+   "started_at": "2026-12-30T04:17:47.337566+08:00",
+   "finished_at": "2026-12-30T04:20:30.795870+08:00",
+   "lookups": 11,
+   "hits": 6,
+   "accepted_hits": 0,
+   "rejected_hits": 6,
+   "misses": 5,
+   "expired": 0,
+   "content_changed": 0,
+   "version_invalidated": 0,
+   "error_backoff_hits": 0,
+   "error_retries": 0,
+   "writes": 2
   }
  ],
  "last_stats": {
-  "run_id": "github-52513733076-1",
-  "started_at": "2026-12-29T20:08:45.501467+08:00",
-  "finished_at": "2026-12-29T20:13:40.653850+08:00",
-  "lookups": 16,
-  "hits": 10,
+  "run_id": "github-52601525071-1",
+  "started_at": "2026-12-30T04:17:47.337566+08:00",
+  "finished_at": "2026-12-30T04:20:30.795870+08:00",
+  "lookups": 11,
+  "hits": 6,
   "accepted_hits": 0,
-  "rejected_hits": 10,
-  "misses": 6,
+  "rejected_hits": 6,
+  "misses": 5,
   "expired": 0,
   "content_changed": 0,
   "version_invalidated": 0,
@@ -23500,5 +23600,5 @@
   "error_retries": 0,
   "writes": 2
  },
- "updated_at": "2026-12-29T20:13:40.653850+08:00"
+ "updated_at": "2026-12-30T04:20:30.795870+08:00"
 }

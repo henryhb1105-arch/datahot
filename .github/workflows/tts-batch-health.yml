@@ -1,0 +1,43 @@
+name: DataHot 音频逐批交付核验
+
+on:
+  workflow_run:
+    workflows: ["DataHot 本地语音生成"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  observe:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.name == 'DataHot 本地语音生成' &&
+      github.event.workflow_run.path == '.github/workflows/tts.yml' &&
+      (github.event.workflow_run.event == 'workflow_run' ||
+       github.event.workflow_run.event == 'workflow_dispatch' ||
+       github.event.workflow_run.event == 'schedule')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # workflow_run uses the trusted default branch. Never run upstream artifacts.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pipeline/tts_freshness.py
+            /ops/tts_delivery/tts_batch_check.py
+            /ops/tts_delivery/tts_batch_delivery.py
+            /ops/tts_delivery/tts_pages_receipt.py
+            /ops/tts_delivery/tts_batch_observer.py
+      - name: 核对本批回执、Pages 版本和逐条交付
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GENERATION_RUN: ${{ github.event.workflow_run.id }}
+          GENERATION_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: python3 -B -m ops.tts_delivery.tts_batch_observer "$GENERATION_RUN" "$GENERATION_ATTEMPT"

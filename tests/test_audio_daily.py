@@ -16,8 +16,8 @@ import tts_mirror as mirror
 import tts_publication as pub
 from test_tts import event_fixture
 
-KEY = "0123456789ab"
-NAME = KEY + "-aaaaaaaaaaaaaaaa.mp3"
+ARTICLE_ID = "0123456789ab"
+NAME = ARTICLE_ID + "-aaaaaaaaaaaaaaaa.mp3"
 PATH = "audio/2026/12/" + NAME
 NOW = datetime(2026, 12, 29, 2, 41, tzinfo=timezone.utc)
 ITEM = dict(status="ready", audio_path=PATH, generated_at=NOW.isoformat())
@@ -59,7 +59,7 @@ class MirrorTest(unittest.TestCase):
     def test_stage_and_preflight_agree_no_source_or_manifest_loss(self):
         (self.site/'data').mkdir()
         (self.site/'data/latest.json').write_text('{}')
-        (self.site/pub.MANIFEST).write_text(json.dumps({'items':{KEY:ITEM}}))
+        (self.site/pub.MANIFEST).write_text(json.dumps({'items':{ARTICLE_ID:ITEM}}))
         other=self.target.with_name('old.mp3')
         other.write_bytes(b'other')
         dest=self.site.parent/'output'
@@ -81,9 +81,9 @@ class MirrorTest(unittest.TestCase):
 class DailyTest(unittest.TestCase):
     def test_beijing_midnight_rerecord_and_late_cron(self):
         row=dict(ITEM, generated_at="2026-12-28T16:00:00Z")
-        self.assertEqual(watch.first_today({KEY:row},NOW),{KEY:row})
-        self.assertFalse(watch.first_today({KEY:dict(row,first_generated_at='2026-12-28T15:59:59Z')},NOW))
-        self.assertFalse(watch.first_today({KEY:row},NOW-timedelta(days=1)))
+        self.assertEqual(watch.first_today({ARTICLE_ID:row},NOW),{ARTICLE_ID:row})
+        self.assertFalse(watch.first_today({ARTICLE_ID:dict(row,first_generated_at='2026-12-28T15:59:59Z')},NOW))
+        self.assertFalse(watch.first_today({ARTICLE_ID:row},NOW-timedelta(days=1)))
         self.assertEqual(watch.audit({},NOW)[0],'generate')
         self.assertEqual(watch.audit({},NOW+timedelta(hours=11))[0],'generate')
         self.assertEqual(watch.audit({},NOW+timedelta(hours=13))[0],'missing')
@@ -95,7 +95,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(watch.audit({},when)[0],expected)
             if expected == 'generate':
                 item = dict(ITEM,generated_at=(when-timedelta(minutes=80)).isoformat())
-                self.assertEqual(watch.audit({KEY:item},when,
+                self.assertEqual(watch.audit({ARTICLE_ID:item},when,
                     lambda _: b'<script id="audioCatalog">[]</script>')[0], 'publish')
 
     def test_publish_retry_downstream_lag_and_playback(self):
@@ -105,12 +105,12 @@ class DailyTest(unittest.TestCase):
             if audio:return b'ID3'
             if 'audio.html' in url:return ('<script id="audioCatalog">'+json.dumps(rows)+'</script>').encode()
             if 'catalog.json' in url:return json.dumps(hub).encode()
-            return json.dumps({'id':KEY,'blocks':[{'text':'正文'}]}).encode()
-        state=lambda:watch.audit({KEY:ITEM},NOW,request)[0]
+            return json.dumps({'id':ARTICLE_ID,'blocks':[{'text':'正文'}]}).encode()
+        state=lambda:watch.audit({ARTICLE_ID:ITEM},NOW,request)[0]
         self.assertEqual(state(),'publish')
-        rows.append(dict(id=KEY,audio=PATH))
+        rows.append(dict(id=ARTICLE_ID,audio=PATH))
         self.assertEqual(state(),'sync')
-        hub.append(dict(id=KEY, audio='/audio/'+NAME,article='/articles/'+KEY+'.json'))
+        hub.append(dict(id=ARTICLE_ID, audio='/audio/'+NAME,article='/articles/'+ARTICLE_ID+'.json'))
         self.assertEqual(state(),'verified')
         self.assertEqual(state(),'verified')
         hub[0]['archived']=True
@@ -122,14 +122,14 @@ class DailyTest(unittest.TestCase):
             (root/PATH).parent.mkdir(parents=True)
             (root/PATH).write_bytes(b'old')
             events=[]
-            for ident in (KEY,'a'*12,'b'*12,'c'*12):
+            for ident in (ARTICLE_ID,'a'*12,'b'*12,'c'*12):
                 event=event_fixture()
                 event['event_id']=ident
                 event['content_blocks'][1]['children'][0]['text'] *= 50
                 events.append(event)
             events[-1]['translation_status']='failed'
             opts=dict(maximum=3000,max_events=1,profile='source-v2',cooling_ids=())
-            manifest={'items':{KEY:dict(ITEM,generated_at='2026-08-15T12:00:00Z')}}
+            manifest={'items':{ARTICLE_ID:dict(ITEM,generated_at='2026-08-15T12:00:00Z')}}
             jobs=g.daily_selection(events,manifest,root,'B',opts,rescue=True)
             self.assertEqual([job.event_id for job in jobs],['a'*12,'b'*12])
             backend=SimpleNamespace(synthesize=unittest.mock.Mock(side_effect=[ValueError(),None]))

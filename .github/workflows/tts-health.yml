@@ -1,7 +1,9 @@
 name: DataHot 音频更新监测
 on:
-  schedule:
-    - cron: '41 * * * *'
+  workflow_call:
+    outputs:
+      action:
+        value: ${{ jobs.check.outputs.action }}
   workflow_dispatch:
   workflow_run:
     workflows: ["DataHot 本地语音生成"]
@@ -10,18 +12,29 @@ permissions:
   contents: read
 jobs:
   check:
+    # tts.yml owns the same hourly timer now. Do not double-check skipped hourly jobs.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.name == 'DataHot 定时更新' ||
+      github.event.workflow_run.event != 'schedule'
+    outputs:
+      action: ${{ steps.verify.outputs.action }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: pipeline/tts_freshness.py
+          ref: main
+          sparse-checkout: |
+            pipeline/tts_freshness.py
+            site/data/tts-manifest.json
           sparse-checkout-cone-mode: false
           persist-credentials: false
-      - name: 核对线上音频生成时间和文件
+      - name: 核对北京时间首发、DataHub 文章和两端音频
+        id: verify
         run: |
           if ! python3 pipeline/tts_freshness.py 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"; then
-            echo "::error::音频超过 24 小时未更新或线上文件不可访问，请查看运行摘要"
+            echo "::error::音频日更、发布或同步未通过，请查看逐站回执"
             exit 1
           fi
         shell: bash

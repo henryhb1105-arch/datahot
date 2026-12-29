@@ -80,6 +80,9 @@ jobs:
             --candidate-site site --source-sha "$GITHUB_SHA" \
             --run-id "$GITHUB_RUN_ID" --issue '#243 cloud acceptance, no publication' \
             --output "$RUNNER_TEMP/candidate-release.json"
+          # The local static browser server has no production /audio/* Worker.
+          # Restore its backing files only after measuring the actual staged site.
+          cp -Rn .local/source-site/audio/. site/audio/
       - name: 实际交互、资源版本与截图
         env:
           DATAHOT_TEST_BASE: ${{ inputs.target == 'production' && 'https://datahot.xiahongbin.com/' || '' }}

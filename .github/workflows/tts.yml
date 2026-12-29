@@ -1,6 +1,9 @@
 name: DataHot 本地语音生成
 
 on:
+  # Reuse the hourly health timer. The Mac runs only on a confirmed shortfall.
+  schedule:
+    - cron: '41 * * * *'
   workflow_run:
     workflows: ["DataHot 定时更新"]
     types: [completed]
@@ -16,15 +19,25 @@ permissions:
   contents: write
 
 concurrency:
-  group: datahot-tts
+  group: ${{ github.event_name == 'schedule' && 'datahot-tts-watch' || 'datahot-tts' }}
   cancel-in-progress: false
 
 jobs:
-  generate:
+  watch:
     if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tts-health.yml
+  generate:
+    needs: watch
+    if: >-
+      always() && !cancelled() &&
       vars.TTS_RUNNER_ENABLED == 'true' &&
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' ||
+       (needs.watch.result == 'success' && needs.watch.outputs.action == 'generate'))
     runs-on: [self-hosted, macOS, ARM64, datahot-tts]
     timeout-minutes: 60
     outputs:
@@ -82,6 +95,7 @@ jobs:
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
           TTS_VOICE_VERSION: datahot-anchor-v1-mlx06b-v1
           TTS_BACKEND: mlx
+          TTS_DAILY_RESCUE: ${{ needs.watch.outputs.action == 'generate' }}
           TTS_MAX_EVENTS_PER_RUN: ${{ vars.TTS_MAX_EVENTS_PER_RUN || '1' }}
           # Reviewed source profile intentionally supersedes the legacy 350-char
           # repository variable; it is an editing target, not a truncation cap.
@@ -93,7 +107,7 @@ jobs:
         run: |
           status_file="$HOME/.datahot-tts/cache/source-v2/resources/actions-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
           set +e
-          "$TTS_RUNTIME_PYTHON" pipeline/tts_generate.py --device mps --max-runtime-seconds 2400 --run-status "$status_file"
+          "$TTS_RUNTIME_PYTHON" pipeline/tts_generate.py --device mps --max-runtime-seconds 2400 --mirror --daily --no-cleanup --run-status "$status_file"
           result=$?
           set -e
           # If the parent was unresponsive, the independent watchdog retained
@@ -162,6 +176,9 @@ jobs:
 
   publish:
     name: 发布含语音的静态站
-    needs: generate
-    if: needs.generate.outputs.changed == 'true'
+    needs: [watch, generate]
+    if: >-
+      always() && !cancelled() &&
+      ((needs.generate.result == 'success' && needs.generate.outputs.changed == 'true') ||
+       (needs.watch.result == 'success' && needs.watch.outputs.action == 'publish'))
     uses: ./.github/workflows/deploy.yml

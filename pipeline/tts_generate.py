@@ -36,6 +36,8 @@ from tts_text import (DEFAULT_MAX_CHARACTERS, TEXT_VERSION, SOURCE_TEXT_VERSION,
 import tts_mlx_worker
 from tts_resources import ResourceGuard, ResourceDeferred, DEFERRED_EXIT, reason_for
 from tts_publication import archived_tracks
+from tts_mirror import mirrored_paths
+from tts_freshness import first_today
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -323,6 +325,33 @@ def select_jobs(
             if event_id not in pending_ids and _event_date(event) < recent and priority(jobs[-1])[0] <= 3:
                 break
     return jobs[:limit]
+
+
+def daily_selection(events, manifest, root, voice, options, *, rescue=False):
+    """Reserve the first slot for a new ID, never a re-recorded article."""
+    today = first_today(manifest["items"], utc_now())
+    published_ids = {row.get("event_id") for row in events}
+    ready = any(key in published_ids and (root / item["audio_path"]).is_file()
+                for key, item in today.items())
+    if ready or not options["max_events"]:
+        return [] if rescue else select_jobs(events, manifest, root, voice, **options)
+    seen = set(manifest["items"])
+    for folder in (root / "audio", root.parent / "archive"):
+        seen.update(file.name[:12] for file in folder.rglob("*.mp3"))
+    unrecorded = [e for e in events if e.get("event_id") not in seen]
+    # The normal filter still excludes failed translations, missing text,
+    # promotions, unsafe excerpts and deferred jobs. Scan older eligible
+    # stories too. A second candidate can replace a failed first attempt.
+    pool = select_jobs(unrecorded, manifest, root, voice,
+                       **{**options, "max_events": max(options["max_events"], 6)})
+    def rank(job):
+        recent = utc_now() - _event_date({"published": job.published}) <= timedelta(days=6)
+        return (job.event_id in options["cooling_ids"], not recent,
+                not 700 <= len(job.text) <= 1800, job.mode != "full")
+    pool.sort(key=rank)
+    if not pool and not rescue:
+        return select_jobs(events, manifest, root, voice, **options)
+    return pool[:max(2, options["max_events"])]
 
 
 def _safe_audio_file(site_root: Path, relative: str) -> Path | None:
@@ -1011,7 +1040,7 @@ def chunk_worker(request_path: Path,output: Path) -> int:
         if backend:backend.close()
 
 
-def published_capacity(site_root: Path, published_ref: str, *, active_ids=None) -> dict:
+def published_capacity(site_root: Path, published_ref: str, *, active_ids=None, mirror=False) -> dict:
     """Union actual published files and local files; no sparse-checkout fiction."""
     result=subprocess.run(['git','ls-tree','-r','-l',published_ref],cwd=ROOT,
                           capture_output=True,text=True,check=True)
@@ -1024,11 +1053,18 @@ def published_capacity(site_root: Path, published_ref: str, *, active_ids=None) 
         if path.is_file():
             relative=path.relative_to(site_root).as_posix()
             files[relative]=max(files.get(relative,0),path.stat().st_size)
-    # Mirror the staging filter, but never subtract a live article, a remote-only
-    # asset or an unknown file. The release guard remeasures the actual build.
-    for key, path in archived_tracks(site_root, active=active_ids).items():
-        if f'e/{key}.html' not in files:
-            files.pop(path, None)
+    if mirror:
+        mirrored = mirrored_paths(site_root)
+        # Include the receipt, which only exists in the staged output.
+        files['data/tts-mirrors.json'] = max(files.get('data/tts-mirrors.json', 0),
+            2 + sum(len(path) + 64 for path in mirrored))
+        for path in mirrored:
+            if files.get(path) == (site_root / path).stat().st_size:
+                files.pop(path)
+    else:
+        for key, path in archived_tracks(site_root, active=active_ids).items():
+            if f'e/{key}.html' not in files:
+                files.pop(path, None)
     return {'site_bytes':sum(files.values()),'audio_bytes':sum(size for name,size in files.items() if name.startswith('audio/')),
             'published_ref':published_ref,'files':files}
 
@@ -1078,9 +1114,12 @@ def process_jobs(
     capacity: dict | None = None,
     manifest_path: Path | None = None,
     failed_jobs: list[dict] | None = None,
+    completion_limit: int | None = None,
 ) -> tuple[int, int]:
     completed = failed = 0
     for job in jobs:
+        if completion_limit and completed >= completion_limit:
+            break
         target = _safe_audio_file(site_root, job.audio_path)
         if target is None:
             raise ValueError(f"unsafe audio path: {job.audio_path}")
@@ -1124,15 +1163,21 @@ def process_jobs(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if getattr(getattr(backend, 'args', None), 'resource_guard', None):
                     backend.args.resource_guard.check()
+                # A versioned URL must never be reused for different bytes.
+                if target.exists() and file_hash(target) != info['sha256']:
+                    raise ValueError("immutable recording already exists")
                 # Same directory atomic rename; readers never see a partial MP3.
                 temporary=target.with_suffix('.tmp.mp3');shutil.copyfile(mp3_path,temporary);temporary.replace(target)
+            previous = manifest["items"].get(job.event_id, {})
+            generated = now().isoformat()
             manifest["items"][job.event_id] = {
+                "first_generated_at": previous.get("first_generated_at", previous.get("generated_at", generated)),
                 "status": "ready",
                 "content_hash": job.content_hash,
                 "audio_path": job.audio_path,
                 "duration_seconds": round(duration, 1),
                 "characters": len(job.text),
-                "generated_at": now().isoformat(),
+                "generated_at": generated,
                 "voice_version": voice_version,
                 "text_version": job.text_version,
                 "narration_mode": job.mode,
@@ -1214,6 +1259,8 @@ def parse_args() -> argparse.Namespace:
                         help='Optional passage budget for explicitly selected backlog items only')
     parser.add_argument('--approved-plans',type=Path)
     parser.add_argument('--run-status',type=Path)
+    parser.add_argument("--daily", action="store_true", help="Reserve the first slot for new articles")
+    parser.add_argument("--mirror", action="store_true", help="Verify live audio replicas for Pages capacity")
     return parser.parse_args()
 
 
@@ -1300,11 +1347,20 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
             cooling = cooling_job_ids(cache_dir, pending)
             if cooling:
                 print(f'[tts] rotating unfinished jobs: {",".join(cooling)}')
-            jobs=select_jobs(payload.get('events',[]),manifest,args.site_root,args.voice_version,
+            options = dict(
                 maximum=args.max_characters,max_events=len(event_ids) if event_ids else args.max_events,
                 profile=profile,event_ids=event_ids,synthesis_signature=signature,pending_ids=pending,deferred_ids=deferred,cooling_ids=cooling,prior_signature=prior,
                 backfill_limit=getattr(args, "backfill_limit", None),
             )
+            selection = (payload.get("events", []), manifest, args.site_root, args.voice_version)
+            daily = identity and not event_ids and getattr(args,"daily",False)
+            rescue = daily and os.environ.get("TTS_DAILY_RESCUE") == "true"
+            limit = 1 if rescue else args.max_events
+            if daily:
+                jobs = daily_selection(*selection, options, rescue=rescue)
+            else:
+                jobs = select_jobs(*selection, **options)
+            del selection
             # Only compact narration plans are used after selection. Drop
             # the entire site corpus before admitting any model into RAM.
             active_ids = frozenset(str(event['event_id']) for event in payload.get('events', [])
@@ -1325,15 +1381,19 @@ def run_attempt(args, profile, event_ids, deadline, status_path):
                     raise SystemExit('local model, reference audio and transcript files are required')
                 reference_text=args.reference_text_file.read_text().strip()
                 if not reference_text:raise SystemExit('reference transcript is empty')
-                capacity=published_capacity(args.site_root,args.published_ref,active_ids=active_ids) if identity else None
+                capacity=published_capacity(args.site_root,args.published_ref,active_ids=active_ids,
+                                            mirror=getattr(args,"mirror",False)) if identity else None
                 wait_for_admission(guard, deadline)
                 backend=CachedChunkBackend(args,identity,deadline) if identity else QwenVoiceCloneBackend(args.model_source,args.reference_audio,reference_text,device=args.device)
                 try:
                     completed,failed=process_jobs(jobs,manifest,args.site_root,backend,args.voice_version,
-                        bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest,failed_jobs=failed_jobs)
+                        bitrate=args.bitrate,capacity=capacity,manifest_path=args.manifest,failed_jobs=failed_jobs,
+                        **({"completion_limit": limit} if daily else {}))
+                    if daily and completed == limit:
+                        jobs = jobs[:completed + failed]
                 finally:backend.close()
             # Empty or missing input cannot establish which articles expired.
-            removed = [] if args.no_cleanup or not active_ids else prune_expired(
+            removed = [] if args.no_cleanup or getattr(args,"mirror",False) or not active_ids else prune_expired(
                 manifest, args.site_root, args.retention_days, active_ids=active_ids)
             if completed or removed:manifest['updated_at']=utc_now().isoformat()
             if identity:manifest['text_version']=SOURCE_TEXT_VERSION

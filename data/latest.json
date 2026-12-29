@@ -1,6 +1,2128 @@
 {
-  "generated_at": "2026-12-29T15:16:50.498358+08:00",
+  "generated_at": "2026-12-29T20:08:45.513178+08:00",
   "events": [
+    {
+      "event_id": "0cebb78c30d8",
+      "zh_title": "把企业Confluence知识转成Markdown以支撑RAG检索",
+      "zh_summary": "作者讲述如何将企业Confluence内容爬取并转换为互相链接的Markdown语料，同时服务人工搜索与RAG检索。文章涵盖图感知爬取、ADF转Markdown、链接重写、增量同步，以及基于SQLite的分块与混合检索。MCP集成把可追溯的搜索结果暴露给AI客户端，核心观点是RAG质量在嵌入前的抽取阶段就已决定。",
+      "reason": "文章点明RAG质量的关键在抽取而非嵌入：漏爬的页面任何嵌入模型都检索不到，链接断裂会丢失导航上下文，缺少来源信息则无法溯源；这套三层架构（抽取、索引、AI查询接入）可直接映射到企业知识库的Data Agent落地。",
+      "full_zh": "核心要点\n\n企业级 RAG 的质量在嵌入之前就已决定，也就是在提取阶段。Confluence 必须被当作一个图来处理，而不是一个扁平的页面列表。Confluence Cloud 的 v1/v2 API 割裂迫使采用混合客户端设计。稳定的文件名、确定性的前置元数据和增量更新，是概念验证与可运维流水线之间的区别。一个可用的企业级技术栈需要三层：提取、索引和面向前 AI 的查询集成。\n\n引言\n\n我们公司的知识存放在 Confluence 中，包含多年的运维手册、架构决策记录、入职指南和事故复盘。Confluence 对于我关心的两个使用场景——人类搜索和 LLM 检索——都不是理想的格式。所以我想把这个空间转换成互相链接的本地 Markdown 文件，因为这种转换一次性解决了两个问题。内容变得更容易让工程师阅读和搜索，同时也成为一个更干净的语料库，可以输入到 RAG 中。    转换过程比我想象的要困难。Confluence Cloud 通过一个正处于两个不兼容版本迁移中的 REST API，以 Atlassian 文档格式（ADF）——一种带类型的 JSON 文档树——来提供页面内容。爬取整个知识图谱、将 ADF 转换为带有可用本地链接的干净 Markdown，并在不让每次运行都重新处理所有内容的情况下保持导出内容最新，这需要比一个快速脚本所能覆盖的更多设计。\n\n正确的转换不仅对人类的可读性很重要，对 RAG 质量也很重要。如果一个页面从未被爬取，没有任何嵌入模型能够检索到它。如果链接断开，检索会失去导航上下文。如果缺少来源信息，答案就无法落地。嵌入只作用于你成功提取的语料库。\n\n为什么我必须自己构建工具\n\n我先寻找了现有工具，但没有一个能完全满足要求。Confluence 导出（例如 HTML、PDF 和 Word）可以用于随意阅读，但无法产生干净的入站语料库。HTML 导出包含导航界面元素和样式噪声。PDF 丢失了对分块很重要的文档结构。它们都没有给我提供本地、互相链接的 Markdown，也没有提供索引和来源追踪所需的元数据。\n\n相关赞助商\n\n大多数面向 RAG 的集成有着相反的取舍。它们将 Confluence 直接摄入到框架、向量存储或托管服务中，但跳过了稳定的本地文件层。托管的连接器和对象存储服务（OSS）流水线存在同样的缺口。内容被移入数据库，而不是带有确定性结构的可移植文件。\n\n我同时需要这两者——面向工程师的本地、互相链接的 Markdown，以及面向 RAG 的干净、富含来源信息的语料库——这促使我构建一条专用流水线，而不是把现有集成拼接在一起。confluence2md 的第一个版本及其背后早期设计决策的介绍见 我是如何构建 Confluence 爬虫的。\n\n由三个独立工具组成的流水线\n\n我不希望一个单体程序试图在单个二进制文件中完成爬取、转换、索引、检索和 AI 集成。我想要严格的边界，这样每个阶段都可以独立测试、调试和替换。\n\nconfluence2md 通过爬取 Confluence、转换为 Markdown 并写入元数据来处理提取。confluence2md-indexer 通过对文档分块、计算嵌入以及提供词汇/向量/混合检索来处理索引。confluence2md-mcp 通过面向助手客户端的 MCP 工具暴露检索来处理 AI 集成。\n\n每一层都有明确的输出契约。提取层写入 Markdown 文件和 metadata.json。索引层读取这些文件并写入一个 SQLite 数据库。AI 集成层读取该数据库并提供稳定的工具接口。如果某一层发生变化，其他层不需要被重写。\n\n所有三个工具都用 Go 编写，因为在我所了解的语言和技术中，它是最适合这类流水线工作的选择。单个静态二进制文件简化了分发和 CI，而 Go 的并发模型直接对应爬取和索引工作负载。标准库也涵盖了我对 HTTP、JSON 和文件操作的大部分需求，这使得每一层可以专注于领域逻辑，而不是语言/框架的开销。\n\n第 1 层：confluence2md（提取）\n\n这一层将实时 Confluence 空间转换为确定性的本地工件、互相链接的 Markdown 文件、下载的附件，以及保留来源和关系图的 JSON 元数据。\n\n爬取 Confluence 并生成适用于 RAG 的 Markdown\n\n企业文档不是一个页面目录，而是一个图。页面链接到其他页面，评论增加了额外引用，而宏可以在渲染时展开为动态页面集。爬虫从种子页面开始，对内部链接进行广度优先遍历，带有已访问集合、有界并发、速率限制和重试——这是图模型的直接结果。实际的遍历入口将种子页面入队、跟踪已访问状态并等待待处理的工作（本文中的代码示例为可读性做了简化）：\n\nfor _, pageID := range seedPageIDs {\r\n    shouldEnqueue := false\r\n\r\n    cs.mu.Lock()\r\n    if !cs.visited[pageID] {\r\n        cs.visited[pageID] = true\r\n        cs.pendingWork.Add(1)\r\n        shouldEnqueue = true\r\n    }\r\n    cs.mu.Unlock()\r\n\r\n    if shouldEnqueue {\r\n        cs.queue <- queueItem{pageID: pageID, depth: 0}\r\n    }\r\n}\r\n\r\ncs.pendingWork.Wait()\n\n并发和队列压力与遍历逻辑分开处理：\n\nselect {\r\ncase cs.semaphore <- struct{}{}:\r\ncase <-ctx.Done():\r\n    cs.pendingWork.Done()\r\n    continue\r\n}\r\n\r\n// Process node, then release before enqueueing children.\r\nresult := cs.nodeHandler(ctx, item.pageID, item.depth)\r\n<-cs.semaphore\r\n\r\nselect {\r\ncase cs.queue <- queueItem{pageID: childID, depth: childDepth}:\r\ndefault:\r\n    cs.enqueueDrops++\r\n    cs.pendingWork.Done()\r\n}\n\n速率限制和重试应用于爬虫客户端所使用的 HTTP 传输层：\n\nrateLimitedTransport := newRateLimitTransport(http.DefaultTransport, rateLimitRPM, concurrency, baseHost)\r\ntransport := newRetryTransport(rateLimitedTransport, retry.MaxAttempts, retry.InitialBackoffMS)\r\nhttpClient := &http.Client{Timeout: 20 * time.Second, Transport: transport}\n\n输出契约是严格的：\n\noutput/\r\n    index.md\r\n    metadata.json\r\n    {title-slug}_{page-id}.md\r\n    attachments/\r\n        {page-id}_{original-filename}\n\n每个页面文件都包含确定性的前置元数据和本地附件引用。评论存在时会追加，并且评论中的链接也会被扫描用于发现，这样仅存在于评论中的引用就不会丢失。 metadata.json 存储页面元数据以及双向链接图，使下游索引能够保留来源和关系上下文，而不是将文档视为孤立的文本。（爬虫目前只获取页脚评论和嵌套回复，不获取行内评论。）\n\n为什么转换器从存储 XML 迁移到了 ADF\n\n我的第一个实现解析了 Confluence 存储格式 XML。这种方法可行，但维护成本变得越来越高。该格式混合了类 HTML 标记、Confluence 特有的 XML 元素、带嵌套参数的宏，以及多种链接表示形式。处理这些边界情况使解析逻辑变得越来越复杂。\n\n我转向了 Atlassian Document Format (ADF)，这是 Confluence Cloud 使用的一种类型化 JSON 文档树。ADF 让渲染更可预测，因为节点、属性和标记都是显式的。ADF 仅适用于 Confluence Cloud，但这符合我的用例，因此我放弃了对 Data Center 的支持，专注于打造一个更简洁、更易维护的转换器。\n\n渲染器核心是一个带显式共享上下文的类型化调度器：\n\ntype RenderContext struct {\r\n    ListDepth  int\r\n    ListType   string\r\n    OrderedIdx int\r\n}\r\n\r\nfunc Walk(node ADFNode, ctx *RenderContext, buf *strings.Builder) {\r\n    if fn, ok := Registry[node.Type]; ok {\r\n        fn(node, ctx, buf)\r\n        return\r\n    }\r\n    for _, child := range node.Content {\r\n        Walk(child, ctx, buf)\r\n    }\r\n}\n\n当 Markdown 不够用时：表格的 HTML 回退\n\n转换器不会强行把所有内容都转成纯 Markdown。对于简单表格，渲染器会输出常规的 GitHub Flavored Markdown（GFM）管道表格。对于复杂表格，转换器会改用 HTML 表格。当出现 Markdown 会丢失结构的情况时就会触发切换，例如 rowspan、colspan、嵌套表格、单元格中的标题、代码块，以及任务列表或决策列表。\n\n代码中的决策点如下所示：\n\nfunc renderTable(node ADFNode, ctx *RenderContext, buf *strings.Builder) {\r\n    if tableHasSpans(node) || tableHasComplexCells(node) {\r\n        renderHTMLTable(node, ctx, buf)\r\n    } else {\r\n        renderGFMTable(node, ctx, buf)\r\n    }\r\n}\n\n这种混合方法使简单表格在纯 Markdown 中保持可读，同时在结构重要的地方保留保真度，这正是人类读者和下游 RAG 摄取都需要的东西。\n\n两遍链接重写\n\n我最初想在渲染过程中重写链接，但一旦发现顺序发生变化，这种方法就会失效。在渲染时，转换器尚不知道被链接的页面是否会在爬取范围内、是否因深度限制而被跳过，或者是否被过滤掉。解决办法是严格的两遍流程。第一遍爬取并渲染页面，保留原始 Confluence 链接。第二遍只重写那些目标页面 ID 存在于已爬取集合中且具有本地文件的链接。\n\n这种设计让外部链接和范围外的 Confluence 链接保持不变，同时只本地化可以安全解析的链接。在实践中，第二遍仅在目标能映射到已爬取页面 ID 和已知本地文件路径时才重写链接。在基于图的爬取中，这种行为是正确性所必需的，而不仅仅是便利。\n\n实际影响是导出的文档在两种场景下都保持可用。工程师可以浏览本地 Markdown 集合，而不会遇到随机的断链；检索系统则保留干净的链接语义，而不会索引意外的路径重写。如果目标页面缺失，原始 URL 会被保留，因此导出结果会如实反映该次爬取中捕获了哪些内容、没有捕获哪些内容。\n\n第二遍是单独的收尾步骤，不会混入渲染过程：\n\nfunc finalizeTraversalOutput(outputDir string, w *store.Writer) (links.RewriteStats, error) {\r\n    pagesByID := w.GetPages()\r\n    rebuildIncomingLinks(pagesByID)\r\n    return links.RewriteCrawledPageLinks(outputDir, pagesByID)\r\n}\n\nConfluence API 的分裂与混合客户端策略\n\nConfluence Cloud 仍将所需功能分散在 v2 和较旧的 v1 REST 端点之间，因此转换器必须同时调用两者。页面正文、子页面、评论和附件元数据通过 v2 端点处理，这可以直接访问 ADF，并在可用时使用游标驱动的分页。\n\n然而，某些操作仍需要较旧的 REST v1 路径。在此流水线中，CQL 搜索通过 /wiki/rest/api/search 调用，用于标签驱动扩展和面向标题的查找等情况。附件二进制下载也要先经过旧版重定向路由，再跟随最终的签名文件 URL。换句话说，发现和元数据可以先现代化，但完整导出仍然需要一个混合（v2/v1）客户端。\n\n在代码中，需要两个分页循环：v1 通过 start += len(results) 推进，直到达到 totalSize；而 v2 跟随 _links.next 游标，直到不再返回下一个链接。\n\n增量更新让流水线可实际运行\n\n首次运行时全量爬取可以接受，但作为默认运行模式成本过高。初始导出之后，爬取器会重新遍历同一图，并在执行完整转换工作之前将每个页面分类为干净或脏。\n\n脏检测很简单：将轻量级页面状态与之前的元数据进行比较。如果 version 发生变化、title 发生变化，或者在启用附件下载时 attachment_signature 发生变化，该页面会被标记为脏。如果这些都没有变化，爬取器会复用已存储的页面内容和元数据，而不是重新获取并重新渲染所有内容。请注意，这些轻量级检查无法检测诸如新增页脚评论或动态宏结果变化等变更，这类变更只能通过全量爬取或重建来发现。\n\n在实践中，这使得计划同步可以频繁运行，而无需重新处理整个空间。大多数运行只触及一小部分页面，因此爬取时间缩短，下游索引器也避免不必要的重新嵌入。\n\n第 1 层在整个流水线中工作量最大，因为 ADF 渲染是最复杂的部分。渲染器仍在开发中。它处理了许多情况，但某些 ADF 构造仍会降级，而不是干净地转换为 Markdown。\n\n以下是转换器目前的行为。如果表格包含跨度或复杂的单元格内容，转换器会输出 HTML，而不是损坏的 GFM。对于未知节点类型，转换器会遍历子节点并保留内部文本，即使确切结构会丢失。对于扩展，它会将 Jira 宏渲染为链接，并将其他宏类型视为子内容。转换器还通过 front matter 和 page_id 以及 source_url 保留来源信息，并将它们保存在 metadata.json 中；同时，黄金测试夹具和渲染器测试会在支持范围扩展时捕获回归。\n\n第 2 层：confluence2md-indexer（索引与检索）\n\n一旦提取层生成了确定性文件，下一个问题就是搜索质量和可重复性。一堆 Markdown 文件对人工阅读有用，但不足以支持生产级查询。\n\n索引层解析每个文档，生成具有稳定 ID 的分块，计算这些分块的嵌入向量，并在 SQLite 中同时存储词法搜索结构和向量搜索结构。索引层还会从 front matter 和 metadata.json 中传递元数据，使每个结果都能追溯到源页面 ID、URL 和图上下文。流水线正是从这里从内容导出转变为查询系统。确定性输入会变成确定性的索引状态，搜索行为也可以被测试、调优和重新运行，而无需重新抓取 Confluence。\n\n索引器不仅是一个构建步骤，还可以直接从 CLI 以词法、向量或混合模式运行查询。在通过 MCP 暴露相同的检索行为之前，我使用这条路径进行相关性调优、离线验证和回归检查。\n\n为什么索引层使用 SQLite\n\n我选择 SQLite，是因为我希望索引层保持易于运行和易于调试。索引器将文档、分块、嵌入向量和全文索引写入一个本地数据库文件。无需配置独立的数据库服务器，查询代码与存储之间没有网络跳转，本地开发或 CI 也没有额外的运维面。\n\n这种设计加快了迭代速度。当排序看起来不对时，我可以检查一个文件，直接运行查询，并从同一数据集中比较词法和向量候选。在调试单个搜索结果之前，我不必先跨多个服务复现状态。\n\nSQLite 也契合这个项目中的检索模型，因为词法搜索使用带 BM25 评分的 FTS5。向量搜索从同一个数据库读取嵌入向量，并在融合之前用余弦相似度在 Go 中对其打分。最终得到的是一个可移植的产物，它支持词法、向量和混合模式，而无需将系统拆分为多个独立的存储组件。\n\n即使在这个基于 SQLite 的设计中，向量数据库的概念也很重要。嵌入向量的生命周期、相似度评分、元数据过滤和混合融合都会影响检索质量。此实现优先考虑可复现的本地索引和直接调试，而更大规模的部署通常会加入专门的近似最近邻（ANN）结构，例如分层可导航小世界（HNSW) 以及专用的向量服务基础设施。关于这些引擎层面权衡的更广泛讨论，请参见 The Database Zoo: Vector Databases and High-Dimensional Search。\n\n分块、元数据和确定性 ID\n\n分块从抓取元数据开始。索引器读取 metadata.json，解析每个页面的 local_path，去除受管理的 front matter，规范化换行符，并在构建分块之前按标题边界拆分内容。请注意，下载的附件不会被 Confluence 摄取路径索引。它们留在 Markdown 旁边的导出结果中，但不可搜索。默认分块设置为 1200 个字符，重叠 200 个字符，这既保持了上下文连续性，又限制了分块大小。\n\n确定性标识是增量索引可靠的关键。每个分块都会获得一个稳定 ID，格式为 pageID:chunkIndex，其中分块索引会补零（例如 12345:000007）。文档 ID 就是页面 ID。索引器会为规范化后的文档内容以及每个分块的文本计算 SHA-256 哈希。在更新运行时，这些哈希决定哪些内容可以跳过、哪些内容必须重写。\n\n元数据作为索引记录的一部分被保留。文档行包含 page_id、title、space_key、source_url 和 last_modified_at，而分块行则与这些文档行保持关联。正是这种关联使后续能够进行可过滤查询、来源归属和感知来源的排序。没有这种关联，系统会返回可追溯性较弱的文本片段，而这正是我想要避免的。\n\n混合检索与排序\n\n对于这个语料库，纯向量检索是不够的。内部文档包含嵌入模型经常模糊处理的词元：服务名、端点路径、工单 ID、配置键和简短错误字符串。纯词法检索也不够，因为语义相关的段落可能使用与查询不同的措辞。\n\n因此，查询层将词法检索和向量检索作为独立通道运行，并将它们融合。词法候选来自 FTS5 BM25 评分，而向量候选来自对已存储嵌入向量的余弦相似度。在混合模式下，分数会被归一化并合并，然后使用加权融合（通过 alpha 控制词法/向量平衡）或倒数排名融合进行排序。\n\n这种设置在不同查询形态下都能给出可预测的行为。精确的技术查询可以依赖词法证据，而更宽泛的概念性问题仍然可以从向量相似度中受益。由于两个通道返回的分块 ID 都与源元数据关联，最终排序列表保持可解释，而不会变成黑盒分数。\n\n增量嵌入更新\n\n索引层是增量的，但当前的变更单元是文档，而不是单个分块。每次运行时，索引器都会为每个页面计算规范化内容哈希，并将其与 SQLite 中存储的 content_hash 进行比较。如果哈希未变，就跳过该页面，不重新计算嵌入向量。\n\n分块和嵌入流程位于索引器服务循环中：\n\ndocs, _ := indexer.LoadDocuments(folder, indexer.DefaultChunkSize, indexer.DefaultChunkOverlap)\r\nfor _, doc := range docs {\r\n    status, written, _ := db.UpsertDocumentWithChunks(ctx, database, docRecord, chunkRecords)\r\n    if status == \"skipped\" || written == 0 {\r\n        continue\r\n    }\r\n    vectors, _ := embProvider.Embed(ctx, chunkTexts)\r\n    recs := make([]db.EmbeddingRecord, 0, len(vectors))\r\n    for i, vec := range vectors {\r\n        recs = append(recs, db.EmbeddingRecord{ChunkID: chunkRecords[i].ID, Model: embProvider.Name(), Dimension: len(vec), Vector: vec})\r\n    }\r\n    _, _ = db.UpsertEmbeddings(ctx, database, recs)\r\n}\n\n如果哈希发生变化，索引器会重写该文档的分块行，重建其全文行，并重新计算该文档各分块的嵌入向量。未变化的文档保持不变。这种设计使重复运行在只改变一小部分页面的大型空间中保持快速。\n\n这种方法的好处是索引新鲜度可预测且成本有界。可以频繁安排索引，而无需每次都支付全语料库的嵌入成本；同时仍能获得确定性的状态转换，因为更新决策基于哈希，而不是时间戳猜测。\n\n第 3 层：confluence2md-mcp（AI 客户端集成）\n\n前两层负责构建和维护语料库。第三层则通过稳定的工具接口将该语料库暴露给 AI 客户端，其中 confluence2md-mcp 作为本地 stdio MCP 服务器运行，并暴露相关工具 confluence.search。该工具封装了索引器的查询 API，并返回结构化 JSON，其中包含请求设置、命中总数和排序后的结果。\n\n在运行时，服务器从 CONFLUENCE_INDEX_DB 读取 SQLite 路径（或默认使用 confluence2md-index.db）。工具参数直接映射到检索控制项：模式（hybrid、lexical、vector）、融合（weighted、rrf）、排序参数（alpha、rrfK、topK）、分页（offset、limit）、候选池大小、上下文扩展以及元数据过滤器（spaceKey、pageId、fromDate、toDate）。由于页面权限未被保留，导出结果反映的是提取令牌可读取的内容，这没有问题，因为 MCP 服务器是本地 stdio 进程，没有网络暴露。\n\n这种设计让客户端的集成保持简单，并让各工具的行为保持一致。任何兼容 MCP 的助手都可以调用同一个 confluence.search 契约并命中同一个本地索引，而不是让每个客户端各自以不同的默认值和不同的结果结构重新实现检索逻辑。该设计还改善了故障排查。当某个回答看起来不对时，无论查询由哪个客户端触发，你都可以检查同一个请求载荷、同一条排序路径和同一个响应 schema。这种精简的方法消除了一大类集成噪声，并让调试聚焦于语料库质量和排序行为，而不是特定客户端的适配器缺陷。\n\n为什么选择 MCP 而不是定制的 REST API\n\n我不想仅仅为了暴露本地搜索而构建和维护又一个服务边界。自定义 REST API 将需要先完成端点设计、认证决策、部署选择、客户端 SDK 衔接和版本策略，然后才能带来任何额外的检索质量提升。对于这条流水线，精力会从搜索正确性转移到接口管道搭建上。MCP 给了我一条更窄的路径。客户端集成点是一个工具契约，而不是一个 Web 服务。服务器通过 stdio 运行，位于客户端运行时旁边，并将查询参数直接转发到 CLI 已经在使用的同一个检索引擎中。该设计需要更少的活动部件，行为可能出现分歧的地方也更少。\n\n变更变得简单直接。如果我更新排序默认值或添加过滤器，我只需修改一个工具定义和一条查询路径，所有 MCP 客户端就会立即采用。无需仅为保持行为一致而维护单独的客户端适配器。\n\n契约稳定性与有据可查的回答\n\nMCP 层也是我为下游助手强制实施稳定响应契约的地方。该工具返回结构化 JSON，其中包含 schema 版本、规范化后的请求载荷、结果计数和排序后的结果。客户端提示词可能经常变化，但工具输出结构在各版本之间保持固定。\n\n依据来自每个结果向前传递的内容：带来源链接的分块内容，加上来自索引层的元数据。当助手的回答有误时，我可以将错误追溯到确切的检索分块和查询设置，而不必猜测客户端走了哪条隐藏的检索路径。\n\n这种设置让检索行为在不同客户端之间始终可检查、可重复，并使质量工作变得具体：提高语料库保真度、排序或过滤器，然后通过同一个稳定契约观察效果。\n\n端到端流程\n\n在运行时，这条流水线是三个制品之间的严格交接。confluence2md 写入 Markdown 文件以及 metadata.json。confluence2md-indexer 读取这些文件并写入 SQLite 索引。接下来，confluence2md-mcp 读取该索引并向 AI 客户端暴露 confluence.search。每个阶段都消费上一阶段提供的稳定输入，而不是回头去访问 Confluence。\n\n图 1。知识流水线。（来源：作者创建。）\n\n每个结果都携带页面 ID、Confluence 源 URL，以及格式为 pageID:chunkIndex 的分块 ID。这些变量将检索到的段落与导出的 Markdown 文件以及实时的 Confluence 页面关联起来，因此回答可以对照其来源进行核查。具体格式可参见 confluence2md-mcp 的 readme。\n\n除了 RAG 流水线之外，你也可以直接读取 Markdown 文件，或在脚本或终端工作流中直接使用 confluence2md-indexer 查询 SQLite。\n\n这种分离让故障更容易隔离。如果链接错误，就调试提取。如果排序不佳，就调试索引。如果工具调用失败，就调试 MCP 接线。各层之间的边界把一个大调试问题转变为三个归属清晰的小问题。\n\n这种分离还让运维变得可预测。你可以将提取和索引调度为后台任务，而无需在每次索引更新后重启 MCP 服务器。这种调度为工程师提供了一个稳定的查询接口，同时语料库的新鲜度在后台逐步提升。\n\n结论\n\n一旦语料库被正确提取，索引和查询就是可控的工程问题。这个项目的核心教训很简单。提取质量决定了之后一切的上限。如果抓取覆盖不完整、渲染丢失结构、链接失效或来源信息缺失，再好的嵌入和再好的提示词也无法挽回这些损失。\n\n将 Confluence 视为图，并把流水线分离为提取、索引和 AI 集成三个部分，使系统得以工作。每一层都有清晰的契约，每一种故障都有清晰的调试界面，每一项改进都可以在不重写整个技术栈的情况下加以衡量。\n\n这是许多 RAG 讨论所跳过的一环。困难的工程工作不仅是模型选择或提示词调优，而是在源数据到达任何模型之前，让它可靠、可追溯且可增量维护。一旦这个基础正确了，检索和助手行为就会变成可处理的问题，而不再是反复出现的救火。\n\n该流水线现已投入运行。我们的工程师可以通过 MCP 客户端查询 Confluence 知识库，并且底层语料库通过增量提取和索引保持最新。该系统可复现、可调试，并以源元数据为依据，这使其成为 RAG 系统中企业知识检索的实用解决方案。",
+      "content_blocks": [
+        {
+          "type": "heading",
+          "id": "b-3e5d8e2d9cfc",
+          "children": [
+            {
+              "type": "text",
+              "text": "核心要点",
+              "marks": [],
+              "id": "t-b43363519841"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "list",
+          "id": "b-29cc240c03cd",
+          "ordered": false,
+          "items": [
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "企业级 RAG 的质量在嵌入之前就已决定，也就是在提取阶段。",
+                  "marks": [],
+                  "id": "t-73d751aa3fdf"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Confluence 必须被当作一个图来处理，而不是一个扁平的页面列表。",
+                  "marks": [],
+                  "id": "t-e43ebde243a9"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "Confluence Cloud 的 v1/v2 API 割裂迫使采用混合客户端设计。",
+                  "marks": [],
+                  "id": "t-f843967f3dde"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "稳定的文件名、确定性的前置元数据和增量更新，是概念验证与可运维流水线之间的区别。",
+                  "marks": [],
+                  "id": "t-225157debde9"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "一个可用的企业级技术栈需要三层：提取、索引和面向前 AI 的查询集成。",
+                  "marks": [],
+                  "id": "t-a236ef079b0b"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-c6ab6c040d77",
+          "children": [
+            {
+              "type": "text",
+              "text": "引言",
+              "marks": [],
+              "id": "t-695629a5c73b"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-5fa566a3a7e4",
+          "children": [
+            {
+              "type": "text",
+              "text": "我们公司的知识存放在 Confluence 中，包含多年的运维手册、架构决策记录、入职指南和事故复盘。Confluence 对于我关心的两个使用场景——人类搜索和 LLM 检索——都不是理想的格式。所以我想把这个空间转换成互相链接的本地 Markdown 文件，因为这种转换一次性解决了两个问题。内容变得更容易让工程师阅读和搜索，同时也成为一个更干净的语料库，可以输入到 RAG 中。    转换过程比我想象的要困难。Confluence Cloud 通过一个正处于两个不兼容版本迁移中的 REST API，以 Atlassian 文档格式（ADF）——一种带类型的 JSON 文档树——来提供页面内容。爬取整个知识图谱、将 ADF 转换为带有可用本地链接的干净 Markdown，并在不让每次运行都重新处理所有内容的情况下保持导出内容最新，这需要比一个快速脚本所能覆盖的更多设计。",
+              "marks": [],
+              "id": "t-c2d13d048e7a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-1dca3d1421db",
+          "children": [
+            {
+              "type": "text",
+              "text": "正确的转换不仅对人类的可读性很重要，对 RAG 质量也很重要。如果一个页面从未被爬取，没有任何嵌入模型能够检索到它。如果链接断开，检索会失去导航上下文。如果缺少来源信息，答案就无法落地。嵌入只作用于你成功提取的语料库。",
+              "marks": [],
+              "id": "t-ae896cbd6d70"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-a4c44d3cd9b8",
+          "children": [
+            {
+              "type": "text",
+              "text": "为什么我必须自己构建工具",
+              "marks": [],
+              "id": "t-74bebc0064ae"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-46a6ae428bfc",
+          "children": [
+            {
+              "type": "text",
+              "text": "我先寻找了现有工具，但没有一个能完全满足要求。Confluence 导出（例如 HTML、PDF 和 Word）可以用于随意阅读，但无法产生干净的入站语料库。HTML 导出包含导航界面元素和样式噪声。PDF 丢失了对分块很重要的文档结构。它们都没有给我提供本地、互相链接的 Markdown，也没有提供索引和来源追踪所需的元数据。",
+              "marks": [],
+              "id": "t-7d05cc87398f"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-70b32733baac",
+          "children": [
+            {
+              "type": "text",
+              "text": "相关赞助商",
+              "marks": [],
+              "id": "t-3832436c5101"
+            }
+          ],
+          "level": 4
+        },
+        {
+          "type": "paragraph",
+          "id": "b-5ae854a984aa",
+          "children": [
+            {
+              "type": "text",
+              "text": "大多数面向 RAG 的集成有着相反的取舍。它们将 Confluence 直接摄入到框架、向量存储或托管服务中，但跳过了稳定的本地文件层。托管的连接器和对象存储服务（OSS）流水线存在同样的缺口。内容被移入数据库，而不是带有确定性结构的可移植文件。",
+              "marks": [],
+              "id": "t-233e67a55930"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-3e3ae9218e8c",
+          "children": [
+            {
+              "type": "text",
+              "text": "我同时需要这两者——面向工程师的本地、互相链接的 Markdown，以及面向 RAG 的干净、富含来源信息的语料库——这促使我构建一条专用流水线，而不是把现有集成拼接在一起。confluence2md 的第一个版本及其背后早期设计决策的介绍见 ",
+              "marks": [],
+              "id": "t-6e2257c973d9"
+            },
+            {
+              "type": "text",
+              "text": "我是如何构建 Confluence 爬虫的",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://blog.gaborkoos.com/posts/2026-05-22-How-I-Built-a-Confluence-Crawler/"
+                }
+              ],
+              "id": "t-f25d4b6afc48"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-09f68d82f75b"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-81dce2f660f2",
+          "children": [
+            {
+              "type": "text",
+              "text": "由三个独立工具组成的流水线",
+              "marks": [],
+              "id": "t-2e0dfaab1419"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-e9bbca4b87f9",
+          "children": [
+            {
+              "type": "text",
+              "text": "我不希望一个单体程序试图在单个二进制文件中完成爬取、转换、索引、检索和 AI 集成。我想要严格的边界，这样每个阶段都可以独立测试、调试和替换。",
+              "marks": [],
+              "id": "t-b598eebd57ce"
+            }
+          ]
+        },
+        {
+          "type": "list",
+          "id": "b-b86a02229f5c",
+          "ordered": false,
+          "items": [
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "confluence2md",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "href": "https://github.com/gkoos/confluence2md"
+                    }
+                  ],
+                  "id": "t-ad093bc79ffa"
+                },
+                {
+                  "type": "text",
+                  "text": " 通过爬取 Confluence、转换为 Markdown 并写入元数据来处理提取。",
+                  "marks": [],
+                  "id": "t-adc0ba95ede7"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "confluence2md-indexer",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "href": "https://github.com/gkoos/confluence2md-indexer"
+                    }
+                  ],
+                  "id": "t-f448530dc71d"
+                },
+                {
+                  "type": "text",
+                  "text": " 通过对文档分块、计算嵌入以及提供词汇/向量/混合检索来处理索引。",
+                  "marks": [],
+                  "id": "t-fa71949034ad"
+                }
+              ]
+            },
+            {
+              "children": [
+                {
+                  "type": "text",
+                  "text": "confluence2md-mcp",
+                  "marks": [
+                    {
+                      "type": "link",
+                      "href": "https://github.com/gkoos/confluence2md-mcp"
+                    }
+                  ],
+                  "id": "t-61cb72918ca3"
+                },
+                {
+                  "type": "text",
+                  "text": " 通过面向助手客户端的 MCP 工具暴露检索来处理 AI 集成。",
+                  "marks": [],
+                  "id": "t-3c24a6d53fdb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-846d3b44fc54",
+          "children": [
+            {
+              "type": "text",
+              "text": "每一层都有明确的输出契约。提取层写入 Markdown 文件和 ",
+              "marks": [],
+              "id": "t-152796e478cc"
+            },
+            {
+              "type": "text",
+              "text": "metadata.json",
+              "marks": [
+                "code"
+              ],
+              "id": "t-e0776bf8bbd1"
+            },
+            {
+              "type": "text",
+              "text": "。索引层读取这些文件并写入一个 SQLite 数据库。AI 集成层读取该数据库并提供稳定的工具接口。如果某一层发生变化，其他层不需要被重写。",
+              "marks": [],
+              "id": "t-7966686d5849"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-5ae0af4c3431",
+          "children": [
+            {
+              "type": "text",
+              "text": "所有三个工具都用 Go 编写，因为在我所了解的语言和技术中，它是最适合这类流水线工作的选择。单个静态二进制文件简化了分发和 CI，而 Go 的并发模型直接对应爬取和索引工作负载。标准库也涵盖了我对 HTTP、JSON 和文件操作的大部分需求，这使得每一层可以专注于领域逻辑，而不是语言/框架的开销。",
+              "marks": [],
+              "id": "t-48450d39d612"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-1a68d0198422",
+          "children": [
+            {
+              "type": "text",
+              "text": "第 1 层：confluence2md（提取）",
+              "marks": [],
+              "id": "t-689b1705fb45"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-95f7c057f767",
+          "children": [
+            {
+              "type": "text",
+              "text": "这一层将实时 Confluence 空间转换为确定性的本地工件、互相链接的 Markdown 文件、下载的附件，以及保留来源和关系图的 JSON 元数据。",
+              "marks": [],
+              "id": "t-79a36fbf029e"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-5bd72303ccb1",
+          "children": [
+            {
+              "type": "text",
+              "text": "爬取 Confluence 并生成适用于 RAG 的 Markdown",
+              "marks": [],
+              "id": "t-e1b2289d0482"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-027ace70572d",
+          "children": [
+            {
+              "type": "text",
+              "text": "企业文档不是一个页面目录，而是一个图。页面链接到其他页面，评论增加了额外引用，而宏可以在渲染时展开为动态页面集。爬虫从种子页面开始，对内部链接进行广度优先遍历，带有已访问集合、有界并发、速率限制和重试——这是图模型的直接结果。实际的遍历入口将种子页面入队、跟踪已访问状态并等待待处理的工作（本文中的代码示例为可读性做了简化）：",
+              "marks": [],
+              "id": "t-952d18cac1a5"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-49acfb92d96c",
+          "text": "for _, pageID := range seedPageIDs {\r\n    shouldEnqueue := false\r\n\r\n    cs.mu.Lock()\r\n    if !cs.visited[pageID] {\r\n        cs.visited[pageID] = true\r\n        cs.pendingWork.Add(1)\r\n        shouldEnqueue = true\r\n    }\r\n    cs.mu.Unlock()\r\n\r\n    if shouldEnqueue {\r\n        cs.queue <- queueItem{pageID: pageID, depth: 0}\r\n    }\r\n}\r\n\r\ncs.pendingWork.Wait()"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-d053f7be9c9b",
+          "children": [
+            {
+              "type": "text",
+              "text": "并发和队列压力与遍历逻辑分开处理：",
+              "marks": [],
+              "id": "t-c08607736013"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-60776b019753",
+          "text": "select {\r\ncase cs.semaphore <- struct{}{}:\r\ncase <-ctx.Done():\r\n    cs.pendingWork.Done()\r\n    continue\r\n}\r\n\r\n// Process node, then release before enqueueing children.\r\nresult := cs.nodeHandler(ctx, item.pageID, item.depth)\r\n<-cs.semaphore\r\n\r\nselect {\r\ncase cs.queue <- queueItem{pageID: childID, depth: childDepth}:\r\ndefault:\r\n    cs.enqueueDrops++\r\n    cs.pendingWork.Done()\r\n}"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-3926a8ceeeff",
+          "children": [
+            {
+              "type": "text",
+              "text": "速率限制和重试应用于爬虫客户端所使用的 HTTP 传输层：",
+              "marks": [],
+              "id": "t-a14774911c7a"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-38db1d8121f7",
+          "text": "rateLimitedTransport := newRateLimitTransport(http.DefaultTransport, rateLimitRPM, concurrency, baseHost)\r\ntransport := newRetryTransport(rateLimitedTransport, retry.MaxAttempts, retry.InitialBackoffMS)\r\nhttpClient := &http.Client{Timeout: 20 * time.Second, Transport: transport}"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-69743db95155",
+          "children": [
+            {
+              "type": "text",
+              "text": "输出契约是严格的：",
+              "marks": [],
+              "id": "t-d6e804c02e01"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-86d5256a6529",
+          "text": "output/\r\n    index.md\r\n    metadata.json\r\n    {title-slug}_{page-id}.md\r\n    attachments/\r\n        {page-id}_{original-filename}"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-ecc4687d5494",
+          "children": [
+            {
+              "type": "text",
+              "text": "每个页面文件都包含确定性的前置元数据和本地附件引用。评论存在时会追加，并且评论中的链接也会被扫描用于发现，这样仅存在于评论中的引用就不会丢失。 ",
+              "marks": [],
+              "id": "t-8614b50d67f8"
+            },
+            {
+              "type": "text",
+              "text": "metadata.json",
+              "marks": [
+                "code"
+              ],
+              "id": "t-506d4bea8d24"
+            },
+            {
+              "type": "text",
+              "text": " 存储页面元数据以及双向链接图，使下游索引能够保留来源和关系上下文，而不是将文档视为孤立的文本。（爬虫目前只获取页脚评论和嵌套回复，不获取行内评论。）",
+              "marks": [],
+              "id": "t-12f1594313bf"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-8c095f801f24",
+          "children": [
+            {
+              "type": "text",
+              "text": "为什么转换器从存储 XML 迁移到了 ADF",
+              "marks": [],
+              "id": "t-a1f513bfeeb8"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-769dbd2e0733",
+          "children": [
+            {
+              "type": "text",
+              "text": "我的第一个实现解析了 Confluence 存储格式 XML。这种方法可行，但维护成本变得越来越高。该格式混合了类 HTML 标记、Confluence 特有的 XML 元素、带嵌套参数的宏，以及多种链接表示形式。处理这些边界情况使解析逻辑变得越来越复杂。",
+              "marks": [],
+              "id": "t-c0975a56fa52"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-68949cfd5650",
+          "children": [
+            {
+              "type": "text",
+              "text": "我转向了 ",
+              "marks": [],
+              "id": "t-241803114241"
+            },
+            {
+              "type": "text",
+              "text": "Atlassian Document Format (ADF)",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://developer.atlassian.com/cloud/jira/platform/apis/document/structure/"
+                }
+              ],
+              "id": "t-f368ac2e604f"
+            },
+            {
+              "type": "text",
+              "text": "，这是 Confluence Cloud 使用的一种类型化 JSON 文档树。ADF 让渲染更可预测，因为节点、属性和标记都是显式的。ADF 仅适用于 Confluence Cloud，但这符合我的用例，因此我放弃了对 Data Center 的支持，专注于打造一个更简洁、更易维护的转换器。",
+              "marks": [],
+              "id": "t-03630e26e9fd"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-557874589902",
+          "children": [
+            {
+              "type": "text",
+              "text": "渲染器核心是一个带显式共享上下文的类型化调度器：",
+              "marks": [],
+              "id": "t-d7d9db29068d"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-aa6820fdd5f1",
+          "text": "type RenderContext struct {\r\n    ListDepth  int\r\n    ListType   string\r\n    OrderedIdx int\r\n}\r\n\r\nfunc Walk(node ADFNode, ctx *RenderContext, buf *strings.Builder) {\r\n    if fn, ok := Registry[node.Type]; ok {\r\n        fn(node, ctx, buf)\r\n        return\r\n    }\r\n    for _, child := range node.Content {\r\n        Walk(child, ctx, buf)\r\n    }\r\n}"
+        },
+        {
+          "type": "heading",
+          "id": "b-41d21fda04ab",
+          "children": [
+            {
+              "type": "text",
+              "text": "当 Markdown 不够用时：表格的 HTML 回退",
+              "marks": [],
+              "id": "t-8738f234cba1"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-4509f2a95b44",
+          "children": [
+            {
+              "type": "text",
+              "text": "转换器不会强行把所有内容都转成纯 Markdown。对于简单表格，渲染器会输出常规的 GitHub Flavored Markdown（GFM）管道表格。对于复杂表格，转换器会改用 HTML 表格。当出现 Markdown 会丢失结构的情况时就会触发切换，例如 ",
+              "marks": [],
+              "id": "t-73e0c81a1315"
+            },
+            {
+              "type": "text",
+              "text": "rowspan",
+              "marks": [
+                "code"
+              ],
+              "id": "t-581e9a76fe47"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-57d03b67bcde"
+            },
+            {
+              "type": "text",
+              "text": "colspan",
+              "marks": [
+                "code"
+              ],
+              "id": "t-3ebdb4431b6b"
+            },
+            {
+              "type": "text",
+              "text": "、嵌套表格、单元格中的标题、代码块，以及任务列表或决策列表。",
+              "marks": [],
+              "id": "t-02533d9c150d"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-fba9d6ac42bd",
+          "children": [
+            {
+              "type": "text",
+              "text": "代码中的决策点如下所示：",
+              "marks": [],
+              "id": "t-84bc2fabef52"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-8f5acbd954bb",
+          "text": "func renderTable(node ADFNode, ctx *RenderContext, buf *strings.Builder) {\r\n    if tableHasSpans(node) || tableHasComplexCells(node) {\r\n        renderHTMLTable(node, ctx, buf)\r\n    } else {\r\n        renderGFMTable(node, ctx, buf)\r\n    }\r\n}"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-8159846e305f",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种混合方法使简单表格在纯 Markdown 中保持可读，同时在结构重要的地方保留保真度，这正是人类读者和下游 RAG 摄取都需要的东西。",
+              "marks": [],
+              "id": "t-cc17aaf89a8c"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-828c385a37b9",
+          "children": [
+            {
+              "type": "text",
+              "text": "两遍链接重写",
+              "marks": [],
+              "id": "t-f7cbb06dfde5"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-e6d4f69163ba",
+          "children": [
+            {
+              "type": "text",
+              "text": "我最初想在渲染过程中重写链接，但一旦发现顺序发生变化，这种方法就会失效。在渲染时，转换器尚不知道被链接的页面是否会在爬取范围内、是否因深度限制而被跳过，或者是否被过滤掉。解决办法是严格的两遍流程。第一遍爬取并渲染页面，保留原始 Confluence 链接。第二遍只重写那些目标页面 ID 存在于已爬取集合中且具有本地文件的链接。",
+              "marks": [],
+              "id": "t-a9510788b2b8"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-13ad6467498d",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种设计让外部链接和范围外的 Confluence 链接保持不变，同时只本地化可以安全解析的链接。在实践中，第二遍仅在目标能映射到已爬取页面 ID 和已知本地文件路径时才重写链接。在基于图的爬取中，这种行为是正确性所必需的，而不仅仅是便利。",
+              "marks": [],
+              "id": "t-b54630078317"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-f81d54c3f260",
+          "children": [
+            {
+              "type": "text",
+              "text": "实际影响是导出的文档在两种场景下都保持可用。工程师可以浏览本地 Markdown 集合，而不会遇到随机的断链；检索系统则保留干净的链接语义，而不会索引意外的路径重写。如果目标页面缺失，原始 URL 会被保留，因此导出结果会如实反映该次爬取中捕获了哪些内容、没有捕获哪些内容。",
+              "marks": [],
+              "id": "t-269b280e7af4"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-48480983ae3e",
+          "children": [
+            {
+              "type": "text",
+              "text": "第二遍是单独的收尾步骤，不会混入渲染过程：",
+              "marks": [],
+              "id": "t-acee3a563c6b"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-c9554cee0513",
+          "text": "func finalizeTraversalOutput(outputDir string, w *store.Writer) (links.RewriteStats, error) {\r\n    pagesByID := w.GetPages()\r\n    rebuildIncomingLinks(pagesByID)\r\n    return links.RewriteCrawledPageLinks(outputDir, pagesByID)\r\n}"
+        },
+        {
+          "type": "heading",
+          "id": "b-32efcaa015bc",
+          "children": [
+            {
+              "type": "text",
+              "text": "Confluence API 的分裂与混合客户端策略",
+              "marks": [],
+              "id": "t-2715e14e4b5f"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-33ba0d378b93",
+          "children": [
+            {
+              "type": "text",
+              "text": "Confluence Cloud 仍将所需功能分散在 v2 和较旧的 v1 REST 端点之间，因此转换器必须同时调用两者。页面正文、子页面、评论和附件元数据通过 v2 端点处理，这可以直接访问 ADF，并在可用时使用游标驱动的分页。",
+              "marks": [],
+              "id": "t-f64052764781"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-0a743e4fbeaa",
+          "children": [
+            {
+              "type": "text",
+              "text": "然而，某些操作仍需要较旧的 REST v1 路径。在此流水线中，",
+              "marks": [],
+              "id": "t-a33b267e9ac0"
+            },
+            {
+              "type": "text",
+              "text": "CQL",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://developer.atlassian.com/cloud/confluence/advanced-searching-using-cql/"
+                }
+              ],
+              "id": "t-84c7c3660272"
+            },
+            {
+              "type": "text",
+              "text": " 搜索通过 ",
+              "marks": [],
+              "id": "t-7ab180c40612"
+            },
+            {
+              "type": "text",
+              "text": "/wiki/rest/api/search",
+              "marks": [
+                "code"
+              ],
+              "id": "t-a2b57e38796b"
+            },
+            {
+              "type": "text",
+              "text": " 调用，用于标签驱动扩展和面向标题的查找等情况。附件二进制下载也要先经过旧版重定向路由，再跟随最终的签名文件 URL。换句话说，发现和元数据可以先现代化，但完整导出仍然需要一个混合（v2/v1）客户端。",
+              "marks": [],
+              "id": "t-069a1dc136da"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-587311c59449",
+          "children": [
+            {
+              "type": "text",
+              "text": "在代码中，需要两个分页循环：v1 通过 ",
+              "marks": [],
+              "id": "t-d9c1d0faf35c"
+            },
+            {
+              "type": "text",
+              "text": "start += len(results)",
+              "marks": [
+                "code"
+              ],
+              "id": "t-81e4a78ae776"
+            },
+            {
+              "type": "text",
+              "text": " 推进，直到达到 ",
+              "marks": [],
+              "id": "t-edfe6ab21dc0"
+            },
+            {
+              "type": "text",
+              "text": "totalSize",
+              "marks": [
+                "code"
+              ],
+              "id": "t-80305977649d"
+            },
+            {
+              "type": "text",
+              "text": "；而 v2 跟随 ",
+              "marks": [],
+              "id": "t-9121d13966fd"
+            },
+            {
+              "type": "text",
+              "text": "_links.next",
+              "marks": [
+                "code"
+              ],
+              "id": "t-2dcbb0c62448"
+            },
+            {
+              "type": "text",
+              "text": " 游标，直到不再返回下一个链接。",
+              "marks": [],
+              "id": "t-028b3a7cfb44"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-f41e744a0104",
+          "children": [
+            {
+              "type": "text",
+              "text": "增量更新让流水线可实际运行",
+              "marks": [],
+              "id": "t-6b30420b4fe9"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-2c6b64fa6a9f",
+          "children": [
+            {
+              "type": "text",
+              "text": "首次运行时全量爬取可以接受，但作为默认运行模式成本过高。初始导出之后，爬取器会重新遍历同一图，并在执行完整转换工作之前将每个页面分类为干净或脏。",
+              "marks": [],
+              "id": "t-cf33b0248926"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-1a32eb3c5efa",
+          "children": [
+            {
+              "type": "text",
+              "text": "脏检测很简单：将轻量级页面状态与之前的元数据进行比较。如果 ",
+              "marks": [],
+              "id": "t-56bf4d3b4a10"
+            },
+            {
+              "type": "text",
+              "text": "version",
+              "marks": [
+                "code"
+              ],
+              "id": "t-9921e471a275"
+            },
+            {
+              "type": "text",
+              "text": " 发生变化、",
+              "marks": [],
+              "id": "t-059fc05f3144"
+            },
+            {
+              "type": "text",
+              "text": "title",
+              "marks": [
+                "code"
+              ],
+              "id": "t-8ad1f9e0628b"
+            },
+            {
+              "type": "text",
+              "text": " 发生变化，或者在启用附件下载时 ",
+              "marks": [],
+              "id": "t-f538ad4d8276"
+            },
+            {
+              "type": "text",
+              "text": "attachment_signature",
+              "marks": [
+                "code"
+              ],
+              "id": "t-182605f31627"
+            },
+            {
+              "type": "text",
+              "text": " 发生变化，该页面会被标记为脏。如果这些都没有变化，爬取器会复用已存储的页面内容和元数据，而不是重新获取并重新渲染所有内容。请注意，这些轻量级检查无法检测诸如新增页脚评论或动态宏结果变化等变更，这类变更只能通过全量爬取或重建来发现。",
+              "marks": [],
+              "id": "t-6f271780a0f8"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-2fa4f52e6663",
+          "children": [
+            {
+              "type": "text",
+              "text": "在实践中，这使得计划同步可以频繁运行，而无需重新处理整个空间。大多数运行只触及一小部分页面，因此爬取时间缩短，下游索引器也避免不必要的重新嵌入。",
+              "marks": [],
+              "id": "t-f013adf4fcc2"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-b43e0b511d21",
+          "children": [
+            {
+              "type": "text",
+              "text": "第 1 层在整个流水线中工作量最大，因为 ADF 渲染是最复杂的部分。渲染器仍在开发中。它处理了许多情况，但某些 ADF 构造仍会降级，而不是干净地转换为 Markdown。",
+              "marks": [],
+              "id": "t-58a159a95831"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-b3f40dd60474",
+          "children": [
+            {
+              "type": "text",
+              "text": "以下是转换器目前的行为。如果表格包含跨度或复杂的单元格内容，转换器会输出 HTML，而不是损坏的 GFM。对于未知节点类型，转换器会遍历子节点并保留内部文本，即使确切结构会丢失。对于扩展，它会将 Jira 宏渲染为链接，并将其他宏类型视为子内容。转换器还通过 front matter 和 ",
+              "marks": [],
+              "id": "t-6ee8a69406fc"
+            },
+            {
+              "type": "text",
+              "text": "page_id",
+              "marks": [
+                "code"
+              ],
+              "id": "t-1d9d966bb250"
+            },
+            {
+              "type": "text",
+              "text": " 以及 ",
+              "marks": [],
+              "id": "t-90967429b9f6"
+            },
+            {
+              "type": "text",
+              "text": "source_url",
+              "marks": [
+                "code"
+              ],
+              "id": "t-d3d153af8e60"
+            },
+            {
+              "type": "text",
+              "text": " 保留来源信息，并将它们保存在 ",
+              "marks": [],
+              "id": "t-fa8df145d129"
+            },
+            {
+              "type": "text",
+              "text": "metadata.json",
+              "marks": [
+                "code"
+              ],
+              "id": "t-3f33bf5dd8ce"
+            },
+            {
+              "type": "text",
+              "text": " 中；同时，黄金测试夹具和渲染器测试会在支持范围扩展时捕获回归。",
+              "marks": [],
+              "id": "t-41a21f164d7b"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-80e4c8a8dccc",
+          "children": [
+            {
+              "type": "text",
+              "text": "第 2 层：confluence2md-indexer（索引与检索）",
+              "marks": [],
+              "id": "t-b4bedde66625"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-6733b6e97775",
+          "children": [
+            {
+              "type": "text",
+              "text": "一旦提取层生成了确定性文件，下一个问题就是搜索质量和可重复性。一堆 Markdown 文件对人工阅读有用，但不足以支持生产级查询。",
+              "marks": [],
+              "id": "t-311df74dcbef"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-dee250fa6a3a",
+          "children": [
+            {
+              "type": "text",
+              "text": "索引层解析每个文档，生成具有稳定 ID 的分块，计算这些分块的嵌入向量，并在 SQLite 中同时存储词法搜索结构和向量搜索结构。索引层还会从 front matter 和 metadata.json 中传递元数据，使每个结果都能追溯到源页面 ID、URL 和图上下文。流水线正是从这里从内容导出转变为查询系统。确定性输入会变成确定性的索引状态，搜索行为也可以被测试、调优和重新运行，而无需重新抓取 Confluence。",
+              "marks": [],
+              "id": "t-fb88c8661afc"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-2c1052663075",
+          "children": [
+            {
+              "type": "text",
+              "text": "索引器不仅是一个构建步骤，还可以直接从 CLI 以词法、向量或混合模式运行查询。在通过 MCP 暴露相同的检索行为之前，我使用这条路径进行相关性调优、离线验证和回归检查。",
+              "marks": [],
+              "id": "t-42e2950fb716"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-b80a0bf3f4d1",
+          "children": [
+            {
+              "type": "text",
+              "text": "为什么索引层使用 SQLite",
+              "marks": [],
+              "id": "t-101b05c611c9"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-b316848e5606",
+          "children": [
+            {
+              "type": "text",
+              "text": "我选择 SQLite，是因为我希望索引层保持易于运行和易于调试。索引器将文档、分块、嵌入向量和全文索引写入一个本地数据库文件。无需配置独立的数据库服务器，查询代码与存储之间没有网络跳转，本地开发或 CI 也没有额外的运维面。",
+              "marks": [],
+              "id": "t-3d20fdb0c05a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-c0e82258537f",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种设计加快了迭代速度。当排序看起来不对时，我可以检查一个文件，直接运行查询，并从同一数据集中比较词法和向量候选。在调试单个搜索结果之前，我不必先跨多个服务复现状态。",
+              "marks": [],
+              "id": "t-8b0e90db6d23"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-c96c709dfe43",
+          "children": [
+            {
+              "type": "text",
+              "text": "SQLite 也契合这个项目中的检索模型，因为词法搜索使用带 BM25 评分的 FTS5。向量搜索从同一个数据库读取嵌入向量，并在融合之前用余弦相似度在 Go 中对其打分。最终得到的是一个可移植的产物，它支持词法、向量和混合模式，而无需将系统拆分为多个独立的存储组件。",
+              "marks": [],
+              "id": "t-7b7fc3d5e158"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-81fc759d3a1d",
+          "children": [
+            {
+              "type": "text",
+              "text": "即使在这个基于 SQLite 的设计中，向量数据库的概念也很重要。嵌入向量的生命周期、相似度评分、元数据过滤和混合融合都会影响检索质量。此实现优先考虑可复现的本地索引和直接调试，而更大规模的部署通常会加入专门的近似最近邻（ANN）结构，例如分层可导航小世界（",
+              "marks": [],
+              "id": "t-07c04c7f41b6"
+            },
+            {
+              "type": "text",
+              "text": "HNSW",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://en.wikipedia.org/wiki/Hierarchical_navigable_small_world"
+                }
+              ],
+              "id": "t-cc0e7bd8a76f"
+            },
+            {
+              "type": "text",
+              "text": ") 以及专用的向量服务基础设施。关于这些引擎层面权衡的更广泛讨论，请参见 ",
+              "marks": [],
+              "id": "t-c628462f84f2"
+            },
+            {
+              "type": "text",
+              "text": "The Database Zoo: Vector Databases and High-Dimensional Search",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://blog.gaborkoos.com/posts/2025-11-25-The-Database-Zoo-Vector-Databases-and-High-Dimensional-Search/"
+                }
+              ],
+              "id": "t-3a6223755e5e"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-5c75925aa1b7"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-3ce22d0d4852",
+          "children": [
+            {
+              "type": "text",
+              "text": "分块、元数据和确定性 ID",
+              "marks": [],
+              "id": "t-b923a9eb383f"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-12dc6e03c48b",
+          "children": [
+            {
+              "type": "text",
+              "text": "分块从抓取元数据开始。索引器读取 ",
+              "marks": [],
+              "id": "t-a8aa072f0fc8"
+            },
+            {
+              "type": "text",
+              "text": "metadata.json",
+              "marks": [
+                "code"
+              ],
+              "id": "t-d6e5b940fa11"
+            },
+            {
+              "type": "text",
+              "text": "，解析每个页面的 ",
+              "marks": [],
+              "id": "t-93ea63999603"
+            },
+            {
+              "type": "text",
+              "text": "local_path",
+              "marks": [
+                "code"
+              ],
+              "id": "t-b9b4a3234eb9"
+            },
+            {
+              "type": "text",
+              "text": "，去除受管理的 front matter，规范化换行符，并在构建分块之前按标题边界拆分内容。请注意，下载的附件不会被 Confluence 摄取路径索引。它们留在 Markdown 旁边的导出结果中，但不可搜索。默认分块设置为 1200 个字符，重叠 200 个字符，这既保持了上下文连续性，又限制了分块大小。",
+              "marks": [],
+              "id": "t-05eef8030e41"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-88fc24bf616a",
+          "children": [
+            {
+              "type": "text",
+              "text": "确定性标识是增量索引可靠的关键。每个分块都会获得一个稳定 ID，格式为 ",
+              "marks": [],
+              "id": "t-a73b108f4062"
+            },
+            {
+              "type": "text",
+              "text": "pageID:chunkIndex",
+              "marks": [
+                "code"
+              ],
+              "id": "t-6a1eea55fe6d"
+            },
+            {
+              "type": "text",
+              "text": "，其中分块索引会补零（例如 ",
+              "marks": [],
+              "id": "t-a1d40b48ea29"
+            },
+            {
+              "type": "text",
+              "text": "12345:000007",
+              "marks": [
+                "code"
+              ],
+              "id": "t-137dc51fb793"
+            },
+            {
+              "type": "text",
+              "text": "）。文档 ID 就是页面 ID。索引器会为规范化后的文档内容以及每个分块的文本计算 SHA-256 哈希。在更新运行时，这些哈希决定哪些内容可以跳过、哪些内容必须重写。",
+              "marks": [],
+              "id": "t-1c9ee4aa0571"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-a1acf4d67b5a",
+          "children": [
+            {
+              "type": "text",
+              "text": "元数据作为索引记录的一部分被保留。文档行包含 ",
+              "marks": [],
+              "id": "t-993c02d16e40"
+            },
+            {
+              "type": "text",
+              "text": "page_id",
+              "marks": [
+                "code"
+              ],
+              "id": "t-81087c118a4b"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-e9c09c3907a1"
+            },
+            {
+              "type": "text",
+              "text": "title",
+              "marks": [
+                "code"
+              ],
+              "id": "t-2c96234c8fbd"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-45b311aa09c6"
+            },
+            {
+              "type": "text",
+              "text": "space_key",
+              "marks": [
+                "code"
+              ],
+              "id": "t-03f80ab313ee"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-ac6e8342ba34"
+            },
+            {
+              "type": "text",
+              "text": "source_url",
+              "marks": [
+                "code"
+              ],
+              "id": "t-4464dfbbb6ba"
+            },
+            {
+              "type": "text",
+              "text": " 和 ",
+              "marks": [],
+              "id": "t-c26f6628b1f4"
+            },
+            {
+              "type": "text",
+              "text": "last_modified_at",
+              "marks": [
+                "code"
+              ],
+              "id": "t-939f54854cab"
+            },
+            {
+              "type": "text",
+              "text": "，而分块行则与这些文档行保持关联。正是这种关联使后续能够进行可过滤查询、来源归属和感知来源的排序。没有这种关联，系统会返回可追溯性较弱的文本片段，而这正是我想要避免的。",
+              "marks": [],
+              "id": "t-2cdcfc608fa2"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-0fd1eb745df8",
+          "children": [
+            {
+              "type": "text",
+              "text": "混合检索与排序",
+              "marks": [],
+              "id": "t-d40c65ad5e62"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-2510da64164e",
+          "children": [
+            {
+              "type": "text",
+              "text": "对于这个语料库，纯向量检索是不够的。内部文档包含嵌入模型经常模糊处理的词元：服务名、端点路径、工单 ID、配置键和简短错误字符串。纯词法检索也不够，因为语义相关的段落可能使用与查询不同的措辞。",
+              "marks": [],
+              "id": "t-8738dd3287e1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-07f32b1077f7",
+          "children": [
+            {
+              "type": "text",
+              "text": "因此，查询层将词法检索和向量检索作为独立通道运行，并将它们融合。词法候选来自 FTS5 BM25 评分，而向量候选来自对已存储嵌入向量的余弦相似度。在混合模式下，分数会被归一化并合并，然后使用加权融合（通过 alpha 控制词法/向量平衡）或倒数排名融合进行排序。",
+              "marks": [],
+              "id": "t-73d948c25380"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-ebe95f6c144d",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种设置在不同查询形态下都能给出可预测的行为。精确的技术查询可以依赖词法证据，而更宽泛的概念性问题仍然可以从向量相似度中受益。由于两个通道返回的分块 ID 都与源元数据关联，最终排序列表保持可解释，而不会变成黑盒分数。",
+              "marks": [],
+              "id": "t-495aa8aaad01"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-4a9d9550aaf6",
+          "children": [
+            {
+              "type": "text",
+              "text": "增量嵌入更新",
+              "marks": [],
+              "id": "t-09030d3126db"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-7170392cb58c",
+          "children": [
+            {
+              "type": "text",
+              "text": "索引层是增量的，但当前的变更单元是文档，而不是单个分块。每次运行时，索引器都会为每个页面计算规范化内容哈希，并将其与 SQLite 中存储的 ",
+              "marks": [],
+              "id": "t-8bf8aab8f676"
+            },
+            {
+              "type": "text",
+              "text": "content_hash",
+              "marks": [
+                "code"
+              ],
+              "id": "t-d0a53e4fbe41"
+            },
+            {
+              "type": "text",
+              "text": " 进行比较。如果哈希未变，就跳过该页面，不重新计算嵌入向量。",
+              "marks": [],
+              "id": "t-7d4a09cd050a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-bcdd41b693fd",
+          "children": [
+            {
+              "type": "text",
+              "text": "分块和嵌入流程位于索引器服务循环中：",
+              "marks": [],
+              "id": "t-97ed14097ff7"
+            }
+          ]
+        },
+        {
+          "type": "code",
+          "id": "b-9db86e2360ef",
+          "text": "docs, _ := indexer.LoadDocuments(folder, indexer.DefaultChunkSize, indexer.DefaultChunkOverlap)\r\nfor _, doc := range docs {\r\n    status, written, _ := db.UpsertDocumentWithChunks(ctx, database, docRecord, chunkRecords)\r\n    if status == \"skipped\" || written == 0 {\r\n        continue\r\n    }\r\n    vectors, _ := embProvider.Embed(ctx, chunkTexts)\r\n    recs := make([]db.EmbeddingRecord, 0, len(vectors))\r\n    for i, vec := range vectors {\r\n        recs = append(recs, db.EmbeddingRecord{ChunkID: chunkRecords[i].ID, Model: embProvider.Name(), Dimension: len(vec), Vector: vec})\r\n    }\r\n    _, _ = db.UpsertEmbeddings(ctx, database, recs)\r\n}"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-9aa0fea47aa2",
+          "children": [
+            {
+              "type": "text",
+              "text": "如果哈希发生变化，索引器会重写该文档的分块行，重建其全文行，并重新计算该文档各分块的嵌入向量。未变化的文档保持不变。这种设计使重复运行在只改变一小部分页面的大型空间中保持快速。",
+              "marks": [],
+              "id": "t-f9a76e354485"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-46451ebd1b8a",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种方法的好处是索引新鲜度可预测且成本有界。可以频繁安排索引，而无需每次都支付全语料库的嵌入成本；同时仍能获得确定性的状态转换，因为更新决策基于哈希，而不是时间戳猜测。",
+              "marks": [],
+              "id": "t-57bcc184ccd9"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-bbdfe38b896e",
+          "children": [
+            {
+              "type": "text",
+              "text": "第 3 层：confluence2md-mcp（AI 客户端集成）",
+              "marks": [],
+              "id": "t-b5bae0cc999e"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-573a7562666c",
+          "children": [
+            {
+              "type": "text",
+              "text": "前两层负责构建和维护语料库。第三层则通过稳定的工具接口将该语料库暴露给 AI 客户端，其中 ",
+              "marks": [],
+              "id": "t-781ed4a6acbd"
+            },
+            {
+              "type": "text",
+              "text": "confluence2md-mcp",
+              "marks": [
+                "code"
+              ],
+              "id": "t-240c45cdeda5"
+            },
+            {
+              "type": "text",
+              "text": " 作为本地 stdio MCP 服务器运行，并暴露相关工具 ",
+              "marks": [],
+              "id": "t-555fb382b2e6"
+            },
+            {
+              "type": "text",
+              "text": "confluence.search",
+              "marks": [
+                "code"
+              ],
+              "id": "t-ad2f6158a9c4"
+            },
+            {
+              "type": "text",
+              "text": "。该工具封装了索引器的查询 API，并返回结构化 JSON，其中包含请求设置、命中总数和排序后的结果。",
+              "marks": [],
+              "id": "t-1f5d5e3c3216"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-439fe39bc8b7",
+          "children": [
+            {
+              "type": "text",
+              "text": "在运行时，服务器从 ",
+              "marks": [],
+              "id": "t-a32c8725d976"
+            },
+            {
+              "type": "text",
+              "text": "CONFLUENCE_INDEX_DB",
+              "marks": [
+                "code"
+              ],
+              "id": "t-a156cdaff23f"
+            },
+            {
+              "type": "text",
+              "text": " 读取 SQLite 路径（或默认使用 ",
+              "marks": [],
+              "id": "t-c87d51af1404"
+            },
+            {
+              "type": "text",
+              "text": "confluence2md-index.db",
+              "marks": [
+                "code"
+              ],
+              "id": "t-da7a9c82b4b9"
+            },
+            {
+              "type": "text",
+              "text": "）。工具参数直接映射到检索控制项：模式（",
+              "marks": [],
+              "id": "t-ae634fa089a4"
+            },
+            {
+              "type": "text",
+              "text": "hybrid",
+              "marks": [
+                "code"
+              ],
+              "id": "t-491bfbe4bff0"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-182cccb88e91"
+            },
+            {
+              "type": "text",
+              "text": "lexical",
+              "marks": [
+                "code"
+              ],
+              "id": "t-18faaeeffccf"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-9b4b5d073863"
+            },
+            {
+              "type": "text",
+              "text": "vector",
+              "marks": [
+                "code"
+              ],
+              "id": "t-b84e7962f5f7"
+            },
+            {
+              "type": "text",
+              "text": "）、融合（",
+              "marks": [],
+              "id": "t-f097fc99cdcc"
+            },
+            {
+              "type": "text",
+              "text": "weighted",
+              "marks": [
+                "code"
+              ],
+              "id": "t-b8d23f886407"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-751262ce0159"
+            },
+            {
+              "type": "text",
+              "text": "rrf",
+              "marks": [
+                "code"
+              ],
+              "id": "t-4b426f9b2296"
+            },
+            {
+              "type": "text",
+              "text": "）、排序参数（",
+              "marks": [],
+              "id": "t-dcf55b92e266"
+            },
+            {
+              "type": "text",
+              "text": "alpha",
+              "marks": [
+                "code"
+              ],
+              "id": "t-2962d9f9cd5b"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-a8f3934df1ab"
+            },
+            {
+              "type": "text",
+              "text": "rrfK",
+              "marks": [
+                "code"
+              ],
+              "id": "t-2429e8491b95"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-2e38e2f9a466"
+            },
+            {
+              "type": "text",
+              "text": "topK",
+              "marks": [
+                "code"
+              ],
+              "id": "t-e8a3ca34555b"
+            },
+            {
+              "type": "text",
+              "text": "）、分页（",
+              "marks": [],
+              "id": "t-949d5d58d4a9"
+            },
+            {
+              "type": "text",
+              "text": "offset",
+              "marks": [
+                "code"
+              ],
+              "id": "t-c7ded6845092"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-bf21b2166daf"
+            },
+            {
+              "type": "text",
+              "text": "limit",
+              "marks": [
+                "code"
+              ],
+              "id": "t-a19a00031b13"
+            },
+            {
+              "type": "text",
+              "text": "）、候选池大小、上下文扩展以及元数据过滤器（",
+              "marks": [],
+              "id": "t-fa9cde533abf"
+            },
+            {
+              "type": "text",
+              "text": "spaceKey",
+              "marks": [
+                "code"
+              ],
+              "id": "t-fddd980cd563"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-247ee00db845"
+            },
+            {
+              "type": "text",
+              "text": "pageId",
+              "marks": [
+                "code"
+              ],
+              "id": "t-f34a92fe91e7"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-2ee0d5f5fd20"
+            },
+            {
+              "type": "text",
+              "text": "fromDate",
+              "marks": [
+                "code"
+              ],
+              "id": "t-44908a2305ee"
+            },
+            {
+              "type": "text",
+              "text": "、",
+              "marks": [],
+              "id": "t-d92bd7d68d88"
+            },
+            {
+              "type": "text",
+              "text": "toDate",
+              "marks": [
+                "code"
+              ],
+              "id": "t-6441afdbff17"
+            },
+            {
+              "type": "text",
+              "text": "）。由于页面权限未被保留，导出结果反映的是提取令牌可读取的内容，这没有问题，因为 MCP 服务器是本地 stdio 进程，没有网络暴露。",
+              "marks": [],
+              "id": "t-f723449a510f"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-fc6da91d55bc",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种设计让客户端的集成保持简单，并让各工具的行为保持一致。任何兼容 MCP 的助手都可以调用同一个 ",
+              "marks": [],
+              "id": "t-494ee6ec1f01"
+            },
+            {
+              "type": "text",
+              "text": "confluence.search",
+              "marks": [
+                "code"
+              ],
+              "id": "t-a61ca21ab9c6"
+            },
+            {
+              "type": "text",
+              "text": " 契约并命中同一个本地索引，而不是让每个客户端各自以不同的默认值和不同的结果结构重新实现检索逻辑。该设计还改善了故障排查。当某个回答看起来不对时，无论查询由哪个客户端触发，你都可以检查同一个请求载荷、同一条排序路径和同一个响应 schema。这种精简的方法消除了一大类集成噪声，并让调试聚焦于语料库质量和排序行为，而不是特定客户端的适配器缺陷。",
+              "marks": [],
+              "id": "t-b01881d65cfb"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-929512014d97",
+          "children": [
+            {
+              "type": "text",
+              "text": "为什么选择 MCP 而不是定制的 REST API",
+              "marks": [],
+              "id": "t-24461997688a"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-4ce275f7b9d6",
+          "children": [
+            {
+              "type": "text",
+              "text": "我不想仅仅为了暴露本地搜索而构建和维护又一个服务边界。自定义 REST API 将需要先完成端点设计、认证决策、部署选择、客户端 SDK 衔接和版本策略，然后才能带来任何额外的检索质量提升。对于这条流水线，精力会从搜索正确性转移到接口管道搭建上。MCP 给了我一条更窄的路径。客户端集成点是一个工具契约，而不是一个 Web 服务。服务器通过 stdio 运行，位于客户端运行时旁边，并将查询参数直接转发到 CLI 已经在使用的同一个检索引擎中。该设计需要更少的活动部件，行为可能出现分歧的地方也更少。",
+              "marks": [],
+              "id": "t-3736864592d8"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-81aee58f0129",
+          "children": [
+            {
+              "type": "text",
+              "text": "变更变得简单直接。如果我更新排序默认值或添加过滤器，我只需修改一个工具定义和一条查询路径，所有 MCP 客户端就会立即采用。无需仅为保持行为一致而维护单独的客户端适配器。",
+              "marks": [],
+              "id": "t-b1c3e96fcf65"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-b0f99705f26c",
+          "children": [
+            {
+              "type": "text",
+              "text": "契约稳定性与有据可查的回答",
+              "marks": [],
+              "id": "t-4a79b5e769b0"
+            }
+          ],
+          "level": 3
+        },
+        {
+          "type": "paragraph",
+          "id": "b-92fc5ec20bc1",
+          "children": [
+            {
+              "type": "text",
+              "text": "MCP 层也是我为下游助手强制实施稳定响应契约的地方。该工具返回结构化 JSON，其中包含 schema 版本、规范化后的请求载荷、结果计数和排序后的结果。客户端提示词可能经常变化，但工具输出结构在各版本之间保持固定。",
+              "marks": [],
+              "id": "t-36ca9d20e9b1"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-28004966c63c",
+          "children": [
+            {
+              "type": "text",
+              "text": "依据来自每个结果向前传递的内容：带来源链接的分块内容，加上来自索引层的元数据。当助手的回答有误时，我可以将错误追溯到确切的检索分块和查询设置，而不必猜测客户端走了哪条隐藏的检索路径。",
+              "marks": [],
+              "id": "t-6cfa6b042e09"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-706cf5ac8cb8",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种设置让检索行为在不同客户端之间始终可检查、可重复，并使质量工作变得具体：提高语料库保真度、排序或过滤器，然后通过同一个稳定契约观察效果。",
+              "marks": [],
+              "id": "t-967eebeffe79"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-348053f468b6",
+          "children": [
+            {
+              "type": "text",
+              "text": "端到端流程",
+              "marks": [],
+              "id": "t-3f427ff1f93a"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-072466cd86a0",
+          "children": [
+            {
+              "type": "text",
+              "text": "在运行时，这条流水线是三个制品之间的严格交接。confluence2md 写入 Markdown 文件以及 metadata.json。confluence2md-indexer 读取这些文件并写入 SQLite 索引。接下来，confluence2md-mcp 读取该索引并向 AI 客户端暴露 confluence.search。每个阶段都消费上一阶段提供的稳定输入，而不是回头去访问 Confluence。",
+              "marks": [],
+              "id": "t-6150453dccfb"
+            }
+          ]
+        },
+        {
+          "type": "figure",
+          "id": "b-a2444eb00e58",
+          "src": "https://www.infoq.com/articles/feeding-enterprise-knowledge-rag-systems/articles/feeding-enterprise-knowledge-rag-systems/en/resources/275figure-1-1798466129172.jpg",
+          "alt": "",
+          "caption": "",
+          "source_url": "https://www.infoq.com/articles/feeding-enterprise-knowledge-rag-systems/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+          "media_status": "link_only",
+          "media_reason": "download_failed"
+        },
+        {
+          "type": "paragraph",
+          "id": "b-753ad58aacc0",
+          "children": [
+            {
+              "type": "text",
+              "text": "图 1。知识流水线。（来源：作者创建。）",
+              "marks": [
+                "strong"
+              ],
+              "id": "t-090bf21e358a"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-31316783edcb",
+          "children": [
+            {
+              "type": "text",
+              "text": "每个结果都携带页面 ID、Confluence 源 URL，以及格式为 pageID:chunkIndex 的分块 ID。这些变量将检索到的段落与导出的 Markdown 文件以及实时的 Confluence 页面关联起来，因此回答可以对照其来源进行核查。具体格式可参见 ",
+              "marks": [],
+              "id": "t-6fefe2e0e69e"
+            },
+            {
+              "type": "text",
+              "text": "confluence2md-mcp 的",
+              "marks": [
+                "code"
+              ],
+              "id": "t-7ed0e6bce4c0"
+            },
+            {
+              "type": "text",
+              "text": " ",
+              "marks": [],
+              "id": "t-3a557c2bf814"
+            },
+            {
+              "type": "text",
+              "text": "readme",
+              "marks": [
+                {
+                  "type": "link",
+                  "href": "https://github.com/gkoos/confluence2md-mcp#sample-payloads"
+                }
+              ],
+              "id": "t-81804f65b30b"
+            },
+            {
+              "type": "text",
+              "text": "。",
+              "marks": [],
+              "id": "t-b3376fb8df5f"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-bcb5ce7aa99a",
+          "children": [
+            {
+              "type": "text",
+              "text": "除了 RAG 流水线之外，你也可以直接读取 Markdown 文件，或在脚本或终端工作流中直接使用 confluence2md-indexer 查询 SQLite。",
+              "marks": [],
+              "id": "t-4731d4999f88"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-d16d4c9f7c85",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种分离让故障更容易隔离。如果链接错误，就调试提取。如果排序不佳，就调试索引。如果工具调用失败，就调试 MCP 接线。各层之间的边界把一个大调试问题转变为三个归属清晰的小问题。",
+              "marks": [],
+              "id": "t-d0bda00828c3"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-13b5f10d35f0",
+          "children": [
+            {
+              "type": "text",
+              "text": "这种分离还让运维变得可预测。你可以将提取和索引调度为后台任务，而无需在每次索引更新后重启 MCP 服务器。这种调度为工程师提供了一个稳定的查询接口，同时语料库的新鲜度在后台逐步提升。",
+              "marks": [],
+              "id": "t-92bf12a11e49"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "id": "b-635088b7736a",
+          "children": [
+            {
+              "type": "text",
+              "text": "结论",
+              "marks": [],
+              "id": "t-f176f64f87d5"
+            }
+          ],
+          "level": 2
+        },
+        {
+          "type": "paragraph",
+          "id": "b-d050853d6164",
+          "children": [
+            {
+              "type": "text",
+              "text": "一旦语料库被正确提取，索引和查询就是可控的工程问题。这个项目的核心教训很简单。提取质量决定了之后一切的上限。如果抓取覆盖不完整、渲染丢失结构、链接失效或来源信息缺失，再好的嵌入和再好的提示词也无法挽回这些损失。",
+              "marks": [],
+              "id": "t-c5fa1bfc4ab9"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-7a8c34a847f7",
+          "children": [
+            {
+              "type": "text",
+              "text": "将 Confluence 视为图，并把流水线分离为提取、索引和 AI 集成三个部分，使系统得以工作。每一层都有清晰的契约，每一种故障都有清晰的调试界面，每一项改进都可以在不重写整个技术栈的情况下加以衡量。",
+              "marks": [],
+              "id": "t-9242bc8e71ec"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-7cc911b3b711",
+          "children": [
+            {
+              "type": "text",
+              "text": "这是许多 RAG 讨论所跳过的一环。困难的工程工作不仅是模型选择或提示词调优，而是在源数据到达任何模型之前，让它可靠、可追溯且可增量维护。一旦这个基础正确了，检索和助手行为就会变成可处理的问题，而不再是反复出现的救火。",
+              "marks": [],
+              "id": "t-661949b58f7d"
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "id": "b-c3f3c85fef68",
+          "children": [
+            {
+              "type": "text",
+              "text": "该流水线现已投入运行。我们的工程师可以通过 MCP 客户端查询 Confluence 知识库，并且底层语料库通过增量提取和索引保持最新。该系统可复现、可调试，并以源元数据为依据，这使其成为 RAG 系统中企业知识检索的实用解决方案。",
+              "marks": [],
+              "id": "t-da8e27332372"
+            }
+          ]
+        }
+      ],
+      "content_format": "blocks-v1",
+      "category": "platform",
+      "category_label": "AI 数据平台",
+      "vendors": [
+        "Confluence"
+      ],
+      "heat": 71,
+      "star": true,
+      "importance": 82,
+      "quality_score": 82,
+      "trend_score": 63,
+      "signal": 0,
+      "topics": [
+        "Data Agent"
+      ],
+      "shelf": "evergreen",
+      "pinned": false,
+      "published": "2026-12-29T19:00:00+08:00",
+      "first_seen": "2026-12-29T20:08:45.513178+08:00",
+      "items": [
+        {
+          "id": "c19ebf464d1e",
+          "source": "InfoQ（AI/数据工程）",
+          "link": "https://www.infoq.com/articles/feeding-enterprise-knowledge-rag-systems/?utm_campaign=infoq_content&utm_source=infoq&utm_medium=feed&utm_term=AI%2C+ML+%26+Data+Engineering",
+          "published": "2026-12-29T19:00:00+08:00",
+          "ingested_at": "2026-12-29T20:08:45.513178+08:00",
+          "title": "Article: Feeding Enterprise Knowledge Into RAG Systems: From Confluence to Markdown to AI Search"
+        }
+      ],
+      "work_tags": {
+        "taxonomy_version": "work-tags-v1",
+        "product_objects": [
+          "知识与上下文",
+          "数据资产"
+        ],
+        "use_cases": [
+          "数据接入",
+          "数据发现与搜索"
+        ],
+        "decision_concerns": [
+          "准确性与语义一致性",
+          "可维护性与复用"
+        ]
+      },
+      "quality_breakdown": {
+        "originality": 22,
+        "evidence_density": 19,
+        "information_gain": 21,
+        "actionability_depth": 20
+      },
+      "enrichment_status": "complete",
+      "content_parse": {
+        "run_id": "github-52513733076-1",
+        "processor_version": "original-first-v7",
+        "attempted_at": "2026-12-29T20:10:25.486488+08:00",
+        "status": "ready",
+        "source": "InfoQ（AI/数据工程）",
+        "strategy": "semantic_container",
+        "blocks": 100,
+        "text_chars": 26676,
+        "figures": 1,
+        "tables": 0,
+        "figures_discovered": 1,
+        "figures_selected": 1,
+        "figures_rejected": 0,
+        "candidate_count": 17,
+        "figures_rejected_author": 0,
+        "figures_rejected_decorative": 0,
+        "figures_rejected_duplicate": 0,
+        "figures_rejected_small": 0,
+        "figures_rejected_limit": 0,
+        "trimmed_tail_blocks": 2,
+        "trimmed_head_blocks": 0,
+        "trimmed_promotional_blocks": 0,
+        "trimmed_embedded_ui_blocks": 0,
+        "embedded_ui_components": 0,
+        "selected_depth": 10,
+        "selected_raw_blocks": 102,
+        "selected_raw_text_chars": 26706,
+        "broad_raw_blocks": 119,
+        "broad_raw_text_chars": 28082,
+        "parent_extra_blocks": 17,
+        "candidate_count_raw": 30,
+        "candidate_duplicates": 13,
+        "candidate_quality_rejected": 7,
+        "duplicate_blocks": 0,
+        "selected_score": 1187.19,
+        "quality_status": "pass",
+        "boundary_marker": "About the Author",
+        "selected_tag": "div",
+        "focus_ratio": 0.951,
+        "link_ratio": 0.0071,
+        "duplicate_ratio": 0.0,
+        "selection_evidence": [
+          "tail_boundary",
+          "prose_density",
+          "integrity_gate",
+          "semantic_container"
+        ],
+        "media": {
+          "figures": 1,
+          "cached": 0,
+          "link_only": 1,
+          "policy_version": "source-cdn-v2",
+          "reasons": {
+            "download_failed": 1
+          }
+        },
+        "content_mode": "translated",
+        "source_language": "other",
+        "translation_status": "complete",
+        "source_content_hash": "2c9596e02cd36f2011075570",
+        "translation": {
+          "run_id": "github-52513733076-1",
+          "policy_version": "faithful-translation-retry-v1",
+          "attempted_at": "2026-12-29T20:10:25.486540+08:00",
+          "purpose": "body_translation",
+          "status": "complete"
+        }
+      },
+      "content_mode": "translated",
+      "content_level": "translated",
+      "source_language": "other",
+      "translation_status": "complete",
+      "source_content_hash": "2c9596e02cd36f2011075570",
+      "body_chars": 11721
+    },
     {
       "event_id": "716018938320",
       "zh_title": "Aloudata 入选信通院《数据智能体产业图谱（2026）》",
@@ -304,11 +2426,11 @@
       "vendors": [
         "Aloudata"
       ],
-      "heat": 56,
+      "heat": 54,
       "star": false,
       "importance": 49,
       "quality_score": 49,
-      "trend_score": 62,
+      "trend_score": 58,
       "signal": 0,
       "topics": [
         "语义层",
@@ -2377,11 +4499,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 65,
+      "heat": 62,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 60,
+      "trend_score": 56,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -6046,7 +8168,7 @@
       "vendors": [
         "Apache Iceberg"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 73,
       "quality_score": 73,
@@ -8142,11 +10264,11 @@
       "vendors": [
         "Aloudata"
       ],
-      "heat": 51,
+      "heat": 49,
       "star": false,
       "importance": 59,
       "quality_score": 59,
-      "trend_score": 44,
+      "trend_score": 41,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -9347,11 +11469,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 65,
+      "heat": 63,
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 53,
+      "trend_score": 49,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -14402,11 +16524,11 @@
         "AWS",
         "AWS/Amazon"
       ],
-      "heat": 62,
+      "heat": 60,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 51,
+      "trend_score": 48,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -14531,11 +16653,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 39,
+      "heat": 37,
       "star": false,
       "importance": 23,
       "quality_score": 23,
-      "trend_score": 52,
+      "trend_score": 49,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -15024,11 +17146,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 64,
+      "heat": 62,
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 50,
+      "trend_score": 47,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -15684,11 +17806,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 61,
+      "heat": 59,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 48,
+      "trend_score": 45,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -17258,11 +19380,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 64,
+      "heat": 62,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 54,
+      "trend_score": 50,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -19623,11 +21745,11 @@
       "vendors": [
         "Netflix"
       ],
-      "heat": 68,
+      "heat": 66,
       "star": true,
       "importance": 87,
       "quality_score": 87,
-      "trend_score": 52,
+      "trend_score": 48,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -21673,11 +23795,11 @@
       "vendors": [
         "美团"
       ],
-      "heat": 72,
+      "heat": 70,
       "star": true,
       "importance": 92,
       "quality_score": 92,
-      "trend_score": 56,
+      "trend_score": 52,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -22643,11 +24765,11 @@
       "vendors": [
         "IBM"
       ],
-      "heat": 47,
+      "heat": 46,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 26,
+      "trend_score": 24,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -23155,11 +25277,11 @@
         "Google Cloud",
         "GitHub"
       ],
-      "heat": 47,
+      "heat": 46,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 34,
+      "trend_score": 31,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -25065,11 +27187,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 52,
+      "heat": 51,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 33,
+      "trend_score": 31,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -26278,11 +28400,11 @@
       "vendors": [
         "Dataify"
       ],
-      "heat": 31,
+      "heat": 30,
       "star": false,
       "importance": 42,
       "quality_score": 42,
-      "trend_score": 22,
+      "trend_score": 21,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -29273,11 +31395,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 47,
+      "heat": 45,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 33,
+      "trend_score": 31,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -32126,11 +34248,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 50,
+      "heat": 49,
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 23,
+      "trend_score": 22,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -36065,11 +38187,11 @@
         "美团",
         "Palantir"
       ],
-      "heat": 51,
+      "heat": 50,
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 25,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -37134,7 +39256,7 @@
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 25,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -49414,11 +51536,11 @@
       "vendors": [
         "爱分析"
       ],
-      "heat": 46,
+      "heat": 45,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 20,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -50542,11 +52664,11 @@
         "英伟达",
         "Thinking Machines Lab"
       ],
-      "heat": 43,
+      "heat": 42,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 20,
+      "trend_score": 19,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -51078,11 +53200,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -51489,7 +53611,7 @@
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -52409,7 +54531,7 @@
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 14,
+      "trend_score": 13,
       "signal": 32,
       "topics": [
         "平台AI化",
@@ -52539,11 +54661,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 28,
+      "heat": 27,
       "star": false,
       "importance": 35,
       "quality_score": 35,
-      "trend_score": 22,
+      "trend_score": 21,
       "signal": 10,
       "topics": [
         "平台AI化"
@@ -53565,11 +55687,11 @@
         "Applied Compute",
         "Anthropic"
       ],
-      "heat": 40,
+      "heat": 39,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 17,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -54615,11 +56737,11 @@
       "vendors": [
         "Palantir"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "数据人"
@@ -55485,11 +57607,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 47,
+      "heat": 46,
       "star": true,
       "importance": 84,
       "quality_score": 84,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -56850,11 +58972,11 @@
       "category": "insight",
       "category_label": "AI分析",
       "vendors": [],
-      "heat": 40,
+      "heat": 39,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 18,
+      "trend_score": 17,
       "signal": 0,
       "topics": [
         "销售增长",
@@ -57690,7 +59812,7 @@
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 18,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -59209,11 +61331,11 @@
       "vendors": [
         "中国联通"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -59929,11 +62051,11 @@
       "vendors": [
         "腾讯云"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 16,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -61996,7 +64118,7 @@
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 14,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -62799,7 +64921,7 @@
       "vendors": [
         "Visier"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": true,
       "importance": 75,
       "quality_score": 75,
@@ -62997,11 +65119,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 28,
+      "heat": 27,
       "star": false,
       "importance": 40,
       "quality_score": 40,
-      "trend_score": 18,
+      "trend_score": 17,
       "signal": 12,
       "topics": [
         "ChatBI"
@@ -63906,7 +66028,7 @@
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "语义层",
@@ -65496,7 +67618,7 @@
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -66665,11 +68787,11 @@
       "vendors": [
         "极客时间"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "数据人",
@@ -67305,11 +69427,11 @@
         "DynamoDB",
         "Lambda"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 11,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -70142,7 +72264,7 @@
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 9,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -78312,11 +80434,11 @@
         "Amazon Redshift",
         "AWS Glue"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 10,
+      "trend_score": 9,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -81845,7 +83967,7 @@
         "AWS",
         "Atlan"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 63,
       "quality_score": 63,
@@ -87257,7 +89379,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 9,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -92093,11 +94215,11 @@
         "Salesforce",
         "Skyvia"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 9,
+      "trend_score": 8,
       "signal": 0,
       "topics": [
         "客户运营",
@@ -93284,7 +95406,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -94540,7 +96662,7 @@
         "DuckDB",
         "Hex"
       ],
-      "heat": 30,
+      "heat": 29,
       "star": false,
       "importance": 57,
       "quality_score": 57,
@@ -95810,7 +97932,7 @@
       "vendors": [
         "Fivetran"
       ],
-      "heat": 29,
+      "heat": 28,
       "star": false,
       "importance": 56,
       "quality_score": 56,
@@ -100038,7 +102160,7 @@
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "组织人才"
@@ -101337,7 +103459,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "BI变局",
@@ -102304,7 +104426,7 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 43,
+      "heat": 42,
       "star": true,
       "importance": 87,
       "quality_score": 87,
@@ -105351,7 +107473,7 @@
       "star": false,
       "importance": 58,
       "quality_score": 58,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "组织人才"
@@ -106175,11 +108297,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 31,
+      "heat": 30,
       "star": false,
       "importance": 61,
       "quality_score": 61,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -106940,11 +109062,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 58,
       "quality_score": 58,
-      "trend_score": 14,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -107622,7 +109744,7 @@
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -111888,7 +114010,7 @@
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -112649,7 +114771,7 @@
       "star": false,
       "importance": 59,
       "quality_score": 59,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -113976,7 +116098,7 @@
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -117092,7 +119214,7 @@
       "star": true,
       "importance": 90,
       "quality_score": 90,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -123924,7 +126046,7 @@
       "category": "bi",
       "category_label": "BI 与可视化",
       "vendors": [],
-      "heat": 40,
+      "heat": 39,
       "star": true,
       "importance": 83,
       "quality_score": 83,
@@ -124816,7 +126938,7 @@
         "Snowflake",
         "Gartner"
       ],
-      "heat": 33,
+      "heat": 32,
       "star": false,
       "importance": 67,
       "quality_score": 67,
@@ -126390,7 +128512,7 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 37,
+      "heat": 36,
       "star": true,
       "importance": 76,
       "quality_score": 76,
@@ -141455,7 +143577,7 @@
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -147990,7 +150112,7 @@
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -1464324,17 +1466446,28 @@
     }
   ],
   "top": [
+    "0cebb78c30d8",
     "664e16200b7d",
-    "9a206882f507",
     "9ed99c2cad7c"
   ],
   "sources": [
     {
       "name": "爱分析",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "new": 3,
+      "fetched": 7,
+      "eligible": 5,
+      "prefiltered": 2,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 2,
+        "excluded": 0
+      },
+      "skipped_seen": 2,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 12.0,
@@ -1464352,7 +1466485,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464368,7 +1466501,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464384,7 +1466517,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464404,7 +1466537,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464422,7 +1466555,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464442,7 +1466575,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464462,7 +1466595,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464480,7 +1466613,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:384m_remaining",
+      "skip_reason": "frequency_gate:92m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1464499,7 +1466632,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:384m_remaining",
+      "skip_reason": "frequency_gate:92m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1464518,7 +1466651,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464536,7 +1466669,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464556,7 +1466689,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:384m_remaining",
+      "skip_reason": "frequency_gate:92m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1464576,7 +1466709,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:384m_remaining",
+      "skip_reason": "frequency_gate:92m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1464593,20 +1466726,9 @@
     {
       "name": "Snowflake Release Notes",
       "ok": true,
-      "new": 1,
-      "fetched": 3,
-      "eligible": 3,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "structured_high",
         "fetch_interval_hours": 6.0,
@@ -1464621,19 +1466743,8 @@
       "name": "Aloudata 博客",
       "ok": true,
       "new": 0,
-      "fetched": 112,
-      "eligible": 5,
-      "prefiltered": 107,
-      "prefilter_dropped": {
-        "time": 107,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 5,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464647,20 +1466758,9 @@
     {
       "name": "Aloudata 动态",
       "ok": true,
-      "new": 1,
-      "fetched": 86,
-      "eligible": 1,
-      "prefiltered": 85,
-      "prefilter_dropped": {
-        "time": 85,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464675,19 +1466775,8 @@
       "name": "Databricks Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 1,
-      "prefiltered": 9,
-      "prefilter_dropped": {
-        "time": 9,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464702,19 +1466791,8 @@
       "name": "dbt Blog",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 1,
-      "prefiltered": 19,
-      "prefilter_dropped": {
-        "time": 19,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464729,19 +1466807,8 @@
       "name": "ThoughtSpot Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464759,19 +1466826,8 @@
       "name": "Metabase Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464789,7 +1466845,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464807,20 +1466863,9 @@
     {
       "name": "ClickHouse Blog",
       "ok": true,
-      "new": 1,
-      "fetched": 20,
-      "eligible": 4,
-      "prefiltered": 16,
-      "prefilter_dropped": {
-        "time": 16,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464835,19 +1466880,8 @@
       "name": "AWS Big Data Blog",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 4,
-      "prefiltered": 16,
-      "prefilter_dropped": {
-        "time": 16,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464862,19 +1466896,8 @@
       "name": "Fivetran Blog",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 2,
-      "prefiltered": 18,
-      "prefilter_dropped": {
-        "time": 18,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464889,19 +1466912,8 @@
       "name": "StarRocks Blog",
       "ok": true,
       "new": 0,
-      "fetched": 11,
-      "eligible": 1,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464917,7 +1466929,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1464934,19 +1466946,8 @@
       "name": "帆软",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1464964,7 +1466965,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1464995,7 +1466996,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1465009,9 +1467010,20 @@
     {
       "name": "InfoQ（AI/数据工程）",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "new": 6,
+      "fetched": 13,
+      "eligible": 10,
+      "prefiltered": 3,
+      "prefilter_dropped": {
+        "time": 3,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 4,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "media_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465027,7 +1467039,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1465043,7 +1467055,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1465057,9 +1467069,20 @@
     {
       "name": "Hacker News（数据关键词）",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "new": 4,
+      "fetched": 13,
+      "eligible": 4,
+      "prefiltered": 9,
+      "prefilter_dropped": {
+        "time": 9,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465073,9 +1467096,20 @@
     {
       "name": "Bluesky 数据社区",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "new": 2,
+      "fetched": 4,
+      "eligible": 4,
+      "prefiltered": 0,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 2,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "community_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465090,19 +1467124,8 @@
       "name": "Snowflake Engineering（Medium）",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 4,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 6,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1465119,19 +1467142,8 @@
       "name": "Microsoft Power BI（Power Platform Blog）",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1465148,8 +1467160,19 @@
       "name": "Hex Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 460,
+      "eligible": 1,
+      "prefiltered": 459,
+      "prefilter_dropped": {
+        "time": 449,
+        "missing_date": 10,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465167,8 +1467190,19 @@
       "name": "Amplitude Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 2092,
+      "eligible": 0,
+      "prefiltered": 2092,
+      "prefilter_dropped": {
+        "time": 2092,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465185,9 +1467219,20 @@
     {
       "name": "Netflix Technology Blog",
       "ok": true,
-      "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "new": 1,
+      "fetched": 10,
+      "eligible": 4,
+      "prefiltered": 6,
+      "prefilter_dropped": {
+        "time": 5,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 1,
+        "excluded": 0
+      },
+      "skipped_seen": 3,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "engineering_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465204,8 +1467249,19 @@
       "name": "Google Cloud Data Analytics Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 8,
+      "eligible": 8,
+      "prefiltered": 0,
+      "prefilter_dropped": {
+        "time": 0,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 8,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465225,19 +1467281,8 @@
       "name": "Google BigQuery Release Notes",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 0,
-      "prefiltered": 20,
-      "prefilter_dropped": {
-        "time": 20,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "structured_high",
         "fetch_interval_hours": 6.0,
@@ -1465255,8 +1467300,19 @@
       "name": "Google Looker Release Notes",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 20,
+      "eligible": 0,
+      "prefiltered": 20,
+      "prefilter_dropped": {
+        "time": 19,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 1,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "structured_high",
         "fetch_interval_hours": 12.0,
@@ -1465274,8 +1467330,19 @@
       "name": "Microsoft Fabric Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 10,
+      "eligible": 0,
+      "prefiltered": 10,
+      "prefilter_dropped": {
+        "time": 10,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465294,19 +1467361,8 @@
       "name": "DuckDB Engineering Blog",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 3,
-      "prefiltered": 7,
-      "prefilter_dropped": {
-        "time": 6,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 1
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:68m_remaining",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 6.0,
@@ -1465324,8 +1467380,19 @@
       "name": "Apache Iceberg Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 20,
+      "eligible": 1,
+      "prefiltered": 19,
+      "prefilter_dropped": {
+        "time": 19,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 1,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_high",
         "fetch_interval_hours": 12.0,
@@ -1465342,8 +1467409,19 @@
       "name": "TiDB Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 10,
+      "eligible": 0,
+      "prefiltered": 10,
+      "prefilter_dropped": {
+        "time": 10,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465361,8 +1467439,19 @@
       "name": "Apache Doris Blog",
       "ok": true,
       "new": 0,
-      "skipped": true,
-      "skip_reason": "frequency_gate:210m_remaining",
+      "fetched": 20,
+      "eligible": 0,
+      "prefiltered": 20,
+      "prefilter_dropped": {
+        "time": 20,
+        "missing_date": 0,
+        "path": 0,
+        "keyword": 0,
+        "excluded": 0
+      },
+      "skipped_seen": 0,
+      "limit_reached": false,
+      "schedule_reason": "interval_elapsed",
       "control": {
         "tier": "official_targeted",
         "fetch_interval_hours": 12.0,
@@ -1465382,7 +1467471,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465402,7 +1467491,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465422,7 +1467511,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465442,7 +1467531,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465462,7 +1467551,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465482,7 +1467571,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465502,7 +1467591,7 @@
       "ok": true,
       "new": 0,
       "skipped": true,
-      "skip_reason": "frequency_gate:930m_remaining",
+      "skip_reason": "frequency_gate:638m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1465519,33 +1467608,31 @@
     }
   ],
   "structured_content": {
-    "run_id": "github-52469554948-1",
-    "attempted": 7,
-    "ready": 7,
-    "figures": 28,
+    "run_id": "github-52513733076-1",
+    "attempted": 5,
+    "ready": 5,
+    "figures": 15,
     "tables": 2,
     "media_cached": 5,
-    "media_link_only": 23,
-    "candidate_duplicates": 48,
-    "candidate_quality_rejected": 23,
+    "media_link_only": 10,
+    "candidate_duplicates": 38,
+    "candidate_quality_rejected": 27,
     "strategies": {
-      "rss_document_fallback": 2,
-      "semantic_container": 4,
-      "largest_content": 1
+      "rss_document_fallback": 1,
+      "semantic_container": 4
     },
     "quality_statuses": {
-      "pass": 7
+      "pass": 5
     },
     "content_modes": {
-      "translated": 6,
-      "original": 1
+      "translated": 5
     },
     "fallbacks": {},
     "by_source": {
       "Netflix Technology Blog": {
-        "attempted": 2,
-        "ready": 2,
-        "figures": 22,
+        "attempted": 1,
+        "ready": 1,
+        "figures": 9,
         "tables": 0,
         "media_cached": 0
       },
@@ -1465556,35 +1467643,28 @@
         "tables": 2,
         "media_cached": 5
       },
-      "Aloudata 动态": {
+      "InfoQ（AI/数据工程）": {
         "attempted": 1,
         "ready": 1,
         "figures": 1,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "ClickHouse Blog": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 0,
         "tables": 0,
         "media_cached": 0
       }
     },
     "catalog": {
       "events": 1085,
-      "structured": 1027,
-      "renderable": 1026,
-      "current_pass": 1020,
+      "structured": 1028,
+      "renderable": 1027,
+      "current_pass": 1021,
       "parser_debt": 7,
       "display_trimmed": 4,
       "display_suspect": 0,
       "embedded_ui_trimmed": 0,
       "embedded_ui_blocks": 0,
       "modes": {
-        "translated": 703,
         "original": 323,
-        "ai_fallback": 28,
+        "translated": 704,
+        "ai_fallback": 27,
         "editorial_excerpt": 18,
         "missing": 13
       },
@@ -1465604,18 +1467684,18 @@
     },
     "backfill": {
       "foreign_limit": 6,
-      "eligible": 108,
+      "eligible": 106,
       "attempted": 12,
-      "ready": 5,
+      "ready": 4,
       "original": 0,
-      "translated": 5,
-      "deferred_foreign": 7,
-      "deferred_budget": 7,
+      "translated": 4,
+      "deferred_foreign": 8,
+      "deferred_budget": 8,
       "stored_original_retries": 12,
       "parser_debt_eligible": 0,
       "skipped": 0,
       "failed": 0,
-      "planned": 5
+      "planned": 4
     },
     "media_eviction": {
       "evicted_events": 0,
@@ -1465635,7 +1467715,7 @@
     },
     "article_ui_cleanup": {
       "policy_version": "article-chrome-v3",
-      "scanned": 1083,
+      "scanned": 1084,
       "cleaned_events": 0,
       "removed_blocks": 0
     }

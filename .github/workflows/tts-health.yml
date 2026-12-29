@@ -5,24 +5,26 @@ on:
       action:
         value: ${{ jobs.check.outputs.action }}
   workflow_dispatch:
-  workflow_run:
-    workflows: ["DataHot 本地语音生成"]
-    types: [completed]
 permissions:
   contents: read
 jobs:
   check:
-    # tts.yml owns the same hourly timer now. Do not double-check skipped hourly jobs.
+    # A reusable check inherits the caller's event. Only this daily check can request rescue.
     if: >-
       github.event_name != 'workflow_run' ||
-      github.event.workflow_run.name == 'DataHot 定时更新' ||
-      github.event.workflow_run.event != 'schedule'
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.name == 'DataHot 定时更新' &&
+       github.event.workflow_run.path == '.github/workflows/update.yml' &&
+       (github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'schedule' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
     outputs:
       action: ${{ steps.verify.outputs.action }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: main
           sparse-checkout: |

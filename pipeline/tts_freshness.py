@@ -30,16 +30,99 @@ def newest(html, now):
     return when, path
 
 
+
+TZ = timezone(timedelta(hours=8))
+HUB = 'https://datahub.xiahongbin.com/'
+MP3 = re.compile(r'audio/\d{4}/\d{2}/([0-9a-f]{12})-[0-9a-f]{12,64}\.mp3')
+
+
+def first_today(items, now):
+    result = {}
+    for key, item in items.items():
+        if not isinstance(item, dict) or item.get('status') != 'ready':
+            continue
+        match = MP3.fullmatch(str(item.get('audio_path', '')))
+        if not match or match[1] != key:
+            continue
+        try:
+            stamp = datetime.fromisoformat(str(item.get('first_generated_at', item.get('generated_at'))).replace('Z', '+00:00'))
+        except ValueError:
+            continue
+        if stamp.tzinfo and stamp <= now and stamp.astimezone(TZ).date() == now.astimezone(TZ).date():
+            result[key] = item
+    return result
+
+
+def public(url, audio=False):
+    headers = {'User-Agent': 'DataHotHealth/2.0'}
+    if audio:
+        headers['Range'] = 'bytes=0-4095'
+    with urlopen(Request(url, headers=headers), timeout=20) as response:
+        if response.url != url:
+            raise ValueError('Unexpected redirect')
+        if not audio:
+            return response.read(8_000_000)
+        data = response.read(4096)
+        if (response.status != 206 or len(data) != 4096 or
+                not (data.startswith(b'ID3') or data[0] == 255 and data[1] & 224 == 224)):
+            raise ValueError('Invalid playback range')
+        return data
+
+
+def audit(items, now, get=public):
+    """Do not turn a sync or publication failure into another voice job."""
+    today = first_today(items, now)
+    local = now.astimezone(TZ)
+    rescue = local.hour in (10, 15, 19, 21, 22)
+    if not today:
+        if rescue:
+            return 'generate', 'no new recording in main'
+        return 'missing' if local.hour >= 23 else 'waiting', 'no new ID yet'
+    html = get(SITE+'audio.html').decode()
+    match = re.search(r'id="audioCatalog"[^>]*>(.*?)</script>', html, re.S)
+    if not match:
+        raise ValueError('Missing public catalog')
+    live = {r['id']:r['audio'] for r in json.loads(match[1])}
+    published = {k:v for k,v in today.items() if live.get(k)==v['audio_path']}
+    if not published:
+        return ('publish' if rescue else 'pending'), 'main ahead of Pages'
+    hub = {r['id']:r for r in json.loads(get(HUB+'catalog.json')) if not r.get('archived')}
+    for key, item in published.items():
+        other = hub.get(key)
+        if not other or other['audio'] != '/audio/'+item['audio_path'].split('/')[-1]:
+            continue
+        if item.get('audio_sha256') and other.get('sha256') != item['audio_sha256']:
+            continue
+        if not re.fullmatch('/articles/'+key+r'(?:-[a-f0-9]{16})?\.json', other['article']):
+            continue
+        if get(SITE+item['audio_path'], True) != get(HUB.rstrip('/')+other['audio'], True):
+            continue
+        doc = json.loads(get(HUB.rstrip('/')+other['article']))
+        if doc.get('id') == key and any(b.get('text') for b in doc.get('blocks', [])):
+            return 'verified', key
+    return 'sync', 'no matching playable episode and article in DataHub'
+
+
 def main():
-    with urlopen(Request(SITE + 'audio.html', headers={'User-Agent': 'DataHotHealth/1.0'}), timeout=30) as response:
-        when, path = newest(response.read().decode(), datetime.now(timezone.utc))
-    request = Request(SITE + path, headers={'User-Agent': 'DataHotHealth/1.0', 'Range': 'bytes=0-4095'})
-    with urlopen(request, timeout=30) as response:
-        header = response.read(4096)
-        if len(header) < 256 or not (header.startswith(b'ID3') or
-                                    (header[0] == 255 and header[1] & 224 == 224)):
-            raise ValueError('最新音频无法读取 MP3 数据')
-    print(f'最新可听音频生成于 {when.isoformat()}，{path}')
+    import os
+    from pathlib import Path
+    items = json.loads(Path('site/data/tts-manifest.json').read_bytes())['items']
+    now = datetime.now(timezone.utc)
+    state, detail = audit(items, now)
+    print(f'{now.astimezone(TZ).isoformat()} {state}: {detail}', flush=True)
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+            print(f'action={state}', file=f)
+    if state == 'missing':
+        raise ValueError('今日仍无新节目')
+    if state in ('pending','sync'):
+        times = [datetime.fromisoformat(v['generated_at'].replace('Z','+00:00')) for v in first_today(items,now).values()]
+        if now-min(times) >= timedelta(minutes=60) or now.astimezone(TZ).hour >= 23:
+            raise ValueError(detail)
+    if state == 'waiting':
+        # Retain the original rolling 24h check even before today's deadline.
+        _, path = newest(public(SITE+'audio.html').decode(), now)
+        public(SITE+path, True)
 
 
 if __name__ == '__main__':

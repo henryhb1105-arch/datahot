@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import shutil
 
+from tts_mirror import mirrored_paths
+
 AUDIO_PATH = re.compile(r"audio/\d{4}/\d{2}/([a-f0-9]{12})-[a-f0-9]{12,64}\.mp3")
 MANIFEST = "data/tts-manifest.json"
 # Older *unlisted* recordings stay in main until existing retention expires.
@@ -71,13 +73,16 @@ def archived_tracks(root: Path, *, active=None, now=None) -> dict[str, str]:
     return archived
 
 
-def stage_site(root: Path, dest: Path):
+def stage_site(root: Path, dest: Path, *, mirror=False):
     """Never modify the source checkout. Only the staging tree goes to Pages."""
     root, dest = root.resolve(), dest.resolve()
     if dest == root or root in dest.parents or dest.exists():
         raise ValueError("staging requires a fresh output directory outside the site")
-    archived = archived_tracks(root)
-    skip = {root / path for path in archived.values()}
+    # Production retains all manifest entries, including temporarily unlisted
+    # articles. Only verified bytes are delegated, never a URL or a recording.
+    archived = {} if mirror else archived_tracks(root)
+    paths = mirrored_paths(root) if mirror else archived.values()
+    skip = {root / path for path in paths}
 
     def exclude(directory, files):
         directory = Path(directory)
@@ -91,7 +96,7 @@ def stage_site(root: Path, dest: Path):
         for key in archived:
             del manifest["items"][key]
         (dest / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
-    print(f"[tts] {len(archived)} unlisted files retained in source only, {sum(p.stat().st_size for p in skip)} bytes")
+    print(f"[tts] mirror={mirror}, omitted {len(skip)} duplicate files, {sum(p.stat().st_size for p in skip)} bytes")
     return archived
 
 
@@ -100,4 +105,4 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    stage_site(args.source, args.output)
+    stage_site(args.source, args.output, mirror=True)

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-RvRQFFdyGSu68RlqNtulfzt+nbuXMmP8RYSaEAD+kBo=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-zU7Qwip7YbOhIKUEKS4m9/q9la/wniCXcHtpZ0Mntcs='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ClickHouse 2026年217个新函数：AI、文本搜索与回归分析 · DataHot</title>
+<meta name="description" content="ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClas">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/9a206882f507.html">
+<meta property="og:title" content="ClickHouse 2026年217个新函数：AI、文本搜索与回归分析">
+<meta property="og:description" content="ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClas">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/9a206882f507.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"ClickHouse 2026年217个新函数：AI、文本搜索与回归分析","description":"ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClas","datePublished":"2026-12-29T11:34:58.606000+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://clickhouse.com/blog/new-functions-2026"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="9a206882f507" data-category="platform" data-source="ClickHouse Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="9a206882f507" data-fav-record="{&quot;event_id&quot;:&quot;9a206882f507&quot;,&quot;title&quot;:&quot;ClickHouse 2026年217个新函数：AI、文本搜索与回归分析&quot;,&quot;summary&quot;:&quot;ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClassify、aiTranslate，26.4 引入），以及文本搜索、Unicode 归一化、回归分析、数组首尾值选取和用于版本号自然排序的 naturalSortKey（26.3 引入）。文中附有可复现的 SQL 示例与函数浏览器按发布说明过滤功能。&quot;,&quot;source&quot;:&quot;ClickHouse Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;平台AI化&quot;,&quot;实时分析&quot;],&quot;published&quot;:&quot;2026-12-29T11:34:58.606000+08:00&quot;,&quot;original_url&quot;:&quot;https://clickhouse.com/blog/new-functions-2026&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/9a206882f507.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://clickhouse.com/blog/new-functions-2026" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="ClickHouse Blog" aria-label="ClickHouse 2026年217个新函数：AI、文本搜索与回归分析 · ClickHouse Blog原文（新窗口）"><h1>ClickHouse 2026年217个新函数：AI、文本搜索与回归分析</h1><span class="meta-source-text">ClickHouse Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-29 11:34</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClassify、aiTranslate，26.4 引入），以及文本搜索、Unicode 归一化、回归分析、数组首尾值选取和用于版本号自然排序的 naturalSortKey（26.3 引入）。文中附有可复现的 SQL 示例与函数浏览器按发布说明过滤功能。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把 LLM 调用、文本搜索与回归计算直接下沉为 SQL 函数，意味着分析工程可在库内完成原本需要外部服务的加工步骤；但文章也显示这些 AI 函数需先在自管实例配置具名集合与供应商密钥，落地有额外接入成本。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>8 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">2026 年一共引入了多少个函数？</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">AI 函数</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">fullMatch</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">highlight</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Unicode 规范化</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">gini</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">回归函数</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">arrayBottomK 和 arrayTopK</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p>我们的每月 ClickHouse 发布帖涵盖了 JOIN 性能改进、查询数据湖的新方法以及 SQL 语言的新增内容。</p><p>但总有一些新函数我们没有机会涵盖。参照 <a href="https://clickhouse.com/blog/new-functions-2025" target="_blank" rel="noopener noreferrer nofollow">去年的汇总</a>，本文介绍一些在 2026 年引入、但未出现在我们每月发布帖中的函数。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>2026 年一共引入了多少个函数？</h2><p>我们可以使用 <code><a href="https://clickhouse.com/docs/reference/system-tables/functions" target="_blank" rel="noopener noreferrer nofollow">system.functions</a></code> 表查找引入版本为 2026 的函数：</p><pre><code class="language-">1SELECTcount() AS functions2FROM system.functions3WHERE introduced_in LIKE&#x27;26.%&#x27;;</code></pre><pre><code class="language-">1┌─functions─┐2│       217 │3└───────────┘</code></pre><p>以下是按版本的分布：</p><pre><code class="language-">1SELECT introduced_in, count() AS functions2FROM system.functions3WHERE introduced_in LIKE&#x27;26.%&#x27;4GROUPBY introduced_in5ORDERBY naturalSortKey(introduced_in);</code></pre><blockquote>  这次我们使用 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-functions#naturalSortKey" target="_blank" rel="noopener noreferrer nofollow">naturalSortKey</a></code> 对版本进行排序，而不是像 2025 年那样使用自定义 UDF。<code>naturalSortKey</code> 函数是在 ClickHouse 26.3 中引入的。</blockquote><pre><code class="language-">1┌─introduced_in─┬─functions─┐2│ 26.1.0        │        12 │3│ 26.2.0        │         6 │4│ 26.3.0        │         6 │5│ 26.4.0        │        14 │6│ 26.5.0        │         5 │7│ 26.6.0        │         4 │8│ 26.7.0        │        27 │9│ 26.8.0        │        35 │10│ 26.9.0        │        26 │11│ 26.10.0       │        34 │12│ 26.11.0       │        17 │13│ 26.12.0       │        31 │14└───────────────┴───────────┘</code></pre><p>函数浏览器包含完整的 2026 年目录，其中包括我们每月发布帖中介绍过的函数。打开它即可浏览文档并尝试示例，或者使用“未在发布帖中涵盖”筛选器查找你可能遗漏的内容。</p><p>让我们更详细地介绍其中几个函数。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>AI 函数</h2><p>ClickHouse 新增了一组 AI 函数，可以直接从 SQL 调用 LLM 或嵌入提供商。我们在每月发布帖中没有介绍过 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/ai-functions#aiClassify" target="_blank" rel="noopener noreferrer nofollow">aiClassify</a></code> 或 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/ai-functions#aiTranslate" target="_blank" rel="noopener noreferrer nofollow">aiTranslate</a></code> 函数，但 Andriy Yakovlev 和 George Larionov 写了一篇专题文章，<a href="https://clickhouse.com/blog/ai-functions-in-clickhouse" target="_blank" rel="noopener noreferrer nofollow">《ClickHouse 中的 AI 函数：让你的 SQL 升级到 AI 时代》</a>。</p><p>这两个函数都是在 ClickHouse 26.4 中引入的。对于自管理的 ClickHouse 实例，我们首先需要配置一个 <a href="https://clickhouse.com/docs/concepts/features/configuration/server-config/named-collections" target="_blank" rel="noopener noreferrer nofollow">命名集合</a>，其中包含提供商端点、模型和 API 密钥。</p><pre><code class="language-">1CREATE NAMED COLLECTION ai_text_credentials AS2    provider =&#x27;openai&#x27;,3    endpoint =&#x27;https://api.openai.com/v1/chat/completions&#x27;,4    model =&#x27;gpt-5.6-terra&#x27;,5    api_key =&#x27;sk-...&#x27;;</code></pre><blockquote>  若要跟着操作，请将 <code>sk-...</code> 替换为你自己的 API 密钥。</blockquote><p>将其设置为 AI 文本函数的默认命名集合：</p><pre><code class="language-">1SET ai_function_text_default_credentials =&#x27;ai_text_credentials&#x27;;</code></pre><p>我们将使用 <code>hackernews</code> 表，来自 <a href="https://clickhouse.com/docs/get-started/sample-datasets/hacker-news#parquet" target="_blank" rel="noopener noreferrer nofollow">Hacker News 数据集指南</a>，并按照其中的 Parquet 加载说明进行操作。</p><p><code>aiClassify</code> 将文本归入所提供的某个类别。这里它对三个高分故事标题进行分类：</p><pre><code class="language-">1SELECT2    title,3    aiClassify(4        title,5        [&#x27;space&#x27;, &#x27;security&#x27;, &#x27;databases&#x27;, &#x27;startups&#x27;, &#x27;programming&#x27;, &#x27;other&#x27;]6    ) AS topic7FROM hackernews8WHERE type =&#x27;story&#x27;AND score &lt;3000AND title !=&#x27;&#x27;9ORDERBY score DESC10LIMIT 3;</code></pre><p>原文报告了这些结果；模型响应可能会有所不同：</p><pre><code class="language-">1┌─title────────────────────────────────────────────────┬─topic────┐2│ SpaceX’s Falcon Heavy successfully launches          │ space    │3│ Twitter Will Allow Employees to Work at Home Forever │ other    │4│ No Cookie for You                                    │ security │5└──────────────────────────────────────────────────────┴──────────┘</code></pre><p><code>aiTranslate</code> 将文本翻译成目标语言。这里我们将相同的标题翻译成西班牙语，并使用可选的 <code>instructions</code> 参数来让技术术语和产品名称保留英文：</p><pre><code class="language-">1SELECT2    title,3    aiTranslate(4        title,5&#x27;Spanish&#x27;,6        map(&#x27;instructions&#x27;, &#x27;Use polite form. Keep technical terms and product names in English.&#x27;)7    ) AS title_es8FROM hackernews9WHERE type =&#x27;story&#x27;AND score &lt;3000AND title !=&#x27;&#x27;10ORDERBY score DESC11LIMIT 3;</code></pre><p>原文展示了这些翻译：</p><pre><code class="language-">1┌─title────────────────────────────────────────────────┬─title_es───────────────────────────────────────────────────────────┐2│ SpaceX’s Falcon Heavy successfully launches          │ El Falcon Heavy de SpaceX se lanza con éxito                       │3│ Twitter Will Allow Employees to Work at Home Forever │ Twitter Permitirá a sus Empleados Trabajar desde Casa para Siempre │4│ No Cookie for You                                    │ Sin Cookie para Ti                                                 │5└──────────────────────────────────────────────────────┴────────────────────────────────────────────────────────────────────┘</code></pre><p>如需更多示例，包括生成、过滤、嵌入以及用于限制 API 调用和令牌用量的设置，请参阅 <a href="https://clickhouse.com/blog/ai-functions-in-clickhouse" target="_blank" rel="noopener noreferrer nofollow">Andriy 和 George 的完整文章</a>。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>fullMatch </h2><p>使用同一个 <code>hackernews</code> 表，我们可以找到直接链接到 ClickHouse 组织 GitHub 仓库的故事，排除指向 issue、源文件和其他子页面的链接。</p><p>The <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-search-functions#fullMatch" target="_blank" rel="noopener noreferrer nofollow">fullMatch</a></code> 函数要求正则表达式匹配整个字符串。现有的 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-search-functions#match" target="_blank" rel="noopener noreferrer nofollow">match</a></code> 函数可以在字符串中的任何位置查找匹配，因此匹配仓库 URL 的模式也可能匹配 issue URL 的开头。</p><p>我们的模式允许 HTTP 或 HTTPS URL、可选的 <code>www.</code>，以及在 <code>ClickHouse/</code> 之后的一个仓库名称路径组件。它还允许末尾斜杠：</p><pre><code class="language-">1SELECT title, url, score2FROM hackernews3WHERE type =&#x27;story&#x27;4AND fullMatch(url, &#x27;https?://(www[.])?github[.]com/ClickHouse/[A-Za-z0-9_.-]+/?&#x27;)5ORDERBY score DESC, id6LIMIT 37FORMAT Vertical;</code></pre><pre><code class="language-">1Row 1:2──────3title: ClickHouse: An open-source column-oriented database management system4url:   https://github.com/ClickHouse/ClickHouse5score: 19867Row 2:8──────9title: Show HN: Building musical synthesizers with SQL queries10url:   https://github.com/ClickHouse/NoiSQL11score: 1761213Row 3:14──────15title: ClickHouse releases first major new version of Golang driver16url:   https://github.com/ClickHouse/clickhouse-go17score: 6</code></pre><p>以 <code>/ClickHouse/ClickHouse/issues/123</code> 结尾的 URL 不会匹配，因为额外的路径超出了模式范围。查询字符串和片段也被排除。</p><h2 class="cb-heading" id="article-section-4" data-article-heading>highlight </h2><p>为了显示标题中出现了哪些搜索词，我们可以使用 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-search-functions#highlight" target="_blank" rel="noopener noreferrer nofollow">highlight</a></code>，它是在 ClickHouse 26.4 中引入的。它用标记包裹匹配的子字符串，同时保留原始文本的大小写。</p><p>让我们查找同时包含“ClickHouse”和“SQL”的标题。默认标记是 <code>&lt;em&gt;</code> 和 <code>&lt;/em&gt;</code>，但我们将使用方括号，以便在 SQL 终端中输出更易读：</p><pre><code class="language-">1SELECT2    title,3    highlight(title, [&#x27;clickhouse&#x27;, &#x27;sql&#x27;], &#x27;[&#x27;, &#x27;]&#x27;) AS highlighted_title,4    score5FROM hackernews6WHERE type =&#x27;story&#x27;7AND title ILIKE &#x27;%clickhouse%&#x27;8AND title ILIKE &#x27;%sql%&#x27;9AND score &lt;300010ORDERBY score DESC, id11LIMIT 312FORMAT Vertical;</code></pre><pre><code class="language-">1Row 1:2──────3title:             Comparing ClickHouse to PostgreSQL and TimescaleDB for time-series data4highlighted_title: Comparing [ClickHouse] to Postgre[SQL] and TimescaleDB for time-series data5score:             25167Row 2:8──────9title:             ClickHouse: A Fast DBMS with Full SQL Join Support10highlighted_title: [ClickHouse]: A Fast DBMS with Full [SQL] Join Support11score:             151213Row 3:14──────15title:             ProxySQL integrates ClickHouse with MySQL protocol16highlighted_title: Proxy[SQL] integrates [ClickHouse] with My[SQL] protocol17score:             10</code></pre><p>匹配对 ASCII 大小写不敏感，因此小写搜索词仍会高亮 <code>ClickHouse</code> 和 <code>SQL</code>。它匹配的是子字符串而非整个单词：请注意，<code>sql</code> 也会在 <code>PostgreSQL</code>、<code>ProxySQL</code> 和 <code>MySQL</code> 中被高亮。</p><h2 class="cb-heading" id="article-section-5" data-article-heading>Unicode 规范化 </h2><p>当我们要比较两个字符串而不必担心大小写时，通常首先将它们都转为小写。在 ClickHouse 中，我们可以使用 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-functions#lowerUTF8" target="_blank" rel="noopener noreferrer nofollow">lowerUTF8</a></code>，因此 <code>ClickHouse</code> 和 <code>CLICKHOUSE</code> 都会变成 <code>clickhouse</code>。</p><p>但转为小写并不总是足够。<code>Straße</code> 和 <code>STRASSE</code> 会变成 <code>straße</code> 和 <code>strasse</code>，它们仍然不匹配。全角字母如 <code>ＣｌｉｃｋＨｏｕｓｅ</code> 也与它们的普通对应形式不同。</p><p>ClickHouse 26.3 引入了 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-functions#normalizeUTF8NFKCCasefold" target="_blank" rel="noopener noreferrer nofollow">normalizeUTF8NFKCCasefold</a></code>，它将 Unicode 兼容性规范化与大小写折叠结合在一起。这会将全角字母转换为其普通对应形式，并将 <code>ß</code> 折叠为 <code>ss</code>，同时处理大小写。</p><p>它保留重音符号。如果我们还需要一个不区分重音符号的搜索键，可以作为一个单独的步骤应用同一版本中引入的 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/string-functions#removeDiacriticsUTF8" target="_blank" rel="noopener noreferrer nofollow">removeDiacriticsUTF8</a></code>。让我们比较一些示例搜索词的中间值：</p><pre><code class="language-">1SELECT2    search_term,3    normalizeUTF8NFKCCasefold(search_term) AS normalized,4    removeDiacriticsUTF8(normalized) AS search_key5FROMvalues(6&#x27;search_term String&#x27;,7    (&#x27;ClickHouse&#x27;),8    (&#x27;ＣｌｉｃｋＨｏｕｓｅ&#x27;),9    (&#x27;Straße&#x27;),10    (&#x27;STRASSE&#x27;),11    (&#x27;café&#x27;),12    (&#x27;cafe&#x27;)13);</code></pre><pre><code class="language-">1┌─search_term──────────┬─normalized─┬─search_key─┐2│ ClickHouse           │ clickhouse │ clickhouse │3│ ＣｌｉｃｋＨｏｕｓｅ │ clickhouse │ clickhouse │4│ Straße               │ strasse    │ strasse    │5│ STRASSE              │ strasse    │ strasse    │6│ café                 │ café       │ cafe       │7│ cafe                 │ cafe       │ cafe       │8└──────────────────────┴────────────┴────────────┘</code></pre><h2 class="cb-heading" id="article-section-6" data-article-heading>gini </h2><p>聚合函数 <code><a href="https://clickhouse.com/docs/reference/functions/aggregate-functions/gini" target="_blank" rel="noopener noreferrer nofollow">gini</a></code> 是在 ClickHouse 26.8 中引入的，用于衡量一组非负值的不平等程度。结果为 0 表示所有值相等，值为 1 表示完全不平等。</p><p>让我们使用 <a href="https://data.sf.gov/City-Management-and-Ethics/Employee-Compensation/88g8-5mnd/about_data" target="_blank" rel="noopener noreferrer nofollow">旧金山员工薪酬数据集</a> 来比较常规工资与包含加班费的工资。我们将加载完整的 2025 日历年数据集：</p><pre><code class="language-">1CREATE TABLE sf_pay_20252ORDERBY department3AS4SELECT*5FROM url(6&#x27;https://data.sf.gov/resource/88g8-5mnd.json?$select=department,salaries,overtime,total_salary&amp;$where=year%3D%272025%27%20AND%20year_type%3D%27Calendar%27&amp;$limit=50000&#x27;,7&#x27;JSONEachRow&#x27;,8&#x27;department String, salaries Decimal64(2), overtime Decimal64(2), total_salary Decimal64(2)&#x27;9);</code></pre><p>此查询计算三个部门的基尼系数，排除常规工资或加班费为负的记录，以及总工资不为正的记录：</p><pre><code class="language-">1SELECT2    department,3count() AS pay_records,4    round(gini(salaries), 3) AS regular_pay_gini,5    round(gini(salaries + overtime), 3) AS with_overtime_gini6FROM sf_pay_20257WHERE salaries &gt;=0AND overtime &gt;=0AND total_salary &gt;08AND department IN (&#x27;Police&#x27;, &#x27;Fire Department&#x27;, &#x27;Public Health&#x27;)9GROUPBY department10ORDERBY with_overtime_gini - regular_pay_gini DESC;</code></pre><pre><code class="language-">1┌─department──────┬─pay_records─┬─regular_pay_gini─┬─with_overtime_gini─┐2│ Police          │        3037 │            0.254 │              0.335 │3│ Fire Department │        2054 │            0.211 │              0.255 │4│ Public Health   │       10192 │            0.353 │              0.351 │5└─────────────────┴─────────────┴──────────────────┴────────────────────┘</code></pre><p>包含加班费会增加 Police 和 Fire 的工资不平等程度，而 Public Health 变化很小。</p><h2 class="cb-heading" id="article-section-7" data-article-heading>回归函数 </h2><p>作为 <a href="https://clickhouse.com/blog/clickhouse-announced-principal-partner-sponsor-fulham-fc" target="_blank" rel="noopener noreferrer nofollow">富勒姆足球俱乐部的主要合作伙伴和球衣胸前赞助商</a>，我们密切关注英格兰足球超级联赛。一个常被提出的假设是，工资总额更高的俱乐部在联赛中排名更靠前。</p><p>ClickHouse 26.9 的线性回归函数让我们可以检验这个想法。我们将使用 <code><a href="https://clickhouse.com/docs/reference/functions/aggregate-functions/regr_r2" target="_blank" rel="noopener noreferrer nofollow">regr_r2</a></code> 来衡量直线与关系的拟合程度，并使用 <code><a href="https://clickhouse.com/docs/reference/functions/aggregate-functions/regr_slope" target="_blank" rel="noopener noreferrer nofollow">regr_slope</a></code> 和 <code><a href="https://clickhouse.com/docs/reference/functions/aggregate-functions/regr_intercept" target="_blank" rel="noopener noreferrer nofollow">regr_intercept</a></code> 来计算这条直线本身。</p><p>我们下载了 <a href="https://fbref.com/en/comps/9/2023-2024/wages/2023-2024-Premier-League-Wages" target="_blank" rel="noopener noreferrer nofollow">FBref 估算的年度球员薪资</a>，并将它们与每个赛季的最终联赛排名合并。</p><p>该 <a href="https://gist.github.com/mneedham/eda533fe9dc43de22ee7814976d96ef1#file-premier-league-wages-jsonl" target="_blank" rel="noopener noreferrer nofollow">数据集</a> 包含 260 条记录：2013–14 到 2025–26 共 13 个赛季中每个赛季的全部 20 家俱乐部。每条记录代表一家俱乐部在一个赛季中的情况。工资以英镑计，排名从 1（冠军）到 20。</p><pre><code class="language-">1CREATE TABLE premier_league_wages2ORDERBY season3ASSELECT*4FROM url(5&#x27;https://gist.githubusercontent.com/mneedham/eda533fe9dc43de22ee7814976d96ef1/raw/premier-league-wages.jsonl&#x27;6);</code></pre><p>以下是五条示例记录：</p><pre><code class="language-">1SELECT*2FROM premier_league_wages3ORDERBY rand()4LIMIT 5;</code></pre><pre><code class="language-">1┌─season──┬─club──────────────┬─annual_wages_gbp─┬─league_position─┬─points─┬─points_deducted─┐2│ 2021-22 │ West Ham United   │         74556000 │               7 │     56 │               0 │3│ 2024-25 │ Leicester City    │         65416000 │              18 │     25 │               0 │4│ 2025-26 │ Everton           │         75379200 │              13 │     49 │               0 │5│ 2022-23 │ Nottingham Forest │         53430000 │              16 │     38 │               0 │6│ 2024-25 │ Fulham            │         68406000 │              11 │     54 │               0 │7└─────────┴───────────────────┴──────────────────┴─────────────────┴────────┴─────────────────┘</code></pre><p>我们使用年薪——自变量，<code>x</code>——来解释最终联赛排名——因变量，<code>y</code>。这三个函数都要求以以下顺序传入参数：<code>(y, x)</code>，所以我们先传联赛排名，再传工资。我们将以百万英镑为单位表示工资，以便更容易解释斜率，并为每个赛季分别拟合一条直线：</p><pre><code class="language-">1WITH2    toFloat64(league_position) AS position,3    annual_wages_gbp /1e6AS wages_millions4SELECT5    season,6count() AS clubs,7    round(regr_r2(position, wages_millions), 3) AS r_squared,8    round(regr_slope(position, wages_millions), 4) AS slope,9    round(regr_intercept(position, wages_millions), 3) AS intercept10FROM premier_league_wages11GROUPBY season12ORDERBY season;</code></pre><pre><code class="language-">1┌─season──┬─clubs─┬─r_squared─┬───slope─┬─intercept─┐2│ 2013-14 │    20 │     0.538 │  -0.154 │    17.898 │3│ 2014-15 │    20 │     0.588 │ -0.1314 │    17.845 │4│ 2015-16 │    20 │     0.273 │ -0.0988 │    16.366 │5│ 2016-17 │    20 │     0.477 │ -0.1168 │    18.335 │6│ 2017-18 │    20 │       0.5 │ -0.0987 │    17.974 │7│ 2018-19 │    20 │     0.671 │ -0.1149 │    19.716 │8│ 2019-20 │    20 │      0.52 │ -0.1079 │     18.89 │9│ 2020-21 │    20 │     0.617 │ -0.0952 │    18.436 │10│ 2021-22 │    20 │     0.542 │ -0.0773 │    17.085 │11│ 2022-23 │    20 │     0.293 │ -0.0558 │    15.661 │12│ 2023-24 │    20 │     0.695 │ -0.0897 │    18.891 │13│ 2024-25 │    20 │       0.3 │ -0.0644 │     16.62 │14│ 2025-26 │    20 │     0.359 │ -0.0685 │    17.768 │15└─────────┴───────┴───────────┴─────────┴───────────┘</code></pre><p>在 2023–24 赛季，R² 值为 <code>0.695</code> 意味着这条直线拟合解释了 20 家俱乐部之间联赛排名约 69.5% 的变异。二者关系明确，但仍有很多例外空间：曼联的工资总额最高，最终却排名第八。拟合最弱的是 2015–16 赛季，R² 为 <code>0.273</code>：莱斯特城夺冠，尽管其估算工资总额仅排第 17 位。</p><p>斜率为负，因为排名数字越小越好。在 2023–24 赛季，斜率为 <code>-0.0897</code>。由于我们在查询中把工资除以了一百万，这意味着年薪每增加 100 万英镑，对应拟合排名提高 <code>0.0897</code> 位。我们可以乘以十来更直观地理解：每多 1000 万英镑对应<code>10 × 0.0897 = 0.897</code> 位——沿拟合直线提高，几乎是一个名次。</p><p>截距 <code>18.891</code> 是年薪为零时的拟合联赛排名。这对英超俱乐部来说并不是现实的工资总额——你不会有任何愿意踢球的球员！它设定了直线的高度，而斜率则告诉我们拟合排名如何随工资增加而变化。二者共同给出：</p><pre><code class="language-">1fitted league position = 18.891 - 0.0897 × annual wages in £millions</code></pre><h2 class="cb-heading" id="article-section-8" data-article-heading>arrayBottomK 和 arrayTopK </h2><p>ClickHouse 26.6 引入的 <code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/array-functions#arrayBottomK" target="_blank" rel="noopener noreferrer nofollow">arrayBottomK</a></code> 返回数组中最小的 K 个元素。<code><a href="https://clickhouse.com/docs/reference/functions/regular-functions/array-functions#arrayTopK" target="_blank" rel="noopener noreferrer nofollow">arrayTopK</a></code> 则相反，返回最大的 K 个元素。对于分圈时间，这些函数可以给出跑者最快和最慢的圈。</p><p>我们整理了一个<a href="https://gist.github.com/mneedham/eda533fe9dc43de22ee7814976d96ef1#file-athletics-laps-jsonl" target="_blank" rel="noopener noreferrer nofollow">GitHub Gist 上的跑步数据集</a>，涵盖东京 2020 奥运会（2021 年举办）、2022 年俄勒冈世界锦标赛和 2023 年布达佩斯世界锦标赛。</p><p>每一行代表一名运动员在一场比赛中的表现。其中包含他们的姓名、赛事、比赛日期和距离，以及一个 <code>lap_seconds</code> 数组，按比赛顺序记录完成每个完整 400 米圈所用的时间。</p><p>我们可以使用 <code>url()</code> 直接从 gist 加载数据，它会推断 JSONL 格式和字段：</p><pre><code class="language-">1CREATE TABLE athletics_laps2ORDERBY athlete3ASSELECT*4FROM url(5&#x27;https://gist.githubusercontent.com/mneedham/eda533fe9dc43de22ee7814976d96ef1/raw/athletics-laps.jsonl&#x27;6);</code></pre><p>此查询找出 Joshua Cheptegei 在每场 10,000 米决赛中最快的三圈和最慢的三圈：</p><pre><code class="language-">1SELECT2    competition,3    arrayBottomK(3, lap_seconds) AS fastest_three_laps,4    arrayTopK(3, lap_seconds) AS slowest_three_laps5FROM athletics_laps6WHERE athlete =&#x27;Joshua CHEPTEGEI&#x27;AND distance_m =100007ORDERBY race_date;</code></pre><pre><code class="language-">1┌─competition───────────────────────┬─fastest_three_laps──┬─slowest_three_laps──┐2│ Tokyo 2020 Olympics               │ [53.93,56.6,60.9]   │ [76.5,72.2,71.9]    │3│ Oregon 2022 World Championships   │ [53.39,60.06,63.77] │ [68.78,68.74,68.64] │4│ Budapest 2023 World Championships │ [53.45,59.72,63.93] │ [71.03,70.45,70.44] │5└───────────────────────────────────┴─────────────────────┴─────────────────────┘</code></pre><p>时间越小表示圈越快，所以 <code>arrayBottomK</code> 按升序返回最快的三圈，而 <code>arrayTopK</code> 按降序返回最慢的三圈。Cheptegei 在每场比赛中最快的一圈都是他的最后一圈，约为 53–54 秒。</p><p>他在俄勒冈最慢的三圈都低于 69 秒，而在东京最慢的一圈为 76.5 秒。这表明不同比赛之间的配速有所不同；战术、条件和竞争对手也会影响用时。</p><p>如果你的值已经作为单独的行存储，可以使用 <code>ORDER BY lap_seconds ASC LIMIT 3</code> 找出总体上最快的三圈，或者使用 <code>DESC</code> 找出最慢的三圈。</p><p>我们在 <a href="https://clickhouse.com/blog/clickhouse-release-26-10#top-k-dynamic-filtering-for-group-by" target="_blank" rel="noopener noreferrer nofollow">26.10 发布文章</a><code><a href="https://clickhouse.com/blog/clickhouse-release-26-10#top-k-dynamic-filtering-for-group-by" target="_blank" rel="noopener noreferrer nofollow">中介绍了针对 </a></code><a href="https://clickhouse.com/blog/clickhouse-release-26-10#top-k-dynamic-filtering-for-group-by" target="_blank" rel="noopener noreferrer nofollow">GROUP BY</a> 的 Top-K 动态过滤，其中解释了 ClickHouse 如何加速符合条件的 <code>GROUP BY ... ORDER BY … LIMIT</code> 查询。</p></div>
+  
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E5%B9%B3%E5%8F%B0AI%E5%8C%96">关注平台AI化</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">平台AI化</span><span class="chip">实时分析</span><span class="vtag">ClickHouse</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="9a206882f507" data-feedback-context="{&quot;topics&quot;:[&quot;平台AI化&quot;,&quot;实时分析&quot;],&quot;vendors&quot;:[&quot;ClickHouse&quot;],&quot;source&quot;:&quot;ClickHouse Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/2f57edb18020.html"><span class="n">›</span><span class="related-title">Fountain 在 ClickHouse Cloud 上重建数据平面支撑 Cue</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/87c9acba5c38.html"><span class="n">›</span><span class="related-title">pg_clickhouse 0.10增强查询下推，TPC-H Q17降至37毫秒</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/b5320bd61388.html"><span class="n">›</span><span class="related-title">ClickHouse 通过 TimesFM 实现 SQL 内预测与异常检测</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>8 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">2026 年一共引入了多少个函数？</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">AI 函数</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">fullMatch</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">highlight</a></li><li class="toc-level-2"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Unicode 规范化</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">gini</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">回归函数</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">arrayBottomK 和 arrayTopK</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"ClickHouse 2026年217个新函数：AI、文本搜索与回归分析","summary":"ClickHouse 官方博文盘点2026年引入但未在月度发布说明中介绍的新函数，全库共217个，可用 system.functions 表按 introduced_in 字段筛选与分组统计。文章重点演示了在 SQL 内直接调用 LLM 与 embedding 服务的 AI 函数族（如 aiClassify、aiTranslate，26.4 引入），以及文本搜索、Unicode 归一化、回归分析、数组首尾值选取和用于版本号自然排序的 naturalSortKey（26.3 引入）。文中附有可复现的 SQL 示例与函数浏览器按发布说明过滤功能。","reason":"把 LLM 调用、文本搜索与回归计算直接下沉为 SQL 函数，意味着分析工程可在库内完成原本需要外部服务的加工步骤；但文章也显示这些 AI 函数需先在自管实例配置具名集合与供应商密钥，落地有额外接入成本。","topic":"平台AI化","heat":65,"source":"ClickHouse Blog","status":"","date":"2026-12-29","url":"https://datahot.xiahongbin.com/e/9a206882f507.html","qr":"../qr/9a206882f507.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

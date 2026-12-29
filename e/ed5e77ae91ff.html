@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-RJmp0N5/4qer+qD13k9Tn0PRGEPN1KK7rHjREmLAekM=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-nvhH539S8jDMGcfIO3sTn6/E/240gl6IW5krIjxb8DI='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-RJmp0N5/4qer+qD13k9Tn0PRGEPN1KK7rHjREmLAekM=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-nvhH539S8jDMGcfIO3sTn6/E/240gl6IW5krIjxb8DI='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>用CloudWatch监控Amazon MWAA元数据库健康 · DataHot</title>
@@ -30,6 +30,8 @@
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"用CloudWatch监控Amazon MWAA元数据库健康","description":"Amazon MWAA为Apache Airflow提供托管服务，底层用Aurora PostgreSQL兼容版集群存储Airflow元数据，调度心跳、DAG解析、任务状态变更和Web查询都经过该库。连接风暴会耗尽Aurora内存，导致CPU飙升、写入延迟甚至引擎重启，任务状态更新受阻、数据管道面临","datePublished":"2026-12-29T00:32:53+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://aws.amazon.com/blogs/big-data/monitor-amazon-mwaa-database-health-using-amazon-cloudwatch/","image":"https://datahot.xiahongbin.com/media/ed5e77ae91ff/ed064678d0d0543c7fd2d133.webp"}</script>
 <link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../listening.js?v=004dc595850e"></script>
+<script defer src="../tts-player.js?v=a8ea81f49490"></script>
 <script defer src="../detail.js?v=798d064e3368"></script>
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
@@ -47,7 +49,7 @@
     <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
     <span class="sharebtns">
       <button class="sbtn ghost favbtn" type="button" data-fav="ed5e77ae91ff" data-fav-record="{&quot;event_id&quot;:&quot;ed5e77ae91ff&quot;,&quot;title&quot;:&quot;用CloudWatch监控Amazon MWAA元数据库健康&quot;,&quot;summary&quot;:&quot;Amazon MWAA为Apache Airflow提供托管服务，底层用Aurora PostgreSQL兼容版集群存储Airflow元数据，调度心跳、DAG解析、任务状态变更和Web查询都经过该库。连接风暴会耗尽Aurora内存，导致CPU飙升、写入延迟甚至引擎重启，任务状态更新受阻、数据管道面临风险。本文演示如何搭建CloudWatch仪表盘和告警，提前发现内存压力与连接激增，在故障级联前介入。&quot;,&quot;source&quot;:&quot;AWS Big Data Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;平台AI化&quot;],&quot;published&quot;:&quot;2026-12-29T00:32:53+08:00&quot;,&quot;original_url&quot;:&quot;https://aws.amazon.com/blogs/big-data/monitor-amazon-mwaa-database-health-using-amazon-cloudwatch/&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
-
+      <button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle disabled aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg> <span class="sbtn-label" data-tts-open-label>朗读</span></button>
       <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/ed5e77ae91ff.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
       <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
     </span>
@@ -66,7 +68,15 @@
   
   
   
-
+  <section class="tts-player" id="ttsPlayer" data-tts-player data-id="ed5e77ae91ff" data-duration="848" hidden aria-label="原文选读">
+  <audio data-tts-audio preload="none" data-src="../audio/2026/12/ed5e77ae91ff-541cf0bc2f56a665.mp3"></audio>
+  <div class="tts-copy"><b>原文选读</b><span role="status" data-tts-status>约 14 分钟</span></div>
+  <input autocomplete="off" class="tts-progress" type="range" data-tts-progress min="0" max="848" value="0" step="0.1" aria-label="朗读进度">
+  <span class="tts-time" data-tts-time>0:00 / 14:08</span>
+  <select autocomplete="off" data-tts-rate aria-label="朗读语速" title="朗读语速">
+    <option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+  </select>
+</section>
   <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
   
   <details class="article-brief">

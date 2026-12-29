@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-X0VlHVHxUr03mmC0l4txnklym5u+U+YNIznalCN984U=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-teuJ4GBdKDBtCyDZ6SHcsdABdck0lfEYqVB2Bc8A+XU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-X0VlHVHxUr03mmC0l4txnklym5u+U+YNIznalCN984U=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-teuJ4GBdKDBtCyDZ6SHcsdABdck0lfEYqVB2Bc8A+XU='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ClickHouse开源WalListener：用Rust进程替代第二个备库 · DataHot</title>
@@ -26,6 +26,8 @@
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"ClickHouse开源WalListener：用Rust进程替代第二个备库","description":"ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_rec","datePublished":"2026-12-29T02:42:51.567000+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://clickhouse.com/blog/inside-wallistener-open-source-technical-deep-dive"}</script>
 <link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../listening.js?v=004dc595850e"></script>
+<script defer src="../tts-player.js?v=a8ea81f49490"></script>
 <script defer src="../detail.js?v=798d064e3368"></script>
 <script defer src="../analytics.js?v=e11570afaa37"></script>
 <script defer src="../favorites.js?v=aed73f62d611"></script>
@@ -43,7 +45,7 @@
     <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
     <span class="sharebtns">
       <button class="sbtn ghost favbtn" type="button" data-fav="664e16200b7d" data-fav-record="{&quot;event_id&quot;:&quot;664e16200b7d&quot;,&quot;title&quot;:&quot;ClickHouse开源WalListener：用Rust进程替代第二个备库&quot;,&quot;summary&quot;:&quot;ClickHouse Managed Postgres 开源了 Rust 编写的 WalListener，用于在跨可用区同步复制中替代第二个备库，满足同步提交条件。它通过复制连接持久化主库 WAL 流并上传对象存储，跟踪主库状态并参与故障切换决策，在 Kubernetes 上运行。相比 pg_receivewal，它额外承担了状态判断与归档职责；相比共享存储方案，它保留原生物理复制，不修改 Postgres 引擎代码。代码以 Apache 2.0 许可证发布在 GitHub。&quot;,&quot;source&quot;:&quot;ClickHouse Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;],&quot;published&quot;:&quot;2026-12-29T02:42:51.567000+08:00&quot;,&quot;original_url&quot;:&quot;https://clickhouse.com/blog/inside-wallistener-open-source-technical-deep-dive&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
-
+      <button class="sbtn ghost tts-open" type="button" data-tts-open data-tts-toggle disabled aria-expanded="false" aria-controls="ttsPlayer" aria-label="朗读" title="朗读"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg> <span class="sbtn-label" data-tts-open-label>朗读</span></button>
       <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/664e16200b7d.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
       <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
     </span>
@@ -62,7 +64,15 @@
   
   
   
-
+  <section class="tts-player" id="ttsPlayer" data-tts-player data-id="664e16200b7d" data-duration="800" hidden aria-label="原文选读">
+  <audio data-tts-audio preload="none" data-src="../audio/2026/12/664e16200b7d-1475b7e92d1a01ce.mp3"></audio>
+  <div class="tts-copy"><b>原文选读</b><span role="status" data-tts-status>约 13 分钟</span></div>
+  <input autocomplete="off" class="tts-progress" type="range" data-tts-progress min="0" max="800" value="0" step="0.1" aria-label="朗读进度">
+  <span class="tts-time" data-tts-time>0:00 / 13:20</span>
+  <select autocomplete="off" data-tts-rate aria-label="朗读语速" title="朗读语速">
+    <option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+  </select>
+</section>
   <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
   
   <details class="article-brief">

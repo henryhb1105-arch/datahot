@@ -88,6 +88,16 @@ class DailyTest(unittest.TestCase):
         self.assertEqual(watch.audit({},NOW+timedelta(hours=11))[0],'generate')
         self.assertEqual(watch.audit({},NOW+timedelta(hours=13))[0],'missing')
 
+    def test_delayed_monitor_does_not_require_a_specific_hour(self):
+        for hour in range(24):
+            when = NOW.astimezone(watch.TZ).replace(hour=hour,minute=28)
+            expected = 'waiting' if hour < 6 else 'missing' if hour >= 23 else 'generate'
+            self.assertEqual(watch.audit({},when)[0],expected)
+            if expected == 'generate':
+                item = dict(ITEM,generated_at=(when-timedelta(minutes=80)).isoformat())
+                self.assertEqual(watch.audit({KEY:item},when,
+                    lambda _: b'<script id="audioCatalog">[]</script>')[0], 'publish')
+
     def test_publish_retry_downstream_lag_and_playback(self):
         rows=[]
         hub=[]

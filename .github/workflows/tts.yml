@@ -24,7 +24,9 @@ concurrency:
 
 jobs:
   watch:
-    if: github.event_name == 'schedule'
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure')
     permissions:
       contents: read
     uses: ./.github/workflows/tts-health.yml
@@ -35,7 +37,7 @@ jobs:
       vars.TTS_RUNNER_ENABLED == 'true' &&
       (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
       (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' ||
-       (github.event_name == 'schedule' && needs.watch.outputs.action == 'generate'))
+       (needs.watch.result == 'success' && needs.watch.outputs.action == 'generate'))
     runs-on: [self-hosted, macOS, ARM64, datahot-tts]
     timeout-minutes: 60
     outputs:
@@ -93,7 +95,7 @@ jobs:
           TTS_REFERENCE_TEXT_FILE: ${{ vars.TTS_REFERENCE_TEXT_FILE }}
           TTS_VOICE_VERSION: datahot-anchor-v1-mlx06b-v1
           TTS_BACKEND: mlx
-          TTS_DAILY_RESCUE: ${{ github.event_name == 'schedule' }}
+          TTS_DAILY_RESCUE: ${{ needs.watch.outputs.action == 'generate' }}
           TTS_MAX_EVENTS_PER_RUN: ${{ vars.TTS_MAX_EVENTS_PER_RUN || '1' }}
           # Reviewed source profile intentionally supersedes the legacy 350-char
           # repository variable; it is an editing target, not a truncation cap.
@@ -178,5 +180,5 @@ jobs:
     if: >-
       always() && !cancelled() &&
       ((needs.generate.result == 'success' && needs.generate.outputs.changed == 'true') ||
-       (github.event_name == 'schedule' && needs.watch.outputs.action == 'publish'))
+       (needs.watch.result == 'success' && needs.watch.outputs.action == 'publish'))
     uses: ./.github/workflows/deploy.yml

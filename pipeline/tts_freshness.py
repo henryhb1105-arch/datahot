@@ -73,7 +73,9 @@ def audit(items, now, get=public):
     """Do not turn a sync or publication failure into another voice job."""
     today = first_today(items, now)
     local = now.astimezone(TZ)
-    rescue = local.hour in (10, 15, 19, 21, 22)
+    # Scheduled runs can arrive several hours late. Never depend on
+    # hitting a particular clock hour. The Mac rechecks main under lock.
+    rescue = 6 <= local.hour < 23
     if not today:
         if rescue:
             return 'generate', 'no new recording in main'

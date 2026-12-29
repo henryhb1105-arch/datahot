@@ -5,20 +5,28 @@ on:
       action:
         value: ${{ jobs.check.outputs.action }}
   workflow_dispatch:
+  workflow_run:
+    workflows: ["DataHot 本地语音生成"]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
 jobs:
   check:
-    # A reusable check inherits the caller's event. Only this daily check can request rescue.
+    # tts.yml owns the same hourly timer now. Do not double-check skipped hourly jobs.
     if: >-
       github.event_name != 'workflow_run' ||
       (github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.name == 'DataHot 定时更新' &&
-       github.event.workflow_run.path == '.github/workflows/update.yml' &&
-       (github.event.workflow_run.event == 'push' ||
-        github.event.workflow_run.event == 'schedule' ||
-        github.event.workflow_run.event == 'workflow_dispatch'))
+       ((github.event.workflow_run.name == 'DataHot 定时更新' &&
+          github.event.workflow_run.path == '.github/workflows/update.yml' &&
+         (github.event.workflow_run.event == 'push' ||
+          github.event.workflow_run.event == 'schedule' ||
+          github.event.workflow_run.event == 'workflow_dispatch')) ||
+        (github.event.workflow_run.name == 'DataHot 本地语音生成' &&
+          github.event.workflow_run.path == '.github/workflows/tts.yml' &&
+         (github.event.workflow_run.event == 'workflow_run' ||
+          github.event.workflow_run.event == 'workflow_dispatch'))))
     outputs:
       action: ${{ steps.verify.outputs.action }}
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # DataHot 录音分流与日更
 
-该 Worker 仅接管 https://datahot.xiahongbin.com/audio/* 的读取。文章、统计和网页继续由原站处理。录音使用原有文件名。新文件先随 Pages 发布。DataHub 每五分钟导入，校验音频后写入现有 R2。读取同一录音时优先从 R2 分段返回，未命中则读取 Pages。Worker 无上传、写入或删除接口。
+该 Worker 仅接管 https://datahot.xiahongbin.com/audio/* 的读取。文章、统计和网页继续由原站处理。录音使用原有文件名。新文件先随 Pages 发布。DataHub 每五分钟导入，校验音频后写入现有 R2。读取同一录音时优先从 R2 分段返回，未命中则读取 Pages。Worker 无上传、写入或删除接口。首批 148 个原地址的授权版本来自完整回读后的 initial.json，后续版本读取同次发布的 data/tts-mirrors.json。请求路径、长度和 ETag 均吻合才允许使用该对象，其他请求回源。
 
 ## 上线与回退
 

@@ -14,7 +14,10 @@ const store={
   },
   async list({cursor}){return cursor?{objects:[meta]}:{objects:[{...meta,key:'audio/private'}],truncated:true,cursor:'2'}}
 }
-const call=(headers={},method='GET',s=store,u=url)=>serve(new Request(u,{method,headers}),{RECORDINGS:s},()=>new Response('Pages'))
+const pin={['audio/2026/12/'+name]:[10,'abc']}
+const call=(headers={},method='GET',s=store,u=url,pins=pin)=>serve(
+  new Request(u,{method,headers}),{RECORDINGS:s},r=>r.url.endsWith('/data/tts-mirrors.json')?
+    Response.json(pins):new Response('Pages'))
 test('versioned URLs play, seek, validate and reject bad ranges',async()=>{
   assert.equal(await (await call()).text(),'0123456789')
   const r=await call({Range:'bytes=3-6'})
@@ -37,4 +40,13 @@ test('new audio and R2 failure use Pages, other keys are not proxied',async()=>{
 test('projection only includes objects also verified by the live catalog',async()=>{
  const response=await call({},'GET',store,'https://datahot.xiahongbin.com/audio/_mirrors.json')
  assert.deepEqual(Object.keys((await response.json()).files),[key])
+})
+
+test('unknown, damaged or replaced replicas cannot shadow a retained Pages original', async () => {
+  for (const pins of [{}, {['audio/2026/12/'+name]:[7,'abc']}, {['audio/2026/12/'+name]:[10,'bad']}]){
+    assert.equal(await (await call({Range:'bytes=2-'},'GET',store,url,pins)).text(),'Pages')
+  }
+  const legacy='https://datahot.xiahongbin.com/audio/2026/11/6a0f510f334c-ece08ca22211670f.mp3'
+  const wrong={head:()=>({...meta,size:7}),get:()=>({body:'CORRUPT'})}
+  assert.equal(await (await call({},'GET',wrong,legacy)).text(),'Pages')
 })

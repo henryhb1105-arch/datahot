@@ -1,4 +1,6 @@
 // Read only. A new recording is served from Pages until its verified copy lands.
+import initial from './initial.json' with { type: 'json' }
+
 const mp3 = /^\/audio\/\d{4}\/\d{2}\/([0-9a-f]{12}-[0-9a-f]{12,64}\.mp3)$/
 const common = {'X-DataHot-Audio':'r2-v1','X-Content-Type-Options':'nosniff'}
 
@@ -28,9 +30,23 @@ export function byteRange(value,size) {
   return Number.isSafeInteger(start) && start<=end ? {offset:start,length:end-start+1} : null
 }
 
-async function recording(req,store,key) {
+// The immutable initial batch was fully read back before cutover. New
+// offloads are approved by the Pages release that removed those exact bytes.
+// Never let an unverified object hide the original, even on a Range request.
+async function approved(path,meta,origin) {
+  let pin = initial[path]
+  if (!pin) {
+    const receipt = new Request('https://datahot.xiahongbin.com/data/tts-mirrors.json')
+    const response = await origin(receipt)
+    if (!response?.ok || response.redirected) return false
+    pin = (await response.json())[path]
+  }
+  return Array.isArray(pin) && pin[0] === meta.size && pin[1] === meta.etag
+}
+
+async function recording(req,store,key,path,origin) {
   const meta = await store.head(key)
-  if (!meta) return null
+  if (!meta || !(await approved(path,meta,origin))) return null
   const headers = {...common,'Content-Type':'audio/mpeg','Accept-Ranges':'bytes',
     'ETag':meta.httpEtag,'Content-Length':String(meta.size),'Cache-Control':'public, max-age=86400'}
   if (req.headers.get('If-None-Match') === meta.httpEtag) {
@@ -60,7 +76,7 @@ export async function serve(req,env,origin=fetch) {
   const match = mp3.exec(url.pathname)
   if (match) {
     try {
-      const response = await recording(req,env.RECORDINGS,'audio/'+match[1])
+      const response = await recording(req,env.RECORDINGS,'audio/'+match[1],url.pathname.slice(1),origin)
       if (response) return response
     } catch {
       // Keep all not-yet-offloaded recordings reachable during a storage incident.

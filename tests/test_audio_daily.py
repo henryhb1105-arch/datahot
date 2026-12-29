@@ -73,7 +73,9 @@ class MirrorTest(unittest.TestCase):
         self.assertEqual(self.target.read_bytes(),self.data)
         self.assertFalse((dest/PATH).exists())
         self.assertEqual((dest/pub.MANIFEST).read_bytes(),(self.site/pub.MANIFEST).read_bytes())
-        self.assertEqual(cap['site_bytes'],sum(f.stat().st_size for f in dest.rglob('*') if f.is_file()))
+        self.assertGreaterEqual(cap['site_bytes'],sum(f.stat().st_size for f in dest.rglob('*') if f.is_file()))
+        pins=json.loads((dest/'data/tts-mirrors.json').read_bytes())
+        self.assertEqual(pins,{PATH:[len(self.data),self.files["audio/"+NAME]["etag"]]})
 
 
 class DailyTest(unittest.TestCase):

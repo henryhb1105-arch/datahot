@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 import json
@@ -91,6 +92,12 @@ def stage_site(root: Path, dest: Path, *, mirror=False):
         return [f for f in files if directory / f in skip]
 
     shutil.copytree(root, dest, ignore=exclude)
+    if mirror:
+        pins = {path: [(root/path).stat().st_size,
+                       hashlib.md5((root/path).read_bytes(), usedforsecurity=False).hexdigest()]
+                for path in sorted(paths)}
+        (dest / "data").mkdir(exist_ok=True)
+        (dest / "data/tts-mirrors.json").write_text(json.dumps(pins, sort_keys=True))
     if archived:
         manifest = json.loads((root / MANIFEST).read_bytes())
         for key in archived:

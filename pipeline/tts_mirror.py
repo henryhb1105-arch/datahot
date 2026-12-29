@@ -48,7 +48,11 @@ def mirrored_paths(root: Path) -> set[str]:
             paths = verified_paths(root, files)
             if paths:
                 # Check a real old URL as well as the inventory on every build.
-                path = min(paths)
+                # Prefer an already commissioned URL. A just-imported object
+                # only starts serving after its first receipt is published.
+                pinned = Path(__file__).resolve().parents[1] / 'ops/audio-origin/initial.json'
+                known = set(json.loads(pinned.read_bytes())) if pinned.is_file() else set()
+                path = min(paths & known or paths)
                 code, headers, sample = _read(path, 1025, {"Range": "bytes=0-1023"})
                 local = root / path
                 with local.open("rb") as handle:

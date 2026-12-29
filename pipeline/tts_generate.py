@@ -1054,7 +1054,11 @@ def published_capacity(site_root: Path, published_ref: str, *, active_ids=None, 
             relative=path.relative_to(site_root).as_posix()
             files[relative]=max(files.get(relative,0),path.stat().st_size)
     if mirror:
-        for path in mirrored_paths(site_root):
+        mirrored = mirrored_paths(site_root)
+        # Include the receipt, which only exists in the staged output.
+        files['data/tts-mirrors.json'] = max(files.get('data/tts-mirrors.json', 0),
+            2 + sum(len(path) + 64 for path in mirrored))
+        for path in mirrored:
             if files.get(path) == (site_root / path).stat().st_size:
                 files.pop(path)
     else:
@@ -1159,6 +1163,9 @@ def process_jobs(
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if getattr(getattr(backend, 'args', None), 'resource_guard', None):
                     backend.args.resource_guard.check()
+                # A versioned URL must never be reused for different bytes.
+                if target.exists() and file_hash(target) != info['sha256']:
+                    raise ValueError("immutable recording already exists")
                 # Same directory atomic rename; readers never see a partial MP3.
                 temporary=target.with_suffix('.tmp.mp3');shutil.copyfile(mp3_path,temporary);temporary.replace(target)
             previous = manifest["items"].get(job.event_id, {})

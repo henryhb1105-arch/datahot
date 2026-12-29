@@ -503,7 +503,12 @@ class ReleaseWorkflowTests(unittest.TestCase):
 
         self.assertNotIn("peaceiris/actions-gh-pages", update)
         self.assertNotIn("peaceiris/actions-gh-pages", tts)
-        self.assertEqual(deploy.count("peaceiris/actions-gh-pages@v4"), 1)
+        self.assertEqual(deploy.count("peaceiris/actions-gh-pages@"), 1)
+        self.assertRegex(
+            deploy,
+            r"(?m)^[ \t]*(?:- )?uses:[ \t]+peaceiris/actions-gh-pages@"
+            r"84c30a85c19949d7eee79c4ff27748b70285e453[ \t]*(?:#.*)?$",
+        )
         self.assertIn("cname: datahot.xiahongbin.com", deploy)
         self.assertIn('SITE_BASE_URL: "https://datahot.xiahongbin.com"', deploy)
         self.assertIn('SITE_BASE_URL: "https://datahot.xiahongbin.com"', update)

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-/0vXA4X3rXGtQ9jUVk99i3hT+k00+SWlSFdfwf0WLXY=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-yCpJgkGDys6oZxECMv6R+RwPznISFTNMwi+LRTR0Ftg='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood · DataHot</title>
+<meta name="description" content="一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Ne">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/b7af98b5ec43.html">
+<meta property="og:title" content="用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood">
+<meta property="og:description" content="一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Ne">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/b7af98b5ec43.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood","description":"一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Ne","datePublished":"2026-12-31T01:27:24.821000+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://clickhouse.com/blog/a-database-written-in-blood"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="b7af98b5ec43" data-category="agent" data-source="ClickHouse Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="b7af98b5ec43" data-fav-record="{&quot;event_id&quot;:&quot;b7af98b5ec43&quot;,&quot;title&quot;:&quot;用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood&quot;,&quot;summary&quot;:&quot;一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Neon对话先把想法落地并制定计划，语音口述提示词，以及从详尽规格文档转向约50行、以结果而非实现方式为中心的charter。&quot;,&quot;source&quot;:&quot;ClickHouse Blog&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-31T01:27:24.821000+08:00&quot;,&quot;original_url&quot;:&quot;https://clickhouse.com/blog/a-database-written-in-blood&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/b7af98b5ec43.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://clickhouse.com/blog/a-database-written-in-blood" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="ClickHouse Blog" aria-label="用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood · ClickHouse Blog原文（新窗口）"><h1>用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood</h1><span class="meta-source-text">ClickHouse Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-31 01:27</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Neon对话先把想法落地并制定计划，语音口述提示词，以及从详尽规格文档转向约50行、以结果而非实现方式为中心的charter。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>它给出了一条可复制的agent工程边界：不读代码不等于不审查，作者每几小时花20–60分钟核对输出与基准结果，且把规格从详尽文档改成约50行结果导向的charter，因为早先写死的假设在实测后会过时。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>13 节</span></summary><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">“不读代码”实际是什么样子</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">从规定性计划到轻量级章程</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">五天爬山式优化到 100M ClickBench</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">第 1 天 - 约九小时内从零到 100M ClickBench</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">第 2-4 天 - 公平竞争、添加真实功能，以及撞墙</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">过程中出了什么问题</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">智能体看不到的东西你无法优化</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">本地数字（及注意事项）</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">BloodHouse 登上 ClickBench</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">BloodHouse 被反向移植回 ClickHouse 了？</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">作为研发沙盒的一次性移植</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">为智能体设计语言（以及对 Rust 的挑战）</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">连视觉效果也是用 Blood 编写的</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p><em>这个视频（及其音频）是用 Blood 编写的，并使用 Anomaly 的 </em><a href="https://github.com/anomalyco/bloodshot" target="_blank" rel="noopener noreferrer nofollow"><em>Bloodshot</em></a><em>（</em><a href="https://github.com/sdairs/bloodhouse/tree/main/tools/media/bloodshot/bloodhouse_ducks" target="_blank" rel="noopener noreferrer nofollow"><em>源码</em></a><em>）渲染。</em></p><h3 class="cb-heading" id="article-section-1" data-article-heading>“不读代码”实际是什么样子</h3><p>我并没有只是打开一个聊天框，输入<em>“用 Blood 重写 ClickHouse，”</em>然后就离开我的笔记本电脑。我的 MacBook Pro 连续五天 24/7 运行，每隔几个小时我就会花 20 分钟到一小时在它面前审阅输出、提问并质疑结果。我并没有读代码或深入研究算法本身，只是试图理解发生了什么以及下一步该往哪里推进。</p><p>BloodHouse 的所有工作都是通过智能体集群完成的，但没有精心设计的“软件工厂”、虚假的项目看板或花哨的元框架。我完全通过 Antigravity 工作（它很好，直接用就行。OpenCode 也可以。）构建集群并不复杂。真的就像向编排器模型描述一下那么简单。</p><p>我也不输入提示词，而是用 <a href="https://anoma.ly/hex/" target="_blank" rel="noopener noreferrer nofollow">Hex</a> 语音口述所有内容，打开麦克风把一切说出来。通常我会先在一个 Neon 会话中挑战想法、让事情立足于现实，并制定一个供集群执行的计划。</p><p>我在使用 Neon 时遇到的一个特点是（尽管它很棒，而且通常比 Opus 好聊得多），它会很快变得密集且术语繁多，这可能让你很难把所有东西都记在脑子里。很多时候我就直接说：</p><blockquote>  <em>“我太笨了，理解不了这个。用更笨的方式给我解释。”</em> </blockquote><p>它很擅长把事情重新用平实的英语表达出来，然后我就继续。</p><h3 class="cb-heading" id="article-section-2" data-article-heading>从规定性计划到轻量级章程</h3><p>如果你浏览仓库中的 <code>docs/</code> <a href="https://github.com/sdairs/bloodhouse/tree/main/docs" target="_blank" rel="noopener noreferrer nofollow">文件夹</a>，你可以看到我的计划在这五天里是如何变化的。早期，我与 Neon 和一个研究集群合作，在把任务交给实现集群之前写出庞大、详尽的规格说明。这效果不错，但我意识到我在前期规定得过于死板——当前半部分交付并进入真实测试和基准测试时，固化在后半部分中的假设已经过时了。</p><p>中途，我转向了简短的、约 50 行的 <strong>章程</strong>，聚焦于结果而不是<em>做法</em>（我想实现什么、好的标准是什么、退出条件、关注领域以及要忽略什么）。与 Neon 一起进行基准测试并敲定一份紧凑的章程，然后直接交给 DeepSeek 集群去研究和构建，速度明显更快，而且产生的结果至少一样好。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>五天爬山式优化到 100M ClickBench</h2><p>BloodHouse 的历程大致分为三部分：快速让某个真实的东西跑起来、被一些闪亮的小玩意儿分散注意力，以及专注于优化基础。</p><h3 class="cb-heading" id="article-section-4" data-article-heading>第 1 天 - 约九小时内从零到 100M ClickBench</h3><p>一开始，我其实只想直接从 C++ 移植到 Blood（MergeTree 以及让 43 个 ClickBench 查询跑起来所需的其他东西），同时尽量限制范围，因为 ClickHouse 是一个庞大的代码库。我告诉集群应该关注哪里、忽略什么（RMT、分布式查询、集成等）</p><ul><li><strong>第 0-2 小时</strong> - 八个并行分支落地了 NONE/LZ4/ZSTD 块帧格式、CityHash64/128 和 SipHash128、列式类型、SQL 解析器、MergeTree Compact 分区、HTTP 接口以及向量化执行器。在大约 70 分钟内，<code>bloodhouse-local</code> 和 <code>bloodhouse-server</code> 已经在运行查询了。</li><li><strong>第 5-7 小时</strong> - 一旦这 43 个 ClickBench 查询在小数据上通过，好奇心就来了，我想看看 Parquet 和其他功能是否真的能用。我还没有担心性能，就开始把东西加进去，只是因为看看它们能不能用很酷，首先是一个原生流式 Parquet。我有点玩过头了。</li><li><strong>第 7-9 小时</strong> - 宽 MergeTree 分区、<code>KeyCondition</code> 剪枝、<code>PREWHERE</code> 延迟物化、一个工作窃取的 <code>MergeTreeReadPool</code>、并行 Parquet 摄取以及磁盘溢写。到第 1 天 UTC 21:11，BloodHouse 摄取了全部 99,997,497 行，并在 115.24 秒内以 43/43 通过了 100M ClickBench。</li></ul><p>它很慢，比 ClickHouse 慢 10 倍以上，但它是真实的、端到端的，并且与 ClickHouse 27.1 逐字节验证一致。</p><p>从第一天起，让智能体保持诚实就是一个核心前提。LLM 喜欢在基准测试中作弊，ClickBench 已经不得不<a href="https://github.com/ClickHouse/ClickBench/pull/2165" target="_blank" rel="noopener noreferrer nofollow">移除氛围编码的条目</a>，这些条目硬编码了每个查询的计划，而不是构建真正的查询引擎。尽管 ClickBench 是我寻找优化的主要焦点，BloodHouse 仍然针对 ClickHouse 27.1 运行随机化 SQL 模糊测试和变异查询，因此引擎仍然必须执行任意计划，而不是 43 个记下来的查询。</p><p>从那以后，我和 Neon 坐下来进行了第一次剖析尝试，试图找出热点路径在哪里，以及延迟实际上来自哪里。第一个优化集群是一次大规模的通宵运行——LTO、无装箱算术、SwissTable 哈希映射、零分配的 SIMD 正则引擎、合并每波溢写文件（结束了由 10,000 个微小溢写文件引起的 btrfs 目录锁风暴），以及溢出安全的线性 <code>SUM(a ± c)</code> 分解。</p><p>到第二天早上，100M ClickBench 在内存中从 115.24 秒降到了 15.20 秒（在限制为 3 GiB RAM 并溢写到磁盘时为 16.78 秒），其中 Q29 下降了 243 倍，从 22.2 秒降到 91.3 毫秒，Q28 下降了 8.3 倍，从 9.79 秒降到 1.18 秒。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>第 2-4 天 - 公平竞争、添加真实功能，以及撞墙</h3><p>第 2 天，我想要一些有趣的图表来玩（关于那些图表如何用 Blood 渲染的更多内容<a href="https://clickhouse.com/blog/a-database-written-in-blood#even-the-visuals-are-written-in-blood" target="_blank" rel="noopener noreferrer nofollow">见下文</a>）。看那些图表上的数字，实际上让我发现了我做基准测试方式的一个问题。我一直是分别把数据摄取到 ClickHouse 和 BloodHouse 中，然后再运行查询，除了 BloodHouse 还没有压缩。它在查询 909 个未压缩分区，而 ClickHouse 查询 39 个已压缩分区。</p><p>这导致了两个决定。第一，真正构建后台 MergeTree 压缩、多编解码器（Delta、T64、DoubleDelta、Gorilla）以及 <code>PARTITION BY</code>其次，停止用写入操作混淆查询基准测试。插入操作可以单独进行基准测试，而对于查询来说，更合理的做法是通过 ClickHouse 一次性将数据写出，并将 ClickHouse 27.1 的精确磁盘分片直接附加到 BloodHouse，以便测试纯粹是在相同数据上的查询性能。</p><p>在 ClickHouse 相同的 27 个 ZSTD+T64+Sparse 分片上（ClickHouse 27.1 运行耗时 8.58 秒），BloodHouse 起始耗时为 12.57 秒。在 ClickHouse 相同的单分片 LZ4 表上（ClickHouse 运行耗时 5.74 秒），BloodHouse 起始耗时为 10.96 秒。</p><p>在第 3 天和第 4 天，我引导智能体集群充实了真正分析型引擎的其余部分：</p><ul><li><strong>纯血统 Arrow 与 Parquet</strong> - 独立的 <code>packages/arrow</code>（已对照 pyarrow 27.0 验证）和完整规范的 <code>packages/parquet</code> 读写器，支持 <code>INTO OUTFILE</code> 和 <code>file()</code>。</li><li><strong>存储持久性与写入</strong> - 原子性 <code>.sql</code> 目录、两阶段垂直 K 路归并，以及一次打开并行 Parquet 写入（将 1 亿行写入+压缩加速 4.3 倍，从 683 秒降至 158.7 秒，且峰值内存低于 ClickHouse）。</li><li><strong>真实客户端兼容性</strong> - 带压缩的并发流式 HTTP、<code>KILL QUERY</code>、流中 TCP 取消、13 个 <code>system.*</code> 表，以及支持 Python <code>clickhouse-connect</code> 驱动。</li><li><strong>统一规划器与并行执行</strong> - 用正式的 AST → QueryTree → LogicalPlan → PhysicalPlan 流水线（<code>bh_plan</code>）替换了早期遗留规划器，新增了小块驱动的并行通道、外部归并排序 <code>ORDER BY</code>、可溢写的 <code>DISTINCT</code>/<code>LIMIT BY</code>、并行 Grace 哈希 <code>JOIN</code> 和 <code>ASOF JOIN</code>、并行 O(N) <code>WINDOW</code> 函数（含 <code>QUALIFY</code>），以及 <code>TopKKeyGate</code> 下推（使 Q17 从 533.9 毫秒 / 3,045 MiB 降至 72.5 毫秒 / 90 MiB）。</li></ul><h3 class="cb-heading" id="article-section-6" data-article-heading>过程中出了什么问题 </h3><p>让数百个智能体运行实例在数据库代码库上自由发挥是很混乱的。它们会把事情过度工程化、引入回归，而且除非你设置护栏，否则它们偶尔会自欺欺人。</p><ul><li><strong>智能体回退自己“聪明”的优化</strong> - 在第 2 天，一个集群合并了 L2 子批处理，做了基准测试，意识到它有害，34 分钟后又把它拆掉了。紧接着，它们回退了一项哈希表改动，并恢复了 SIMD SwissTable。更早之前，它们删除了 <code>MapCache</code>，因为缓存比直接解码更慢；后来它们又放弃了在大于 16 MiB 的文件上使用 <code>mmap</code>，因为 <code>mmap_lock</code> 和 TLB 抖动带来的开销超过了 <code>pread</code>。</li><li><strong>典型性能回归</strong> - 将 SwissTable 集合替换为自定义的 <code>U64FlatSet</code>，其 <code>slots</code> 和 <code>keys</code> 数组分离，使每次探测的缓存未命中翻倍，Q4 从 1,003 毫秒退化到 1,625 毫秒。在宽扫描上设置 1-mark 的 morsel 下限导致工作线程反复重新解压相同的压缩块，使 Q22 和 Q23 退化，直到将下限提高到 4 marks 并将扫描条带对齐到压缩块边界。</li><li><strong>内存上限被突破 2 倍</strong> - 当内存限制为 3 GiB（以测试磁盘溢写）时，峰值内存使用最初达到 6.37 GiB，源于四个叠加的缺陷（一次性加载所有 18 个 worker 的溢写、在合并前解码每一波、同时保持多达 324 个 worker 桶存活，以及用 16.5% 的 CPU 对页面缓存中已有的临时溢写数据进行 LZ4 压缩）。修复全部四个问题后，峰值内存最终降至 2.91 GiB。</li><li><strong>当无回归规则适得其反时</strong> - 我告诉集群它们可以拆掉并重写任何东西，但只有一条严格规则：任何东西都不能退化（不能破坏原本可用的查询，也不能在较慢的查询上停下——要么迭代，要么回退）。这在早期运行中一直很有效，直到某次运行将一些无法运行的查询标记为通过。后来的集群发现了这个错误，但不愿修复，因为把“通过”变成“失败”违反了无回归规则。我不得不更新策略，明确允许将虚假的通过改回失败（Code: 48），这立即从每个测试套件中移除了 34 到 71 个误分类的测试。</li><li><strong>砍掉智能体不愿放弃的死胡同</strong> - 有一次集群加入了配置文件引导优化（PGO），结果它实际上让 1 亿 ZSTD+T64 <em>更慢</em>（13.59 秒对 12.54 秒）。即便如此，智能体仍不断尝试同时优化 PGO 和非 PGO，并在每一轮对两个变体都运行基准测试。这纯属浪费精力，所以我让它们放弃，并添加了一条不探索 PGO 的规则。</li></ul><h2 class="cb-heading" id="article-section-7" data-article-heading>智能体看不到的东西你无法优化 </h2><p>到第 4 天晚些时候，BloodHouse 已经是一个相当完整的引擎，但其 1 亿 ZSTD+T64 ClickBench 总耗时仍为 12.54 秒，与第 2 天的 12.57 秒几乎相同。</p><p>我执行了多轮优化，智能体也不断找到一些零碎的小地方来调整，但没有任何东西真正带来改观。我最终只是问了 Neon 类似这样的话：“性能没有提升。我们能否进行所需的深入性能分析？有什么我们看不到但需要看到的东西？”然后就去调查我们对引擎有哪些可观测性。</p><p>早期的追踪骨架存在失效和接错线的计时器，<code>prewhere</code> 重复计算了 I/O，<code>io_read</code> 将实际磁盘读取、<code>mmap</code> 缺页、编解码器解压和列解码混入同一个桶，工作线程分配不可见，因为只测量了协调器线程，而且无法看到协调器墙钟时间与 18 个工作线程 CPU 时间总和之间的差异或线程偏斜。</p><p>因此，在第 5 天我停止优化，专门投入一批工作用于可观测性：</p><ul><li>一个在关闭时零开销的 <code>TraceLevel</code>（Off / Stages / Operators），使用栈本地的每工作线程计数器，在退出时合并一次。</li><li>15 个互斥、不重叠的阶段计时器（parse、plan、key_prune、io_read、decompress、decode、prewhere、filter、project、aggregate、spill、topk_sort、join、window、format）。</li><li>协调器墙钟时间对比工作线程 CPU 时间总和、最小/最大工作线程时长、有效并行度、工作线程偏斜比、每工作线程堆分配、缓冲区复制，以及 20 个密集的 <code>PE_*</code> 缓存/块性能分析事件。</li><li>完整的 <code>EXPLAIN ANALYZE</code>（以及 <code>EXPLAIN ANALYZE json = 1</code>）打印对齐的 <code>OperatorProfile</code> 树，覆盖全部 15 个物理计划算子，外加一个 24 列的 <code>system.processors_profile_log</code>。</li></ul><p>这带来了巨大的差异：在剖析和深入查询性能时，可获得的细节简直是天壤之别。在实现可观测性之后，接下来的优化阶段成功将 100M 的 ZSTD+T64 从 12.54 秒降至 7.97 秒，1-part LZ4 从 11.78 秒降至 6.40 秒。</p><p>一些瓶颈示例<code>EXPLAIN ANALYZE</code> 直接交给了代理集群：</p><ol><li><code>EXPLAIN ANALYZE</code> 显示 Q08 存在 11.89 倍的 worker 偏斜，并且在嵌套并行循环中产生了 274 个线程。切换到 pair-hash 分区和有界原子 worker 池后，偏斜降至 1.89 倍，线程数降至 36，聚合 CPU 减少 28%，实际耗时从 326.8 毫秒降至 242.8 毫秒。</li><li>Q39 在 18 核机器上以 1.71 倍有效并行度运行，同时占用 2.05 GiB 堆内存，因为高基数单层合并没有被提升为并行合并。将超过 131k 组的合并提升为 256 桶并行合并后，并行度跃升至 9.61 倍，堆内存降至 524 MiB，实际耗时从 274.1 毫秒降至 80.9 毫秒。</li><li>在 LZ4 上对全部 43 个查询运行 <code>EXPLAIN ANALYZE</code> 后，暴露出 5003 万次堆分配、2021 万次缓冲区复制，以及总计 7.96 秒的 worker I/O 等待；仅 Q23 就消耗了 1400 万次分配，而 <code>ReadMapCache</code> 和 <code>FdCache</code> 上的全局互斥锁拖慢了热扫描。对缓存进行分片、为 <code>MarksCache</code>、<code>SelectionView</code> 和 <code>HAVING</code> 预过滤添加 single-flight 后，LZ4 分配减少 75.9%，缓冲区复制减少 95.2%，I/O 等待减少 55.1%。</li></ol><h3 class="cb-heading" id="article-section-8" data-article-heading>本地数字（及注意事项）</h3><p>经过又几轮聚合和存储优化（L2 自适应哈希表、可靠的 Bucket Top-K 剪枝、4 阶段 <code>RadixUniqExact</code>，以及零拷贝 Scan → HashAgg）之后，以下是 BloodHouse 在 M5 Max 上的表现：</p><ul><li>BloodHouse 5.85 秒（6.40 GiB）</li><li>ClickHouse 8.58 秒（6.30 GiB）</li></ul><p><strong>ZSTD+T64+Sparse</strong> （限制为 3 GiB 内存，溢出到磁盘） </p><ul><li>BloodHouse 6.98 秒（2.70 GiB）</li><li>ClickHouse 10.05 秒（2.89 GiB）</li></ul><p><strong>LZ4</strong> （1 个相同分区，内存中） </p><ul><li>BloodHouse 5.51 秒（6.44 GiB）</li><li>ClickHouse 5.74 秒（6.05 GiB）</li></ul><p><em>上述数字是针对 ClickHouse 27.1 测试的。</em></p><p>但基准测试永远不只是数字：</p><ol><li>上面展示的基准测试是在运行于 M5 Max MacBook 上的 Linux VM 中进行的。ClickHouse 是为运行在各种不同硬件上而构建的，而 BloodHouse 则是针对这个特定 VM 构建和调优的。</li><li>上图中的结果使用本地 CLI 模式（<code>bloodhouse-local</code> 和 <code>clickhouse local</code>）。BloodHouse 相比 ClickHouse 非常小，复杂度和功能集都远不及它：20 MB 二进制文件对比 711 MB 二进制文件。此处 ClickHouse 的总计中，每个查询约有 20 到 50 毫秒的启动开销。在持久服务器模式下，该开销消失，BloodHouse 运行时间为 4.11 秒，而 ClickHouse 为 3.85 秒。</li><li>BloodHouse 几乎可以肯定充满了会让它在现实中无法使用的 bug、安全漏洞和缺失功能。</li></ol><p>即使有这些注意事项，让一个由代理编写、基于一门仅有 11 天历史的语言的数据库与 ClickHouse 相差在 7% 以内，已经远远超出了我一开始的预期。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>BloodHouse 登上 ClickBench</h3><p>BloodHouse 现已登上官方 <a href="https://benchmark.clickhouse.com/" target="_blank" rel="noopener noreferrer nofollow">ClickBench</a> 排行榜，而第一次运行就是一次很好的现实检验。</p><p>BloodHouse 完全是在一台运行于 OrbStack、位于 M5 Max MacBook 上的 Linux VM 中开发的，因此每一次测试、剖析和优化都是针对那一种环境调优的。生产环境的 ClickHouse 必须在所有地方都很快，跨越 x86 和 ARM、Linux 和 macOS、不同内核版本以及差异巨大的硬件配置。当 Alexey 首次将 BloodHouse 加入 ClickBench（<a href="https://github.com/ClickHouse/ClickBench/pull/4570" target="_blank" rel="noopener noreferrer nofollow">PR #4570</a>）时，在真实 EC2 硬件上运行它暴露出了我的笔记本电脑所隐藏的一切。在 c6a.4xlarge 上，BloodHouse 热运行耗时 56.17 秒，冷运行耗时 141.38 秒（磁盘占用 15.25 GB），而 ClickHouse 分别为热运行 9.09 秒、冷运行 89.30 秒（9.04 GB），并且并发负载非常糟糕（0.818 QPS，错误率 99.8%）。</p><p>于是我在 EC2 c6a.4xlarge 机器上开了一台实例，并让代理集群在真实服务器硬件上连续运行了 24 小时。</p><p>在并发情况下，BloodHouse 每个查询都会产生数千次冗余系统调用，触碰到 Linux 默认的 1024 个打开文件上限，并让其 HTTP worker 资源枯竭。修复这些问题、限制活动文件描述符数量并加入重查询门控后，并发错误率直接降至零。在存储方面，添加与 ClickHouse 兼容的稀疏列、ZSTD 压缩以及块缓存和条件缓存，缩小了数据集并显著缩短了冷查询和热查询时间。</p><p>在 ClickBench 上，c6a.4xlarge 的热运行从 56.17 秒降至 14.71 秒，冷运行从 141.38 秒降至 87.42 秒，磁盘占用从 15.25 GB 缩减至 9.83 GB，并发负载跃升至 2.93 QPS 且错误率为 0%（在 c8g.metal-48xl 上，热运行从 61.18 秒降至 10.30 秒）。</p><p>随后又进行了两轮 EC2 测试，并升级到 Blood 0.0.28，重点关注热路径字符串扫描、并发负载下更智能的缓存以及高基数聚合。（代理集群甚至尝试在 x86-64 上编写一个纯 Blood 的自定义 ZSTD 解码器，对其进行了剖析，证明 Blood 内置 ZSTD 库快 1.39 倍，然后丢弃了该自定义解码器。）</p><p>在我自己的 EC2 c6a.4xlarge 运行中，使用精确的 ClickBench 方法和默认标志，最新构建在持续 10 客户端并发下达到冷运行 56.87 秒、热运行 8.53 秒和 4.10 QPS，错误率为 0%。该运行仍在 ClickBench 中等待处理（<a href="https://github.com/ClickHouse/ClickBench/pull/4636" target="_blank" rel="noopener noreferrer nofollow">PR #4636</a>）。</p><p>不过，请记住现实检验。在拥有 192 vCPU 的大型 metal 实例上，ClickHouse 仍比 BloodHouse 快 10 倍。真正的数据库工程远比 43 个基准查询复杂得多。</p><p>我们很可能最终会达到一个由氛围编码的数据库成为真正竞争者的阶段，而这最终可能会发生，但就目前而言，还没有任何氛围编码的数据库值得你在生产环境中投入时间（包括 BloodHouse）。</p><h2 class="cb-heading" id="article-section-10" data-article-heading>BloodHouse 被反向移植回 ClickHouse 了？</h2><p>整个项目最出乎意料的结果是，BloodHouse 中的想法实际上回到了上游。在代理集群围绕窗口函数的工作和 ClickBench 聚合工作之间，Alexey 提出了四个 PR，将优化从 BloodHouse 移植到 ClickHouse C++ 中。这四个 PR 现在都已合并进 27.1。</p><ol><li><a href="https://github.com/ClickHouse/ClickHouse/pull/147840" target="_blank" rel="noopener noreferrer nofollow"><strong>ClickHouse/ClickHouse#147840</strong></a><strong>（直接从帧边界计算窗口</strong><code><strong>count</strong></code><strong>）</strong> - 对于普通/非可空<code>count()</code>，不再重置状态并遍历输入块，而是直接减去帧边界（在 Alexey 的基准测试中最高快 11.5 倍，275 ms → 24 ms）。</li><li><a href="https://github.com/ClickHouse/ClickHouse/pull/147841" target="_blank" rel="noopener noreferrer nofollow"><strong>ClickHouse/ClickHouse#147841</strong></a><strong>（在行进入和离开时更新整数窗口</strong><code><strong>sum</strong></code><strong>和</strong><code><strong>avg</strong></code><strong>）</strong> - 将 BloodHouse 的回绕整数前缀和技巧适配到 ClickHouse 的流式模型，在加入进入行的同时减去离开行，同时让浮点数保留在现有路径上（最高快 2.1 倍，140.5 ms → 67 ms）。</li><li><a href="https://github.com/ClickHouse/ClickHouse/pull/147842" target="_blank" rel="noopener noreferrer nofollow"><strong>ClickHouse/ClickHouse#147842</strong></a><strong>（在帧边界读取数值</strong><code><strong>first_value</strong></code><strong>和</strong><code><strong>last_value</strong></code><strong>）</strong> - 对于非可空数值，直接在滑动帧的第一行或最后一行读取，而不是遍历块或维护聚合栈（100.5 ms → 61.5 ms）。</li><li><a href="https://github.com/ClickHouse/ClickHouse/pull/148295" target="_blank" rel="noopener noreferrer nofollow"><strong>ClickHouse/ClickHouse#148295</strong></a><strong>（在基数</strong><code><strong>uniqExact</strong></code><strong>中跳过重复的空字符串）</strong> - 在充满空字符串的块上进行基数路由之前，压缩<code>ColumnString</code>偏移量，而不是在循环中逐个检查（202 ms → 178.5 ms；启用列缓存时为 92 ms → 72.5 ms）。</li></ol><p>既然我之前声称自己一行 Blood 都没读过，下面是<code>wnav_count_plain</code>，来自<code>packages/bh_exec/bh_exec_window_nav.blood</code>，正是 Alexey 在<a href="https://github.com/ClickHouse/ClickHouse/pull/147840" target="_blank" rel="noopener noreferrer nofollow">PR #147840</a>中链接的那个函数。把它贴到这篇文章里，是我第一次真正看到它。</p><pre><code class="language-">1priv fn wnav_count_plain(bounds: WinFrameBounds) -&gt; bh_types.ColumnData {2    let plen = bounds.starts.len()3    let plen_i = plen.to_i64()4    let out: Vec&lt;u64&gt; = Vec.with_capacity(plen)5    let p = 0u646    while p &lt; plen {7        let s = bounds.starts[p]8        let e = bounds.ends[p]9        if s &gt;= 0i64 &amp;&amp; e &gt;= s &amp;&amp; e &lt; plen_i {10            out.push((e - s + 1i64).to_u64())11        } else {12            out.push(0u64)13        }14        p += 1u6415    }16    .UInt64(out)17}</code></pre><h3 class="cb-heading" id="article-section-11" data-article-heading>作为研发沙盒的一次性移植</h3><p>ClickHouse 是世界上最流行的开源 OLAP 数据库。数千个团队在生产环境中依赖它。尽管 ClickHouse 以惊人的速度发布版本，但它<em>必须</em>在向后兼容性、安全性、稳定性、成千上万的边缘情况，以及一个不能随意拆解的庞大 C++ 代码库方面保持高度克制。</p><p>像 BloodHouse 这样傻气的移植没有这些负担。没有人在生产环境运行它。没有需要保留的历史遗留，也没有需要破坏的向后兼容性。</p><p>这为你提供了一个完全不同类型的游乐场。你可以让智能体放开手脚，运行天马行空的假设，激进地重构，持续对照 ClickHouse 本身进行基准测试，并接受它们尝试的很多东西都完全是垃圾。每隔一段时间，在混乱之中，它们会偶然发现一些干净、有创意且真正有用的东西。然后，一位真正的 ClickHouse 工程师可以拿这个经过验证的想法，把它干净地移植到生产环境的 C++ 中。</p><h2 class="cb-heading" id="article-section-12" data-article-heading>为智能体设计语言（以及对 Rust 的挑战）</h2><p>让我们暂时从数据库话题后退一步。</p><p>Blood（<a href="https://github.com/anomalyco/blood" target="_blank" rel="noopener noreferrer nofollow">anomalyco/blood</a>）由<a href="https://github.com/kitlangton" target="_blank" rel="noopener noreferrer nofollow">Kit Langton</a>和 Anomaly 团队创建，最早于 2026 年 12 月 12 日发布在 GitHub 上，比 BloodHouse 的首次提交早 11 天。它绝无可能存在于任何模型的训练权重中。非常感谢 Kit 和 Anomaly 有尝试新事物的雄心。发布 11 天后，训练期间从未见过一行 Blood 的模型在冷启动情况下掌握了它，编写了超过五十万行的纯 Blood 代码，并构建出一个有点像数据库的东西，能与 ClickHouse 抗衡。</p><p>是的，Blood 借鉴了 Rust、Go 和 Zig 中熟悉的概念。而且，如果你知道自己在做什么，Blood 的运行时性能并不是你在 C、C++ 或 Rust 中无法实现的神奇魔法。Blood 只是让合理的性能默认值在开箱即用时更容易达到。</p><p>真正<em>非同寻常</em>的是 Kit 和 Anomaly 从第一天起就内置在语言和 CLI 中的智能体体验。让智能体如此持续一致地使用一个全新的东西并不容易。通常，新工具在等待示例积累到模型训练数据中时会有些靠不住，而这一切在 11 天内都没有发生。这源于真正深思熟虑的设计。</p><p>我们正在进入一个世界，其中大量代码由智能体编写，并且越来越不再由人类逐行阅读。你不必认为那是一个美好的未来，也能认识到<em>如果</em>软件工程正朝着这个方向发展，那么<strong>为智能体设计就很重要。</strong></p><h3 class="cb-heading" id="article-section-13" data-article-heading>连视觉效果也是用 Blood 编写的</h3><p>由于 Blood 开箱即用地将视觉和音频工具作为一门<em>全能</em>语言提供，我也想尝试一下这方面。我把<em>Hexen II</em>（一款我小时候玩过、玩得很烂、从未走得很远，但一直留在脑海中的游戏）的盒装封面图交给了智能体集群，并让它们照着匹配。下面<code>tools/media/</code>中的所有内容——横幅、ClickBench 图表，以及下方包含音乐在内的发布视频——都是直接从该语言渲染出的 Blood 代码。</p></div>
+  
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>智能体验收 · 案例与实施</summary>
+    <p>真实任务中，哪些步骤仍需人工核验或接手？</p><div class="field-note"><a href="https://engineering.grab.com/part-1-grading-an-analytics-agent" target="_blank" rel="noopener noreferrer">Grab · 履约分析 ↗</a> <time datetime="2026-12-09">2026-12-09</time><p>给每道题指定数据源、表和过滤条件，先排查题目再定位失败。四个月里正确率从 15.1% 升到 91.4%，题库和模型都发生过变化。</p></div>
+    <nav aria-label="案例与实施">
+      <a href="../cases/genie-agents.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#data-agent">实施步骤</a><a href="../for-me.html?follow=topic:Data%20Agent">关注Data Agent</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span><span class="vtag">ClickHouse</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="b7af98b5ec43" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;vendors&quot;:[&quot;ClickHouse&quot;],&quot;source&quot;:&quot;ClickHouse Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/2dc4de112d3d.html"><span class="n">›</span><span class="related-title">MCP Toolbox：如何将Agent文本转为ClickHouse向量</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/70e1f8efb89f.html"><span class="n">›</span><span class="related-title">基因泰克用AI Agent与ClickHouse Cloud加速癌症靶点评估</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/5f7ac34525b8.html"><span class="n">›</span><span class="related-title">iFood 用 ClickHouse Cloud 构建智能体安全平台</span><span class="related-meta">Data Agent</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>13 节</span></div><ol><li class="toc-level-3"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">“不读代码”实际是什么样子</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">从规定性计划到轻量级章程</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">五天爬山式优化到 100M ClickBench</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">第 1 天 - 约九小时内从零到 100M ClickBench</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">第 2-4 天 - 公平竞争、添加真实功能，以及撞墙</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">过程中出了什么问题</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">智能体看不到的东西你无法优化</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">本地数字（及注意事项）</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">BloodHouse 登上 ClickBench</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">BloodHouse 被反向移植回 ClickHouse 了？</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">作为研发沙盒的一次性移植</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">为智能体设计语言（以及对 Rust 的挑战）</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">连视觉效果也是用 Blood 编写的</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"用110美元/月Agent蜂群把ClickHouse移植到11天新语言Blood","summary":"一位作者用每月110美元的agent swarm，把ClickHouse移植成名为BloodHouse的版本，全程没有读一行代码，期间在5天里断断续续地审查输出、提问和验证结果，并让MacBook Pro全天候运行。最终有四项优化被合并回ClickHouse的C++实现。文章还分享了工作方式：用Neon对话先把想法落地并制定计划，语音口述提示词，以及从详尽规格文档转向约50行、以结果而非实现方式为中心的charter。","reason":"它给出了一条可复制的agent工程边界：不读代码不等于不审查，作者每几小时花20–60分钟核对输出与基准结果，且把规格从详尽文档改成约50行结果导向的charter，因为早先写死的假设在实测后会过时。","topic":"Data Agent","heat":68,"source":"ClickHouse Blog","status":"","date":"2026-12-31","url":"https://datahot.xiahongbin.com/e/b7af98b5ec43.html","qr":"../qr/b7af98b5ec43.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-WeYKAUw1JReinT+n695zBSumUpCH9fVljE/O1j6HST4=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-iSxTUXZVwKE9wQFEJSCB72m9bzmiPb/R2oMi4WWgsIU='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'self'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-SoNIN0kxfzjOppSSBsa8ulTdzolOx/py1LTnPD8ZH2I=' 'sha256-WeYKAUw1JReinT+n695zBSumUpCH9fVljE/O1j6HST4=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>LinkedIn 用 Database Pin 保障 Oracle 到 MySQL 不停机迁移一致性 · DataHot</title>
@@ -216,7 +216,7 @@
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
   CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
 }
-var SH_EV = {"title":"LinkedIn 用 Database Pin 保障 Oracle 到 MySQL 不停机迁移一致性","summary":"LinkedIn 业务平台团队在将支付、计费、报价、合同与订单系统从 Oracle 迁移至 MySQL 时，设计了 Database Pin 机制：以按实体的短生命周期键值记录控制读写路由，写操作自动刷新 Pin，TTL 显式覆盖复制延迟，未过期 Pin 优先级高于迁移功能开关。团队评估了双写、CDC 影子读、分布式锁等五种方案后选择了该路径，并基于已有十余年的实体路由服务（ERS）实现粘性路由；同时提供严格/宽松两种执行模式，Pin 存储不可用时默认故障开放回退到功能开关，代价是可能让刚迁移实体读到过期数据。使用 Couchbase 时 Pin 存储带来的 p90 延迟不超过 10 毫秒，功能开关全量开启且无指向 Oracle 的活跃 Pin 时迁移才算完成。","reason":"把“一致性”从全局开关下沉到按实体的短 TTL Pin，用 10 毫秒以内 p90 的写路径代价换取不停机迁移下的写后读一致，并明确给出了故障开放时的过期读风险与适用前提（标识符稳定、复制延迟有界）。","topic":"平台AI化","heat":56,"source":"InfoQ 中文","status":"","date":"2026-12-28","url":"https://datahot.xiahongbin.com/e/9ed99c2cad7c.html","qr":"../qr/9ed99c2cad7c.png"};
+var SH_EV = {"title":"LinkedIn 用 Database Pin 保障 Oracle 到 MySQL 不停机迁移一致性","summary":"LinkedIn 业务平台团队在将支付、计费、报价、合同与订单系统从 Oracle 迁移至 MySQL 时，设计了 Database Pin 机制：以按实体的短生命周期键值记录控制读写路由，写操作自动刷新 Pin，TTL 显式覆盖复制延迟，未过期 Pin 优先级高于迁移功能开关。团队评估了双写、CDC 影子读、分布式锁等五种方案后选择了该路径，并基于已有十余年的实体路由服务（ERS）实现粘性路由；同时提供严格/宽松两种执行模式，Pin 存储不可用时默认故障开放回退到功能开关，代价是可能让刚迁移实体读到过期数据。使用 Couchbase 时 Pin 存储带来的 p90 延迟不超过 10 毫秒，功能开关全量开启且无指向 Oracle 的活跃 Pin 时迁移才算完成。","reason":"把“一致性”从全局开关下沉到按实体的短 TTL Pin，用 10 毫秒以内 p90 的写路径代价换取不停机迁移下的写后读一致，并明确给出了故障开放时的过期读风险与适用前提（标识符稳定、复制延迟有界）。","topic":"平台AI化","heat":53,"source":"InfoQ 中文","status":"","date":"2026-12-28","url":"https://datahot.xiahongbin.com/e/9ed99c2cad7c.html","qr":"../qr/9ed99c2cad7c.png"};
 function shClose(){
   document.getElementById('shMask').classList.remove('show');
   document.getElementById('shSheet').classList.remove('show');

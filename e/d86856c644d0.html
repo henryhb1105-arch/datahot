@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-QqXi1Zo980+Z4OdpRysulZyOxnCIQEgWKc+w/U4P488=' 'sha256-Vt40E8KzgLn3+DqSulZ6xj5cMFsZW3O8KZgzuIJmqvs=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AI Agent何时需要Lakehouse：决策框架 · DataHot</title>
+<meta name="description" content="文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/d86856c644d0.html">
+<meta property="og:title" content="AI Agent何时需要Lakehouse：决策框架">
+<meta property="og:description" content="文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/d86856c644d0.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/d86856c644d0/e306114ab21a32d85f7f62bc.webp">
+<meta property="og:image:alt" content="流程图：AI智能体将每类问题路由到适合它的数据系统，并通过湖仓实现企业级共享访问">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/d86856c644d0/e306114ab21a32d85f7f62bc.webp">
+<meta name="twitter:image:alt" content="流程图：AI智能体将每类问题路由到适合它的数据系统，并通过湖仓实现企业级共享访问">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"AI Agent何时需要Lakehouse：决策框架","description":"文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年","datePublished":"2026-12-31T00:06:07+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://aws.amazon.com/blogs/big-data/when-can-an-ai-agent-benefit-from-a-lakehouse/","image":"https://datahot.xiahongbin.com/media/d86856c644d0/e306114ab21a32d85f7f62bc.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="d86856c644d0" data-category="platform" data-source="AWS Big Data Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="d86856c644d0" data-fav-record="{&quot;event_id&quot;:&quot;d86856c644d0&quot;,&quot;title&quot;:&quot;AI Agent何时需要Lakehouse：决策框架&quot;,&quot;summary&quot;:&quot;文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年交易历史跑SQL，逐步推导出开放表格式Lakehouse适用与不适用的边界，并给出决策框架。&quot;,&quot;source&quot;:&quot;AWS Big Data Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;湖仓&quot;,&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-31T00:06:07+08:00&quot;,&quot;original_url&quot;:&quot;https://aws.amazon.com/blogs/big-data/when-can-an-ai-agent-benefit-from-a-lakehouse/&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/d86856c644d0.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://aws.amazon.com/blogs/big-data/when-can-an-ai-agent-benefit-from-a-lakehouse/" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="AWS Big Data Blog" aria-label="AI Agent何时需要Lakehouse：决策框架 · AWS Big Data Blog原文（新窗口）"><h1>AI Agent何时需要Lakehouse：决策框架</h1><span class="meta-source-text">AWS Big Data Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-31 00:06</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年交易历史跑SQL，逐步推导出开放表格式Lakehouse适用与不适用的边界，并给出决策框架。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把&quot;Agent要不要上Lakehouse&quot;从口号拆成按推理类型选系统的判断链，并用保险理赔这一多跳调查场景演示边界，避免企业为Agent盲目重构数据栈。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>12 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">AI智能体的一天</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">通过操作型系统确立当前状态</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">通过向量搜索查找相关上下文</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">调查历史案例中的先例</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">用图遍历区分相似性与关联性</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">对历史数据运行分析计算</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">在没有数据仓库的情况下选择引擎</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">从单个代理扩展到企业</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">开放表格式湖仓的适用之处</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">将各层整合为多引擎架构</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">参考架构</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">实现的发现与共享。</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p>AI智能体正在改变企业使用其数据的方式，这引出了一个实际的架构问题：AI智能体何时需要一个湖仓（Lakehouse）？多年来，企业数据架构一直围绕<strong>专用数据系统</strong>来组织。事务数据位于操作型数据库中，文档位于对象存储中，分析数据位于数据仓库中，关系数据位于图数据库中，而搜索和语义检索则有各自的索引。这种架构主要是围绕应用程序和人员而设计的。AI智能体的工作方式不同。智能体所做的不仅仅是检索一条记录或运行一份预定义报告，它会调查一个业务问题、在不同系统之间切换、收集相关信息、执行计算，并将结果整合成一个答案。问题不是“我们是否需要AI就绪的数据？”而是<strong>“我们的智能体将进行哪种推理，哪种系统适合每种推理？”</strong></p><p>在本文中，我们提出了一个决策框架，用于判断AI智能体何时可能受益于湖仓，何时则可能不会。我们从一个真实的保险用例出发逆向推导，展示每类数据系统适用于何处，开放表格式湖仓何时成为正确的选择，同样重要的是，何时它不是。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>AI智能体的一天</h2><p>设想一个客户支持智能体被问到一个直截了当的问题：“为什么我的保险理赔只得到了部分赔付？”回答这个问题可能需要几种不同类型的调查。智能体可能会调用API检查客户的保单，从保单文档中检索一段文字，并搜索具有类似情况的历史理赔记录。它还可以追溯客户、账户和理赔之间的关系，并在多年的交易历史中运行SQL查询。</p><p>此时，一位理性的架构师会问：如果智能体已经能够访问所有这些数据，那么湖仓究竟有什么用？答案是，智能体并不总是需要湖仓。更好的方法是自始至终地跟随调查过程。随着问题变得更加具体和复杂，所需的数据类型和计算类型也会发生变化。以下各节将逐步阐述这一过程，从确立当前状态，一直到需要共享、受治理的多引擎基础平台为止。</p><p>下图说明了这一过程：AI智能体如何将每类问题路由到适合它的系统，以及何时企业级共享访问使得湖仓成为正确的选择。下一节将逐步进行阐述。</p><figure class="cb-figure"><a class="cb-media-link" href="https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/23/BDB-6301-1.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/e923b2967c53e684a4fe-480.webp" alt="流程图：AI智能体将每类问题路由到适合它的数据系统，并通过湖仓实现企业级共享访问" loading="lazy" decoding="async" width="2152" height="1090" srcset="../derived-media/e923b2967c53e684a4fe-480.webp 480w, ../derived-media/e923b2967c53e684a4fe-960.webp 960w, ../derived-media/e923b2967c53e684a4fe-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>图1：AI智能体将每类问题路由到适合它的数据系统，而企业级共享访问是采用湖仓的信号</p><h3 class="cb-heading" id="article-section-2" data-article-heading>通过操作型系统确立当前状态</h3><p>第一步是确立保单的当前状态。这位客户拥有什么保单？承保限额、免赔额、理赔金额和当前理赔状态分别是什么？</p><p>这些是操作型问题。权威答案已经存在于事务型记录系统中，例如<a href="https://aws.amazon.com/rds/aurora/" target="_blank" rel="noopener noreferrer nofollow">Amazon Aurora</a>、<a href="https://aws.amazon.com/dynamodb/" target="_blank" rel="noopener noreferrer nofollow">Amazon DynamoDB</a> 或其他操作型数据库。智能体调用相应的API或工具，并检索相关事实，例如客户ID和保单状态。在调查的这一部分，引入湖仓可能是不必要的。这样做可能会降低架构的可靠性：操作型数据库已经是当前状态的真相来源，再为智能体创建一份副本供其读取，可能会引入同步和时效性问题。实用规则很简单：使用操作型系统来处理当前操作状态。</p><h3 class="cb-heading" id="article-section-3" data-article-heading>通过向量搜索查找相关上下文</h3><p>智能体现在已经有了一条保单记录。但客户并没有问“我的承保限额数值是多少？”——这是一个操作状态可以直接回答的问题。客户问的是为什么理赔只得到了部分赔付，而答案可能取决于保单文档中的措辞细微差别。该文档可能存储在<a href="https://aws.amazon.com/s3/" target="_blank" rel="noopener noreferrer nofollow">Amazon Simple Storage Service（Amazon S3）</a>中，与理赔往来信函、批单、理算员报告和其他支持材料放在一起。</p><p>智能体现在必须结合结构化和非结构化信息。它需要找到保单的相关部分，并确定该措辞如何适用于该理赔。这与读取保单记录是不同的。操作型数据库回答“关于这份保单什么是真实的？”，而文档和语义检索回答“哪些信息与这种情况相关？”</p><p>在这一层，诸如<a href="https://aws.amazon.com/s3/features/vectors/" target="_blank" rel="noopener noreferrer nofollow">Amazon S3 Vectors</a> 之类的向量索引可以帮助定位相关段落，即使客户的措辞与保单中的措辞不匹配。向量搜索并不取代操作型数据库。它提供了一种不同的方式来找寻上下文。借助Amazon S3中的元数据能力，例如<a href="https://aws.amazon.com/s3/features/metadata/" target="_blank" rel="noopener noreferrer nofollow">Amazon S3 Metadata</a>，你可以将丰富的、可查询的上下文与单个S3对象关联起来。像保单文档这样的对象随后就会携带关于其内容的机器可读上下文，而不再完全依赖一个独立的描述性系统。</p><h3 class="cb-heading" id="article-section-4" data-article-heading>调查历史案例中的先例</h3><p>假设智能体已经确立了保单条款并确定了相关除外责任。下一个问题是，该决定是否与过去处理类似案例的方式一致。智能体可能会搜索具有类似情况的历史理赔描述。</p><p>对于诸如<a href="https://aws.amazon.com/opensearch-service/" target="_blank" rel="noopener noreferrer nofollow">Amazon OpenSearch Service</a> 之类的向量搜索引擎来说，这是一个有用的应用；它可以通过混合搜索将语义理解与传统关键词匹配结合起来。它在内存模式下可提供个位数毫秒级的查询延迟，在<a href="https://aws.amazon.com/blogs/big-data/opensearch-vector-engine-is-now-disk-optimized-for-low-cost-accurate-vector-search/" target="_blank" rel="noopener noreferrer nofollow">成本优化模式</a>下则可提供低至数百毫秒的延迟。</p><p>代理可以回答诸如“哪些历史案例在语义上与此案例相似？”这样的问题。这与“哪些案例属于该保单持有人？”不同，也与“哪些案例与这个地址相关联？”不同。</p><p>这三个问题都可以被描述为检索，但它们并不相同。相似性只是上下文的一种类型：它可以表明两个案例彼此相似，但仅凭它本身无法确定两个实体是相互关联的。为解决这个问题，代理需要另一种类型的上下文。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>用图遍历区分相似性与关联性</h3><p>调查已经浮现出若干看似相似的索赔。代理现在需要确定它们之间是否存在真实关系。它们是否与同一个保单持有人相关联？同一个地址？同一个银行账户？同一辆车？同一处房产？</p><p>这不再是语义相似性问题，而是关系问题。诸如 <a href="https://aws.amazon.com/neptune/" target="_blank" rel="noopener noreferrer nofollow">Amazon Neptune</a> 这样的图引擎正是为此类遍历而设计的。这一区分值得明确保留：向量搜索回答“什么相似？”，图遍历回答“什么相关联？”。两者都不是对方的更高级版本。它们支持不同的操作和不同形式的推理。</p><p>有些系统可以将两者结合起来。例如，Amazon Neptune Analytics 同时支持图能力和向量能力，使相似性操作和关系操作能在同一次调查中使用。架构上的要点仍然相同：在选择数据系统之前，代理需要识别这个问题需要何种推理。</p><h3 class="cb-heading" id="article-section-6" data-article-heading>对历史数据运行分析计算</h3><p>调查遇到了一个要求更高的问题：“这位客户的索赔活动随时间发生了变化吗？”。代理现在需要比较过去 24 个月的索赔频率。这需要按日期筛选索赔、将索赔与保单历史进行连接、识别续保事件、计算索赔频率、比较不同的时间窗口，并可能需要考虑保单或保费的变化。</p><p>这既不是向量检索，也不是图遍历。这是关系型分析计算，而这一区分在代理的架构中很重要。嵌入可以识别语义相似的索赔。图可以识别相互关联的实体。不应仅仅因为最终答案会用自然语言写就，就使用其中任何一种来计算历史指标。该指标应来自有依据的分析上下文。</p><h3 class="cb-heading" id="article-section-7" data-article-heading>在没有数据仓库的情况下选择引擎</h3><p>此时，架构图通常从“AI 代理”直接跳到“数据仓库”。这并不总是必要的。假设相关历史数据已经存在于对象存储的开放表中，并且调查的范围相对有限。诸如 <a href="https://duckdb.org/" target="_blank" rel="noopener noreferrer nofollow">DuckDB</a> 这样的轻量级分析引擎可以直接查询 <a href="https://aws.amazon.com/what-is/apache-iceberg/" target="_blank" rel="noopener noreferrer nofollow">Apache Iceberg</a> 表。代理未必需要一个常驻运行的分析引擎，因为一次调查只需要一次 SQL 计算。</p><p>DuckDB 提供 <a href="https://duckdb.org/docs/lts/core_extensions/iceberg/overview" target="_blank" rel="noopener noreferrer nofollow">Apache Iceberg 支持</a>。它可以直接处理 Iceberg 数据，并在需要时使用 Iceberg REST API。这说明了一个重要区别：数据格式和计算引擎不必是同一回事。同一份历史数据可以由 DuckDB 查询以进行聚焦调查，由 <a href="https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html" target="_blank" rel="noopener noreferrer nofollow">Amazon EMR</a> 用于大规模基于 Spark 的转换，或由数据仓库引擎用于并发的企业分析或商业智能报告。这种灵活性是开放表格式在此设计中重要的原因之一。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>从单个代理扩展到企业</h3><p>到目前为止，我们跟踪了一位客户和一次调查。对于概念验证（POC）而言，这种架构可能尚可管理：操作型系统处理当前状态，向量搜索处理语义相关性，图处理关系，分析引擎处理历史计算。</p><p>现在考虑更广泛的组织系统。保险公司不只有一个代理。它有许多代理：欺诈代理、索赔代理、客户服务代理、核保代理、使用 AI 助手的内部分析师、训练模型的数据科学团队，以及生成报告的商业智能（BI）系统。它们都需要访问相互重叠的历史数据。</p><p>问题陈述不再是“代理能回答这个问题吗？”。它变成了“我们如何维护一个共享的分析数据基础，使许多工作负载和引擎都能使用它，而不必为每个消费者再创建一份数据副本？”。这正是湖仓有用的地方，不是因为工作负载是 AI，而是因为企业数据问题的规模已经改变。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>开放表格式湖仓的适用之处</h3><p>Apache Iceberg 常与“湖仓”互换使用，但它们并非同一回事。Apache Iceberg 是一种开放表格式：它定义了表、元数据、快照和变更如何在对象存储上表示，以便不同引擎能够使用相同的逻辑表。湖仓是围绕对象存储、诸如 Apache Iceberg 的开放表格式、目录、治理、多种计算引擎以及分析和机器学习（ML）工作负载等能力构建的更广泛架构。</p><p>Apache Iceberg 的价值不在于它是一种“AI 数据格式”。它的价值在于，它为企业范围的数据资产提供了一种通用表示，供多个引擎使用。随后，架构问题从“哪个引擎拥有这些数据？”转变为“哪个引擎最适合这个工作负载？”。数据可以保留在相同的底层表中。</p><p>回到我们的示例，再次考虑历史索赔数据。一个团队可能会用数据仓库查询它。另一个团队可能会使用 Apache Spark 进行大规模转换。分析师可能会使用 DuckDB 进行针对性调查。流式管道可能会持续更新派生数据集。机器学习工作流可能会使用相同的表。智能体可能会针对历史数据运行结构化调查。</p><p>如果没有开放表层，人们很容易为每种工作负载创建单独的副本。这可能会在一段时间内奏效，也许是在小团队内成功完成概念验证，或实现一个基本的智能体工作流。但在生产环境中，这些副本会产生分歧。一个系统拥有昨天的数据。另一个系统拥有今天的数据。一个包含更正。另一个不包含。一个使用对某个字段的不同解释。最终有人会问：“为什么两个系统对同一个问题给出了不同的答案？”湖仓并不能完全消除这个问题，但可以减少仅仅因为不同引擎需要访问相同数据而创建单独物理副本的需要。这就是引入湖仓的实际原因。</p><h3 class="cb-heading" id="article-section-10" data-article-heading>将各层整合为多引擎架构</h3><p>一旦存储与计算分离，架构就可以针对不同任务使用不同系统。企业可以拥有用于当前事务真实状态的操作系统、用于语义检索的向量系统、用于关系遍历的图系统、用于历史计算的分析引擎，以及作为共享分析数据基础的、位于对象存储上的 Apache Iceberg 表。</p><p>这些系统之上是智能体编排。它的职责是确定问题需要哪种计算，并选择合适的工具。智能体不需要知道表存储在 Amazon S3 中，也不需要知道底层格式是 Apache Iceberg。它需要知道使用哪个工具来可靠地回答问题。由此产生的架构是一组由编排和共享上下文连接的专用计算平面。</p><p>上下文与治理层横跨整个架构，而不是位于某个数据库内部。下图说明了这些层如何组合在一起。</p><h3 class="cb-heading" id="article-section-11" data-article-heading>参考架构</h3><figure class="cb-figure"><a class="cb-media-link" href="https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/23/BDB-6301-2.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/94a7061a361ffde9cd79-480.webp" alt="参考架构：位于 Amazon S3 上的 Apache Iceberg 表为操作、向量、图和分析平面提供数据，这些平面位于共享上下文与治理层之下" loading="lazy" decoding="async" width="2170" height="1034" srcset="../derived-media/94a7061a361ffde9cd79-480.webp 480w, ../derived-media/94a7061a361ffde9cd79-960.webp 960w, ../derived-media/94a7061a361ffde9cd79-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>图 2：多引擎湖仓参考架构，位于 Amazon S3 上的 Apache Iceberg 表在共享上下文与治理层下为操作、向量、图和分析平面提供数据</p><p>从下往上看，业务应用程序、操作数据库和流式数据源通过 AWS Glue、流式服务（例如 <a href="https://aws.amazon.com/msk/" target="_blank" rel="noopener noreferrer nofollow">Amazon Managed Streaming for Apache Kafka (Amazon MSK)</a> 或 <a href="https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html" target="_blank" rel="noopener noreferrer nofollow">Amazon Data Firehose</a>）或 <a href="https://docs.aws.amazon.com/en_en/glue/latest/dg/zero-etl-using.html" target="_blank" rel="noopener noreferrer nofollow">zero-ETL 集成</a> 进行摄取。数据进入由 Amazon S3 和 Amazon S3 Tables 上的 Apache Iceberg 表组成的开放数据基础，并按业务域组织，由 <a href="https://aws.amazon.com/lake-formation/" target="_blank" rel="noopener noreferrer nofollow">AWS Lake Formation</a> 维护它们之间的边界。该基础之上是专用平面，即通过 MCP 和 API 访问的当前操作状态、使用 Amazon S3 Vectors 和 Amazon OpenSearch Service 的相似性检索、使用 Amazon Neptune 的关系图，以及使用 DuckDB、数据仓库或 Apache Spark 的历史分析。这些平面服务于一系列消费者：基于 <a href="https://aws.amazon.com/bedrock/agentcore/" target="_blank" rel="noopener noreferrer nofollow">Amazon Bedrock AgentCore</a> 的多智能体系统、数据科学和机器学习、客户 AI 助手、<a href="https://aws.amazon.com/quick/" target="_blank" rel="noopener noreferrer nofollow">AWSmazon Quick</a> 中的生产力智能体、运营 BI 仪表板和联络中心智能。横跨每一层的是上下文与治理平面，包括 <a href="https://aws.amazon.com/data/context/" target="_blank" rel="noopener noreferrer nofollow">AWS Context</a> 中的共享业务知识和语义含义、<a href="https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html" target="_blank" rel="noopener noreferrer nofollow">AWS Glue Data Catalog</a> 中的技术和业务元数据、通过 AWS Lake Formation 实现的访问控制，以及通过 <a href="https://aws.amazon.com/sagemaker/catalog/?trk=82fb2cd6-5256-4a5e-b296-afb51613d16c&amp;sc_channel=ps&amp;ef_id=CjwKCAjw_9bWBhBGEiwAomyTIpBj2uiYSUyyOd25m-5lRMGes0FHdNMIuqlWJbVoAR74Rf-J570TzhoC3L8QAvD_BwE:G:s&amp;gads_camp=23523528411&amp;gads_ag=201511513880&amp;gads_ad=820200021794&amp;gads_kw=amazon%20sagemaker%20catalog&amp;gads_matchtype=e&amp;gads_network=g&amp;gads_device=c&amp;gads_geo=9043142&amp;gad_campaignid=23523528411&amp;gbraid=0AAAAADjHtp_loU_1AD5Mkq6UWcgrSkffY&amp;gclid=CjwKCAjw_9bWBhBGEiwAomyTIpBj2uiYSUyyOd25m-5lRMGes0FHdNMIuqlWJbVoAR74Rf-J570TzhoC3L8QAvD_BwE" target="_blank" rel="noopener noreferrer nofollow">Amazon SageMaker Catalog</a></p><h2 class="cb-heading" id="article-section-12" data-article-heading> 实现的发现与共享。</h2><p>在本文中，我们建立了一个决策框架，用于判断 AI 智能体何时可以从湖仓中受益，何时可能不需要。让业务需求和用例来驱动这一决策，而不是技术趋势。当许多智能体、分析师和机器学习工作负载都必须读取相同数据时，湖仓就会带来好处。为每个消费者提供自己的副本会导致这些副本产生分歧，直到两个系统对同一个问题返回不同的答案。基于 Apache Iceberg 等开放表格式构建的共享、受治理的多引擎基础，通过让每个引擎查询同一份副本，消除了这种分歧。采用湖仓的触发因素是共享的企业级数据访问，而不是工作负载是 AI 这一事实。</p><p>随着 AI 智能体承担更多分析工作负载，这一区别只会变得更加重要。我们邀请您将此框架应用于您自己的智能体工作负载，并在评论中分享您的经验。</p><p>要了解有关为智能体 AI 构建数据基础的更多信息，请参阅 <a href="https://aws.amazon.com/data/resources/data-foundation-for-agentic-ai/" target="_blank" rel="noopener noreferrer nofollow">为智能体 AI 构建数据基础必备指南</a>。</p></div>
+  
+</section>
+  
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">湖仓</span><span class="chip">Data Agent</span><span class="vtag">AWS</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="d86856c644d0" data-feedback-context="{&quot;topics&quot;:[&quot;湖仓&quot;,&quot;Data Agent&quot;],&quot;vendors&quot;:[&quot;AWS&quot;],&quot;source&quot;:&quot;AWS Big Data Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/582898fdda9f.html"><span class="n">›</span><span class="related-title">epilot 借 ClickHouse 支撑实时分析与 AI Agent</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/883e8310f9a4.html"><span class="n">›</span><span class="related-title">AI Agent的联邦数据访问：打破企业数据孤岛</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/2621c2f3f508.html"><span class="n">›</span><span class="related-title">用OpenSearch Agent Health观测与评估生产AI Agent</span><span class="related-meta">Data Agent</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>12 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">AI智能体的一天</a></li><li class="toc-level-3"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">通过操作型系统确立当前状态</a></li><li class="toc-level-3"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">通过向量搜索查找相关上下文</a></li><li class="toc-level-3"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">调查历史案例中的先例</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">用图遍历区分相似性与关联性</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">对历史数据运行分析计算</a></li><li class="toc-level-3"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">在没有数据仓库的情况下选择引擎</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">从单个代理扩展到企业</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">开放表格式湖仓的适用之处</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">将各层整合为多引擎架构</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">参考架构</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">实现的发现与共享。</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"AI Agent何时需要Lakehouse：决策框架","summary":"文章从企业数据系统的既有分工（交易库、对象存储、数仓、图库、检索索引）出发，提出核心问题不是“是否需要AI就绪的数据”，而是“Agent要做哪类推理、每类推理适合什么系统”。作者以保险理赔客服Agent的完整调查链路为例：查保单API、取保单文档段落、检索相似历史理赔、追踪客户-账户-理赔关系、跨年交易历史跑SQL，逐步推导出开放表格式Lakehouse适用与不适用的边界，并给出决策框架。","reason":"把\"Agent要不要上Lakehouse\"从口号拆成按推理类型选系统的判断链，并用保险理赔这一多跳调查场景演示边界，避免企业为Agent盲目重构数据栈。","topic":"湖仓","heat":65,"source":"AWS Big Data Blog","status":"","date":"2026-12-31","url":"https://datahot.xiahongbin.com/e/d86856c644d0.html","qr":"../qr/d86856c644d0.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

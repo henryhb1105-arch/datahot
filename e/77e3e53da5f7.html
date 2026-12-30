@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-BzTN8xkm7RwwdU396dBYB2OM6p4+iP07lI1jG3qSkSo=' 'sha256-TOhyp8RAaBKBji6HUyqzWG2q1HbTRvHI9B/3YJI0swk=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SQL写对了答案就正确？解读Snowflake业务本体 · DataHot</title>
+<meta name="description" content="文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/77e3e53da5f7.html">
+<meta property="og:title" content="SQL写对了答案就正确？解读Snowflake业务本体">
+<meta property="og:description" content="文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/77e3e53da5f7.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/77e3e53da5f7/2233126133049652f8b7fc7c.webp">
+<meta property="og:image:alt" content="SQL写对了答案就正确？解读Snowflake业务本体">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/77e3e53da5f7/2233126133049652f8b7fc7c.webp">
+<meta name="twitter:image:alt" content="SQL写对了答案就正确？解读Snowflake业务本体">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"SQL写对了答案就正确？解读Snowflake业务本体","description":"文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所","datePublished":"2026-12-29T22:10:16+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.infoq.cn/article/DVf6s4DPKmewjz8S6sDN?utm_source=rss\u0026utm_medium=article","image":"https://datahot.xiahongbin.com/media/77e3e53da5f7/2233126133049652f8b7fc7c.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="77e3e53da5f7" data-category="platform" data-source="InfoQ 中文">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="77e3e53da5f7" data-fav-record="{&quot;event_id&quot;:&quot;77e3e53da5f7&quot;,&quot;title&quot;:&quot;SQL写对了答案就正确？解读Snowflake业务本体&quot;,&quot;summary&quot;:&quot;文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所有数字均为合成示例，并对比了有无业务本体的Agent回答差异。&quot;,&quot;source&quot;:&quot;InfoQ 中文&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;语义层&quot;,&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-29T22:10:16+08:00&quot;,&quot;original_url&quot;:&quot;https://www.infoq.cn/article/DVf6s4DPKmewjz8S6sDN?utm_source=rss&amp;utm_medium=article&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/77e3e53da5f7.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.infoq.cn/article/DVf6s4DPKmewjz8S6sDN?utm_source=rss&amp;utm_medium=article" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="InfoQ 中文" aria-label="SQL写对了答案就正确？解读Snowflake业务本体 · InfoQ 中文原文（新窗口）"><h1>SQL写对了答案就正确？解读Snowflake业务本体</h1><span class="meta-source-text">InfoQ 中文<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="原文日期">发布于 2026-12-29 22:10</span>
+    
+    <span style="color:var(--sub);font-size:11px" title="DataHot 收录此内容的时间">收录于 12-30</span>
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所有数字均为合成示例，并对比了有无业务本体的Agent回答差异。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>点出多团队语义视图并存时「计算正确≠口径权威」的真实边界：缺的是可被Agent读取的跨团队业务决策记录，而非SQL或建模能力；合成示例弱于实测，机制解释价值大于数据支撑。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>17 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">正确的查询与正确的答案之间的鸿沟</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">语义视图已经能够很好地解决哪些问题</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">为什么两个正确的语义视图仍会产生错误的答案</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">业务本体补充了什么能力</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">业务本体概念关系图</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">再次追踪同一个问题的回答过程</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">仅靠语义视图无法解决的四类问题</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">两个正确指标中，哪一个才是官方指标</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">企业使用的词汇与数据使用的词汇并不相同</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">企业自己的定义，而非教科书上的定义</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">数字来自哪里</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">同一个问题，不同团队，相同答案</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">为什么业务本体应该内置于数据平台</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">我们的测试结果</a></li><li class="toc-level-2"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">在自己的数据上尝试这一方法</a></li><li class="toc-level-2"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">哪些情况下不需要业务本体，以及 Cortex Sense 的定位</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">从正确的 SQL 到准确的业务答案</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><ul><li>贾天下</li></ul><ul><li>王玮</li></ul><ul><li>2026-12-29北京</li><li>本文字数：8101 字 阅读完需：约 27 分钟</li></ul><figure class="cb-figure"><a class="cb-media-link" href="https://static001.infoq.cn/resource/image/63/8b/63a5b04e973cedaa6a27a3cd1baa0e8b.jpeg?x-oss-process=image/resize,w_726" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/1908faa54e6108c7eb1d-480.webp" alt="" loading="lazy" decoding="async" width="726" height="415" srcset="../derived-media/1908faa54e6108c7eb1d-480.webp 480w, ../derived-media/1908faa54e6108c7eb1d-726.webp 726w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p><em>如何让 AI 投入转化为实实在在的营收增长？</em><a href="https://www.infoq.cn/minibook/APpalUCSDcvjS75zsdgi" target="_blank" rel="noopener noreferrer nofollow">点击下载</a><em>《GTM 领导者 AI 转型蓝图》白皮书，洞悉 Snowflake 一线转型实践与经过验证的方法论，重塑企业营销与销售引擎！</em></p><h2 class="cb-heading" id="article-section-1" data-article-heading>正确的查询与正确的答案之间的鸿沟</h2><p>向一个 AI Agent 提问：“我们有多少家供应商？”</p><p>采购部门的语义视图给出的答案是 15 家，财务部门给出的答案是 14 家，因为后者排除了一家仍处于考察期的供应商。两个视图都是正确的，也都由各自负责的团队精心构建。然而，Agent 无从判断哪一个才是公司认可的答案。因此，它要么自行猜测，要么回答：“视情况而定：在册供应商有 15 家，活跃供应商有 14 家。”对于分析师而言，这样的回答合情合理，但对于董事会报告而言，却毫无用处。</p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/64/64c68f95b1054419387c01d2a9353b61.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/5069f917f947a86b69be-480.webp" alt="How many suppliers do we have: semantic views alone versus with Business Ontology" loading="lazy" decoding="async" width="2000" height="922" srcset="../derived-media/5069f917f947a86b69be-480.webp 480w, ../derived-media/5069f917f947a86b69be-960.webp 960w, ../derived-media/5069f917f947a86b69be-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>同一个问题，两种回答方式。仅使用语义视图时，Agent 得出的答案可能是 15，也可能是 14。引入业务本体（Business Ontology）后，Agent 会先查询“供应商数量”的官方定义，再通过语义视图进行计算，在这一场景中最终给出 14 这一答案。</p><p>上图中的四张卡片概括了整篇文章的核心内容。左侧是两个正确的指标，却缺少判断应当使用哪一个的依据。中间是解决这一问题的两个步骤：业务本体明确企业批准采用的定义，语义视图则像往常一样准确地完成计算。右侧是所有 Agent 给出的统一答案，并明确标注其来源。</p><p>图中原有的任何环节都没有出错。SQL 是正确的，表连接是正确的，语义视图也构建得很好。真正缺失的是一项从未被记录在 Agent 可读取位置的业务决策：这两个数字中，究竟哪一个代表公司的正式口径？接下来，我们将逐一解读这四张卡片：为什么语义视图只能解决第一张卡片中的问题，业务本体在中间两个环节补充了哪些能力，以及我们对两种 Agent 进行对比测试时得到了怎样的结果。</p><p><em>注： 本文中的所有数字均为合成示例，仅供参考。</em></p><h2 class="cb-heading" id="article-section-2" data-article-heading>语义视图已经能够很好地解决哪些问题</h2><p>首先有必要明确这一点，因为后续讨论均建立在此基础上。对于需要回答数据相关问题的 Agent 而言，语义视图是合适的基础。</p><p>一个构建良好的语义视图能够让 Agent 理解团队如何看待和使用数据。它明确了哪些表需要连接、哪些列属于度量，以及如何通过表达式将原始数据行转换为指标。它还可以包含同义词，让“供应商数量”映射到实际指标。同时，它也能封装一些隐含的业务规则：贷项通知单会降低成本，运费附加费不属于折扣，多层级物料清单必须经过逐级汇总，才能确定产品价格。</p><p>如果一个问题仅涉及单个团队的业务范畴，一个良好的语义视图就足够了。Agent 可以找到相应的指标，执行计算，并返回正确的数字。</p><p>问题出现在一个问题不再归属于单一团队时。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>为什么两个正确的语义视图仍会产生错误的答案</h2><p>回到供应商数量的问题。以下是简化后的供应商主数据：</p><p>采购部门的语义视图中有一个名为 <code>vendor_record_count</code> 的指标。它统计全部 15 家供应商，因为采购部门负责维护供应商主数据，需要查看每一条记录。财务部门的语义视图中则有一个名为 <code>active_supplier_count</code> 的指标，它只统计 14 家战略合作伙伴和普通供应商，因为财务部门的报告关注的是实际与公司开展业务往来的供应商。</p><p>两个团队都将“供应商数量”设置为各自指标的同义词。这样的设置都没有问题，因为在各自的业务语境中，这确实就是供应商数量。</p><p>语义视图描述的是其所属团队的指标，却无法声明“我的指标是官方指标”或“采购部门的指标是面向特定业务场景的变体”。这并非语义视图本身的缺陷。跨团队的指标权威性，本就不是单个团队的数据模型能够表达的内容。采购部门无法决定财务部门应当如何进行报告，财务部门也无权改写采购部门的语义视图。语义视图负责定义其所建模数据的指标和业务逻辑；企业还可能需要明确记录，跨团队使用时应以哪一种定义为准。</p><p>因此，Agent 面对两个合理的候选指标，却没有选择依据。有时它会选择其中一个，有时则会同时给出两个。不论哪种情况，提问者都无法获得一个可以在其他场合直接引用的明确答案。</p><p>一些常见的解决办法可以暂时缓解这个问题。你可以在 Agent 的提示词中添加一条指令：“查询供应商数量时，使用财务部门的指标。”这种方法可以奏效，直到销售团队使用自己的提示词构建另一个 Agent，两个 Agent 的回答开始出现偏差。你也可以把定义写进 Wiki，但 Agent 不会阅读 Wiki。你还可以将所有指标整合到一个集中式指标层，但它仍然只定义了计算方式，无法说明谁批准了这一口径，或者为什么另一个数字同样存在。</p><p>企业真正需要的是一个能够记录这些业务决策的地方，由负责制定决策的人进行管理，并且可供所有 Agent 读取。</p><h2 class="cb-heading" id="article-section-4" data-article-heading>业务本体补充了什么能力</h2><p>业务本体（Business Ontology）是 Snowflake Horizon Catalog 中一个受治理的语义定义层。它保存企业开展业务所依赖的、经过批准的共享概念定义（如客户、收入、活跃供应商和流失），并将每个概念与实际实现它的数据关联起来。业务本体旨在帮助企业表达共享的业务定义及其相互关系。</p><p>一句话概括：语义视图告诉 Snowflake 如何计算指标；业务本体则让所有人明确这些指标的含义、审批情况，以及不同团队是否达成了共识。</p><p>业务本体由几个简单的基础组件构成：</p><ul><li><strong>域（Domains）</strong>：按照负责相关概念的业务部门进行分组，例如采购、财务与控制，或销售与分销。提出、编辑和批准定义的权限按域授予；</li><li><strong>节点（Nodes）</strong>：代表业务概念本身。一个节点可以是指标（供应商数量）、实体（供应商）、企业专用术语（A 级供应商），也可以是政策概念（排除考察期供应商）；</li><li><strong>关系（Relationships）</strong>：通过具有明确含义的关系连接节点。例如，一个指标<em>具有变体</em>，一个术语<em>是</em>另一概念的一种类型，一个指标<em>派生自</em>另一个指标，或者一项政策<em>适用于</em>某个指标；</li><li><strong>表示（Representations）</strong>：将节点与实现该节点的 Snowflake 对象关联起来，例如某个特定语义视图中的特定指标。</li></ul><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/e6/e64b19c2486b07cc78c42b8f3917f62b.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/b534793b02eec8017aca-480.webp" alt="Semantic views (one per team) compared with Business Ontology (one for the company)" loading="lazy" decoding="async" width="2000" height="1740" srcset="../derived-media/b534793b02eec8017aca-480.webp 480w, ../derived-media/b534793b02eec8017aca-960.webp 960w, ../derived-media/b534793b02eec8017aca-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>语义视图针对单个团队回答“如何计算这个数字？”业务本体则面向整个公司回答“这个数字的官方含义是什么？”</p><p>上图将这两个层级并列展示。左侧，每个团队保留各自的语义视图，包括数据表及其连接关系、指标及表达式、同义词、团队业务规则，以及经过验证的查询。采购部门的语义视图计算出 <code>vendor_record_count</code> = 15；财务部门的语义视图计算出 <code>active_supplier_count</code> = 14；两个指标均包含“供应商数量”这一同义词。每个视图对于其所属团队而言都是正确的，但都无法声明自己的指标代表整个公司的口径。右侧则是服务于整个公司的统一业务本体。它包含任何单一视图都无法表达的内容：具有独立负责人的业务域、官方指标及适用于特定范围的指标变体、解释数字差异的政策概念、企业专用词汇、跨越团队边界的关系，以及将每个概念指向实际执行计算的语义视图指标的表示。左侧的任何内容都没有被替换，右侧只是在现有基础上补充了业务决策。</p><p>对于供应商数量，业务本体记录了几个任何单一视图都无法独立表达的简单事实：</p><ul><li><strong>供应商数量（Supplier Count）</strong> 是所有报告采用的官方指标，统计属于战略合作伙伴或普通供应商的供应商；</li><li><strong>供应商记录数量（Vendor Record Count）</strong> 是一个合理的指标变体，供采购部门维护主数据时使用，但它并不等同于官方定义的供应商数量；</li><li>一项名为 <strong>排除考察期供应商（Probationary Vendor Exclusion）</strong> 的政策解释了两者之间的差异：处于考察期的供应商在正式获批之前，不计入活跃供应商数量；</li><li>供应商数量由财务部门的 <code>active_supplier_count</code> 实现；供应商记录数量由采购部门的 <code>vendor_record_count</code> 实现。</li></ul><p>值得注意的是，语义视图没有发生任何改变。采购部门保留自己的指标，财务部门也保留自己的指标，两者对于各自的使用目的而言仍然是正确的。业务本体位于它们之上，明确哪个指标能够回答公司层面的问题。</p><p>供应商数量只是更大业务图景中的一个小部分。在整个企业中，这些定义彼此关联：利润率由收入和成本派生而来，“A 级”这样的企业专用术语进一步限定了供应商的范围，一项政策适用于某个指标。每个概念都与实际计算它的语义视图指标相连接。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>业务本体概念关系图</h3><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/0c/0cd0e27f56e0d5a23f3ab25df0b4d70f.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/d6dfa904028183221266-480.webp" alt="Ontology concepts grouped by domain, linked to the semantic views and tables that implement them" loading="lazy" decoding="async" width="1288" height="2400" srcset="../derived-media/d6dfa904028183221266-480.webp 480w, ../derived-media/d6dfa904028183221266-960.webp 960w, ../derived-media/d6dfa904028183221266-1288.webp 1288w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>上图左侧是按照业务域分组的业务本体概念，各概念通过具有明确类型的关系相连接。右侧是各团队已有的语义视图和数据表。每条表示关系连线都将一个概念与实现或表示该概念的 Snowflake 对象连接起来。</p><p>我们可以分两列来阅读这张图。左侧是业务本体，三个业务域自上而下排列。在采购域中，<em>供应商数量</em>（官方指标）用于<strong>度量</strong>其上方的<em>供应商</em>实体，并<strong>具有一个变体</strong>，即下方的<em>供应商记录数量</em>。该变体以虚线标示，以区别于官方指标。作为一个政策概念，排除考察期供应商<strong>适用于</strong>供应商数量，这正是区分 14 和 15 的规则。<em>A 级供应商</em><strong>是</strong>供应商的一种，由此赋予企业专用词汇精确的含义。继续向下，同样的模式也适用于财务指标：位于销售与分销域的<em>收入</em>具有一个变体，即<em>订单总额</em>；位于中间财务与控制域的<em>产品毛利率</em><strong>派生自</strong>其上方的<em>物料清单成本汇总</em>和下方的<em>收入</em>，这一关系跨越了全部三个业务域。</p><p>右侧是企业已经拥有的数据资产：供应商主数据表，以及财务、采购和销售部门的语义视图。每个概念通过一条短虚线与旁边的对象建立表示关系。供应商数量由财务语义视图中的 <code>active_supplier_count</code> <strong>实现</strong>；供应商记录数量和物料清单成本汇总分别由采购语义视图中的 <code>vendor_record_count</code> 和 <code>bom_material_cost</code> 实现；收入和订单总额则分别由销售语义视图中的 <code>net_revenue</code> 和 <code>gross_bookings</code> 实现。供应商实体<strong>表示</strong>供应商主数据表。以紫色边框标示的指标用于实现公司官方指标。产品毛利率没有单一指标来实现，因为没有一个语义视图同时包含收入和成本数据。取而代之的是两条虚线，分别将产品毛利率与为其计算提供数据的采购和销售语义视图关联起来，将它们标记为相关语义视图。正是这些连线，让 Agent 可以一步完成从“企业对这个概念的定义是什么？”到“我应该执行哪个指标？”的转换。</p><p>每一项定义都始于草稿，必须经过数据治理负责人（Steward）批准后，Agent 才能读取。草稿不会提供给 Agent。因此，Agent 给出的答案并非模型基于现有信息做出的最佳猜测，而是经过业务部门审核和批准的决策。</p><h2 class="cb-heading" id="article-section-6" data-article-heading>再次追踪同一个问题的回答过程</h2><p>现在，在业务本体可用的情况下，向同一个 Agent 提出同样的问题。</p><p>“我们有多少家供应商？”</p><p>在访问任何数据之前，Agent 会先在业务本体中查找“供应商”。它找到供应商数量，确认这是官方定义，识别考察期供应商相关政策，并了解由哪个语义视图指标实现该定义。随后，它像往常一样，请求财务部门的语义视图计算 <code>active_supplier_count</code>。</p><p>这对应于文章开头图片的中间部分。第二张卡片展示了业务本体的查询过程：供应商数量是经过批准的指标，供应商记录数量是其变体，考察期政策解释了两者之间的差异，而表示关系则指向 <code>active_supplier_count</code>。第三张卡片展示了语义视图的执行过程，它完全按照原有方式计算该指标。</p><p>每次返回的答案都是 14，并附有一行来源说明：供应商数量（采购域），由财务部门的 <code>active_supplier_count</code> 实现，不包含考察期供应商。</p><p>语义视图仍然负责计算，业务本体则决定正式采用的计算口径。任何一方都无法单独得出这样的答案。</p><h2 class="cb-heading" id="article-section-7" data-article-heading>仅靠语义视图无法解决的四类问题</h2><p>为了了解这些问题出现的频率，我们对一家假设的制造企业的供应链进行了建模，其中包含三个团队（采购、财务与控制、销售与分销），每个团队都拥有构建良好的语义视图。我们让两个 Cortex Agents 使用相同的模型、相同的视图和相同的指令，唯一的区别是，只有一个 Agent 可以查询业务本体。</p><p>当语义视图已经包含相关规则时，两个 Agent 的回答完全相同。差异主要出现在以下四个方面。</p><h3 class="cb-heading" id="article-section-8" data-article-heading>两个正确指标中，哪一个才是官方指标</h3><p>供应商数量是最典型的例子，收入指标也存在同样的问题。销售语义视图包含 <code>gross_bookings</code>（746,000 美元，甚至将“收入”设置为其同义词）和 <code>net_revenue</code>（711,915 美元）。在没有业务本体的情况下，Agent 通常能够作出正确选择，但有时也会回答“视情况而定”。引入业务本体后，Agent 每次都回答 711,915 美元，因为订单总额被批准作为收入的一个销售管道指标变体，并被明确标注为“非官方收入指标”。</p><p>这就是列描述中的一条提示，与经过数据治理负责人批准的权威定义之间的区别。</p><h3 class="cb-heading" id="article-section-9" data-article-heading>企业使用的词汇与数据使用的词汇并不相同</h3><p>“我们在 A 级供应商方面的支出是多少？”</p><p>“A 级”是这家假设企业用于称呼战略合作伙伴的内部用语。它并不是任何语义视图中的列名、编码或同义词。没有业务本体的 Agent 采取了合理的做法：按供应商类别列出支出金额，询问我们具体指的是哪一类，或者自行作出假设。业务本体则将 A 级供应商定义为供应商的一种，即属于战略合作伙伴类别的供应商。因此，能够查询业务本体的 Agent 可以直接给出答案。</p><p>每个组织都有这样的专用词汇：等级名称、细分群体标签、项目名称，以及“活跃”“符合条件”“存在风险”等术语。它们往往存在于员工的头脑和演示文稿中。业务本体让这些词汇变成 Agent 可以读取的信息。</p><h3 class="cb-heading" id="article-section-10" data-article-heading>企业自己的定义，而非教科书上的定义</h3><p>当被问及“订单总额与收入有什么区别？”时，没有业务本体的 Agent 围绕 ASC 606（美国会计准则中的收入确认标准）给出了一段流畅的回答：订单额在合同签署时计入，收入则在交付时确认。</p><p>这听起来相当权威，却不符合这家企业对两个术语的实际定义。能够查询业务本体的 Agent 给出了企业自己的定义：订单总额是扣除折扣前的订单价值，由销售部门用于跟踪销售管道；收入则是扣除折扣后的净额，是公司采用的官方数字。</p><p>这是我们最担忧的一种失效模式。当企业知识缺失时，能力出色的模型会使用通用知识填补空白，而恰恰是在它最不了解企业业务的地方，它的回答听起来最为自信。</p><h3 class="cb-heading" id="article-section-11" data-article-heading>数字来自哪里</h3><p>每个基于业务本体生成的答案都会明确指出所使用的定义、该定义所属的业务域，以及用于完成计算的指标。没有业务本体的 Agent 可以展示其 SQL，却无法说明这段 SQL 实现的是哪个部门制定的定义。</p><p>当企业高管问及“这个数字是从哪里来的？”时，这一行说明就是审计追踪记录。</p><h2 class="cb-heading" id="article-section-12" data-article-heading>同一个问题，不同团队，相同答案</h2><p>企业中的 Agent 数量正在不断增加。财务部门构建一个，销售部门再构建一个，各自基于所需的语义视图。在我们的测试中，财务 Agent 可以看到 <code>active_supplier_count</code>，而销售 Agent 只能看到 <code>vendor_record_count</code>。没有业务本体时，它们给出了不同的供应商数量；引入业务本体后，两者均回答 14。</p><p>这正是业务本体在组织层面的价值所在。Agent 数量的增加不应导致业务解释口径随之增加。每一个能够查询业务本体的新 Agent，都可以继承企业已有的业务决策，无需自行作出判断。</p><p>对于跨团队的问题，同样如此。计算一款产品的毛利率，需要来自销售部门的收入数据，以及来自采购部门的生产成本数据。没有任何一个语义视图同时包含这两方面的数据，也没有必要这样做。正如上文的业务本体概念关系图所示，业务本体记录了产品毛利率派生自收入和物料清单成本汇总。因此，每个 Agent 都会基于相同的、经过治理的要素计算毛利率：使用净收入而非订单总额，使用实际生产成本而非计划价格。</p><p>有一个边界值得明确：业务本体负责定义业务含义，并不决定数据访问权限。在我们的测试中，无法查询销售数据的财务 Agent，无论是否引入业务本体，都会拒绝回答与收入相关的问题。</p><h2 class="cb-heading" id="article-section-13" data-article-heading>为什么业务本体应该内置于数据平台</h2><p>大多数企业已经在某个地方建立了业务术语表，可能是 Wiki、电子表格，也可能是数据目录工具。但它们的作用往往止步于文档记录。Agent 不会读取这些内容，也没有任何机制将定义与实际计算该定义的指标关联起来，因此两者会在不知不觉中产生偏差。</p><p>将业务本体置于 Snowflake 内部，可以打通这一环节。“供应商数量”不仅拥有一段描述，还能通过表示关系直接指向计算它的指标。Agent 通过内置的搜索工具使用业务本体：先找到经过批准的定义，再沿着关联关系找到实现该定义的语义视图，无需维护任何导出或同步任务。谁可以提出、编辑和批准定义，由每个业务域中的 Snowflake 角色和权限进行控制。当数据治理负责人更新某个定义时，所有能够查询业务本体的 Agent 都将在下一次搜索索引刷新时获取更新，通常只需几小时，无需修改语义视图或提示词。</p><h2 class="cb-heading" id="article-section-14" data-article-heading>我们的测试结果</h2><p>在一项小规模的合成数据测试中，我们针对四类问题，对使用和不使用业务本体的 Agent 进行了比较。测试结果取决于问题、数据、配置和评估方法。在此次测试中，我们设置了四个层级，共提出 20 个问题。每个问题都包含一个看似合理的错误答案，该答案取自某个团队语义视图中的实际指标。每个问题均进行了多次测试，最终共对 160 个答案进行了评分。</p><p><em>注：本材料包含仅供参考的假设场景。相关场景及其数据均为合成内容。这些场景无意预测或保证任何特定结果或成本节约。场景的潜在准确性取决于多种因素，包括您提供的信息。Snowflake 不保证您能够实现任何所述结果。</em></p><p>我们认为，对照组的结果最能说明问题。当某个团队的语义视图已经包含相关规则时，业务本体不会带来额外收益，也不应该带来额外收益。全部差距都来自语义视图无法独立解决的问题：哪个定义是官方定义、企业专用词汇的含义是什么，以及企业自身（而非教科书）如何定义某个术语。在所有问题中，引入业务本体的 Agent 的表现均不差于另一 Agent，而每次回答仅增加了约一秒的耗时。</p><p>这是一项基于合成数据的小规模基准测试，因此应将这些百分比视为趋势性参考。结果所反映的规律比具体数字更加重要。</p><h2 class="cb-heading" id="article-section-15" data-article-heading>在自己的数据上尝试这一方法</h2><p>你无需复现我们的测试场景，就能观察到这种现象。它很可能已经存在于你的企业中。以下是一种快速验证的方法：</p><p>1. <strong>找到一个存在两种答案的术语。</strong> 选择一个企业内部存在争议的术语，例如活跃客户、收入、员工人数或流失。询问两个团队如何计算该指标。如果得到了两个都有合理依据的数字，那么你就找到了我们所讨论的问题。</p><p>2. <strong>检查你的 Agent 能否区分两者。</strong> 使用自然语言向 Agent 提出这个问题。如果它在不加说明的情况下选择其中一个答案，在两个答案之间给出模棱两可的回答，或者解释教科书上的定义，那么它正在自行填补一个仅靠语义视图无法弥合的缺口。</p><p>3. <strong>将业务决策统一记录下来。</strong> 明确哪一个是官方定义、哪些属于合理的定义变体，以及哪项政策能够解释这些差异。确定负责该定义的业务域，然后将官方定义指向已经能够计算它的语义视图指标。这就构成了该术语的完整业务本体，也是我们建议的起点：先从一个存在争议的术语入手，无需一次性覆盖整个企业。</p><p>4. <strong>再次提问。</strong> 向多个 Agent 提出同样的问题。你所期待的是每次都获得相同的数字，并附有一行说明，明确该数字的来源。</p><h2 class="cb-heading" id="article-section-16" data-article-heading>哪些情况下不需要业务本体，以及 Cortex Sense 的定位</h2><p>如果你只有一个服务于单一业务域的 Agent，一个良好的语义视图和清晰的提示词就足够了。如果没有人为业务定义负责，业务本体也会逐渐变成一份过时的术语表。因此，首先需要明确归属和管理责任。</p><p>业务本体的覆盖范围也被有意限定。它只保存经过数据治理负责人批准的业务含义。Agent 需要了解的数据资产信息中，很大一部分不会逐个概念地进行治理，例如数百张数据表中哪张表包含某个字段、数据集的粒度是多少，以及分析师实际使用哪些表连接方式。</p><p>Cortex Sense 通过在运行时发现和检索上下文，覆盖这些长尾需求，并且可以识别潜在的候选定义和定义冲突，供数据治理负责人审核并提升为正式定义。每个层级都承担着明确的职责：Cortex Sense 负责提出候选定义，业务本体负责治理，语义视图负责执行。三者如何协同工作，将是下一篇文章讨论的主题。</p><h2 class="cb-heading" id="article-section-17" data-article-heading>从正确的 SQL 到准确的业务答案</h2><p>企业级 Agent 正在从演示走向生产环境，衡量其能力的标准也随之提高。如今的问题已经不再是“它能编写 SQL 吗？”构建良好的语义视图在很大程度上已经解决了这一问题。真正的问题在于：“这是公司认可的答案吗？”</p><p>语义视图回答如何计算。业务本体回答计算的内容是什么、是否经过批准，以及不同团队是否达成了共识。两者相结合，让 Agent 告别“15 或 14，视情况而定”的回答，给出一个具有明确来源的统一供应商数量。</p><p>语义视图已经教会 Agent 如何查询数据。业务本体则让它理解答案的真正含义。</p><p>原文地址：<a href="https://www.snowflake.com/en/developers/blog/from-correct-sql-to-accurate-business-answers-snowflake-business-ontology/" target="_blank" rel="noopener noreferrer nofollow">https://www.snowflake.com/en/developers/blog/from-correct-sql-to-accurate-business-answers-snowflake-business-ontology/</a></p><figure class="cb-figure"><a class="cb-media-link" href="https://static001.geekbang.org/infoq/5c/5c9329c03f370b86febe0502005559bd.jpeg" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/d4d496e0939419700e54-480.webp" alt="" loading="lazy" decoding="async" width="1192" height="2122" srcset="../derived-media/d4d496e0939419700e54-480.webp 480w, ../derived-media/d4d496e0939419700e54-960.webp 960w, ../derived-media/d4d496e0939419700e54-1192.webp 1192w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>点击链接立即报名注册：<a href="https://www.snowflake.com/events/snowflake-ascent-china/" target="_blank" rel="noopener noreferrer nofollow">https://www.snowflake.com/events/snowflake-ascent-china/</a>更多 Snowflake 精彩活动请关注<a href="https://www.infoq.cn/space/snowflake" target="_blank" rel="noopener noreferrer nofollow">专区</a></p></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>指标口径 · 案例与实施</summary>
+    <p>换一套指标定义后，同一个业务问题还能得到可解释的答案吗？</p><div class="field-note"><a href="https://tech.meituan.com/2026/12/10/Agent-Ontology-in-meituan.html" target="_blank" rel="noopener noreferrer">美团 · 搜索运营 ↗</a> <time datetime="2026-12-10">2026-12-10</time><p>把关联键、关系粒度和指标口径写入语义层。两轮对照中，真实问题的任务完成率从 31.7% 升到 85%。这里衡量的是答题表现，无法直接推算业务转化。</p></div>
+    <nav aria-label="案例与实施">
+      <a href="../cases/wren-classic.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#semantic-contract">实施步骤</a><a href="../for-me.html?follow=topic:%E8%AF%AD%E4%B9%89%E5%B1%82">关注语义层</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">语义层</span><span class="chip">Data Agent</span><span class="vtag">Snowflake</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="77e3e53da5f7" data-feedback-context="{&quot;topics&quot;:[&quot;语义层&quot;,&quot;Data Agent&quot;],&quot;vendors&quot;:[&quot;Snowflake&quot;],&quot;source&quot;:&quot;InfoQ 中文&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/09b10b623e50.html"><span class="n">›</span><span class="related-title">Snowflake语义层七大方案对比：BI与AI场景如何选型</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/9574a86569ae.html"><span class="n">›</span><span class="related-title">Snowflake 内部实践：语义定义、物化加速与问题路由一起做</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/c4451479dae7.html"><span class="n">›</span><span class="related-title">Hex：兼容 Snowflake Semantic Views 的 BI 工具</span><span class="related-meta">BI 与可视化</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>17 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">正确的查询与正确的答案之间的鸿沟</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">语义视图已经能够很好地解决哪些问题</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">为什么两个正确的语义视图仍会产生错误的答案</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">业务本体补充了什么能力</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">业务本体概念关系图</a></li><li class="toc-level-2"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">再次追踪同一个问题的回答过程</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">仅靠语义视图无法解决的四类问题</a></li><li class="toc-level-3"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">两个正确指标中，哪一个才是官方指标</a></li><li class="toc-level-3"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">企业使用的词汇与数据使用的词汇并不相同</a></li><li class="toc-level-3"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">企业自己的定义，而非教科书上的定义</a></li><li class="toc-level-3"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">数字来自哪里</a></li><li class="toc-level-2"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">同一个问题，不同团队，相同答案</a></li><li class="toc-level-2"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">为什么业务本体应该内置于数据平台</a></li><li class="toc-level-2"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">我们的测试结果</a></li><li class="toc-level-2"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">在自己的数据上尝试这一方法</a></li><li class="toc-level-2"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">哪些情况下不需要业务本体，以及 Cortex Sense 的定位</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">从正确的 SQL 到准确的业务答案</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"SQL写对了答案就正确？解读Snowflake业务本体","summary":"文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所有数字均为合成示例，并对比了有无业务本体的Agent回答差异。","reason":"点出多团队语义视图并存时「计算正确≠口径权威」的真实边界：缺的是可被Agent读取的跨团队业务决策记录，而非SQL或建模能力；合成示例弱于实测，机制解释价值大于数据支撑。","topic":"语义层","heat":59,"source":"InfoQ 中文","status":"","date":"2026-12-29","url":"https://datahot.xiahongbin.com/e/77e3e53da5f7.html","qr":"../qr/77e3e53da5f7.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

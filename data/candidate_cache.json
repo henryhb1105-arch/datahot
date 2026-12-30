@@ -2597,14 +2597,14 @@
    "source_id": "Snowflake Release Notes",
    "content_hash": "c5576aa1964f60b421e46fe5a752c7fa9d0dde0fa2d9f8fbea6212b6a4eb13cc",
    "status": "accepted",
-   "decided_at": "2026-12-04T16:09:19.834832+08:00",
+   "decided_at": "2026-12-30T14:36:56.902312+08:00",
    "model": "deepseek-v4-flash",
    "rule_version": "enrich-v4-quality-split-work-tags-v1",
    "enrichment": {
     "enrichment_status": "complete",
-    "zh_title": "Snowflake 10.43预览版：功能策略支持ALTER语句管控",
-    "zh_summary": "Snowflake 10.43预览版发布说明正式公开，核心更新是功能策略（feature policy）的创建与修改规则正式GA。在原有 blocked_creation_rules 之外新增 blocked_creation_alteration_rules，可对 CREATE、CREATE OR ALTER 及独立 ALTER 语句统一评估，使约束贯穿对象全生命周期。官方示例包括要求 Cortex Search Service 在创建和每次修改时都开启请求日志，以及阻止修改 Task 所属仓库的 ALTER 语句。该版本计划于2026年12月3日完成。",
-    "reason": "功能策略是 Snowflake 平台治理与权限管控的关键机制，此次将规则从创建期扩展到修改期，直接影响数据平台的安全与合规配置方式，平台治理相关从业者需了解。",
+    "zh_title": "Snowflake 10.43版本：特性策略新增创建与修改规则",
+    "zh_summary": "Snowflake 10.43 周版本发布说明中，feature policy 的 blocked_creation_alteration_rules 正式 GA，规则在 CREATE、CREATE OR ALTER 和独立 ALTER 语句上均会评估，使治理约束在对象整个生命周期内生效。例如可要求 Cortex Search Service 在创建和每次修改时都开启请求日志，或阻止修改 TASK 所用 warehouse 的 ALTER。RELEASE_OPERATION 属性在独立 ALTER 时为 ALTER，且 ALTER 时表达式只能访问语句所设置的属性。该能力为数据平台治理提供了可落到语句级别的强制约束。",
+    "reason": "把治理规则从「创建时一次性校验」扩展到「创建+后续每次修改」，用声明式策略覆盖对象全生命周期，减少了创建后配置被悄悄改掉导致的权限、审计与成本风险。",
     "category": "platform",
     "category_label": "AI 数据平台",
     "vendors": [
@@ -2620,20 +2620,21 @@
      ],
      "use_cases": [],
      "decision_concerns": [
-      "权限与安全"
+      "权限与安全",
+      "可维护性与复用"
      ]
     },
     "shelf": "news",
-    "importance": 65,
-    "quality_score": 65,
+    "importance": 79,
+    "quality_score": 79,
     "quality_breakdown": {
-     "originality": 22,
-     "evidence_density": 15,
-     "information_gain": 16,
-     "actionability_depth": 12
+     "originality": 25,
+     "evidence_density": 18,
+     "information_gain": 18,
+     "actionability_depth": 18
     },
     "trend_score": 64,
-    "heat": 64
+    "heat": 71
    }
   },
   "bb7cff77deba2200e2b03b033ba97628451bda0a188b35f5f4f33e0178af7787": {
@@ -22780,25 +22781,404 @@
     "trend_score": 47,
     "heat": 61
    }
+  },
+  "0d9cdcdac446e3e7c3846c49e064f0fd9a1a1119aa23deb4859eab4a591fbbf8": {
+   "normalized_url": "https://www.ifenxi.com/research/content/7103",
+   "source_id": "爱分析",
+   "content_hash": "ce0222a3b82245defc6decdd00dd0190be519c8c79a9eadf35c794c41337875c",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902273+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-insight-v3-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "爱分析发布2026 Agent平台及应用厂商全景报告，重点研究Data Agent等四个市场",
+    "zh_summary": "爱分析发布《2026 爱分析·Agent平台及应用厂商全景报告》，将Agent市场划分为模型层、平台层、应用层三层结构，平台层涵盖智能体平台、知识管理平台、记忆、MaaS、Skill市场和智能体运行时，应用层分为AI员工、营销、客服、招采、运维、Data Agent等场景。报告重点研究智能体平台、Data Agent、客服Agent、运维Agent四个市场，并以经营分析为例指出Agent价值的关键在于按企业指标口径完成计算、结论有数据支撑、过程可查，衡量标准是“完成工作后还给人留下多少工作”。厂商入选需满足能力要求及一定规模的付费客户与收入（统计区间为2025年Q4至2026年Q3），报告同时给出厂商全景地图。",
+    "reason": "报告提出一个可操作的Agent评估标准——看它交回给分析师多少剩余工作，并用指标口径遵循、计算可追溯来解释两个Agent价值差异的机制；同时点出多Agent共享知识、指标口径与工具是企业建设平台的核心驱动力。",
+    "category": "product",
+    "category_label": "数据产品",
+    "vendors": [
+     "爱分析"
+    ],
+    "topics": [
+     "Data Agent",
+     "平台AI化"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "指标与语义",
+      "知识与上下文"
+     ],
+     "use_cases": [
+      "Agent构建",
+      "生产评估与运营"
+     ],
+     "decision_concerns": [
+      "准确性与语义一致性",
+      "可维护性与复用"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 53,
+    "quality_score": 53,
+    "quality_breakdown": {
+     "originality": 18,
+     "evidence_density": 10,
+     "information_gain": 12,
+     "actionability_depth": 13
+    },
+    "trend_score": 64,
+    "heat": 59
+   }
+  },
+  "765f9593705af52b44abefedbb1c94bb24b95c5b9e2e586d6b15c3f981234446": {
+   "normalized_url": "https://www.databricks.com/blog/confidently-plan-your-migration-databricks-lakehouse-genie-migrate-assessment-now-generally",
+   "source_id": "Databricks Blog",
+   "content_hash": "bdff138148142184c684028559d87e87c793a63b3bfdf18ce40235abfceaf921",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902328+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "Databricks Genie Migrate 迁移评估与规划正式GA",
+    "zh_summary": "Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake、Redshift 与 BigQuery 等源端。官方以 250 个文件的 SQL Server 数仓为例演示：分析全部 250 个脚本及读写表，识别出 5 张缺失表并通过补充 DDL 解决。",
+    "reason": "把遗留数仓迁移中最难的部分——多年积累脚本的依赖梳理与迁移排序——做成了自动编目+血缘图+分阶段计划，并暴露缺失依赖（示例中 5 张表）这类会导致转换失真的隐患。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Databricks",
+     "Snowflake",
+     "Oracle",
+     "Teradata",
+     "Microsoft"
+    ],
+    "topics": [
+     "平台AI化",
+     "湖仓"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "知识与上下文",
+      "权限与治理"
+     ],
+     "use_cases": [
+      "数据接入",
+      "Agent构建"
+     ],
+     "decision_concerns": [
+      "准确性与语义一致性",
+      "可维护性与复用"
+     ]
+    },
+    "shelf": "news",
+    "importance": 72,
+    "quality_score": 72,
+    "quality_breakdown": {
+     "originality": 22,
+     "evidence_density": 17,
+     "information_gain": 18,
+     "actionability_depth": 15
+    },
+    "trend_score": 55,
+    "heat": 63
+   }
+  },
+  "ef2300c127ce4fe8965a7fef5076486e0dc2cdfabf38714b129c3db9d032195a": {
+   "normalized_url": "https://www.woshipm.com/it/6519661.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "725eb7399851bbcdb9fe160871f7bdcc41dd61b2306347d2251d3bb7e34fa844",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:56.902344+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "50b228925e33b191ecacf06041011fb9b842b848750265ae961c8f7dd48d1121": {
+   "normalized_url": "https://www.woshipm.com/share/6519510.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "74573862a616232d28f1bbe8e0a98cc3e182a0359015fe879dba278eb5cf2e1b",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:56.902351+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "3019c85cf5cbe922b0c64ff8cbd79dee314312260309af3f5f865a408cbeea54": {
+   "normalized_url": "https://www.woshipm.com/ai/6519446.html",
+   "source_id": "人人都是产品经理",
+   "content_hash": "d37b501596304d25688024269eb3eba8a6c287540277bdc5cfe99b6d6fdba6e4",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:56.902357+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "1e7de97221f3f923ad97d3d00cc8b9a7119363c6c9dee65b8c68488b11255a70": {
+   "normalized_url": "https://www.infoq.cn/article/8xlyYhoZUpMfGU5ZyjFh",
+   "source_id": "InfoQ 中文",
+   "content_hash": "c90bd907a03d549c1b306820668b3b3b615296e985433cf35c5caae1af654145",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:56.902363+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "e51e1aa22ecf43c0144655ac912176a1afb77c87f78dfba29d12aa5132146ff5": {
+   "normalized_url": "https://www.infoq.cn/article/jJ44jytQByUMHKpVbPk9",
+   "source_id": "InfoQ 中文",
+   "content_hash": "d2c4bb918c7a2658436cf33c7e4404c6040f32e75c645446a4a7afd002fb5dcd",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902374+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "AI让冷数据重获价值：2027年企业数据留存与人才培养的重新规划",
+    "zh_summary": "希捷高管团队展望2027年，认为自主智能体广泛应用将使过去被视为低价值的冷数据重新产生用途，企业需重新权衡数据留存成本、可信度与长期经济性。IDC预测到2030年全球年数据生成量将达2025年的三倍以上，推动企业采用更低单位成本、更高可访问性的新数据架构。德勤调研显示84%的制造企业称AI已带来可衡量的价值，但仅五分之一场景推广至多个工厂，说明AI须与员工专业经验结合。文章还提出企业或需设立首席数据战略官，并强调培养年轻技术人才而非简单用AI替代。",
+    "reason": "文章把「废数据变AI资产」落到具体经济约束：留存成本、单位存储成本与可信追溯三者需同时满足，而非泛泛的AI叙事；制造业84% VS 五分之一推广率的对比也给出AI落地边界。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "希捷",
+     "IDC",
+     "德勤"
+    ],
+    "topics": [
+     "平台AI化",
+     "组织人才"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "数据资产",
+      "权限与治理"
+     ],
+     "use_cases": [
+      "数据接入",
+      "生产评估与运营"
+     ],
+     "decision_concerns": [
+      "成本与性能",
+      "可靠性与评估"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 53,
+    "quality_score": 53,
+    "quality_breakdown": {
+     "originality": 15,
+     "evidence_density": 14,
+     "information_gain": 13,
+     "actionability_depth": 11
+    },
+    "trend_score": 64,
+    "heat": 59
+   }
+  },
+  "f16fd700d2b035208bebd3a376a3ea53b97e4b7dce51accc8de1e5c60d6284b8": {
+   "normalized_url": "https://www.infoq.cn/article/JxP3MAsGwU3ZaOvSpvGg",
+   "source_id": "InfoQ 中文",
+   "content_hash": "35a539da74655eb91482c00427068d2d34a02fda61ce6983eff77427df5aeef5",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902388+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "出海企业用MCP接入数据，让业务一线自建问数Agent",
+    "zh_summary": "InfoQ 采访创想三维与跨境支付服务商 V5Pay，两家企业都在使用 Amazon Quick（由 QuickSight 演进的 BI 产品）让业务人员用自然语言查询经营数据。创想三维通过 MCP 将企业数据集接入 Quick，并结合内部统一数据权限体系，业务人员可在既有权限内自行追问用户行为与转化情况，数据团队转向治理与复杂分析。文章同时指出，单是「全球销售额」就存在下单金额、实收金额、净收入等多种口径，SQL 能执行不代表能回答业务真问题，需要 Topic 功能定义数据集关联与歧义处理规则。",
+    "reason": "出海企业的真正瓶颈不是模型写 SQL 的能力，而是指标口径统一与权限体系先行：创想三维以 MCP 接入数据集、复用既有权限，才让业务能自助追问转化率变化，数据团队随之从定制报表转向治理与复杂分析。",
+    "category": "agent",
+    "category_label": "Data Agent",
+    "vendors": [
+     "Amazon Quick",
+     "QuickSight"
+    ],
+    "topics": [
+     "ChatBI",
+     "语义层"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "权限与治理"
+     ],
+     "use_cases": [
+      "指标问答",
+      "自助分析"
+     ],
+     "decision_concerns": [
+      "准确性与语义一致性",
+      "权限与安全"
+     ]
+    },
+    "shelf": "news",
+    "importance": 62,
+    "quality_score": 62,
+    "quality_breakdown": {
+     "originality": 16,
+     "evidence_density": 14,
+     "information_gain": 17,
+     "actionability_depth": 15
+    },
+    "trend_score": 52,
+    "heat": 56
+   }
+  },
+  "cdd7f4312f163235c5282b7f74fa729a419c28172dae1f013a5aa423873bd17c": {
+   "normalized_url": "https://www.infoq.cn/article/DVf6s4DPKmewjz8S6sDN",
+   "source_id": "InfoQ 中文",
+   "content_hash": "3c4d4d5a49e48531b9912428d56445e38d7e1517e1f92c99a06fa6130f8f8d5b",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902397+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "SQL写对了答案就正确？解读Snowflake业务本体",
+    "zh_summary": "文章从「供应商数量」场景切入：采购口径算出15家、财务口径算出14家，两个语义视图都正确，但Agent无法判断哪个是官方口径。Snowflake提出的业务本体（Business Ontology）用于记录企业批准的定义与口径权威性，语义视图继续负责计算，Agent先查本体再计算并标注来源。文章强调所有数字均为合成示例，并对比了有无业务本体的Agent回答差异。",
+    "reason": "点出多团队语义视图并存时「计算正确≠口径权威」的真实边界：缺的是可被Agent读取的跨团队业务决策记录，而非SQL或建模能力；合成示例弱于实测，机制解释价值大于数据支撑。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "Snowflake"
+    ],
+    "topics": [
+     "语义层",
+     "Data Agent"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "指标与语义",
+      "知识与上下文"
+     ],
+     "use_cases": [
+      "指标问答"
+     ],
+     "decision_concerns": [
+      "准确性与语义一致性"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 69,
+    "quality_score": 69,
+    "quality_breakdown": {
+     "originality": 18,
+     "evidence_density": 13,
+     "information_gain": 21,
+     "actionability_depth": 17
+    },
+    "trend_score": 50,
+    "heat": 59
+   }
+  },
+  "6f9a2f83a3a48afd1635107ef5bc3cc9d7a876495190ac0e9f1923c295003790": {
+   "normalized_url": "https://www.infoq.cn/article/xi0ST7L0wsdXR6Nw20Ll",
+   "source_id": "InfoQ 中文",
+   "content_hash": "f32b8a2b28957e44a5a2dca5bd796f0f5f7e1a4331029fc03bf086f8b2192aaf",
+   "status": "accepted",
+   "decided_at": "2026-12-30T14:36:56.902406+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1",
+   "enrichment": {
+    "enrichment_status": "complete",
+    "zh_title": "Pinterest重构Guardian滥用检测平台，索引规模从2万列缩至1千列",
+    "zh_summary": "Pinterest 重构了实时滥用检测平台 Guardian，用 StarRocks、Flink 和 Iceberg 将原有单体架构拆分为交互式分析、持续事件处理和历史回放三条独立执行路径。重构后索引数据集有效列规模从 2 万降至 1 千，部分特征发现查询延迟降至亚秒级。GSQL V2 统一查询接口会把查询转换为各引擎专用 SQL，分析师无需切换工具即可调查与部署检测逻辑。平台同时引入流拆分与剪枝，并让长达 30 天的历史重放成为一级能力。",
+    "reason": "把查询、流处理和历史回放拆成独立路径，再用语义层统一入口，是实时风控平台伸缩性的可复用解法；列数从 2 万降到 1 千、查询到亚秒级这两个数字说明剪枝与列治理本身就是主要收益来源。",
+    "category": "platform",
+    "category_label": "AI 数据平台",
+    "vendors": [
+     "StarRocks",
+     "Flink"
+    ],
+    "topics": [
+     "实时分析",
+     "平台AI化"
+    ],
+    "work_tags": {
+     "taxonomy_version": "work-tags-v1",
+     "product_objects": [
+      "数据资产",
+      "指标与语义"
+     ],
+     "use_cases": [
+      "数据接入",
+      "生产评估与运营"
+     ],
+     "decision_concerns": [
+      "成本与性能",
+      "可维护性与复用"
+     ]
+    },
+    "shelf": "evergreen",
+    "importance": 76,
+    "quality_score": 76,
+    "quality_breakdown": {
+     "originality": 20,
+     "evidence_density": 18,
+     "information_gain": 20,
+     "actionability_depth": 18
+    },
+    "trend_score": 50,
+    "heat": 62
+   }
+  },
+  "d5940e8816788d80c02da7508976a251bedc40373fdd7ac123bf78eebfea7355": {
+   "normalized_url": "https://www.qbitai.com/2026/12/519988.html",
+   "source_id": "量子位",
+   "content_hash": "8c38bbcf280de75f788d8c5e6b85f1ca302fbfec9b77959b819303fa7d9dc303",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:56.902412+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "b56df14ea53ca64ee07b96a1eec86bfe059a85717cbc4cd6df88dcdc90a66aa0": {
+   "normalized_url": "https://www.infoq.com/news/2026/12/future-engineering-org",
+   "source_id": "InfoQ（AI/数据工程）",
+   "content_hash": "e8764dd43fc3222ab4f891ab6356e6bb9e25d07a052403b0a72291b4e4dd7ee7",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:57.102593+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "410813efb31a7a331ce8237fdf7f20e76086e51841e92e9fceda077f858209b5": {
+   "normalized_url": "https://www.theverge.com/games/1063188/sony-playstation-policy-update-ai-training",
+   "source_id": "The Verge AI",
+   "content_hash": "bf8281436d38bd55b3f87cfcf6dd49d4c8f5a2af998d4aa6599c5c0f93676388",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:57.308822+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "4ba18e54e15e3f2b188d6729ecf46e546bcaa5a6254865bd60620c325f6ce779": {
+   "normalized_url": "https://www.theverge.com/policy/1062287/democrats-congress-tech-policy-ai-data-centers",
+   "source_id": "The Verge AI",
+   "content_hash": "6f68b1551e2cb49c70219606f8baebadcb17290307b480ffc5bfbdd4b5c5d209",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:57.308852+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "5f7be6b405c87c77a556d0be1a0be0be18d7d0981ac2e14b4883eff0f5a171d1": {
+   "normalized_url": "https://www.theverge.com/ai-artificial-intelligence/1063167/anthropic-claude-umber-finch-module-device-scanner",
+   "source_id": "The Verge AI",
+   "content_hash": "51c5a136bb0b2de5c4a18f097c3c9c6b03039c221d79c3ad01dbcd0576c4e0df",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:57.527004+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
+  },
+  "79925e19b41b55dd540dd407dabe434a0baee7680b6ef7274be430eab01bbcbd": {
+   "normalized_url": "https://bsky.app/profile/breen.tech/post/3n5tq6gi4is2g",
+   "source_id": "Bluesky 数据社区",
+   "content_hash": "790cedd89815c1c22ffede4a205128eb0f2935401a1d97e352959a761330ad01",
+   "status": "rejected",
+   "decided_at": "2026-12-30T14:36:57.585116+08:00",
+   "model": "deepseek-v4-flash",
+   "rule_version": "enrich-v4-quality-split-work-tags-v1"
   }
  },
  "runs": [
-  {
-   "run_id": "github-47697927006-1",
-   "started_at": "2026-12-07T04:40:59.255262+08:00",
-   "finished_at": "2026-12-07T04:43:46.760739+08:00",
-   "lookups": 55,
-   "hits": 30,
-   "accepted_hits": 4,
-   "rejected_hits": 26,
-   "misses": 25,
-   "expired": 0,
-   "content_changed": 3,
-   "version_invalidated": 0,
-   "error_backoff_hits": 0,
-   "error_retries": 0,
-   "writes": 14
-  },
   {
    "run_id": "github-47777414114-1",
    "started_at": "2026-12-07T16:16:09.862921+08:00",
@@ -23582,23 +23962,39 @@
    "error_backoff_hits": 0,
    "error_retries": 0,
    "writes": 2
+  },
+  {
+   "run_id": "github-52694108181-1",
+   "started_at": "2026-12-30T14:35:55.823695+08:00",
+   "finished_at": "2026-12-30T14:39:07.096068+08:00",
+   "lookups": 48,
+   "hits": 27,
+   "accepted_hits": 1,
+   "rejected_hits": 26,
+   "misses": 21,
+   "expired": 1,
+   "content_changed": 0,
+   "version_invalidated": 0,
+   "error_backoff_hits": 0,
+   "error_retries": 0,
+   "writes": 17
   }
  ],
  "last_stats": {
-  "run_id": "github-52601525071-1",
-  "started_at": "2026-12-30T04:17:47.337566+08:00",
-  "finished_at": "2026-12-30T04:20:30.795870+08:00",
-  "lookups": 11,
-  "hits": 6,
-  "accepted_hits": 0,
-  "rejected_hits": 6,
-  "misses": 5,
-  "expired": 0,
+  "run_id": "github-52694108181-1",
+  "started_at": "2026-12-30T14:35:55.823695+08:00",
+  "finished_at": "2026-12-30T14:39:07.096068+08:00",
+  "lookups": 48,
+  "hits": 27,
+  "accepted_hits": 1,
+  "rejected_hits": 26,
+  "misses": 21,
+  "expired": 1,
   "content_changed": 0,
   "version_invalidated": 0,
   "error_backoff_hits": 0,
   "error_retries": 0,
-  "writes": 2
+  "writes": 17
  },
- "updated_at": "2026-12-30T04:20:30.795870+08:00"
+ "updated_at": "2026-12-30T14:39:07.096068+08:00"
 }

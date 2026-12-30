@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os=' 'sha256-jHA7Onf4d8btcjma9EVIFGj2164msLtQ0w1Jml1+V7E=' 'sha256-xXTie4ULD51r9Qmqd1nyue1J5gMYu3TLPJaFBSGnY4o='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Databricks Genie Migrate 迁移评估与规划正式GA · DataHot</title>
+<meta name="description" content="Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/5b9af3f5f612.html">
+<meta property="og:title" content="Databricks Genie Migrate 迁移评估与规划正式GA">
+<meta property="og:description" content="Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/5b9af3f5f612.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/5b9af3f5f612/ea70cc509381ad45b607da65.webp">
+<meta property="og:image:alt" content="迁移报告分析摘要示例">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/5b9af3f5f612/ea70cc509381ad45b607da65.webp">
+<meta name="twitter:image:alt" content="迁移报告分析摘要示例">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"Databricks Genie Migrate 迁移评估与规划正式GA","description":"Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake","datePublished":"2026-12-30T04:22:38+08:00","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.databricks.com/blog/confidently-plan-your-migration-databricks-lakehouse-genie-migrate-assessment-now-generally","image":"https://datahot.xiahongbin.com/media/5b9af3f5f612/ea70cc509381ad45b607da65.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="5b9af3f5f612" data-category="platform" data-source="Databricks Blog">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="5b9af3f5f612" data-fav-record="{&quot;event_id&quot;:&quot;5b9af3f5f612&quot;,&quot;title&quot;:&quot;Databricks Genie Migrate 迁移评估与规划正式GA&quot;,&quot;summary&quot;:&quot;Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake、Redshift 与 BigQuery 等源端。官方以 250 个文件的 SQL Server 数仓为例演示：分析全部 250 个脚本及读写表，识别出 5 张缺失表并通过补充 DDL 解决。&quot;,&quot;source&quot;:&quot;Databricks Blog&quot;,&quot;category&quot;:&quot;platform&quot;,&quot;topics&quot;:[&quot;平台AI化&quot;,&quot;湖仓&quot;],&quot;published&quot;:&quot;2026-12-30T04:22:38+08:00&quot;,&quot;original_url&quot;:&quot;https://www.databricks.com/blog/confidently-plan-your-migration-databricks-lakehouse-genie-migrate-assessment-now-generally&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/5b9af3f5f612.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    
+  </div>
+  <div class="article-layout">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.databricks.com/blog/confidently-plan-your-migration-databricks-lakehouse-genie-migrate-assessment-now-generally" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Databricks Blog" aria-label="Databricks Genie Migrate 迁移评估与规划正式GA · Databricks Blog原文（新窗口）"><h1>Databricks Genie Migrate 迁移评估与规划正式GA</h1><span class="meta-source-text">Databricks Blog<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">AI 逐段翻译</span>
+    
+    <span title="原文日期">发布于 2026-12-30 04:22</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake、Redshift 与 BigQuery 等源端。官方以 250 个文件的 SQL Server 数仓为例演示：分析全部 250 个脚本及读写表，识别出 5 张缺失表并通过补充 DDL 解决。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把遗留数仓迁移中最难的部分——多年积累脚本的依赖梳理与迁移排序——做成了自动编目+血缘图+分阶段计划，并暴露缺失依赖（示例中 5 张表）这类会导致转换失真的隐患。</p></div>
+</details>
+  
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · AI 逐段翻译">
+  
+  <div class="fulltext"><p>从旧版数据仓库迁移时，团队需要梳理多年来积累的表、视图、存储过程和脚本。编写原始代码的工程师可能已不在公司，导致团队不确定其旧版资产内部包含什么。这些脚本和表之间错综复杂的依赖关系使人们更难知道哪些对象可以安全地一起迁移。如果无法清晰了解现有资产及其连接方式，团队就无法有把握地决定先迁移什么以及迁移顺序。</p><p>我们很高兴地宣布，<a href="https://docs.databricks.com/aws/en/migration/genie-migrate/projects" target="_blank" rel="noopener noreferrer nofollow">Genie Migrate 中的迁移评估与规划</a>现已正式发布。<a href="https://www.databricks.com/blog/genie-migrate-for-lakehouse-generally-available" target="_blank" rel="noopener noreferrer nofollow">Genie Migrate for Lakehouse</a>会自动将您的旧版代码编目到分析报告中，并在线性关系图中映射每个依赖关系。然后，它将这些发现打包成可编辑的分阶段迁移计划，概述您迁移到 Databricks Lakehouse 的每一步。计划确定后，Genie Migrate 可一键启动代理，并行迁移每个工作负载。</p><p>Genie Migrate 支持对 Microsoft SQL Server、Azure Synapse Analytics、Teradata、Oracle、Snowflake、Amazon Redshift 和 Google BigQuery 进行评估与规划。</p><p>为了展示评估与规划的实际效果，我们将演示一个包含 250 个文件的 SQL Server 仓库迁移示例。</p><h2 class="cb-heading">映射旧版资产中的每个依赖关系</h2><p>要开始迁移，我们在 Databricks 工作区中创建一个迁移项目。迁移项目将您的旧版源代码、分析、计划和转换状态集中保存在一处。</p><p>我们的 250 文件 SQL Server 仓库示例涵盖多个业务领域。我们将文件上传到项目，然后点击 <strong>全部分析</strong>。几秒钟内，Genie Migrate 会列出全部 250 个脚本以及每个脚本读取和写入的表。如果有任何依赖关系缺失，Genie Migrate 会在您继续之前标记它们。这使您可以轻松发现可能导致转换准确性下降的缺口。在我们的示例中，Genie Migrate 发现了 5 个缺失的表，我们通过添加 DDL 脚本解决了这个问题。</p><p>只需点击一下，您就可以在 <strong>报告</strong> 选项卡中获得整个旧版资产的完整清单。Genie Migrate 分析了 251 个脚本、791 个对象和 8,317 行代码中的 1,130 条语句，覆盖率达 100%。完整报告按类型细分对象，并对每个对象的使用频率进行排序。这使您可以确切了解迁移范围内的内容，并估算未来工作量的大小。</p><figure class="cb-figure"><a class="cb-media-link" href="https://www.databricks.com/sites/default/files/inline-images/image2_133.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/6edc5f8d09f87761e01e-480.webp" alt="迁移报告分析摘要示例" loading="lazy" decoding="async" width="1600" height="585" srcset="../derived-media/6edc5f8d09f87761e01e-480.webp 480w, ../derived-media/6edc5f8d09f87761e01e-960.webp 960w, ../derived-media/6edc5f8d09f87761e01e-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>了解资产中的内容后，您可以在 <strong>血缘关系</strong> 选项卡中深入查看依赖关系。<strong>血缘关系</strong> 选项卡显示一个交互式图，展示每个文件读取和写入哪些表。您可以放大查看旧版资产中的任何文件、表或视图。例如，在 <strong>聚焦视图</strong> 中，将 <strong>高亮</strong> 设置为上游，我们搜索客户终身价值报告，以查看它从哪些表读取数据以及写入哪个表。通过 <strong>血缘关系</strong> 选项卡，您可以追溯客户终身价值报告所依赖的每一张表，从而自信地在 Databricks 中重新创建它。</p><h2 class="cb-heading">生成分步迁移计划</h2><p>现在我们已经盘点了旧版资产中的所有内容并映射了其依赖关系，可以使用 Genie Migrate 生成分阶段迁移计划。阶段是一组作为一个单元一起迁移的文件，在项目中存储为可编辑的组。分阶段迁移让您可以每次在 Databricks 上交付一个业务成果，而不必等到整个仓库迁移完成才能实现价值。</p><p>在我们的示例中，我们希望先迁移客户报表，因为它对业务最为关键。为了创建迁移计划，我们向 Genie Migrate 提示我们的目标：</p><p> &quot;将此迁移组织为多个阶段。客户报表优先。&quot;</p><p>Genie Migrate 读取项目血缘关系，将全部 251 个文件按依赖顺序组织为 7 个阶段。它将客户报表的先决条件归入阶段 1，并将其余业务领域归入阶段 2 至阶段 7。</p><figure class="cb-figure"><a class="cb-media-link" href="https://www.databricks.com/sites/default/files/inline-images/image6_49.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/16d1b59248863be23b88-480.webp" alt="血缘关系选项卡中阶段排序方式示例" loading="lazy" decoding="async" width="1999" height="647" srcset="../derived-media/16d1b59248863be23b88-480.webp 480w, ../derived-media/16d1b59248863be23b88-960.webp 960w, ../derived-media/16d1b59248863be23b88-1440.webp 1440w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>在转换任何代码之前，我们可以在 <strong>血缘关系</strong> 选项卡中查看每个阶段。我们将图筛选为阶段 1 和阶段 3，然后将 <strong>高亮</strong> 设置为上游。选择阶段 3 中的营销活动归因报告，可以追溯其阶段 1 的暂存表、客户函数和营销加载器。这使您可以放大查看、直观探索每个阶段中的内容，并在工作开始前确认每个依赖关系都处于正确的顺序。</p><p>只需一个自然语言提示，Genie Migrate 就能让您在几秒钟内创建完整的迁移计划。数据工程主管和业务负责人无需手动追溯依赖关系并猜测哪些内容可以安全地先迁移，就能在任何代码移动之前确切了解什么将在何时迁移。</p><h2 class="cb-heading">一次转换一个阶段</h2><p>迁移项目中的每个阶段都是一个工作单元，代理可以并行执行。迁移计划确定后，您可以启动代理来转换代码、迁移数据并验证所有内容是否正确迁移。</p><p>要开始我们示例中的迁移，我们点击阶段 1 上的 <strong>转换此组</strong>，将阶段 1 中的全部 76 个文件转换为 ANSI SQL。Genie Migrate 在首次运行时成功转换了 95% 的文件。在剩余的 4 个存储过程中，Genie Migrate 在转换后的代码中添加了操作项，工程师应在这些位置确认行为选择。例如，一个操作项询问 DATEPART 星期编号是否应从星期日开始。</p><p>对于每个操作项，我们可以使用 Genie Migrate 帮助调试并采取后续步骤。Genie Migrate 会解释每个原因、推荐修复方法，并将其保存为自定义技能。我们可以重用该自定义技能来解决阶段 1 中的操作项，并在转换阶段 2 至阶段 7 时应用这些修复。</p><p>阶段 1 迁移完成后，您可以并行启动其他阶段。将仓库拆分为自包含的工作单元可以让您更快行动，并更早开始在 Databricks 上实现价值。</p><h2 class="cb-heading">开始使用</h2><p>团队可以自行运行 Genie Migrate，也可以在 Databricks 合作伙伴的帮助下运行。Databricks 迁移合作伙伴已经在使用 Genie Migrate 帮助客户规划和执行向 Databricks Lakehouse 的迁移：</p><p>“Genie Migrate 正在彻底改变客户将传统数据仓库迁移到 Databricks 的方式。Genie Migrate 会自动在血缘图中映射每张表、每个视图和每行代码之间的关联方式，然后利用业务上下文生成分步迁移计划，让客户在开始工作之前就能看清迁移将如何展开。通过让迁移更快、成本更低，Genie Migrate 将关键数据从传统孤岛中带出，迁移到专为 AI 智能体构建的受治理 Lakehouse 中。”——Luv Luhadia，Celebal Technologies 全球联盟与合作伙伴关系高级经理</p><p>传统数据仓库迁移不再必须以手动追踪代码和猜测作为开端。借助 Genie Migrate，你可以清点传统数据资产、映射每一项依赖关系，并围绕你的业务优先级构建可执行的分阶段计划。要评估并规划你自己的传统仓库迁移，请阅读 <a href="https://docs.databricks.com/aws/en/migration/genie-migrate/projects" target="_blank" rel="noopener noreferrer nofollow">Genie Migrate 文档</a>，或联系你的 Databricks 客户团队。</p></div>
+  
+</section>
+  <details class="reader-practice" id="practice">
+    <summary>平台落地 · 案例与实施</summary>
+    <p>在自己的数据量和权限边界下，成本和延迟如何变化？</p>
+    <nav aria-label="案例与实施">
+      <a href="../cases/sagemaker-notebook.html">设计案例</a>
+      <a href="../cases/compare.html">三种做法对比</a>
+      <a href="../paths.html#ai-data-platform">实施步骤</a><a href="../for-me.html?follow=topic:%E5%B9%B3%E5%8F%B0AI%E5%8C%96">关注平台AI化</a>
+    </nav>
+  </details>
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">平台AI化</span><span class="chip">湖仓</span><span class="vtag">Databricks</span><span class="vtag">Snowflake</span><span class="vtag">Oracle</span><span class="vtag">Teradata</span><span class="vtag">Microsoft</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="5b9af3f5f612" data-feedback-context="{&quot;topics&quot;:[&quot;平台AI化&quot;,&quot;湖仓&quot;],&quot;vendors&quot;:[&quot;Databricks&quot;,&quot;Snowflake&quot;,&quot;Oracle&quot;,&quot;Teradata&quot;,&quot;Microsoft&quot;],&quot;source&quot;:&quot;Databricks Blog&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/42d6165ced5d.html"><span class="n">›</span><span class="related-title">加拿大大型铁路用Databricks Genie Code将管道创建自动化率提至90%</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/f72942ffb967.html"><span class="n">›</span><span class="related-title">Indra在Databricks上统一EV充电数据</span><span class="related-meta">AI 数据平台</span></a><a class="vendor-row" href="../e/f2e20584f9b0.html"><span class="n">›</span><span class="related-title">用iPhone跑TPC-H：DuckDB对比Databricks集群</span><span class="related-meta">AI 数据平台</span></a></section>
+  </main>
+  
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"Databricks Genie Migrate 迁移评估与规划正式GA","summary":"Databricks 宣布 Genie Migrate 中的迁移评估与规划功能正式可用，可自动编目遗留数仓代码、生成依赖血缘图，并输出可编辑的分阶段迁移计划，之后一键并行启动各负载的迁移 Agent。该功能支持 SQL Server、Synapse、Teradata、Oracle、Snowflake、Redshift 与 BigQuery 等源端。官方以 250 个文件的 SQL Server 数仓为例演示：分析全部 250 个脚本及读写表，识别出 5 张缺失表并通过补充 DDL 解决。","reason":"把遗留数仓迁移中最难的部分——多年积累脚本的依赖梳理与迁移排序——做成了自动编目+血缘图+分阶段计划，并暴露缺失依赖（示例中 5 张表）这类会导致转换失真的隐患。","topic":"平台AI化","heat":63,"source":"Databricks Blog","status":"","date":"2026-12-30","url":"https://datahot.xiahongbin.com/e/5b9af3f5f612.html","qr":"../qr/5b9af3f5f612.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

@@ -1,6 +1,6 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2026-12-29T20:17:43.860375+00:00
+- 生成时间：2026-12-30T20:45:54.383568+00:00
 - 本轮原始发现：23
 - 未收录文章候选：45
 - 新信源候选：127
@@ -33,14 +33,14 @@
 
 ## 现有信源健康提醒
 
-- **雷锋网** · DEGRADED · 连续失败 12 次
+- **雷锋网** · DEGRADED · 连续失败 14 次
 
 ## 优先检查的文章
 
 - [Frontier AI arrives in laptop-sized open models approximately 11 months later](https://epoch.ai/data-insights/laptop-open-models-eci-gap) · hn
+- [Sony updates PlayStation privacy policy with AI rules users can't opt out of](https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html) · hn
 - [Forms at U.S. banks sending hashed data, including SSNs, to X or Reddit](https://www.melurna.com/research/psa-online-forms-can-collect-your-data-even-if-you-never-hit-submit) · hn
 - [Claude Opus 5.6 requires data retention by default](https://claude.com/changelog/claude-opus-5-6-data-retention) · hn
-- [Sony updates PlayStation privacy policy with AI rules users can't opt out of](https://www.notebookcheck.net/New-PlayStation-Privacy-Policy-lets-Sony-train-AI-on-personal-data-with-no-opt-out.1488073.0.html) · hn
 - [Nvidia partners with SpaceX to launch datacenters into space](https://www.nextplatform.com/compute/2026/12/02/nvidia-partners-with-spacex-to-launch-datacenters-into-space/5313880) · hn
 - [British tax agency was hacked and never told 8.5M people their data was stolen](https://therecord.media/british-tax-agency-hacked-and-never-told-victims) · hn
 - [Nvidia's AI chips use 6–9% of world EUV capacity, up from 1% in 2023](https://epoch.ai/data-insights/nvidia-euv-capacity-share) · hn

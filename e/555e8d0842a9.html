@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; worker-src 'none'; manifest-src 'self'; font-src 'self' data:; media-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self' https://metrics.datahot.xiahongbin.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'sha256-BkD9YZ0MuTrhqGZ9SxvrNUMKU3WTN7qZzyxP/7MRlxk=' 'sha256-LFuzhSOdpG2za0UIZ8QdWL2j4yyUDUjm7M+ewMznRcg=' 'sha256-bis9TWS7/CdppaQ5+PaW8Y/1EOCGjIWweUx5W8aM3Os='; script-src-attr 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>编程Agent工具怎么选：执行层、管理器与团队平台三层拆解 · DataHot</title>
+<meta name="description" content="文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口">
+<link rel="canonical" href="https://datahot.xiahongbin.com/e/555e8d0842a9.html">
+<meta property="og:title" content="编程Agent工具怎么选：执行层、管理器与团队平台三层拆解">
+<meta property="og:description" content="文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://datahot.xiahongbin.com/e/555e8d0842a9.html">
+<meta property="og:site_name" content="DataHot · 数据领域 AI 热榜">
+<meta property="og:image" content="https://datahot.xiahongbin.com/media/555e8d0842a9/f83776af04dc0195af44c41f.webp">
+<meta property="og:image:alt" content="编程Agent工具怎么选：执行层、管理器与团队平台三层拆解">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://datahot.xiahongbin.com/media/555e8d0842a9/f83776af04dc0195af44c41f.webp">
+<meta name="twitter:image:alt" content="编程Agent工具怎么选：执行层、管理器与团队平台三层拆解">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#f7faf6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1c16" media="(prefers-color-scheme: dark)">
+<link rel="alternate" type="application/atom+xml" title="DataHot Feed" href="https://datahot.xiahongbin.com/feed.xml">
+
+
+<meta name="datahot-analytics" data-enabled="true" data-endpoint="https://metrics.datahot.xiahongbin.com/v1/events" data-site-id="datahot" data-environment="production" data-production-host="datahot.xiahongbin.com">
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"NewsArticle","headline":"编程Agent工具怎么选：执行层、管理器与团队平台三层拆解","description":"文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口","datePublished":"2026-12-31","inLanguage":"zh-CN","publisher":{"@type":"Organization","name":"DataHot"},"isBasedOn":"https://www.woshipm.com/ai/6520228.html","image":"https://datahot.xiahongbin.com/media/555e8d0842a9/f83776af04dc0195af44c41f.webp"}</script>
+<link rel="stylesheet" href="../detail.css?v=9109cecf9b98">
+<script defer src="../detail.js?v=798d064e3368"></script>
+<script defer src="../analytics.js?v=e11570afaa37"></script>
+<script defer src="../favorites.js?v=aed73f62d611"></script>
+<script defer src="../content-feedback.js"></script>
+<script defer src="../reading-profile.js?v=bdce1bfd416a"></script>
+<script defer src="../navigation.js?v=8afa2cfcf6c1"></script>
+<link id="datahot-theme" rel="stylesheet" href="../theme.css?v=5faff09698af">
+</head><body class="has-sb mobile-detail" data-page="detail" data-event-id="555e8d0842a9" data-category="agent" data-source="人人都是产品经理">
+<aside class="sidebar"><div class="slogo"><a href="../audio.html" style="text-decoration:none;color:inherit">Data<em>Hot</em></a></div><nav class="sidebar-nav" aria-label="主导航"><a class="mi on" href="../index.html" data-smart-home-return><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg>最新</a><a class="mi" href="../for-me.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg>推荐</a><a class="mi" href="../audio.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg>音频</a><a class="mi" href="../cases.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg>案例</a><a class="mi" href="../favorites.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg>收藏</a></nav><nav class="sidebar-tools" aria-label="工具"><a class="mi" href="../agent.html"><svg width="16" height="16" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg>接入 Agent</a></nav></aside>
+<header class="detail-brand-header"><div class="wrap nav">
+  <div class="logo"><a href="../audio.html">Data<em>Hot</em></a></div>
+</div></header>
+<div class="article">
+  <div class="topbar detail-context">
+    <a class="back" href="../index.html" data-smart-back aria-label="返回"><span aria-hidden="true">←</span><span class="back-label">返回</span></a>
+    <span class="sharebtns">
+      <button class="sbtn ghost favbtn" type="button" data-fav="555e8d0842a9" data-fav-record="{&quot;event_id&quot;:&quot;555e8d0842a9&quot;,&quot;title&quot;:&quot;编程Agent工具怎么选：执行层、管理器与团队平台三层拆解&quot;,&quot;summary&quot;:&quot;文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口是否够用，再按已出现的问题（找不到待确认任务、跨产品切换、需多人协作）逐层加工具，并建议用一周小试点缩小候选范围。&quot;,&quot;source&quot;:&quot;人人都是产品经理&quot;,&quot;category&quot;:&quot;agent&quot;,&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;published&quot;:&quot;2026-12-31T00:00:00+08:00&quot;,&quot;original_url&quot;:&quot;https://www.woshipm.com/ai/6520228.html&quot;}" title="收藏" aria-label="收藏" aria-pressed="false"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg><span class="sbtn-label">收藏</span></button>
+
+      <button class="sbtn ghost" type="button" data-share-action="poster" data-poster-qr-src="../qr/555e8d0842a9.png" title="海报" aria-label="海报"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg><span class="sbtn-label">海报</span></button>
+      <button class="sbtn" type="button" data-share-action="open" title="分享" aria-label="分享"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span class="sbtn-label">分享</span></button>
+    </span>
+    <span class="reading-progress" aria-hidden="true"><span data-reading-progress></span></span>
+  </div>
+  <div class="article-layout has-toc">
+  <main class="article-content">
+  <div class="meta">
+    <a class="meta-source-link" href="https://www.woshipm.com/ai/6520228.html" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="人人都是产品经理" aria-label="编程Agent工具怎么选：执行层、管理器与团队平台三层拆解 · 人人都是产品经理原文（新窗口）"><h1>编程Agent工具怎么选：执行层、管理器与团队平台三层拆解</h1><span class="meta-source-text">人人都是产品经理<svg width="12" height="12" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></a>
+    <span class="meta-content-mode">原文</span>
+    
+    <span title="原文日期">发布于 2026-12-31</span>
+    
+    
+  </div>
+  
+  
+  
+
+  <a class="jump-to-body" href="#articleBodyTitle">跳到正文 <span aria-hidden="true">↓</span></a>
+  
+  <details class="article-brief">
+  <summary>DataHot 速览</summary>
+  <div class="article-brief-body"><p>文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口是否够用，再按已出现的问题（找不到待确认任务、跨产品切换、需多人协作）逐层加工具，并建议用一周小试点缩小候选范围。</p>
+  <p class="brief-why"><b>为什么值得关注：</b>把易被放进同一排行榜的编程Agent工具拆成执行、管理、团队三层，指出新增工具应解决已出现的问题而非默认堆栈，并给出按主用模型与终端/SSH工作流快速收敛候选的判据。</p></div>
+</details>
+  <details class="article-toc-mobile"><summary>本文目录 <span>19 节</span></summary><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">先用一张表缩小范围</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Agent、工作台、团队平台，分别在管理什么</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Claude Code 与 Codex，先判断原生执行工具够不够用</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Pi 与 DSH，定制权落在哪一层</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Pi 的吸引力是核心精简，取舍是自己负责组合</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">DSH 的重点是插件组合，当前成本是预览期变化</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Orca，围绕并行开发组织完整工作台</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">T3 Code，统一控制界面与跨设备接续</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">Herdr，保留终端，把运行状态管理好</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">Multica，把 Agent 的工作变成团队可接手的任务</a></li><li class="toc-level-2"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">选型时，比功能数量更有用的五个问题</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">任务实际跑在哪里</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">多个 Agent 隔离了什么</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">中断以后恢复到哪一步</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">谁能操作机器，谁能决定交付</a></li><li class="toc-level-3"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">日后退出这套工具要带走什么</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">成本不要只算订阅费</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">用一周小试点做决定</a></li><li class="toc-level-2"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">我的选型建议</a></li></ol></details>
+  <section class="content-section" id="articleBodyTitle" tabindex="-1" aria-label="正文 · 原文">
+  
+  <div class="fulltext"><blockquote>Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi，名字多到没法塞进一张排行榜。文章把这些工具按执行工具、管理器和团队平台分成三层，给出选型表与一周小试点的方法，帮开发者先缩小候选范围。 </blockquote><figure class="cb-figure"><a class="cb-media-link" href="https://image.woshipm.com/wp-files/sha256/f5/6f/f56ff0941df60e8ba3bd2854dcea8f4faf66bd1bbb9d79a390621ecdda6345d7.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/d593ef087fe0680394c0-480.webp" alt="" loading="lazy" decoding="async" width="1080" height="460" srcset="../derived-media/d593ef087fe0680394c0-480.webp 480w, ../derived-media/d593ef087fe0680394c0-960.webp 960w, ../derived-media/d593ef087fe0680394c0-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>选 Agent 工具时，最容易花冤枉时间的地方，是把不同层级的产品放进同一张排行榜。</p><p>Claude Code 和 Codex 能接任务、改代码、跑测试。Orca、T3 Code、Herdr 帮你管理这些执行者。Multica 则把 Agent 放进团队的任务分配、进度跟踪与审查流程。DSH 和 Pi 又提供了另一种选择，允许开发者更深入地定制 Agent 的运行方式。</p><h2 class="cb-heading" id="article-section-1" data-article-heading>先用一张表缩小范围</h2><p>先看各产品最值得考察的重点，再用表格核对取舍。</p><figure class="cb-figure"><a class="cb-media-link" href="https://image.woshipm.com/wp-files/sha256/00/a8/00a8cca27a560cbc040e47f534bbe1652b947e894bfe534e91639f2dbbc64ca7.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/c411aefea0dcd06cecd6-480.webp" alt="" loading="lazy" decoding="async" width="1080" height="608" srcset="../derived-media/c411aefea0dcd06cecd6-480.webp 480w, ../derived-media/c411aefea0dcd06cecd6-960.webp 960w, ../derived-media/c411aefea0dcd06cecd6-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>图中把 Claude Code 与 Codex、Pi 与 DSH 分组展示，具体差异在后文展开。</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>产品</th><th>优先解决的问题</th><th>主要亮点</th><th>需要接受的成本或限制</th><th>优先考虑它的条件</th></tr><tr><td>Claude Code</td><td>直接执行开发任务</td><td>官方工具体系，支持 Skills、MCP、hook 和子 Agent</td><td>工作流围绕其运行方式建立；跨产品接入仍需适配</td><td>主要使用 Claude，想先把任务执行好</td></tr><tr><td>Codex</td><td>执行、审查和迭代代码</td><td>CLI 与图形入口，原生工作区和权限控制相关能力</td><td>CLI、桌面和云端需分开评估；配置与可用能力随入口变化</td><td>主要使用 OpenAI，原生入口已能覆盖需求</td></tr><tr><td>DSH</td><td>定制 Agent 的组成和运行方式</td><td>Cordis 插件架构，官方提供 Web 入口</td><td>开发预览阶段，存在不兼容升级</td><td>需要开发和组合自己的 Agent 插件</td></tr><tr><td>Pi</td><td>获得精简、可扩展的执行框架</td><td>多供应商支持，扩展、RPC 与 SDK</td><td>部分流程需自己组装；隔离需额外安排</td><td>愿意维护自己的 Agent 工作流</td></tr><tr><td>Orca</td><td>多 Agent 并行开发和结果审查</td><td>worktree、聊天与终端、浏览器、远程执行集成</td><td>集成功能多；结构化编排仍属实验能力</td><td>想在一个工作台内推进多个开发任务</td></tr><tr><td>T3 Code</td><td>统一控制不同编程 Agent</td><td>统一线程、跨端接续、Git 操作和多种接入方式</td><td>依赖底层 Agent 与协议支持，能力未必完全一致</td><td>想减少不同 Agent 界面之间的切换</td></tr><tr><td>Herdr</td><td>管理原生终端 Agent 的运行状态</td><td>后台服务、多机器、阻塞提示、CLI/socket 控制</td><td>偏终端工作流；重启恢复不等于进程持续运行</td><td>经常使用终端和 SSH，希望保留原生 CLI</td></tr><tr><td>Multica</td><td>团队共同分配和验收 Agent 工作</td><td>Issue、团队工作区、角色范围、执行记录和审查</td><td>要维护团队流程；自托管和许可都有额外条件</td><td>多人需要围绕同一任务共同工作</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>这张表比较的是各产品最值得考察的部分，不能据此推断其他产品完全没有对应功能。后文的官方链接用于核对具体能力。</p><p>如果眼下只想得到一个方向，我的建议是这样选。已有 Claude Code 或 Codex，而且原生入口用得顺，就先保留。多 Agent 的图形工作台优先比较 Orca 和 T3 Code，终端与 SSH 工作流优先看 Herdr。想改执行框架，比较 Pi 和 DSH。需要同事共同分派、接手和审查任务，再评估 Multica。</p><h2 class="cb-heading" id="article-section-2" data-article-heading>Agent、工作台、团队平台，分别在管理什么</h2><p>一个编程 Agent 至少要处理模型调用、工具执行、上下文和运行状态。harness 指围绕模型建立的这套运行机制。同一个模型换一套工具、上下文组织和审批方式，实际工作表现也可能变化。</p><p>Orca、T3 Code、Herdr 往上再增加一层管理。它们需要知道某个 Agent 在哪台机器、哪个目录、哪个会话里工作，什么时候需要人回复，以及代码修改怎样呈现给人审查。</p><p>Multica 继续处理团队关系。任务由谁提出，分配给哪个 Agent，使用哪台运行机器，遇到阻塞通知谁，结果交给谁审查。</p><p>可以用下面这张关系表理解它们。这里按主要职责归类，产品之间允许重叠。</p><figure class="cb-figure"><a class="cb-media-link" href="https://image.woshipm.com/wp-files/sha256/00/95/00959d31ab8895b3c0807e291df3588b4c49740e68d1005770b5f403778d02aa.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/ed621ffc5cb5b48fe966-480.webp" alt="" loading="lazy" decoding="async" width="1080" height="608" srcset="../derived-media/ed621ffc5cb5b48fe966-480.webp 480w, ../derived-media/ed621ffc5cb5b48fe966-960.webp 960w, ../derived-media/ed621ffc5cb5b48fe966-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>图里的层级表示主要管理对象，不要求把三层全部装齐，也不表示产品只能用于某一层。</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>主要职责</th><th>代表产品</th><th>选型时首先检查</th></tr><tr><td>模型与工具之间的执行循环</td><td>Claude Code、Codex、DSH、Pi</td><td>任务完成质量、上下文、工具、审批</td></tr><tr><td>会话、终端与工作区管理</td><td>Orca、T3 Code、Herdr</td><td>并行隔离、状态可见性、恢复、审查</td></tr><tr><td>多人共同工作的任务流程</td><td>Multica</td><td>分派、权限、交接、记录、运行机器管理</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>“单 Agent”也要按这个语境理解。Claude Code 已提供子 Agent，Codex 的官方工作区文档也支持并行聊天。它们都不能简单理解成一次只能干一件事。Claude Code 子 Agent 文档、Codex 工作区文档</p><p>因此，多开几个会话未必需要再安装一个管理器。新增工具应该解决已经出现的问题，例如频繁找不到等待确认的任务，或者在不同产品间反复切换、审查代码。</p><h2 class="cb-heading" id="article-section-3" data-article-heading>Claude Code 与 Codex，先判断原生执行工具够不够用</h2><p>Claude Code 可以直接处理代码修改、命令执行和验证任务，并通过项目指令、Skills、hook 与 MCP 定制工作方式。子 Agent 能使用独立上下文和工具配置，适合把专门的检查或研究交给独立执行者。</p><p>它的亮点在于，开发者可以先建立一套围绕实际项目的工作流，再逐步加入扩展。对于主要使用 Claude 的人，这通常比先引入跨产品管理平台更容易判断效果。</p><p>相应的取舍是，子 Agent、权限配置和扩展方式都属于具体产品的运行约定。外层工作台接入 Claude Code 后，能否完整呈现这些功能，要逐项核实。终端里能用的交互，不一定自动出现在统一聊天界面里。</p><p>Codex CLI 同样承担读代码、修改和执行命令等工作。比较时必须说清入口。CLI、桌面界面与云端执行涉及不同的运行位置和管理方式，不能把它们合成一个“本地命令行工具”。官方工作区文档已说明，可以让独立聊天在不同 Git worktree 中并行工作。</p><p>我的选型判断是，主要使用同一供应商时，优先以原生工具作为比较基准。再装 Orca 或 T3 Code，需要证明新增的统一界面、审查或远程能力能节省时间。</p><p><strong>Claude Code 和 Codex 谁更适合你的代码库，本文不给通用胜负。</strong> 这个问题需要固定模型、任务、权限和预算，观察可接受结果，而跨产品工作台不会替你完成这项评估。</p><p>适合它们的情况很明确。一个人主导任务，主要依靠一个执行工具，验收和代码审查仍由自己完成。等会话管理成为持续负担，再增加下一层。</p><h2 class="cb-heading" id="article-section-4" data-article-heading>Pi 与 DSH，定制权落在哪一层</h2><p>Pi 和 DSH 都值得放进选型表，但理由和图形工作台不同。选择它们，通常意味着你愿意修改 Agent 怎么运行。</p><h3 class="cb-heading" id="article-section-5" data-article-heading>Pi 的吸引力是核心精简，取舍是自己负责组合</h3><p>Pi 的项目说明强调精简和可扩展。它提供扩展、Skills、提示词模板、RPC 和 TypeScript SDK，并刻意把子 Agent、计划模式等需求留给扩展和定制。</p><p>编程 Agent 文档列出的基础工具包括读取、写入、编辑和 shell 执行，也提供多供应商接入与会话操作。</p><p>这种设计适合需求很具体的开发者。你想调整交互、接自己的服务，或者在自建应用里驱动 Agent，就能从较小的核心开始构建。代价是，扩展版本、供应商适配、工作流组合和故障排查会成为自己的维护工作。</p><p>Pi 还有一个选型前必须知道的事实。项目明确说明，它没有内置用于限制文件、进程、网络或凭据访问的权限系统，默认继承启动用户和进程的权限。需要更强限制时，应采用容器或外部沙箱。权限与容器化说明</p><p>这会改变部署决策。个人可控环境和团队共享执行机器，应当采用不同的隔离安排。装上一个图形管理器，也不会自动补齐这个边界。</p><p><strong>优先选 Pi 的条件是，你有明确的定制需求，也愿意拥有这套实现。</strong> 如果只是想得到现成的多会话界面，直接考察工作台更省事。</p><h3 class="cb-heading" id="article-section-6" data-article-heading>DSH 的重点是插件组合，当前成本是预览期变化</h3><p>DeepSeek Harness，也就是 DSH，基于 Cordis 构建，强调“一切皆插件”。官方提供 Web 启动方式，并把编程、研究、文档和后台任务列为使用方向。官方产品说明</p><p>它更适合把 Agent 当作可组合的软件系统来开发。需要更换工具、接入专门流程，或者研究运行机制时，插件结构有吸引力。这个判断来自其架构方向，不能直接推出它完成业务任务一定比其他工具好。</p><p>当前最明确的限制来自项目自身。DSH 仍处于开发预览阶段，官方提示会出现兼容性破坏。团队一旦建立多个自定义插件，升级成本就会从安装命令扩展到插件 API 和行为验证。</p><p><strong>Pi 与 DSH 的选择，可以从你想维护什么开始。</strong> 偏好精简终端执行器、扩展和应用嵌入，先研究 Pi；希望围绕 Cordis 插件体系组合运行能力，研究 DSH。两者都应先验证一项真实扩展需求，再决定是否长期投入。</p><h2 class="cb-heading" id="article-section-7" data-article-heading>Orca，围绕并行开发组织完整工作台</h2><p>Orca把多个编程 Agent、独立 worktree、终端、浏览器和 diff 放到一起，允许在聊天界面与原始 CLI 之间工作。</p><p>它最值得关注的亮点是，任务执行和结果审查靠得很近。多个任务并行推进时，使用者还要查看代码、浏览页面、反馈修改意见。把这些操作放在同一环境里，有机会减少切换成本。是否真的节省时间，取决于你的工作是否经常跨越这些步骤。</p><p>Orca 也支持本地、SSH、远程 Orca Server，以及每个工作区使用独立云环境的部署方式。官方说明，远程模式使用你控制的机器或云账号，Orca 本身不销售托管 VPS。运行方式文档</p><p>远程能力仍需要一台可用的执行机器。笔记本睡眠后，留在笔记本上的任务不能靠手机界面继续计算。希望长期后台运行，应把任务放到持续在线的宿主机，并准备依赖、认证和工作目录。</p><p>结构化多 Agent 编排是另一个亮点，也是容易被 README 的简短介绍掩盖的限制。官方详细文档定义了 Run、Task、Dispatch、消息和决策门，并支持任务依赖；但该能力标为实验性，文档还提示实验面板及开关暂时不可用，需要按当前 CLI 流程使用。编排文档</p><p>所以，<strong>评估 Orca 时应分开验收两件事。多 Agent 并行工作台是一项需求，自动拆分与调度任务是另一项需求。</strong> 后者要确认安装版本和实际可达流程，不能仅凭功能标题认定已经成熟。</p><p>它的取舍也来自集成度。你会把更多日常操作交给 Orca，工作区初始化、远程连接、浏览器和 Agent 接入中的任一环节都可能需要排查。这里只能判断新增了排查范围，不能据此断言它实际更不稳定。</p><p><strong>适合 Orca 的人，通常同时关心多个开发任务、图形审查和运行环境。</strong> 只需要两三个终端常驻的人，可以先比较更简单的方案。</p><h2 class="cb-heading" id="article-section-8" data-article-heading>T3 Code，统一控制界面与跨设备接续</h2><p>T3 Code把自己定位为编程 Agent 的控制平面。它驱动已经安装和登录的 Agent，提供统一线程、桌面与移动端入口，以及 worktree 和 Git 操作。</p><p>它与 Orca 的重叠已经很大，都覆盖多 Agent、远程和代码审查。我的区分是，选 T3 Code 时先考察统一线程体验与跨端控制，选 Orca 时先考察开发工作台和工作区组织。这个区别是选型上的观察角度，不能理解成排他功能。</p><p>T3 Code 一个有价值的方向是接入不同执行者。除了独立支持的 provider，还可通过 ACP 接入其他 Agent。官方 ACP 文档说明，通用接入会根据对端能力协商协议功能；Agent 自带模型、工具和登录方式，T3 Code 管理项目、线程等外层对象。ACP 接入文档</p><p>由此产生的限制也很直接。<strong>能接入，说明存在可用通道；每项高级功能是否可用，仍取决于 Agent、协议版本和适配实现。</strong> 例如权限请求、计划、用量、压缩上下文和终端事件，不能只测试“能发一句话”。</p><p>在同一线程中切换执行者，也应检查实际传递的上下文。界面能接续，并不意味着不同模型共享完全相同的隐藏状态、工具语义和会话记忆。</p><p>T3 Code 适合想统一 Claude Code、Codex 等工具操作方式的人，也适合需要离开电脑后继续处理确认和审查的人。如果原生入口已经满足这些需求，新增一层的收益就主要来自跨产品统一，需要通过实际任务比较。</p><h2 class="cb-heading" id="article-section-9" data-article-heading>Herdr，保留终端，把运行状态管理好</h2><p>Herdr管理 Agent 所在的终端，提供后台服务、窗格状态、多机器连接以及 CLI/socket 控制。它采用 Rust 二进制和终端交互，支持接入原本使用的命令行 Agent。</p><p>这个方向适合已经习惯终端和 SSH 的开发者。你仍在使用原生 CLI，管理层负责帮助你找到哪个任务在工作、哪个被阻塞，以及断开客户端后如何重新接入。</p><p>它也允许 Agent 通过接口创建窗格、发送提示和等待其他 Agent 的状态。但获得这些控制接口以后，团队仍需要定义分工、完成条件和结果汇总。仅有互相发消息的能力，还不足以说明一个任务能可靠完成。</p><p>Herdr 在恢复语义上的说明非常具体。正常 detach 时，后台服务保留进程；服务重启后，恢复布局与目录不代表原进程还在，Agent 对话恢复依赖原生会话接续机制，屏幕历史又属于另一条恢复路径。状态与恢复文档</p><p>这也是它的主要使用边界。<strong>保持进程、恢复终端画面、恢复 Agent 对话，必须分开验收。</strong> 已经写入磁盘的文件、未结束的测试和正在运行的开发服务器，也要分别检查。</p><p>我的建议是，经常在远程开发机运行任务、希望保留原始终端行为的人，优先试 Herdr。偏好统一聊天、可视化代码反馈和跨设备应用的人，先比较 T3 Code 与 Orca。</p><h2 class="cb-heading" id="article-section-10" data-article-heading>Multica，把 Agent 的工作变成团队可接手的任务</h2><p>Multica围绕 Issue 分配 Agent 工作，并把运行、进度、阻塞和审查关联到任务上。团队成员与 Agent 进入同一工作区，可以按角色和访问范围管理使用权限。</p><p>这解决了个人会话管理之外的问题。当任务需要其他人查看、介入和验收时，执行者的个人聊天记录很难成为团队唯一依赖。围绕任务保留决定和结果，更有利于交接。</p><p>它的架构也反映了这种选择。自托管文档列出 Go API/WebSocket 服务、Next.js 前端和 PostgreSQL，执行 Agent 的机器另外运行 daemon。控制端与执行端分离，可以让工作发生在团队指定的机器上。自托管文档</p><p>换来的成本是持续维护。数据库、备份、运行机器、服务升级和身份权限都需要有人负责。已有 Jira、Linear 或 GitLab Issue 的团队，还要明确哪边记录需求、哪边记录 Agent 执行，避免同一任务出现两套互不一致的状态。</p><p>另一个实际限制是连接器和终端的开放状态。核验时 README 说明，新建飞书/Lark 连接暂限中国大陆飞书；iOS 应用需要从源码构建，尚未上架 App Store。使用企业 Lark 的团队，应先验证接入范围。当前项目说明</p><p>许可也必须单列。当前 Multica License在 Apache 2.0 文本之外附加了条件，涉及向第三方提供托管服务、商业嵌入以及品牌保留等要求。它不能简单标注为纯 Apache 2.0 项目；准备对外提供服务或做产品集成时，需要核对完整条款。</p><p><strong>Multica 值得投入的前提，是任务已经需要多人共同拥有。</strong> 如果只是个人同时开多个会话，其团队管理能力带来的收益可能不足以覆盖维护成本。</p><h2 class="cb-heading" id="article-section-11" data-article-heading>选型时，比功能数量更有用的五个问题</h2><h3 class="cb-heading" id="article-section-12" data-article-heading>任务实际跑在哪里</h3><p>桌面、网页和手机是控制入口。代码、shell 和测试运行在哪台机器，决定了任务能否继续。</p><p>本地执行方便低延迟交互，远程常驻机器适合长期后台任务，独立容器或 VM 可以提供另一层环境隔离。远程机器也需要项目依赖、登录认证和网络访问，不能只看客户端能否连接。</p><h3 class="cb-heading" id="article-section-13" data-article-heading>多个 Agent 隔离了什么</h3><p>独立会话只隔离对话，Git worktree 主要隔离文件工作副本和分支。worktree 不会自动隔离端口、数据库、容器名、系统进程或云资源。</p><p>选择并行工作台后，还要安排每个任务的启动脚本、环境变量和测试数据。否则代码目录分开了，两个开发服务器仍可能争用同一个端口。</p><h3 class="cb-heading" id="article-section-14" data-article-heading>中断以后恢复到哪一步</h3><p>要分别问清客户端断线、后台服务重启和宿主机重启。界面重新出现，不足以证明旧命令没有重复执行，也不足以证明尚未完成的操作已经接续。</p><p>会产生外部影响的操作尤其需要检查。例如创建 PR、触发部署或写入工单，重试机制需要识别已经完成的动作。这些操作的去重行为需要在试点中单独观察。</p><h3 class="cb-heading" id="article-section-15" data-article-heading>谁能操作机器，谁能决定交付</h3><p>界面上的确认、Agent 的工具权限和操作系统隔离属于不同约束。团队成员有权分配任务，也不应自动推出他能使用运行机器上的所有凭据。</p><p>团队选型需要验证成员对项目、Agent、运行机器和密钥的实际访问范围。个人工具用于共享执行环境之前，同样需要补做这项工作。</p><h3 class="cb-heading" id="article-section-16" data-article-heading>日后退出这套工具要带走什么</h3><p>Git 中的代码通常容易带走，聊天、任务、审批记录和附件未必如此。先检查能否导出、导出后能否读取，以及 Agent CLI 脱离管理器后还能否继续使用。</p><p>许可证和部署方式同样影响退出成本。可以查看源码、可以自行部署、可以修改再对外提供服务，是不同的条件。</p><h2 class="cb-heading" id="article-section-17" data-article-heading>成本不要只算订阅费</h2><p>T3 Code 和 Orca 都强调使用已有 Agent 或订阅，但这不会消除底层用量限制，也不能推导出团队可以任意共享个人订阅。账号使用范围仍取决于供应商条款。</p><p>更适合选型的成本账，是把模型或订阅、运行机器、维护、人工审查、返工与迁移放在一起计算。本文不填写套餐价格，避免把变化很快的商业方案写成长期结论。</p><p>并发增加以后，可能更早遇到用量限制，也可能生成更多等待审查的代码。真正该比较的指标是，<strong>每个通过验收的任务，花了多少总成本。</strong> 同时启动多少个 Agent 只能说明并发量。</p><h2 class="cb-heading" id="article-section-18" data-article-heading>用一周小试点做决定</h2><p>下面是一套建议的验收方法，不是本文已经执行的测试。每次保留现有工具作为基准，只引入一个候选管理器，避免同时改变模型、权限和工作流后无法判断原因。</p><p>挑选三个真实任务，例如一个边界清楚的 bug、一项可独立开发的功能、一项需要审查后调整的改动。固定代码起点、模型与权限策略，记录使用版本。任务可以按团队实际情况替换。</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>验收项</th><th>建议操作</th><th>需要留下的证据</th></tr><tr><td>项目启动</td><td>从干净 worktree 安装依赖、启动服务、运行检查</td><td>命令、配置和启动耗时</td></tr><tr><td>并行隔离</td><td>同时推进两个独立修改，启动各自服务</td><td>文件范围、端口和数据源是否独立</td></tr><tr><td>断线接续</td><td>关闭控制客户端，再重新连接</td><td>原任务状态、审批请求是否仍正确</td></tr><tr><td>服务重启</td><td>在测试环境重启管理服务</td><td>哪些进程结束、哪些会话可恢复</td></tr><tr><td>任务干预</td><td>回复权限问题、补充要求、停止或重试任务</td><td>指令是否进入正确任务，有无重复操作</td></tr><tr><td>审查交付</td><td>查看 diff、反馈问题、修正后提交</td><td>从首次审查到接受结果的耗时</td></tr><tr><td>团队交接</td><td>由第二个人接手，并尝试访问无权限资源</td><td>能否理解进度，权限边界是否成立</td></tr><tr><td>迁移退出</td><td>导出任务或会话，尝试原生 CLI 接续</td><td>可带走的数据和实际缺口</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>记录首次得到可接受结果的时间、人工干预次数、审查时间和总成本。没有统一成本数据时，至少保留供应商用量与人工记录，别用一个来源不明的汇总数字代替。</p><p>通过条件由自己的项目设定。对个人开发者，节省切换和审查时间可能就值得保留；对团队，第二个人能否接手、运行权限是否清楚，往往更早决定结果。</p><h2 class="cb-heading" id="article-section-19" data-article-heading>我的选型建议</h2><p>从当前最费时间的问题出发，先确定候选，再通过小试点验收。</p><figure class="cb-figure"><a class="cb-media-link" href="https://image.woshipm.com/wp-files/sha256/43/39/4339ab1582e2ce8275fc7b2a2ca76afa2d292fe38875c167a2ee33a16b54142a.png" target="_blank" rel="noopener noreferrer nofollow"><img src="../derived-media/3edc24954b19180ca168-480.webp" alt="" loading="lazy" decoding="async" width="1080" height="756" srcset="../derived-media/3edc24954b19180ca168-480.webp 480w, ../derived-media/3edc24954b19180ca168-960.webp 960w, ../derived-media/3edc24954b19180ca168-1080.webp 1080w" sizes="(max-width:600px) calc(100vw - 14px), (max-width:1199px) calc(100vw - 240px), 840px"></a></figure><p>这些分支用于缩小第一批候选范围，原生工具已经够用时，可以继续保留。</p><div class="cb-table-shell" data-table-shell><div class="cb-table" role="region" aria-label="原文表格" tabindex="0" data-scroll-table><table><tr><th>你现在最明显的问题</th><th>第一批候选</th><th>暂缓引入的东西</th></tr><tr><td>Agent 还不能稳定完成自己的任务</td><td>Claude Code 或 Codex 原生工具</td><td>更复杂的自动编排</td></tr><tr><td>多种 Agent 的会话和操作太分散</td><td>T3 Code、Orca</td><td>团队平台</td></tr><tr><td>多个开发任务需要工作区、浏览器和 diff 集成</td><td>Orca、T3 Code</td><td>未经过验收的高并发调度</td></tr><tr><td>SSH 任务多，关掉终端后还想接续</td><td>Herdr，或图形工具的远程模式</td><td>为图形界面重写全部流程</td></tr><tr><td>要自己开发 Agent 扩展或应用</td><td>Pi、DSH</td><td>没有实际需求的全面定制</td></tr><tr><td>同事需要分派、查看和共同验收任务</td><td>Multica</td><td>公司范围一次性替换全部工具</td></tr></table></div><span class="table-scroll-hint" data-table-hint aria-hidden="true">左右滑动查看&nbsp;→</span></div><p>对个人多项目开发，我会保留一个主力原生 Agent，再比较 T3 Code 与 Orca，看谁能明显减少自己最常见的切换和审查工作。以终端与远程机器为主，就把 Herdr 放进第一批候选。</p><p>对团队，我会先挑一个项目、少数参与者和一台指定运行机器，试验 Multica 的任务交接流程。先验证从分派到验收是否顺畅，再决定扩展多少 Agent、接入多少项目。</p><p>如果你还说不清当前最费时间的是任务执行、会话管理还是同事交接，就先记录一周被打断的原因。那个反复出现的问题，比任何产品的功能总数都更适合作为下一次选型的起点。</p><p>本文由人人都是产品经理作者【易安说AI】，微信公众号：【易安说AI】，原创/授权 发布于人人都是产品经理，未经许可，禁止转载。</p><p>题图来自 Unsplash，基于 CC0 协议</p></div>
+  <div class="content-footer"><div class="disclaimer">正文来自 RSS 或原网页；DataHot 仅做安全清洗和版式整理，未使用 AI 改写</div></div>
+</section>
+  
+  <p class="reading-local-note">阅读记录仅保存在当前浏览器，用于「为你」推荐。<a href="../for-me.html#reading-settings">管理阅读记录</a></p>
+  <div class="vendors article-tags" aria-label="文章标签"><span class="chip">Data Agent</span><span class="vtag">Anthropic</span><span class="vtag">OpenAI</span></div>
+
+  <section class="content-feedback" data-content-feedback data-event-id="555e8d0842a9" data-feedback-context="{&quot;topics&quot;:[&quot;Data Agent&quot;],&quot;vendors&quot;:[&quot;Anthropic&quot;,&quot;OpenAI&quot;],&quot;source&quot;:&quot;人人都是产品经理&quot;}" aria-labelledby="contentFeedbackTitle">
+  <div class="content-feedback-main">
+    <div><h2 id="contentFeedbackTitle">这篇内容对你有用吗？</h2><p data-feedback-status aria-live="polite">反馈只用于改善内容筛选，不等同于收藏</p></div>
+    <div class="content-feedback-actions">
+      <button type="button" data-feedback-value="useful" aria-pressed="false">有用</button>
+      <button type="button" data-feedback-value="not_useful" aria-pressed="false">没用</button>
+    </div>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="useful" hidden aria-label="有用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="solid">内容扎实</button><button type="button" data-feedback-reason="relevant">贴合工作</button><button type="button" data-feedback-reason="novel">提供新观点</button><button type="button" data-feedback-reason="source_discovery">发现好信源</button>
+  </div>
+  <div class="content-feedback-reasons" data-feedback-reasons="not_useful" hidden aria-label="没用的原因">
+    <span>可选原因</span><button type="button" data-feedback-reason="irrelevant">不相关</button><button type="button" data-feedback-reason="shallow">太浅</button><button type="button" data-feedback-reason="marketing">营销软文</button><button type="button" data-feedback-reason="duplicate">内容重复</button><button type="button" data-feedback-reason="body_quality">正文质量差</button>
+  </div>
+</section>
+  <section class="card related-events" aria-labelledby="relatedEventsTitle"><h4 id="relatedEventsTitle"><svg width="15" height="15" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg> 相关事件</h4><a class="vendor-row" href="../e/bfae03535604.html"><span class="n">›</span><span class="related-title">DoorDash 解耦检索与推理，LLM 搜索成本降 98%</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/d17e13a7ceb3.html"><span class="n">›</span><span class="related-title">用MCP构建可达生产系统的Agent</span><span class="related-meta">Data Agent</span></a><a class="vendor-row" href="../e/679beacaaad9.html"><span class="n">›</span><span class="related-title">Anthropic Claude Code团队详解Agent循环工程入门</span><span class="related-meta">Data Agent</span></a></section>
+  </main>
+  <aside class="article-toc-rail" aria-label="本文目录"><div class="article-toc-title">本文目录 <span>19 节</span></div><ol><li class="toc-level-2"><a href="#article-section-1" data-toc-link data-toc-target="article-section-1">先用一张表缩小范围</a></li><li class="toc-level-2"><a href="#article-section-2" data-toc-link data-toc-target="article-section-2">Agent、工作台、团队平台，分别在管理什么</a></li><li class="toc-level-2"><a href="#article-section-3" data-toc-link data-toc-target="article-section-3">Claude Code 与 Codex，先判断原生执行工具够不够用</a></li><li class="toc-level-2"><a href="#article-section-4" data-toc-link data-toc-target="article-section-4">Pi 与 DSH，定制权落在哪一层</a></li><li class="toc-level-3"><a href="#article-section-5" data-toc-link data-toc-target="article-section-5">Pi 的吸引力是核心精简，取舍是自己负责组合</a></li><li class="toc-level-3"><a href="#article-section-6" data-toc-link data-toc-target="article-section-6">DSH 的重点是插件组合，当前成本是预览期变化</a></li><li class="toc-level-2"><a href="#article-section-7" data-toc-link data-toc-target="article-section-7">Orca，围绕并行开发组织完整工作台</a></li><li class="toc-level-2"><a href="#article-section-8" data-toc-link data-toc-target="article-section-8">T3 Code，统一控制界面与跨设备接续</a></li><li class="toc-level-2"><a href="#article-section-9" data-toc-link data-toc-target="article-section-9">Herdr，保留终端，把运行状态管理好</a></li><li class="toc-level-2"><a href="#article-section-10" data-toc-link data-toc-target="article-section-10">Multica，把 Agent 的工作变成团队可接手的任务</a></li><li class="toc-level-2"><a href="#article-section-11" data-toc-link data-toc-target="article-section-11">选型时，比功能数量更有用的五个问题</a></li><li class="toc-level-3"><a href="#article-section-12" data-toc-link data-toc-target="article-section-12">任务实际跑在哪里</a></li><li class="toc-level-3"><a href="#article-section-13" data-toc-link data-toc-target="article-section-13">多个 Agent 隔离了什么</a></li><li class="toc-level-3"><a href="#article-section-14" data-toc-link data-toc-target="article-section-14">中断以后恢复到哪一步</a></li><li class="toc-level-3"><a href="#article-section-15" data-toc-link data-toc-target="article-section-15">谁能操作机器，谁能决定交付</a></li><li class="toc-level-3"><a href="#article-section-16" data-toc-link data-toc-target="article-section-16">日后退出这套工具要带走什么</a></li><li class="toc-level-2"><a href="#article-section-17" data-toc-link data-toc-target="article-section-17">成本不要只算订阅费</a></li><li class="toc-level-2"><a href="#article-section-18" data-toc-link data-toc-target="article-section-18">用一周小试点做决定</a></li><li class="toc-level-2"><a href="#article-section-19" data-toc-link data-toc-target="article-section-19">我的选型建议</a></li></ol></aside>
+  </div>
+</div>
+<footer class="site-footer" aria-label="网站信息"><a href="../privacy.html">隐私</a><a href="https://github.com/henryhb1105-arch/datahot" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://bsky.app/profile/datahot.xiahongbin.com" target="_blank" rel="noopener noreferrer" data-analytics="outbound" data-source="Bluesky" style="color:var(--sub);text-decoration:underline">Bluesky</a></footer>
+<nav class="tabbar" aria-label="移动端主导航">
+  <a href="../index.html" class="on" data-home-top aria-current=page><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z M8 9h8M8 13h8M8 17h4"/></svg></span><span>最新</span></a><a href="../for-me.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 Q13 11 22 12 Q13 13 12 22 Q11 13 2 12 Q11 11 12 2Z"/></svg></span><span>推荐</span></a><a href="../audio.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M18 19h1a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-1v6zM6 19H5a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2h1v6z"/></svg></span><span>音频</span></a><a href="../favorites.html" class=""><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21 3 12A5.8 5.8 0 0 1 12 5 5.8 5.8 0 0 1 21 12Z"/></svg></span><span>收藏</span></a>
+  <button class="tabbar-more" type="button" data-more-open aria-expanded="false" aria-controls="mobileMoreSheet"><span class="ico"><svg width="20" height="20" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h1m6 0h1m6 0h1"/></svg></span><span>更多</span></button>
+</nav>
+<div class="more-mask" data-more-mask aria-hidden="true"></div>
+<section class="more-sheet" id="mobileMoreSheet" role="dialog" aria-modal="true" aria-labelledby="mobileMoreTitle" aria-hidden="true">
+  <div class="more-handle" aria-hidden="true"></div>
+  <div class="more-head"><h2 id="mobileMoreTitle">更多</h2><button class="more-close" type="button" data-more-close aria-label="关闭更多导航">×</button></div>
+  <div class="more-grid"><a class="more-link" href="../cases.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M3 17l5-5 4 4 3-3 6 6"/></svg></span><span>案例</span></a><a class="more-link" href="../hot.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><span>完整榜单</span></a><a class="more-link" href="../agent.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L18.7 9.7l-4.8 1.9L12 16.4l-1.9-4.8-4.8-1.9 4.8-1.9L12 3z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8.8-2z"/></svg></span><span>接入 Agent</span></a><a class="more-link" href="../privacy.html"><span class="more-icon"><svg width="18" height="18" style="vertical-align:-2px" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></svg></span><span>隐私说明</span></a></div>
+</section>
+<script>
+(function(){
+  var homeLink=document.querySelector('[data-home-top]');
+  if(homeLink) homeLink.addEventListener('click',function(event){
+    if(document.body&&document.body.classList.contains('home-page')) return;
+    var button=event.button==null?0:event.button;
+    if(event.defaultPrevented||button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+    try{
+      if(window.localStorage.getItem('dh_default_home_v1')==='for-you') return;
+      var current=new URL(window.location.href);
+      var target=new URL(homeLink.href,current);
+      var source=new URL(document.referrer,current);
+      var targetRoot=target.pathname.replace(/index\.html$/,'');
+      if(source.origin!==target.origin||window.history.length<=1) return;
+      if(source.pathname===targetRoot){
+        // location.replace leaves a root referrer but no list to go back to.
+        // Fragments are stripped from referrers, so verify the actual entry.
+        var reading=['q', 'topic', 'category', 'view', 'page'].some(function(key){return source.searchParams.has(key)});
+        if(!reading){
+          var nav=window.navigation;
+          var previous=nav&&nav.currentEntry&&nav.entries()[nav.currentEntry.index-1];
+          if(!previous||!previous.url.startsWith(source.href+'#')) return;
+        }
+      }else if(source.pathname!==target.pathname) return;
+      window.sessionStorage.setItem('datahotForceHomeTop','1');
+      if(document.body&&document.body.dataset.page==='detail') return;
+      event.preventDefault();window.history.back();
+    }catch(error){}
+  });
+  var trigger=document.querySelector('[data-more-open]');
+  var sheet=document.getElementById('mobileMoreSheet');
+  var mask=document.querySelector('[data-more-mask]');
+  var closeBtn=document.querySelector('[data-more-close]');
+  if(!trigger||!sheet||!mask||!closeBtn) return;
+  var background=Array.from(document.body.children).filter(function(node){return node!==sheet&&node!==mask&&node.tagName!=='SCRIPT'});
+  function setMore(open){
+    if(!open) background.forEach(function(node){node.removeAttribute('inert')});
+    trigger.setAttribute('aria-expanded',open?'true':'false');
+    sheet.setAttribute('aria-hidden',open?'false':'true');
+    sheet.classList.toggle('show',open);
+    mask.classList.toggle('show',open);
+    document.body.classList.toggle('more-open',open);
+    if(open){background.forEach(function(node){node.setAttribute('inert','')});closeBtn.focus()}else trigger.focus();
+  }
+  trigger.addEventListener('click',function(){setMore(true)});
+  closeBtn.addEventListener('click',function(){setMore(false)});
+  mask.addEventListener('click',function(){setMore(false)});
+  document.addEventListener('keydown',function(event){
+    if(!sheet.classList.contains('show')) return;
+    if(event.key==='Escape'){setMore(false);return}
+    if(event.key!=='Tab') return;
+    var focusable=Array.from(sheet.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])'));
+    if(!focusable.length) return;
+    var first=focusable[0],last=focusable[focusable.length-1];
+    if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+    else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+  });
+})();
+</script>
+
+<div class="sh-mask" id="shMask" data-share-action="close"></div>
+<div class="sh-sheet" id="shSheet"><div class="sh-panel">
+  <div class="sh-group">
+    <div class="sh-title">分享这条资讯</div>
+    <button class="sh-opt" type="button" data-share-action="copy"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> 复制链接</button>
+    <button class="sh-opt" type="button" data-share-action="native"><svg width="17" height="17" style="vertical-align:-3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg> 系统分享…</button>
+  </div>
+  <button class="sh-cancel" type="button" data-share-action="close">取消</button>
+</div></div>
+<div class="sh-poster-modal" id="shPoster">
+  <div class="sh-poster-wrap"><img id="shPosterImg" alt="分享海报"></div>
+  <div class="sh-poster-actions">
+    <a class="sh-save" id="shSave" href="#" data-share-action="save">保存图片</a>
+    <button class="sh-close" type="button" data-share-action="close">关闭</button>
+  </div>
+  <div class="sh-poster-tip">iOS 也可以长按图片保存</div>
+</div>
+<div class="sh-toast" id="shToast"></div>
+
+<script>
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect){
+  CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.rect(x,y,w,h);return this;};
+}
+var SH_EV = {"title":"编程Agent工具怎么选：执行层、管理器与团队平台三层拆解","summary":"文章把Claude Code、Codex、Orca、T3 Code、Herdr、Multica、DSH、Pi等编程Agent工具按职责分成三层：执行工具（模型与工具间的运行循环）、管理器（会话/终端/工作区与并行状态管理）、团队平台（任务分派、权限与审查流程）。作者给出选型对照表，强调先判断原生入口是否够用，再按已出现的问题（找不到待确认任务、跨产品切换、需多人协作）逐层加工具，并建议用一周小试点缩小候选范围。","reason":"把易被放进同一排行榜的编程Agent工具拆成执行、管理、团队三层，指出新增工具应解决已出现的问题而非默认堆栈，并给出按主用模型与终端/SSH工作流快速收敛候选的判据。","topic":"Data Agent","heat":60,"source":"人人都是产品经理","status":"","date":"2026-12-31","url":"https://datahot.xiahongbin.com/e/555e8d0842a9.html","qr":"../qr/555e8d0842a9.png"};
+function shClose(){
+  document.getElementById('shMask').classList.remove('show');
+  document.getElementById('shSheet').classList.remove('show');
+  document.getElementById('shPoster').classList.remove('show');
+}
+function openSheet(){
+  document.getElementById('shMask').classList.add('show');
+  document.getElementById('shSheet').classList.add('show');
+}
+function shToast(t){
+  var el=document.getElementById('shToast'); el.textContent=t; el.classList.add('show');
+  setTimeout(function(){el.classList.remove('show')},1600);
+}
+function shCopy(){
+  shClose();
+  function fallbackCopy(text){
+    var i=document.createElement('input');i.value=text;i.setAttribute('readonly','');document.body.appendChild(i);i.select();
+    var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false}i.remove();return ok;
+  }
+  var copied=navigator.clipboard&&navigator.clipboard.writeText
+    ?navigator.clipboard.writeText(SH_EV.url).then(function(){return true},function(){return fallbackCopy(SH_EV.url)})
+    :Promise.resolve(fallbackCopy(SH_EV.url));
+  copied.then(function(ok){shToast(ok?'链接已复制，去粘贴吧':'复制失败，请手动复制链接');});
+}
+function shSaveClick(ev){
+  ev.preventDefault();
+  if(!posterURL){return;}
+  var blob=dataToBlob(posterURL);
+  // iOS 相册直存：Web Share API 文件分享 → 原生面板选「存储图像」
+  try{
+    var file=new File([blob],'datahot-'+SH_EV.title.slice(0,20)+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:SH_EV.title}).then(function(){
+        shToast('已调起系统分享，选择"存储图像"即可存入相册');
+      }).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  // 降级：新标签页打开，长按保存
+  var bu=URL.createObjectURL(blob);
+  var w=window.open(bu,'_blank');
+  if(!w){shToast('请长按图片保存到相册');}
+  else{shToast('已在新页面打开，长按图片保存');}
+}
+function shNative(){
+  shClose();
+  if(navigator.share){
+    navigator.share({title:SH_EV.title,text:(SH_EV.reason||SH_EV.summary).slice(0,60)+' | DataHot',url:SH_EV.url}).catch(function(){});
+  }else{shCopy();}
+}
+function wrapText(ctx,text,x,y,maxW,lineH,maxLines){
+  var line='',lines=0;
+  for(var i=0;i<text.length;i++){
+    var t=line+text[i];
+    if(ctx.measureText(t).width>maxW&&line){
+      ctx.fillText(line,x,y);y+=lineH;lines++;line=text[i];
+      if(lines>=maxLines-1){
+        line=line+text.slice(i+1);
+        while(ctx.measureText(line+'…').width>maxW&&line.length>1){line=line.slice(0,-1);}
+        ctx.fillText(line+'…',x,y);return y+lineH;
+      }
+    }else{line=t;}
+  }
+  if(line){ctx.fillText(line,x,y);y+=lineH;}
+  return y;
+}
+function posterPalette(dark){
+  return dark ? {
+    bg:['#0b1c16','#103223','#0d432e'], title:'#edf8ec', sum:'#ccdfd0',
+    reasonBg:'#203f31', reasonHd:'#9fe8bc', reasonTxt:'#e4f2e6',
+    meta:'#b1c8ba', dash:'#2b493a', name:'#edf8ec', foot:'#b1c8ba',
+    qrBox:'#ffffff', qrBorder:null, topic:'#9fe8bc', topicBd:'#58966f', brand:'#156043'
+  } : {
+    bg:['#ffffff','#f7faf6','#e4f2e4'], title:'#122d24', sum:'#395548',
+    reasonBg:'#e4f2e4', reasonHd:'#156043', reasonTxt:'#274235',
+    meta:'#50675b', dash:'#dbe6dd', name:'#122d24', foot:'#50675b',
+    qrBox:'#ffffff', qrBorder:'#dbe6dd', topic:'#156043', topicBd:'#9bc3a7', brand:'#156043'
+  };
+}
+function posterLayout(x,W,P,qrImg){
+  // 绘制一遍并返回内容结束 y（用于动态高度）
+  var g=x.createLinearGradient(0,0,W,2000);
+  g.addColorStop(0,P.bg[0]);g.addColorStop(.55,P.bg[1]);g.addColorStop(1,P.bg[2]);
+  x.fillStyle=g;x.fillRect(0,0,W,2000);
+  x.fillStyle=P.brand;x.beginPath();x.roundRect(64,60,72,72,18);x.fill();
+  x.fillStyle='#fff';x.font='800 44px -apple-system,sans-serif';x.textBaseline='middle';
+  x.fillText('D',88,98);
+  x.fillStyle=P.name;x.font='800 38px -apple-system,sans-serif';x.fillText('DataHot',152,100);
+  if(SH_EV.topic){
+    x.font='500 26px -apple-system,PingFang SC,sans-serif';
+    var tw=x.measureText(SH_EV.topic).width;
+    x.strokeStyle=P.topicBd;x.lineWidth=2;
+    x.beginPath();x.roundRect(W-64-tw-48,66,tw+48,56,28);x.stroke();
+    x.fillStyle=P.topic;x.fillText(SH_EV.topic,W-64-tw-24,96);
+  }
+  var y=210;x.fillStyle=P.title;x.font='800 58px -apple-system,PingFang SC,sans-serif';x.textBaseline='top';
+  y=wrapText(x,SH_EV.title,64,y,W-128,84,3)+16;
+  x.fillStyle=P.sum;x.font='400 32px -apple-system,PingFang SC,sans-serif';
+  y=wrapText(x,SH_EV.summary,64,y,W-128,52,5)+20;
+  if(SH_EV.reason){
+    // 先测量推荐理由行数，动态确定色块高度（不再截断在中间）
+    var reasonLines=1,rl='',lineW=W-176;
+    x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    for(var ri=0;ri<SH_EV.reason.length;ri++){
+      var rt=rl+SH_EV.reason[ri];
+      if(x.measureText(rt).width>lineW&&rl){reasonLines++;rl=SH_EV.reason[ri];}else{rl=rt;}
+    }
+    reasonLines=Math.min(reasonLines,3);
+    var boxH=56+reasonLines*44+22;
+    var ry=y+8;
+    x.fillStyle=P.reasonBg;x.fillRect(64,ry,W-128,boxH);
+    x.fillStyle=P.brand;x.fillRect(64,ry,8,boxH);
+    x.fillStyle=P.reasonHd;x.font='700 28px -apple-system,PingFang SC,sans-serif';
+    x.fillText('推荐理由',92,ry+26);
+    x.fillStyle=P.reasonTxt;x.font='400 28px -apple-system,PingFang SC,sans-serif';
+    wrapText(x,SH_EV.reason,92,ry+66,W-176,44,3);
+    y=ry+boxH+30;
+  }
+  x.fillStyle=P.meta;x.font='400 26px -apple-system,sans-serif';
+  x.fillText((SH_EV.status||('热度 '+SH_EV.heat))+' · '+SH_EV.source+' · '+SH_EV.date,64,y+4);
+  y=y+4+56;
+  // 分隔线 + 二维码区（紧跟内容，不再锚底）
+  x.strokeStyle=P.dash;x.setLineDash([8,8]);x.lineWidth=2;
+  x.beginPath();x.moveTo(64,y);x.lineTo(W-64,y);x.stroke();x.setLineDash([]);
+  x.fillStyle=P.qrBox;x.beginPath();x.roundRect(64,y+36,150,150,14);x.fill();
+  if(P.qrBorder){x.strokeStyle=P.qrBorder;x.lineWidth=2;x.beginPath();x.roundRect(64,y+36,150,150,14);x.stroke();}
+  x.drawImage(qrImg,74,y+46,130,130);
+  x.fillStyle=P.name;x.font='700 30px -apple-system,PingFang SC,sans-serif';
+  x.fillText('扫码阅读全文或忠实译文',240,y+60);
+  x.fillStyle=P.foot;x.font='400 24px -apple-system,PingFang SC,sans-serif';
+  x.fillText('DataHot · 数据领域 AI 热榜',240,y+110);
+  x.fillText('henryhb1105-arch.github.io/datahot',240,y+150);
+  return y+186+56; // 二维码块底 + 下边距
+}
+function drawPoster(qrImg,dark){
+  var P=posterPalette(dark),W=1080;
+  var m=document.createElement('canvas');m.width=W;m.height=2000;
+  var H=posterLayout(m.getContext('2d'),W,P,qrImg);
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  posterLayout(c.getContext('2d'),W,P,qrImg);
+  return c.toDataURL('image/png');
+}
+var posterURL=null,posterDark=null,posterLoading=false;
+function openPoster(){
+  var dark=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches;
+  if(posterURL&&posterDark===dark){showPoster();return;}
+  if(posterLoading){return;}
+  posterLoading=true;
+  posterDark=dark;
+  var qr=new Image();
+  qr.onload=function(){
+    try{posterURL=drawPoster(qr,dark);posterLoading=false;showPoster();}
+    catch(error){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');}
+  };
+  qr.onerror=function(){posterLoading=false;posterURL=null;shToast('海报生成失败，请稍后重试');};
+  qr.src=SH_EV.qr;
+}
+function dataToBlob(d){
+  var p=d.split(','),m=p[0].match(/:(.*?);/)[1],b=atob(p[1]),a=new Uint8Array(b.length);
+  for(var i=0;i<b.length;i++){a[i]=b.charCodeAt(i);}
+  return new Blob([a],{type:m});
+}
+function showPoster(){
+  document.getElementById('shPosterImg').src=posterURL;
+  var a=document.getElementById('shSave');
+  a.href=URL.createObjectURL(dataToBlob(posterURL)); a.target='_blank';a.rel='noopener noreferrer';
+  document.getElementById('shPoster').classList.add('show');
+}
+document.querySelectorAll('[data-share-action]').forEach(function(control){
+  control.addEventListener('click',function(event){
+    var action=control.dataset.shareAction;
+    if(action==='open'){openSheet();}
+    else if(action==='close'){shClose();}
+    else if(action==='copy'){shCopy();}
+    else if(action==='poster'){shClose();openPoster();}
+    else if(action==='native'){shNative();}
+    else if(action==='save'){shSaveClick(event);}
+  });
+});
+</script></body></html>

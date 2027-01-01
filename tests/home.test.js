@@ -372,7 +372,20 @@ test("quality stars stay internal and do not masquerade as editorial selection",
   assert.doesNotMatch(html, /<span class="star">精选<\/span>/);
 });
 
-test("editorial view filters and orders by collection time while retaining original date", () => {
+function testAcrossBeijingNewYear(name, check) {
+  test(name, (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-12-31T15:59:59Z") });
+    check("");
+    t.mock.timers.setTime(Date.parse("2026-12-31T16:00:00Z"));
+    check("2026-");
+  });
+}
+
+function firstCardTime(html) {
+  return html.match(/<span class="card-time">([^<]*)<\/span>/)?.[1];
+}
+
+testAcrossBeijingNewYear("editorial view filters and orders by collection time while retaining original date", (year) => {
   const newestPick = event(41, "Data Agent", "a16z");
   newestPick.published = "2026-03-10T22:00:21+08:00";
   newestPick.editorial_pick = true;
@@ -395,7 +408,7 @@ test("editorial view filters and orders by collection time while retaining origi
   assert.match(html, /data-day-key="2026-08-12"/);
   assert.match(html, /data-editorial="true"/);
   assert.match(html, /编辑精选 50/);
-  assert.match(html, /09-04 收录 · 原文 03-10/);
+  assert.equal(firstCardTime(html), `${year}09-04 收录 · 原文 ${year}03-10`);
   assert.match(html, /X 线索·@JasonSCui/);
   assert.doesNotMatch(html, /Automatic Feed/);
 });
@@ -712,12 +725,12 @@ test("unfiltered load-more failure retries the same page and retains existing ca
   assert.match(fixture.elements.timeline.innerHTML, /Title 1/);
 });
 
-test("pending source verification is visible on dynamically rendered timeline cards", () => {
+testAcrossBeijingNewYear("pending source verification is visible on dynamically rendered timeline cards", (year) => {
   const pending = { ...event(99), body_gap: "全文没有取到或只有很短的片段，阅读时请打开来源核对。" };
   const html = home.renderTimeline([pending]);
   assert.match(html, /正文待核验/);
   assert.match(html, /收录理由（正文待核验）/);
-  assert.match(html, /原文 08-11 12:00/);
+  assert.equal(firstCardTime(html), `原文 ${year}08-11 12:00`);
   assert.doesNotMatch(html, /heatnum is-featured/);
   const normal = home.renderTimeline([{ ...pending, body_gap: "" }]);
   assert.doesNotMatch(normal, /正文待核验/);
@@ -725,14 +738,14 @@ test("pending source verification is visible on dynamically rendered timeline ca
   assert.doesNotMatch(falsePositive, /正文待核验/);
 });
 
-test("talk previews and untranslated originals are labeled on the card", () => {
+testAcrossBeijingNewYear("talk previews and untranslated originals are labeled on the card", (year) => {
   const html = home.renderTimeline([{ ...event(97), talk_preview: true, untranslated: true, zh_summary: "中文摘要" }]);
   assert.match(html, /会议预告/);
   assert.match(html, /英文原文/);
   assert.doesNotMatch(html, /未翻译/);
   assert.match(html, /中文摘要/);
   const collected = home.renderTimeline([{ ...event(96), published: "", first_seen: "2026-08-11T12:00:00+08:00" }]);
-  assert.match(collected, /收录 08-11 12:00/);
+  assert.equal(firstCardTime(collected), `收录 ${year}08-11 12:00`);
 });
 
 test("pending originals show raw copy and an explicit status instead of ranking or recommendations", () => {

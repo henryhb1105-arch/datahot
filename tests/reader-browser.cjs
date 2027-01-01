@@ -152,9 +152,11 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
   await page.goto(base + 'audio.html');
   const catalog = JSON.parse(await page.locator('#audioCatalog').textContent());
   const business = catalog.filter(track => track.category === 'business');
-  async function open(link) {
+  // Playback can reflow a title within its row. The audio list restores the row itself.
+  const anchorTop = (link, row) => (row ? link.closest(row) : link).getBoundingClientRect().top;
+  async function open(link, row) {
     await link.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
-    const top = await link.evaluate(el => el.getBoundingClientRect().top);
+    const top = await link.evaluate(anchorTop, row);
     const url = page.url();
     const historySize = await page.evaluate(() => history.length);
     await link.click();
@@ -164,7 +166,7 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
       return a && !a.paused && a.currentTime > .1;
     });
     assert.equal(await page.evaluate(() => history.length), historySize + 1, 'Play never traps browser Back');
-    return {top, url};
+    return {top, url, row};
   }
   async function siteBack(origin, selector) {
     const start = await page.locator('audio').evaluate(a => a.currentTime);
@@ -184,15 +186,16 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
       assert(await page.locator('#listeningPage').isHidden());
     });
     await frame.locator('html.listening-child ' + selector).waitFor();
-    await page.waitForFunction(([selector,top,start]) => {
+    await page.waitForFunction(([selector,row,top,start]) => {
       const a = document.querySelector('[data-tts-audio]');
       const link = document.querySelector('#listeningPage')?.contentDocument?.querySelector(selector);
-      return a && !a.paused && a.currentTime > start + .15 && link &&
-        Math.abs(link.getBoundingClientRect().top - top) <= 5;
-    }, [selector, origin.top, start]);
+      const anchor = row ? link?.closest(row) : link;
+      return a && !a.paused && a.currentTime > start + .15 && anchor &&
+        Math.abs(anchor.getBoundingClientRect().top - top) <= 5;
+    }, [selector, origin.row, origin.top, start]);
     // Recheck after card transitions, not just the first matching frame.
     await page.waitForTimeout(200);
-    const finalTop = await frame.locator(selector).evaluate(link => link.getBoundingClientRect().top);
+    const finalTop = await frame.locator(selector).evaluate(anchorTop, origin.row);
     assert(Math.abs(finalTop - origin.top) <= 5, 'Returned row must remain at its original position');
   }
   const first = business.find(track => track.scenes.length);
@@ -204,8 +207,9 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
     const term = first.title.slice(0,2);
     await page.locator('#audioSearch').fill(term);
     const id = await page.locator('.audio-row').first().getAttribute('data-audio-id');
-    const selector = '[data-audio-id="' + id + '"] h2 a';
-    const origin = await open(page.locator(selector));
+    const row = '.audio-row[data-audio-id="' + id + '"]';
+    const selector = row + ' h2 a';
+    const origin = await open(page.locator(selector), row);
     await siteBack(origin, selector);
     assert.equal(await frame.locator(scene).getAttribute('aria-pressed'), 'true');
     assert.equal(await frame.locator('#audioSearch').inputValue(), term);
@@ -225,8 +229,9 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
     await page.locator('[data-audio-category="business"]').click();
     const views = await page.locator('.audio-row').count();
     const chosen = business[Math.min(14,Math.floor(views * .7))];
-    const selector = '[data-audio-id="' + chosen.id + '"] h2 a';
-    const origin = await open(page.locator(selector));
+    const row = '.audio-row[data-audio-id="' + chosen.id + '"]';
+    const selector = row + ' h2 a';
+    const origin = await open(page.locator(selector), row);
     await siteBack(origin, selector);
     assert.equal(await frame.locator('.audio-row').count(), views);
     assert.equal(await frame.locator('[data-audio-category="business"]').getAttribute('aria-pressed'), 'true');
@@ -234,7 +239,7 @@ module.exports.checkOrigin = async function checkOrigin(page, base, width) {
     if (width !== 390) {
       await page.goto(base + 'audio.html');
       await page.locator('[data-audio-category="business"]').click();
-      await open(page.locator(selector));
+      await open(page.locator(selector), row);
       const position = Math.min(20, Math.floor(chosen.duration / 2));
       await page.locator('[data-tts-progress]').fill(String(position));
       await page.goBack();

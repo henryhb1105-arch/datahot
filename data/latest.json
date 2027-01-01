@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T15:08:06.608094+08:00",
+  "generated_at": "2027-01-02T04:06:48.919240+08:00",
   "events": [
     {
       "event_id": "83eae092ac72",
@@ -3889,11 +3889,11 @@
       "vendors": [
         "货拉拉"
       ],
-      "heat": 68,
+      "heat": 63,
       "star": true,
       "importance": 88,
       "quality_score": 88,
-      "trend_score": 51,
+      "trend_score": 42,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -4662,11 +4662,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 70,
+      "heat": 65,
       "star": true,
       "importance": 92,
       "quality_score": 92,
-      "trend_score": 51,
+      "trend_score": 42,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -5273,11 +5273,11 @@
       "vendors": [
         "亚马逊云科技"
       ],
-      "heat": 72,
+      "heat": 66,
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 64,
+      "trend_score": 53,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -5777,11 +5777,11 @@
       "vendors": [
         "DuckDB"
       ],
-      "heat": 62,
+      "heat": 57,
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 54,
+      "trend_score": 45,
       "signal": 0,
       "topics": [
         "实时分析"
@@ -6562,11 +6562,11 @@
         "Google",
         "Harbor"
       ],
-      "heat": 61,
+      "heat": 57,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 50,
+      "trend_score": 42,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -7766,11 +7766,11 @@
         "Ververica",
         "Apache Fluss"
       ],
-      "heat": 46,
+      "heat": 43,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 34,
+      "trend_score": 28,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -8772,11 +8772,11 @@
         "Alteryx",
         "Databricks"
       ],
-      "heat": 27,
+      "heat": 26,
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "数据人"
@@ -9376,11 +9376,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 58,
+      "heat": 54,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 43,
+      "trend_score": 36,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -12190,11 +12190,11 @@
         "Anthropic",
         "OpenAI"
       ],
-      "heat": 51,
+      "heat": 48,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 36,
+      "trend_score": 30,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -14961,11 +14961,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 55,
+      "heat": 51,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 37,
+      "trend_score": 31,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -15081,7 +15081,7 @@
       "zh_title": "AWS Glue目录联合查询Atlan元数据：为Text-to-SQL Agent提供上下文",
       "zh_summary": "AWS与Atlan合作展示如何通过Glue Data Catalog的目录联合能力，直接查询保存在Atlan Lakehouse中的Iceberg元数据表，而无需搬迁或复制数据。文中以Amazon Athena在Atlan租户实测三个场景：衡量数据资产的AI就绪度、帮助Text-to-SQL Agent判断该用哪些表及业务术语含义、在数据管道变更合并前进行评审，并说明由Lake Formation统一控制表、列、行级权限。核心论点是AI Agent的准确度取决于其可见的认证状态、业务定义、归属与血缘等上下文。",
       "reason": "把元数据作为可SQL查询的Iceberg表暴露给Agent，用「查询上下文」替代提示词堆砌，直击Text-to-SQL选错表、误读指标这一机制性缺陷，并给出权限与变更评审的落地路径。",
-      "full_zh": "This post was co-written with Chandru Sugunan and Abhishek Mishra from Atlan.\n\nOrganizations are putting AI agents and text-to-SQL assistants in front of their data to work more efficiently and give employees easier access to data. These agents are only as accurate as the context they have. An agent that doesn’t know which tables are certified, what a business term means, or who owns a dataset must guess. As a result, it often picks the wrong table or misreads the metric. That context is hard to find. Data often lives in several systems, such as data warehouses, data lakes, and business intelligence (BI) tools, and each system keeps its own catalog, so no single place shows what the data means or whether it can be trusted.\n\nAtlan brings that context together in one place. It catalogs assets across the data estate and records their business definitions, owners, certifications, classifications, and lineage. With Atlan Lakehouse, Atlan publishes this metadata as Apache Iceberg tables through an Iceberg REST catalog endpoint.\n\nAWS Glue Data Catalog supports catalog federation for remote Iceberg tables. With catalog federation, you can query remote Iceberg tables, stored in Amazon Simple Storage Service (Amazon S3) and cataloged in remote Iceberg catalogs such as those in Atlan, using AWS analytics engines and without moving or duplicating tables. After you federate Atlan Lakehouse, Atlan’s metadata appears as tables in the Data Catalog. Analysts, data teams, and AI agents can query it with SQL in Amazon Athena, and AWS Lake Formation controls which tables, columns, and rows each of them can see.\n\nThis post builds on the launch post and the catalog federation documentation, which covers the general setup. In this post, we cover connecting AWS to Atlan Lakehouse and walk you through three use cases that we tested with Amazon Athena in an Atlan tenant: measuring AI readiness across the data estate, helping a text-to-SQL agent decide which tables to use and what business terms mean, and reviewing data pipeline changes before they merge. We also describe reference patterns that you can adapt, such as assessing General Data Protection Regulation (GDPR) readiness to propose next steps to your compliance teams and triaging data incidents automatically.\n\nKey benefits\n\nNo data movement – Query Atlan metadata at the source. You don’t build or run export and sync pipelines.Central governance – Lake Formation controls access at the table, column, and row level. Atlan vends short-lived, read-only Amazon S3 credentials for each table.Open and engine-agnostic – The integration uses the open Iceberg REST standard, and catalog federation supports Amazon Athena, Amazon Redshift, Amazon EMR, and AWS Glue. We tested this integration with Athena.\n\nWhat context is available\n\nIn this post, we use the gold namespace of an Atlan Lakehouse demo tenant, which holds curated, query-ready tables. The following tables are the building blocks for the use cases in this post.\n\nTableWhat it holdsWhat analysts and agents use it forExample questionassetsOne row for every asset: tables, views, columns, BI assets, glossary terms, and more, with owners, descriptions, certification, and tagsFind trusted data and its ownersWhich certified tables describe customer churn?lineage_adjacency_listUpstream and downstream links between assetsImpact and root-cause analysisWhat breaks if this column changes?glossary_detailsBusiness terms, definitions, and the assets that they link toMap business language to dataWhat does active customer mean here?data_quality_detailsData quality checks and resultsDecide whether data is fit for useDid yesterday’s checks pass on this table?relational_asset_details, bi_asset_detailsColumn, table, dashboard, and report detailsDetail for SQL generation and BI impactWhich columns does this table have, and what are their data types?data_mesh_detailsData products and domainsFind the product that answers a questionWhich data product owns revenue metrics?\n\nTable 1: Context tables in the gold namespace\n\nConnect agents to Atlan context\n\nAn agent reads Atlan context the same way it reads any other table, with SQL. Give the agent a tool that runs an Athena query and returns the results. You can build the tool in one of two ways:\n\nAthena tool: Call the Athena StartQueryExecution and GetQueryResults APIs from a function in your agent’s code, and register it as a tool for your agent. If the agent runs in Amazon Bedrock AgentCore runtime, a capability of Amazon Bedrock AgentCore, the tool uses the agent’s execution role.Model Context Protocol (MCP) server: Wrap the same Athena calls in AWS Lambda functions and register them as targets in Amazon Bedrock AgentCore gateway to expose them as MCP tools, such as find_certified_assets and get_lineage. Any MCP-compatible agent can discover and call them. Each tool uses its Lambda function’s execution role.\n\nLake Formation checks each query against the IAM role that calls Athena: the agent’s execution role in the first case, and the Lambda function’s execution role in the second.\n\nScope the context each agent sees\n\nAtlan and Lake Formation together decide what each agent can see, so each agent sees only the context it needs:\n\nAtlan decides what is shared – Atlan vends short-lived, read-only Amazon S3 credentials for each table that it shares. Your account doesn’t need access to Atlan’s bucket.Lake Formation decides who in AWS can query it – Grant each role that calls Athena only the tables, columns, and rows that it needs. For tools in the agent’s code, use one role per agent. For a shared MCP server, deploy one Lambda function with its own execution role for each access level, and use Policy in Amazon Bedrock AgentCore to control which agents can call which tools. Lake Formation permissions can narrow what a role sees, but they can’t expose a table that Atlan doesn’t share.\n\nFor example, the role for an agent that answers questions only about Snowflake data can get a Lake Formation data filter that returns only Snowflake assets and hides owner details.\n\nHow Atlan context reaches AWS\n\nThe integration has three parts: an AWS Glue connection that authenticates to Atlan with OAuth2, access control in both Atlan and Lake Formation, and direct queries from AWS analytics services. Figure 1 shows how they work together.\n\nSolution architecture connecting AWS analytics engines to Atlan Lakehouse through AWS Glue catalog federation and Lake Formation\n\nFigure 1: Solution architecture\n\nWhen an analyst or an agent runs a query, Athena checks with Lake Formation that the caller has permission, the Glue connection authenticates to Atlan with OAuth2, and Atlan returns the table metadata with short-lived credentials for that table. Athena then reads the Iceberg data files directly. There are no export pipelines to build, and queries see the latest context that Atlan has published, which Atlan typically refreshes every 15 minutes.\n\nPrerequisites\n\nTo follow the steps in this post, you need the following:\n\nAn Atlan tenant with Atlan Lakehouse enabled, and the OAuth client ID and client secret from the Lakehouse connection details.An AWS Secrets Manager secret that stores the Atlan client secret under the key USER_MANAGED_CLIENT_APPLICATION_CLIENT_SECRET.An AWS Identity and Access Management (IAM) role or user that is a Lake Formation data lake administrator or has the CREATE_CATALOG permission on the Data Catalog.An Amazon Athena workgroup that uses Athena engine version 3 and has a query result location in Amazon S3, or uses managed query results.An AWS Region where catalog federation is available.\n\nFederate your Atlan catalog\n\nTo set up catalog federation, complete the following steps.\n\nIn Atlan, open the Lakehouse page and note the catalog details and the OAuth client credentials for the integration. For more information, see the Atlan Lakehouse documentation.Authentication type: OAuth2.Add Atlan’s token URL, client ID, and corresponding secret from AWS Secrets Manager.In the token URL parameter map, add the key scope with the value PRINCIPAL_ROLE:lake_readers.Access delegation mode: Vended credential.\n\nFor more information see the Register AWS Glue connection with Lake Formation section of the launch post.\n\nAfter you create the catalog, it appears in the Catalogs list with a connection status of connected. To check the setup, open the catalog details page. The Databases tab lists the Atlan namespaces as databases in the AWS Glue Data Catalog.\n\nLake Formation console Databases tab listing the five Atlan namespaces as databases in the federated catalog\n\nFigure 2: Console screenshot showcasing Atlan namespaces in the federated catalog\n\nIn Lake Formation, grant DESCRIBE and SELECT on the federated tables to the IAM roles of your analysts and agents. Grant them on the tables: a grant on the catalog alone isn’t enough.\n\nUse cases: From analytics to agentic workflows\n\nBecause Atlan context is now a set of governed tables in AWS, you can query them with AWS analytics services such as Amazon Athena and Amazon Redshift, or give an agent a tool that queries them. The following patterns start with analytics that work as soon as the catalog is federated and move to agentic workflows that you can build with AWS services. We ran the queries in the first three patterns in our test tenant. The others are reference patterns for you to adapt.\n\nDiagram of Atlan context federated into the Glue Data Catalog and consumed by agents on Amazon Bedrock\n\nFigure 3: Atlan context, federated into the Glue Data Catalog, for agents on Amazon Bedrock\n\nPatternTriggerAtlan contextAWS services1. Measure AI readinessDashboard or scheduleassetsAmazon Athena, AWS Quick Sight2. Text-to-SQL agentUser questionglossary_details, assetsAmazon Bedrock AgentCore, Amazon Athena, Amazon Redshift3. Pipeline change reviewPull requestlineage_adjacency_list, assetsAWS Lambda, Amazon Bedrock AgentCore, Amazon Athena4. GDPR readinessWeekly scheduleassets, relational_asset_details, lineage_adjacency_listAmazon EventBridge Scheduler, Amazon Bedrock AgentCore, Amazon Athena5. Context plus operationsAnalyst or agent questionassetsAmazon Athena, AWS Data Exports, AWS CloudTrail6. Data incident triageFailed quality checkdata_quality_details, lineage_adjacency_listAmazon EventBridge, Amazon Bedrock AgentCore, Amazon SNS, Amazon Athena7. Shared context for agent swarmsAny agentAll gold tablesAmazon Bedrock AgentCore gateway, Policy in Amazon Bedrock AgentCore\n\nTable 2: Patterns at a glance\n\n1. Measure AI readiness across the data estate\n\nBefore you point agents at data, you need to know how much of it is documented, owned, certified, and traced. Because Atlan covers every connected data source, one Athena query gives you that picture for the whole estate, not only for AWS. In Athena, reference federated tables as \"<catalog>\".\"<database>\".\"<table>\". The catalog name contains hyphens, so put it in double quotes.\n\nSELECT connector_name,\n    COUNT(*) AS tables,\n    COUNT_IF(\n        COALESCE(\n            NULLIF(TRIM(user_description), ''),\n            NULLIF(TRIM(description), '')\n        ) IS NULL\n    ) AS undocumented,\n    COUNT_IF(\n        COALESCE(CARDINALITY(owner_users), 0) = 0\n        AND COALESCE(CARDINALITY(owner_groups), 0) = 0\n    ) AS unowned,\n    COUNT_IF(certificate_status = 'VERIFIED') AS verified,\n    COUNT_IF(has_lineage) AS with_lineage\nFROM \"atlan-catalog-federation\".\"gold\".\"assets\"\nWHERE asset_type = 'Table'\n    AND status = 'ACTIVE'\nGROUP BY connector_name\nORDER BY tables DESC;\n\nAthena query results showing governance coverage by source system, with counts of undocumented, unowned, verified, and lineage-bearing tables\n\nFigure 4: Governance coverage by source system in Athena\n\nThe query returns one row for each connector, which is a source system that Atlan catalogs. For each connector, the table column shows the number of active tables. The other columns count how many of those tables have no description (undocumented), have no owner user or group (unowned), are certified as Verified in Atlan (verified), and have lineage (with_lineage). Each count is a readiness signal for agents. A description tells an agent what a table holds, an owner tells it whom to cite or ask, a Verified certificate tells it that the table is approved for use, and lineage shows where the data comes from. For example, almost all the 23,498 tables from the largest source in our test tenant have a description, but none has an owner or a certificate. As a result, an agent has no trusted tables to choose from in that source. In our test tenant, which holds about 568,000 assets, the query finished in about 3 seconds. To track readiness over time, publish the query as a dataset in AWS Quick Sight and schedule a SPICE refresh.\n\n2. Ground a text-to-SQL agent in trusted context\n\nText-to-SQL agents often fail because they pick the wrong table or misread a business term. With Atlan context in the Glue Data Catalog, an agent built with Amazon Bedrock AgentCore can follow this discipline:\n\nLook up the business term in glossary_details to get the agreed definition and the linked assets.Pick only certified, documented tables from assets.Write SQL against those tables in Athena or Redshift and include the owner and certification status in the answer.\n\nThe following query returns the agreed definition and trusted tables for a business term. The query looks up the verified glossary term active customer in assets and follows it through glossary_details to the tables and views that are linked to the term in Atlan. It keeps only linked assets that are active, certified as Verified, and documented, and it returns the term’s definition, where each table lives, and who owns it. With this context, an agent that’s asked, “How many active customers did we have last quarter?” doesn’t need to guess what “active” means or which table to use. It applies the agreed definition, a customer who placed at least one order in the trailing 90 days, as a filter in its SQL, queries only approved tables, and names the owner in its answer. In our test tenant, the query narrowed 26,077 active tables and views to 12 trusted candidates.\n\nSELECT t.asset_name AS Term,\n    COALESCE(\n        NULLIF(TRIM(t.user_description), ''),\n        NULLIF(TRIM(t.description), '')\n    ) AS Definition,\n    a.connector_name AS Source,\n    element_at(split(a.asset_qualified_name, '/'), -2) AS SchemaName,\n    a.asset_name AS AssetName,\n    a.owner_users AS OwnerUsers,\n    a.owner_groups AS OwnerGroups\nFROM \"atlan-catalog-federation\".\"gold\".\"assets\" t\nJOIN \"atlan-catalog-federation\".\"gold\".\"glossary_details\" g ON g.guid = t.guid\nCROSS JOIN UNNEST(g.assigned_entities) AS linked(asset_guid)\nJOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = linked.asset_guid\nWHERE t.asset_type = 'AtlasGlossaryTerm'\n    AND t.status = 'ACTIVE'\n    AND t.certificate_status = 'VERIFIED'\n    AND LOWER(t.asset_name) = 'active customer'\n    AND a.status = 'ACTIVE'\n    AND a.asset_type IN ('Table', 'View')\n    AND a.certificate_status = 'VERIFIED'\n    AND COALESCE(\n        NULLIF(TRIM(a.user_description), ''),\n        NULLIF(TRIM(a.description), '')\n    ) IS NOT NULL\nORDER BY Source,\n    SchemaName,\n    AssetName;\n\nAthena query results listing certified, documented tables and views linked to the active customer glossary term\n\nFigure 5: Certified, documented assets for AI agents\n\nLake Formation applies the permissions of the role that runs the query, so the agent sees only what that role is granted, and Atlan’s certification controls what counts as trusted.\n\n3. Review data pipeline changes before they merge\n\nA pull request that renames a column can break dashboards and models for other teams. A review agent can check the impact before anyone approves the change. When a pull request opens, a webhook starts an AWS Lambda function that calls the agent. The agent reads the changed tables and columns, finds every downstream asset in lineage_adjacency_list, and looks up their owners and certification in assets.The following query runs the first part of that check for one column, TOTAL_AMOUNT_USD in the Amazon Redshift table STG_ORDERS. It returns each downstream column, the table or dataset that contains it, and that asset’s certificate and owners.\n\nWITH RECURSIVE downstream (guid, hops) AS (\n    SELECT l.to_guid,\n        1\n    FROM \"atlan-catalog-federation\".\"gold\".\"lineage_adjacency_list\" l\n    JOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = l.from_guid\n    WHERE a.connector_name = 'redshift'\n        AND a.asset_type = 'Column'\n        AND a.asset_qualified_name LIKE '%/STG_ORDERS/TOTAL_AMOUNT_USD'\n    UNION ALL\n    SELECT l.to_guid,\n        d.hops + 1\n    FROM downstream d\n    JOIN \"atlan-catalog-federation\".\"gold\".\"lineage_adjacency_list\" l ON l.from_guid = d.guid\n    WHERE d.hops < 10\n)\nSELECT MIN(d.hops) AS Hops,\n    a.connector_name AS Source,\n    a.asset_name AS AffectedColumn,\n    p.asset_type AS ParentType,\n    p.asset_name AS ParentAsset,\n    COALESCE(p.certificate_status, 'NONE') AS Certificate,\n    p.owner_users AS OwnerUsers,\n    p.owner_groups AS OwnerGroups\nFROM downstream d\nJOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = d.guid\nLEFT JOIN \"atlan-catalog-federation\".\"gold\".\"assets\" p ON p.asset_qualified_name = regexp_replace(a.asset_qualified_name, '/[^/]+$', '')\n    AND p.status = 'ACTIVE'\nWHERE a.asset_type NOT LIKE '%Process%'\nGROUP BY a.guid,\n    a.connector_name,\n    a.asset_name,\n    p.asset_type,\n    p.asset_name,\n    p.certificate_status,\n    p.owner_users,\n    p.owner_groups\nORDER BY Hops,\n    Source,\n    ParentAsset,\n    AffectedColumn;\n\nAthena query results showing downstream certified assets affected by a column change, with their owners\n\nFigure 6: Certified assets affected by a column change, with their owners\n\nThe query walks lineage_adjacency_list recursively from the changed column. Atlan records each transformation as a process asset between its input and output, so each step downstream adds two hops, and the query leaves process assets out of the results. Athena supports up to 10 levels of recursion, so the query stops at 10 hops, which covers five transformations. To find the table or dataset that contains each affected column, the query removes the column name from the end of the column’s qualified name and looks up that parent in assets.In our test tenant, renaming TOTAL_AMOUNT_USD affects three columns: LIFETIME_VALUE_USD in CUSTOMER_360 and REVENUE_USD in ORDERS_FACT in Redshift, and lifetime_value_usd in the Customer Insights dataset in AWS Quick Sight. All three parent assets are Verified. The agent then follows table-level lineage from the dataset to the Customer Insights dashboard, which is also Verified. It comments on the pull request with this impact, asks the owners of the affected certified assets to review, and, because a certified dashboard is affected, recommends a hold. The query finished in about 11 seconds.\n\n4. Assess GDPR readiness and propose next steps\n\nCompliance teams need to know where personal data lives and whether someone is accountable for it. A readiness agent can check this every week. Amazon EventBridge Scheduler starts the agent, and the agent looks for three kinds of gaps:\n\nColumns whose names suggest personal data, such as email or date_of_birth, that have no classification tag in Atlan.Tables with tagged personal data that have no owner.Uncertified assets that receive personal data, found by following lineage_adjacency_list downstream.\n\nThe agent writes a report that lists each gap and drafts a fix for it. It assigns each fix to the asset owner, or to the data steward when the asset has no owner. The report also covers sources outside AWS, because Atlan catalogs them too. If you turn on asset history snapshots in Atlan, the agent can also show how the gaps change from week to week.\n\n5. Combine context with AWS operational data\n\nAthena can join tables from different catalogs in one query, so you can put Atlan context next to the operational data that AWS already records, such as cost and usage reports from AWS Data Exports and AWS CloudTrail logs. Analysts and agents can then answer questions that neither source answers alone:\n\nWhich uncertified tables cost the most to query in Athena?Who queried tables tagged as sensitive this week, and do they belong to the owning team?Which datasets have heavy query traffic but no owner in Atlan?\n\n6. Triage data incidents automatically\n\nWhen a data quality check fails, the first questions are always the same: what caused it, and who is affected? A triage agent, started by an Amazon EventBridge rule, can read the failed check from data_quality_details, walk upstream in lineage_adjacency_list to find the likely source, and walk downstream to find affected dashboards and models. It then notifies the owners through Amazon Simple Notification Service (Amazon SNS) or your chat tool, before bad data spreads.\n\n7. Share one context tool across agent swarms\n\nAs organizations run more agents, each team should not build its own way to find trusted data. With Amazon Bedrock AgentCore gateway, you can wrap the queries in this post as Lambda-backed tools, such as find_certified_assets, get_lineage, and lookup_term, and expose them once as an MCP server. Every agent, whatever framework it uses, discovers and calls the same tools. Policy in Amazon Bedrock AgentCore controls which agents can call which tools, Lake Formation controls which tables each tool’s execution role can read, and Atlan’s certification gives every agent the same definition of trusted data.\n\nConsiderations\n\nRead-only – Catalog federation is read-only. Agents read context through AWS. Changes, such as certifying an asset, happen in Atlan.Freshness – Queries see the latest context that Atlan has published to the Lakehouse, typically every 15 minutes.Grants on tables – With Atlan-vended credentials, grant SELECT on the tables in Lake Formation. A grant on the catalog alone isn’t enough.Names – Use lowercase names for federated databases and tables.Agent actions – The agentic patterns are reference designs. Test them with your data, keep a person in the loop for actions with impact, such as holding a pull request, and validate webhook signatures so that only your source control system can start a review.Engines and Regions – For the engines and Regions that support catalog federation, see the Lake Formation documentation.\n\nCost considerations\n\nThe integration has no infrastructure for you to run. Atlan stores the Iceberg files in an Atlan-owned Amazon S3 bucket and vends its own credentials to read them, so you don’t pay to store them. Your AWS costs come from the following:\n\nAthena queries – Athena charges for the data that each query scans, rounded up to the nearest megabyte, with a 10 MB minimum per query. In our test tenant, the readiness query in Pattern 1 scanned less than 1 MB, so it’s billed at the 10 MB minimum, and the column impact query in Pattern 3 scanned 199 MB. At $5 per TB in US East (N. Virginia), running the readiness query every hour for a month costs about 4 cents, and 1,000 pull request reviews cost about $1.Glue Data Catalog, Lake Formation, and Secrets Manager – Data Catalog pricing applies to storage and requests. The federated Atlan catalog has about 530 tables, well within the free tier of one million objects and one million requests each month. Lake Formation permissions and data filters cost nothing extra. Secrets Manager charges are for one secret.Atlan Lakehouse is included in the Atlan subscription at no additional charge. Atlan sets subscription pricing for each customer. For a quote, contact Atlan.\n\nTo keep agent costs predictable, run each agent’s queries in its own Athena workgroup and set a per-query data usage limit. Athena then cancels any query that scans more than you expect, such as SQL that an agent wrote against the wrong table. Workgroup data usage alerts can notify you through Amazon SNS when total scans pass a threshold. For current prices, see the pricing pages for Amazon Athena, AWS Glue, AWS Lake Formation, and AWS Secrets Manager.\n\nClean up\n\nTo avoid ongoing charges, delete the resources that you created for this post, in the following order:\n\nIn Lake Formation, revoke the permissions that you granted on the federated catalog, its databases, and its tables, and delete any data filters that you created.Delete the federated catalog. Deleting a catalog doesn’t delete its AWS Glue connection, so deregister the connection from Lake Formation, and then delete it with the AWS CLI command: aws glue delete-connection.Delete the IAM role that Lake Formation uses for the connection, and the Secrets Manager secret that stores the Atlan client secret.If you built any of the agent patterns, delete the Lambda functions, AgentCore Runtime agents, AgentCore Gateway gateways and targets, Amazon EventBridge rules and schedules, SNS topics, and the IAM roles that they use.Delete the Athena query results from Amazon S3, and delete the Athena workgroup if you created one for this post.\n\nConclusion\n\nWith Atlan and AWS Glue Data Catalog federation, the context that Atlan maintains across your data estate becomes a set of governed tables in AWS, with no pipelines to maintain and no access to Atlan’s storage to manage. Atlan governs what is shared, and Lake Formation governs who in AWS can use it. Your analysts can measure AI readiness with SQL today, and your teams can build agents on Amazon Bedrock that check lineage, find trusted data, assess compliance, and triage incidents from the same source of truth. The Glue Data Catalog remains the entry point for your AWS engines, and Atlan adds the context from the rest of your data estate.To get started, see the catalog federation launch post and the Atlan Lakehouse documentation.\n\nDisclaimer: The content and opinions in this blog are those of the third-party author and AWS is not responsible for the content or accuracy of this blog.\n\nResources\n\nCatalog federation for remote Apache Iceberg catalogsAtlan Lakehouse documentationAmazon Bedrock AgentCore gateway documentation",
+      "full_zh": "本文由 Atlan 的 Chandru Sugunan 和 Abhishek Mishra 共同撰写。\n\n组织正将 AI 代理和 text-to-SQL 助手连接到其数据，以更高效地工作，并让员工更轻松地访问数据。这些代理的准确性取决于它们所拥有的上下文。如果代理不知道哪些表已认证、某个业务术语的含义，或者谁拥有某个数据集，它就只能猜测。因此，它经常会选错表或误读指标。这种上下文很难找到。数据通常存在于多个系统中，例如数据仓库、数据湖和商业智能（BI）工具，而每个系统都有自己的数据目录，因此没有任何单一位置能展示数据的含义或是否可以信任。\n\nAtlan 将这些上下文汇聚到一处。它编目整个数据资产中的资源，并记录其业务定义、所有者、认证状态、分类和血缘关系。借助 Atlan Lakehouse，Atlan 通过 Iceberg REST 目录端点将这些元数据发布为 Apache Iceberg 表。\n\nAWS Glue Data Catalog 支持针对远程 Iceberg 表的目录联合。通过目录联合，你可以使用 AWS 分析引擎查询存储在 Amazon Simple Storage Service（Amazon S3）中、并在远程 Iceberg 目录（例如 Atlan 中的目录）中编目的远程 Iceberg 表，而无需移动或复制表。联合 Atlan Lakehouse 后，Atlan 的元数据会在 Data Catalog 中显示为表。分析师、数据团队和 AI 代理可以在 Amazon Athena 中使用 SQL 查询它，而 AWS Lake Formation 控制他们每个人可以看到哪些表、列和行。\n\n本文建立在 发布博文 和 目录联合文档 的基础之上，这些内容涵盖了一般设置。在本文中，我们介绍如何将 AWS 连接到 Atlan Lakehouse，并带你了解我们在一个 Atlan 租户中使用 Amazon Athena 测试过的三个用例：衡量整个数据资产的 AI 就绪度、帮助 text-to-SQL 代理决定使用哪些表以及业务术语的含义，以及在数据管道变更合并前对其进行审查。我们还描述了你可以改编的参考模式，例如评估《通用数据保护条例》（GDPR）就绪度以向合规团队提出下一步建议，以及自动对数据事件进行分诊。\n\n主要优势\n\n无数据移动 – 直接在源头查询 Atlan 元数据。你无需构建或运行导出和同步管道。集中治理 – Lake Formation 在表、列和行级别控制访问。Atlan 为每个表发放短期、只读的 Amazon S3 凭证。开放且与引擎无关 – 该集成使用开放的 Iceberg REST 标准，目录联合支持 Amazon Athena、Amazon Redshift、Amazon EMR 和 AWS Glue。我们使用 Athena 测试了该集成。\n\n有哪些可用上下文\n\n在本文中，我们使用 Atlan Lakehouse 演示租户的 gold 命名空间，其中存放着经过整理、可直接查询的表。以下表是本文用例的构建模块。\n\n表包含内容分析师和代理用它来做什么示例问题assets每个资产一行：表、视图、列、BI 资产、词汇表术语等，并包含所有者、描述、认证和标签查找可信数据及其所有者哪些已认证的表描述了客户流失？lineage_adjacency_list资产之间的上游和下游链接影响和根因分析如果这一列发生变化，会有什么受到影响？glossary_details业务术语、定义及其关联的资产将业务语言映射到数据这里的“活跃客户”是什么意思？data_quality_details数据质量检查和结果判断数据是否适合使用昨天对该表的检查是否通过？relational_asset_details, bi_asset_details列、表、仪表板和报表的详细信息用于 SQL 生成和 BI 影响分析的详细信息此表有哪些列，它们的数据类型是什么？data_mesh_details数据产品和域查找能够回答某个问题的产品哪个数据产品拥有收入指标？\n\n表 1：gold 命名空间中的上下文表\n\n将代理连接到 Atlan 上下文\n\n代理读取 Atlan 上下文的方式与读取任何其他表的方式相同，即使用 SQL。为代理提供一个运行 Athena 查询并返回结果的工具。你可以通过以下两种方式之一构建该工具：\n\nAthena 工具： 从代理代码中的函数调用 Athena StartQueryExecution 和 GetQueryResults API，并将其注册为代理的工具。如果代理运行在 Amazon Bedrock AgentCore 运行时中（Amazon Bedrock AgentCore 的一项能力），则该工具使用代理的执行角色。模型上下文协议（MCP）服务器： 将相同的 Athena 调用封装在 AWS Lambda 函数中，并在 Amazon Bedrock AgentCore gateway 中将它们注册为目标，以将其作为 MCP 工具公开，例如 find_certified_assets 和 get_lineage。任何兼容 MCP 的代理都可以发现并调用它们。每个工具使用其 Lambda 函数的执行角色。\n\nLake Formation 会根据调用 Athena 的 IAM 角色检查每个查询：在第一种情况下是代理的执行角色，在第二种情况下是 Lambda 函数的执行角色。\n\n限定每个代理可见的上下文范围\n\nAtlan 和 Lake Formation 共同决定每个代理可以看到什么，因此每个代理只能看到它所需的上下文：\n\nAtlan 决定共享什么 – Atlan 为它共享的每个表发放短期、只读的 Amazon S3 凭证。你的账户不需要访问 Atlan 的存储桶。Lake Formation 决定 AWS 中谁可以查询它 – 只向每个调用 Athena 的角色授予它所需的表、列和行。对于代理代码中的工具，每个代理使用一个角色。对于共享的 MCP 服务器，为每个访问级别部署一个具有自身执行角色的 Lambda 函数，并使用 Amazon Bedrock AgentCore 中的 Policy 控制哪些代理可以调用哪些工具。Lake Formation 权限可以缩小某个角色可见的范围，但无法暴露 Atlan 未共享的表。\n\n例如，仅回答有关 Snowflake 数据问题的智能体的角色可以获得一个 Lake Formation 数据筛选器，该筛选器只返回 Snowflake 资产并隐藏所有者详细信息。\n\nAtlan 上下文如何到达 AWS\n\n该集成包含三个部分：使用 OAuth2 向 Atlan 进行身份验证的 AWS Glue 连接、Atlan 和 Lake Formation 中的访问控制，以及来自 AWS 分析服务的直接查询。图 1 展示了它们如何协同工作。\n\n通过 AWS Glue 目录联合和 Lake Formation 将 AWS 分析引擎连接到 Atlan Lakehouse 的解决方案架构\n\n图 1：解决方案架构\n\n当分析师或智能体运行查询时，Athena 会向 Lake Formation 检查调用方是否具有权限，Glue 连接使用 OAuth2 向 Atlan 进行身份验证，Atlan 则返回表元数据以及该表的短期凭证。然后 Athena 直接读取 Iceberg 数据文件。无需构建导出管道，查询可以看到 Atlan 已发布的最新上下文，Atlan 通常每15 分钟刷新一次。\n\n先决条件\n\n要遵循本文中的步骤，您需要具备以下条件：\n\n一个已启用 Atlan Lakehouse 的 Atlan 租户，以及 Lakehouse 连接详细信息中的 OAuth 客户端 ID 和客户端密钥。一个 AWS Secrets Manager 密钥，它使用以下键存储 Atlan 客户端密钥：USER_MANAGED_CLIENT_APPLICATION_CLIENT_SECRET。一个 AWS Identity and Access Management (IAM) 角色或用户，该角色或用户是 Lake Formation 数据湖管理员，或者对 Data Catalog 具有以下权限：CREATE_CATALOG。一个 Amazon Athena 工作组，使用 Athena 引擎版本 3，并在 Amazon S3 中具有查询结果位置，或使用受管查询结果。一个支持目录联合的 AWS 区域。\n\n联合您的 Atlan 目录\n\n要设置目录联合，请完成以下步骤。\n\n在 Atlan 中，打开 Lakehouse 页面，并记下目录详细信息以及用于集成的 OAuth 客户端凭证。有关更多信息，请参阅Atlan Lakehouse 文档。身份验证类型：OAuth2。添加 Atlan 的令牌 URL、客户端 ID 以及来自 AWS Secrets Manager 的相应密钥。在令牌 URL 参数映射中，添加键 scope，值为PRINCIPAL_ROLE:lake_readers。访问委派模式：Vended credential。\n\n有关更多信息，请参阅发布文章中的向 Lake Formation 注册 AWS Glue 连接部分。\n\n创建目录后，它会出现在目录列表中，连接状态为已连接。要检查设置，请打开目录详细信息页面。数据库选项卡会将 Atlan 命名空间列为 AWS Glue Data Catalog 中的数据库。\n\nLake Formation 控制台“数据库”选项卡列出联合目录中作为数据库的五个 Atlan 命名空间\n\n图 2：展示联合目录中 Atlan 命名空间的控制台截图\n\n在 Lake Formation 中，向分析师和智能体的 IAM 角色授予对联合表的DESCRIBE和SELECT权限。应在表上授予这些权限：仅在目录上授权是不够的。\n\n使用案例：从分析到智能体工作流\n\n由于 Atlan 上下文现在是 AWS 中一组受治理的表，您可以使用 Amazon Athena 和 Amazon Redshift 等 AWS 分析服务查询它们，或者为智能体提供一个查询它们的工具。以下模式从目录一经联合即可使用的分析开始，然后转向可以使用 AWS 服务构建的智能体工作流。我们在测试租户中运行了前三种模式中的查询。其他模式是供您调整的参考模式。\n\nAtlan 上下文联合到 Glue Data Catalog 并由 Amazon Bedrock 上的智能体使用的示意图\n\n图 3：联合到 Glue Data Catalog 的 Atlan 上下文，供 Amazon Bedrock 上的智能体使用\n\n模式触发器Atlan 上下文AWS 服务1. 衡量 AI 准备情况仪表板或计划assetsAmazon Athena、AWS Quick Sight2. 文本转 SQL 智能体用户问题glossary_details、assetsAmazon Bedrock AgentCore、Amazon Athena、Amazon Redshift3. 管道变更审查拉取请求lineage_adjacency_list、assetsAWS Lambda、Amazon Bedrock AgentCore、Amazon Athena4. GDPR 准备情况每周计划assets、relational_asset_details、lineage_adjacency_listAmazon EventBridge Scheduler、Amazon Bedrock AgentCore、Amazon Athena5. 上下文加运维分析师或智能体问题assetsAmazon Athena、AWS Data Exports、AWS CloudTrail6. 数据事件分诊质量检查失败data_quality_details、lineage_adjacency_listAmazon EventBridge、Amazon Bedrock AgentCore、Amazon SNS、Amazon Athena7. 供智能体群共享的上下文任意智能体所有黄金表Amazon Bedrock AgentCore 网关、Amazon Bedrock AgentCore 中的策略\n\n表 2：模式一览\n\n1. 衡量整个数据资产的 AI 准备情况\n\n在让智能体使用数据之前，您需要了解其中有多少数据已有文档记录、有所有者、已认证并可追溯。由于 Atlan 覆盖每个已连接的数据源，一个 Athena 查询就能为您提供整个数据资产的情况，而不仅是 AWS 中的情况。在 Athena 中，将联合表引用为\"<catalog>\".\"<database>\".\"<table>\"。目录名称包含连字符，因此请用双引号将其括起来。\n\nSELECT connector_name,\n    COUNT(*) AS tables,\n    COUNT_IF(\n        COALESCE(\n            NULLIF(TRIM(user_description), ''),\n            NULLIF(TRIM(description), '')\n        ) IS NULL\n    ) AS undocumented,\n    COUNT_IF(\n        COALESCE(CARDINALITY(owner_users), 0) = 0\n        AND COALESCE(CARDINALITY(owner_groups), 0) = 0\n    ) AS unowned,\n    COUNT_IF(certificate_status = 'VERIFIED') AS verified,\n    COUNT_IF(has_lineage) AS with_lineage\nFROM \"atlan-catalog-federation\".\"gold\".\"assets\"\nWHERE asset_type = 'Table'\n    AND status = 'ACTIVE'\nGROUP BY connector_name\nORDER BY tables DESC;\n\nAthena 查询结果显示按源系统划分的治理覆盖率，包括无文档、无所有者、已验证和带血统的表计数\n\n图 4：Athena 中按源系统划分的治理覆盖率\n\n该查询为每个连接器返回一行，连接器是 Atlan 编目的源系统。对于每个连接器，table 列显示活动表的数量。其他列统计这些表中没有描述（undocumented）、没有所有者用户或组（unowned）、在 Atlan 中被认证为 Verified（verified）以及具有血缘关系（with_lineage）的数量。每个计数都是针对智能体的就绪度信号。描述告诉智能体表包含什么，所有者告诉它应引用或询问谁，Verified 证书告诉它该表已被批准使用，血缘关系显示数据来自何处。例如，在我们测试租户中最大的源系统的 23,498 张表中，几乎全部都有描述，但没有任何一张有所有者或证书。因此，智能体在该源系统中没有可信的表可供选择。在我们的测试租户中（包含约 568,000 个资产），该查询大约在 3 秒内完成。要随时间跟踪就绪度，请将该查询作为数据集发布到 AWS Quick Sight 中，并安排 SPICE 刷新。\n\n2. 为 text-to-SQL 智能体提供可信上下文以奠定基础\n\ntext-to-SQL 智能体经常失败，因为它们选错了表或误读了业务术语。借助 Glue Data Catalog 中的 Atlan 上下文，使用 Amazon Bedrock AgentCore 构建的智能体可以遵循以下规范：\n\n在 glossary_details 中查找业务术语，以获取商定的定义和关联资产。仅从 assets 中选择已认证且有文档的表。针对这些表在 Athena 或 Redshift 中编写 SQL，并在答案中包含所有者和认证状态。\n\n以下查询返回某个业务术语的商定定义和可信表。该查询在 assets 中查找已验证的术语表术语 active customer，并通过 glossary_details 追踪到在 Atlan 中与该术语关联的表和视图。它仅保留处于活动状态、认证为 Verified 且有文档的关联资产，并返回该术语的定义、每张表的所在位置以及其所有者。有了这一上下文，当智能体被问到“我们上个季度有多少活跃客户？”时，就不需要猜测“活跃”的含义或该使用哪张表。它会在其 SQL 中应用商定的定义——在过去 90 天内至少下过一笔订单的客户——作为筛选条件，仅查询已批准的表，并在答案中指明所有者。在我们的测试租户中，该查询将 26,077 张活动表和视图缩小到了 12 个可信候选。\n\nSELECT t.asset_name AS Term,\n    COALESCE(\n        NULLIF(TRIM(t.user_description), ''),\n        NULLIF(TRIM(t.description), '')\n    ) AS Definition,\n    a.connector_name AS Source,\n    element_at(split(a.asset_qualified_name, '/'), -2) AS SchemaName,\n    a.asset_name AS AssetName,\n    a.owner_users AS OwnerUsers,\n    a.owner_groups AS OwnerGroups\nFROM \"atlan-catalog-federation\".\"gold\".\"assets\" t\nJOIN \"atlan-catalog-federation\".\"gold\".\"glossary_details\" g ON g.guid = t.guid\nCROSS JOIN UNNEST(g.assigned_entities) AS linked(asset_guid)\nJOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = linked.asset_guid\nWHERE t.asset_type = 'AtlasGlossaryTerm'\n    AND t.status = 'ACTIVE'\n    AND t.certificate_status = 'VERIFIED'\n    AND LOWER(t.asset_name) = 'active customer'\n    AND a.status = 'ACTIVE'\n    AND a.asset_type IN ('Table', 'View')\n    AND a.certificate_status = 'VERIFIED'\n    AND COALESCE(\n        NULLIF(TRIM(a.user_description), ''),\n        NULLIF(TRIM(a.description), '')\n    ) IS NOT NULL\nORDER BY Source,\n    SchemaName,\n    AssetName;\n\nAthena 查询结果，列出与 active customer 术语表术语关联的已认证且有文档的表和视图\n\n图 5：面向 AI 智能体的已认证且有文档的资产\n\nLake Formation 应用运行查询的角色的权限，因此智能体只能看到该角色被授予的内容，而 Atlan 的认证控制什么算作可信。\n\n3. 在数据管道更改合并之前进行审查\n\n重命名列的拉取请求可能会破坏其他团队的仪表板和模型。审查智能体可以在任何人批准该更改之前检查影响。当拉取请求打开时，webhook 会启动一个 AWS Lambda 函数来调用该智能体。该智能体读取发生更改的表和列，在 lineage_adjacency_list 中查找所有下游资产，并在 assets 中查找它们的所有者和认证状态。以下查询针对一列执行该检查的第一部分：TOTAL_AMOUNT_USD位于 Amazon Redshift 表中STG_ORDERS。它返回每个下游列、包含它的表或数据集，以及该资产的证书和所有者。\n\nWITH RECURSIVE downstream (guid, hops) AS (\n    SELECT l.to_guid,\n        1\n    FROM \"atlan-catalog-federation\".\"gold\".\"lineage_adjacency_list\" l\n    JOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = l.from_guid\n    WHERE a.connector_name = 'redshift'\n        AND a.asset_type = 'Column'\n        AND a.asset_qualified_name LIKE '%/STG_ORDERS/TOTAL_AMOUNT_USD'\n    UNION ALL\n    SELECT l.to_guid,\n        d.hops + 1\n    FROM downstream d\n    JOIN \"atlan-catalog-federation\".\"gold\".\"lineage_adjacency_list\" l ON l.from_guid = d.guid\n    WHERE d.hops < 10\n)\nSELECT MIN(d.hops) AS Hops,\n    a.connector_name AS Source,\n    a.asset_name AS AffectedColumn,\n    p.asset_type AS ParentType,\n    p.asset_name AS ParentAsset,\n    COALESCE(p.certificate_status, 'NONE') AS Certificate,\n    p.owner_users AS OwnerUsers,\n    p.owner_groups AS OwnerGroups\nFROM downstream d\nJOIN \"atlan-catalog-federation\".\"gold\".\"assets\" a ON a.guid = d.guid\nLEFT JOIN \"atlan-catalog-federation\".\"gold\".\"assets\" p ON p.asset_qualified_name = regexp_replace(a.asset_qualified_name, '/[^/]+$', '')\n    AND p.status = 'ACTIVE'\nWHERE a.asset_type NOT LIKE '%Process%'\nGROUP BY a.guid,\n    a.connector_name,\n    a.asset_name,\n    p.asset_type,\n    p.asset_name,\n    p.certificate_status,\n    p.owner_users,\n    p.owner_groups\nORDER BY Hops,\n    Source,\n    ParentAsset,\n    AffectedColumn;\n\nAthena 查询结果，显示受列更改影响的下游已认证资产及其所有者\n\n图 6：受列更改影响的已认证资产及其所有者\n\n该查询从发生更改的列开始，递归遍历 lineage_adjacency_list。Atlan 将每次转换记录为其输入和输出之间的流程资产，因此每个下游步骤会增加两跳，而查询会在结果中排除流程资产。Athena 支持最多 10 层递归，因此该查询在 10 跳处停止，可覆盖五次转换。为了找到包含每个受影响列的表或数据集，该查询会从列的限定名称末尾移除列名，并在 assets 中查找该父级。在我们的测试租户中，重命名TOTAL_AMOUNT_USD会影响三列：LIFETIME_VALUE_USD在CUSTOMER_360和REVENUE_USD在ORDERS_FACT（位于 Redshift）中，以及lifetime_value_usd位于 AWS Quick Sight 中的 Customer Insights 数据集。这三个父级资产均为 Verified。随后，该智能体沿着从数据集到 Customer Insights 仪表板的表级血缘进行追踪，该仪表板也为 Verified。它在拉取请求中添加评论说明这一影响，请受影响的已认证资产的所有者进行审查，并且由于受影响的是一个已认证仪表板，建议暂缓。该查询大约在 11 秒内完成。\n\n4. 评估 GDPR 就绪度并提出后续步骤\n\n合规团队需要知道个人数据位于何处，以及是否有人对其负责。就绪度智能体可以每周检查一次。Amazon EventBridge Scheduler 启动该智能体，智能体查找三类缺口：\n\n名称暗示为个人数据（例如email或date_of_birth）但在 Atlan 中没有分类标签的列。具有带标签的个人数据但没有所有者的表。接收个人数据的未认证资产，通过向下游遍历 lineage_adjacency_list 找到。\n\n智能体编写一份报告，列出每个缺口并为其起草修复方案。它将每个修复方案分配给资产所有者；如果资产没有所有者，则分配给数据管理员。该报告还涵盖 AWS 之外的源系统，因为 Atlan 也对它们进行编目。如果你在 Atlan 中启用资产历史快照，该智能体还可以显示这些缺口如何逐周变化。\n\n5. 将上下文与 AWS 运维数据相结合\n\nAthena 可以在一个查询中联接来自不同目录的表，因此你可以将 Atlan 上下文与 AWS 已经记录的操作数据放在一起，例如来自 AWS Data Exports 的成本和使用情况报告以及 AWS CloudTrail 日志。于是，分析师和智能体可以回答任何单一来源都无法回答的问题：\n\n哪些未认证的表在 Athena 中的查询成本最高？本周谁查询了标记为敏感的表，他们是否属于拥有该表的团队？哪些数据集有大量查询流量，但在 Atlan 中没有负责人？\n\n6. 自动分诊数据事件\n\n当数据质量检查失败时，最先提出的问题总是同样的：是什么导致的，谁受到了影响？由 Amazon EventBridge 规则启动的分诊智能体可以从 data_quality_details 读取失败的检查，在上游 lineage_adjacency_list 中追溯以找到可能的来源，并在下游追溯以找到受影响的仪表板和模型。然后，它会在坏数据扩散之前通过 Amazon Simple Notification Service（Amazon SNS）或你的聊天工具通知负责人。\n\n7. 在智能体集群之间共享一个上下文工具\n\n随着组织运行越来越多的智能体，每个团队都不应各自构建查找可信数据的方式。借助 Amazon Bedrock AgentCore gateway，你可以将本文中的查询封装为由 Lambda 支持的工具，例如 find_certified_assets、get_lineage 和 lookup_term，并将它们一次性以 MCP 服务器的方式公开。无论智能体使用什么框架，每个智能体都能发现并调用相同的工具。Amazon Bedrock AgentCore 中的策略控制哪些智能体可以调用哪些工具，Lake Formation 控制每个工具的执行角色可以读取哪些表，而 Atlan 的认证则为每个智能体提供相同的可信数据定义。\n\n注意事项\n\n只读 – 目录联合是只读的。智能体通过 AWS 读取上下文。诸如认证资产之类的更改在 Atlan 中进行。新鲜度 – 查询看到的是 Atlan 已发布到 Lakehouse 的最新上下文，通常每 15 分钟更新一次。表上的授权 – 使用 Atlan 提供的凭证时，请在 Lake Formation 中对表授予 SELECT 权限。仅对目录授予权限是不够的。名称 – 联合数据库和表请使用小写名称。智能体操作 – 这些智能体模式是参考设计。请用你的数据进行测试，对有影响的操作（例如暂存拉取请求）保留人工参与，并验证 Webhook 签名，以确保只有你的源代码控制系统才能启动审查。引擎和区域 – 有关支持目录联合的引擎和区域，请参阅 Lake Formation 文档。\n\n成本注意事项\n\n该集成没有需要你运行的基础设施。Atlan 将 Iceberg 文件存储在 Atlan 拥有的 Amazon S3 存储桶中，并提供自己的凭证来读取这些文件，因此你无需支付存储费用。你的 AWS 成本来自以下方面：\n\nAthena 查询 – Athena 对每个查询扫描的数据收费，按最接近的兆字节向上取整，每个查询最低 10 MB。在我们的测试租户中，模式 1 的就绪状态查询扫描了不到 1 MB，因此按 10 MB 的最低标准计费，而模式 3 的列影响查询扫描了 199 MB。在美国东部（弗吉尼亚北部）按每 TB 5 美元计算，每小时运行一次就绪状态查询一个月约花费 4 美分，1,000 次拉取请求审查约花费 1 美元。Glue Data Catalog、Lake Formation 和 Secrets Manager – Data Catalog 定价适用于存储和请求。联合的 Atlan 目录约有 530 张表，远低于每月一百万个对象和一百万次请求的免费额度。Lake Formation 权限和数据筛选器不产生额外费用。Secrets Manager 的收费针对一个密钥。Atlan Lakehouse 包含在 Atlan 订阅中，不额外收费。Atlan 为每位客户设定订阅价格。如需报价，请联系 Atlan。\n\n为使智能体成本可预测，请在各自独立的 Athena 工作组中运行每个智能体的查询，并设置单次查询的数据使用量上限。Athena 随后会取消扫描量超过你预期的任何查询，例如智能体针对错误的表编写的 SQL。工作组数据使用量警报可以在总扫描量超过阈值时通过 Amazon SNS 通知你。有关当前价格，请参阅 Amazon Athena、AWS Glue、AWS Lake Formation 和 AWS Secrets Manager 的定价页面。\n\n清理\n\n为避免持续产生费用，请按以下顺序删除你为本文创建的资源：\n\n在 Lake Formation 中，撤销你在联合目录、其数据库及其表上授予的权限，并删除你创建的任何数据筛选器。删除联合目录。删除目录不会删除其 AWS Glue 连接，因此请先从 Lake Formation 注销该连接，然后使用 AWS CLI 命令删除它：aws glue delete-connection。删除 Lake Formation 用于该连接的 IAM 角色，以及存储 Atlan 客户端密钥的 Secrets Manager 密钥。如果你构建了任何智能体模式，请删除 Lambda 函数、AgentCore Runtime 智能体、AgentCore Gateway 网关和目标、Amazon EventBridge 规则和计划、SNS 主题，以及它们使用的 IAM 角色。从 Amazon S3 删除 Athena 查询结果，并删除你为本文创建的 Athena 工作组（如果已创建）。\n\n结论\n\n借助 Atlan 和 AWS Glue Data Catalog 联合，Atlan 在你的数据资产中维护的上下文在 AWS 中成为一组受治理的表，无需维护管道，也无需管理对 Atlan 存储的访问。Atlan 管理共享的内容，Lake Formation 管理 AWS 中谁可以使用它。你的分析师现在就可以用 SQL 衡量 AI 就绪度，你的团队可以基于 Amazon Bedrock 构建智能体，从同一事实来源检查血缘、查找可信数据、评估合规性并对事件进行分诊。Glue Data Catalog 仍是你使用 AWS 引擎的入口，而 Atlan 则添加来自你其余数据资产的上下文。要开始使用，请参阅 目录联合发布博客文章 和 Atlan Lakehouse 文档。\n\n免责声明：本博客中的内容和观点属于第三方作者，AWS 不对本博客的内容或准确性负责。\n\n资源\n\n针对远程 Apache Iceberg 目录的目录联合Atlan Lakehouse 文档Amazon Bedrock AgentCore 网关文档",
       "content_blocks": [
         {
           "type": "paragraph",
@@ -15089,7 +15089,7 @@
           "children": [
             {
               "type": "text",
-              "text": "This post was co-written with Chandru Sugunan and Abhishek Mishra from Atlan.",
+              "text": "本文由 Atlan 的 Chandru Sugunan 和 Abhishek Mishra 共同撰写。",
               "marks": [
                 "em"
               ],
@@ -15103,7 +15103,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Organizations are putting AI agents and text-to-SQL assistants in front of their data to work more efficiently and give employees easier access to data. These agents are only as accurate as the context they have. An agent that doesn’t know which tables are certified, what a business term means, or who owns a dataset must guess. As a result, it often picks the wrong table or misreads the metric. That context is hard to find. Data often lives in several systems, such as data warehouses, data lakes, and business intelligence (BI) tools, and each system keeps its own catalog, so no single place shows what the data means or whether it can be trusted.",
+              "text": "组织正将 AI 代理和 text-to-SQL 助手连接到其数据，以更高效地工作，并让员工更轻松地访问数据。这些代理的准确性取决于它们所拥有的上下文。如果代理不知道哪些表已认证、某个业务术语的含义，或者谁拥有某个数据集，它就只能猜测。因此，它经常会选错表或误读指标。这种上下文很难找到。数据通常存在于多个系统中，例如数据仓库、数据湖和商业智能（BI）工具，而每个系统都有自己的数据目录，因此没有任何单一位置能展示数据的含义或是否可以信任。",
               "marks": [],
               "id": "t-0cebd97bee29"
             }
@@ -15115,7 +15115,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Atlan brings that context together in one place. It catalogs assets across the data estate and records their business definitions, owners, certifications, classifications, and lineage. With Atlan Lakehouse, Atlan publishes this metadata as Apache Iceberg tables through an Iceberg REST catalog endpoint.",
+              "text": "Atlan 将这些上下文汇聚到一处。它编目整个数据资产中的资源，并记录其业务定义、所有者、认证状态、分类和血缘关系。借助 Atlan Lakehouse，Atlan 通过 Iceberg REST 目录端点将这些元数据发布为 Apache Iceberg 表。",
               "marks": [],
               "id": "t-b5f2eeeb6606"
             }
@@ -15127,7 +15127,7 @@
           "children": [
             {
               "type": "text",
-              "text": "AWS Glue Data Catalog supports catalog federation for remote Iceberg tables. With catalog federation, you can query remote Iceberg tables, stored in ",
+              "text": "AWS Glue Data Catalog 支持针对远程 Iceberg 表的目录联合。通过目录联合，你可以使用 AWS 分析引擎查询存储在 ",
               "marks": [],
               "id": "t-d71bd3c5e458"
             },
@@ -15144,7 +15144,7 @@
             },
             {
               "type": "text",
-              "text": " (Amazon S3) and cataloged in remote Iceberg catalogs such as those in Atlan, using AWS analytics engines and without moving or duplicating tables. After you federate Atlan Lakehouse, Atlan’s metadata appears as tables in the Data Catalog. Analysts, data teams, and AI agents can query it with SQL in Amazon Athena, and AWS Lake Formation controls which tables, columns, and rows each of them can see.",
+              "text": "（Amazon S3）中、并在远程 Iceberg 目录（例如 Atlan 中的目录）中编目的远程 Iceberg 表，而无需移动或复制表。联合 Atlan Lakehouse 后，Atlan 的元数据会在 Data Catalog 中显示为表。分析师、数据团队和 AI 代理可以在 Amazon Athena 中使用 SQL 查询它，而 AWS Lake Formation 控制他们每个人可以看到哪些表、列和行。",
               "marks": [],
               "id": "t-bd232bfddf4f"
             }
@@ -15156,13 +15156,13 @@
           "children": [
             {
               "type": "text",
-              "text": "This post builds on the ",
+              "text": "本文建立在 ",
               "marks": [],
               "id": "t-36453ac04224"
             },
             {
               "type": "text",
-              "text": "launch post",
+              "text": "发布博文",
               "marks": [
                 {
                   "type": "link",
@@ -15173,13 +15173,13 @@
             },
             {
               "type": "text",
-              "text": " and the ",
+              "text": " 和 ",
               "marks": [],
               "id": "t-7a7336ec7723"
             },
             {
               "type": "text",
-              "text": "catalog federation documentation",
+              "text": "目录联合文档",
               "marks": [
                 {
                   "type": "link",
@@ -15190,7 +15190,7 @@
             },
             {
               "type": "text",
-              "text": ", which covers the general setup. In this post, we cover connecting AWS to Atlan Lakehouse and walk you through three use cases that we tested with Amazon Athena in an Atlan tenant: measuring AI readiness across the data estate, helping a text-to-SQL agent decide which tables to use and what business terms mean, and reviewing data pipeline changes before they merge. We also describe reference patterns that you can adapt, such as assessing General Data Protection Regulation (GDPR) readiness to propose next steps to your compliance teams and triaging data incidents automatically.",
+              "text": " 的基础之上，这些内容涵盖了一般设置。在本文中，我们介绍如何将 AWS 连接到 Atlan Lakehouse，并带你了解我们在一个 Atlan 租户中使用 Amazon Athena 测试过的三个用例：衡量整个数据资产的 AI 就绪度、帮助 text-to-SQL 代理决定使用哪些表以及业务术语的含义，以及在数据管道变更合并前对其进行审查。我们还描述了你可以改编的参考模式，例如评估《通用数据保护条例》（GDPR）就绪度以向合规团队提出下一步建议，以及自动对数据事件进行分诊。",
               "marks": [],
               "id": "t-3632663cbc80"
             }
@@ -15202,7 +15202,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Key benefits",
+              "text": "主要优势",
               "marks": [],
               "id": "t-541dedbdf44a"
             }
@@ -15218,7 +15218,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "No data movement",
+                  "text": "无数据移动",
                   "marks": [
                     "strong"
                   ],
@@ -15226,7 +15226,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Query Atlan metadata at the source. You don’t build or run export and sync pipelines.",
+                  "text": " – 直接在源头查询 Atlan 元数据。你无需构建或运行导出和同步管道。",
                   "marks": [],
                   "id": "t-9fc66849bad5"
                 }
@@ -15236,7 +15236,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Central governance",
+                  "text": "集中治理",
                   "marks": [
                     "strong"
                   ],
@@ -15244,7 +15244,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Lake Formation controls access at the table, column, and row level. Atlan vends short-lived, read-only Amazon S3 credentials for each table.",
+                  "text": " – Lake Formation 在表、列和行级别控制访问。Atlan 为每个表发放短期、只读的 Amazon S3 凭证。",
                   "marks": [],
                   "id": "t-71dfcbbf3677"
                 }
@@ -15254,7 +15254,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Open and engine-agnostic",
+                  "text": "开放且与引擎无关",
                   "marks": [
                     "strong"
                   ],
@@ -15262,7 +15262,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – The integration uses the open Iceberg REST standard, and catalog federation supports Amazon Athena, Amazon Redshift, Amazon EMR, and AWS Glue. We tested this integration with Athena.",
+                  "text": " – 该集成使用开放的 Iceberg REST 标准，目录联合支持 Amazon Athena、Amazon Redshift、Amazon EMR 和 AWS Glue。我们使用 Athena 测试了该集成。",
                   "marks": [],
                   "id": "t-af86fa6facf0"
                 }
@@ -15276,7 +15276,7 @@
           "children": [
             {
               "type": "text",
-              "text": "What context is available",
+              "text": "有哪些可用上下文",
               "marks": [],
               "id": "t-dc45c22bf968"
             }
@@ -15289,7 +15289,7 @@
           "children": [
             {
               "type": "text",
-              "text": "In this post, we use the gold namespace of an Atlan Lakehouse demo tenant, which holds curated, query-ready tables. The following tables are the building blocks for the use cases in this post.",
+              "text": "在本文中，我们使用 Atlan Lakehouse 演示租户的 gold 命名空间，其中存放着经过整理、可直接查询的表。以下表是本文用例的构建模块。",
               "marks": [],
               "id": "t-a3078735c5ac"
             }
@@ -15306,7 +15306,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Table",
+                      "text": "表",
                       "marks": [
                         "strong"
                       ],
@@ -15319,7 +15319,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "What it holds",
+                      "text": "包含内容",
                       "marks": [
                         "strong"
                       ],
@@ -15332,7 +15332,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "What analysts and agents use it for",
+                      "text": "分析师和代理用它来做什么",
                       "marks": [
                         "strong"
                       ],
@@ -15345,7 +15345,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Example question",
+                      "text": "示例问题",
                       "marks": [
                         "strong"
                       ],
@@ -15373,7 +15373,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "One row for every asset: tables, views, columns, BI assets, glossary terms, and more, with owners, descriptions, certification, and tags",
+                      "text": "每个资产一行：表、视图、列、BI 资产、词汇表术语等，并包含所有者、描述、认证和标签",
                       "marks": [],
                       "id": "t-a1c959cc7652"
                     }
@@ -15384,7 +15384,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Find trusted data and its owners",
+                      "text": "查找可信数据及其所有者",
                       "marks": [],
                       "id": "t-264eb16a3d58"
                     }
@@ -15395,7 +15395,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Which certified tables describe customer churn?",
+                      "text": "哪些已认证的表描述了客户流失？",
                       "marks": [],
                       "id": "t-088e0412f894"
                     }
@@ -15421,7 +15421,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Upstream and downstream links between assets",
+                      "text": "资产之间的上游和下游链接",
                       "marks": [],
                       "id": "t-98d152fcabe9"
                     }
@@ -15432,7 +15432,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Impact and root-cause analysis",
+                      "text": "影响和根因分析",
                       "marks": [],
                       "id": "t-1ec895904444"
                     }
@@ -15443,7 +15443,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "What breaks if this column changes?",
+                      "text": "如果这一列发生变化，会有什么受到影响？",
                       "marks": [],
                       "id": "t-a9eba8c2cab1"
                     }
@@ -15469,7 +15469,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Business terms, definitions, and the assets that they link to",
+                      "text": "业务术语、定义及其关联的资产",
                       "marks": [],
                       "id": "t-5adff7258f90"
                     }
@@ -15480,7 +15480,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Map business language to data",
+                      "text": "将业务语言映射到数据",
                       "marks": [],
                       "id": "t-07c6439d0beb"
                     }
@@ -15491,7 +15491,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "What does active customer mean here?",
+                      "text": "这里的“活跃客户”是什么意思？",
                       "marks": [],
                       "id": "t-f232e1a76145"
                     }
@@ -15517,7 +15517,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Data quality checks and results",
+                      "text": "数据质量检查和结果",
                       "marks": [],
                       "id": "t-ba1e8481a2d5"
                     }
@@ -15528,7 +15528,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Decide whether data is fit for use",
+                      "text": "判断数据是否适合使用",
                       "marks": [],
                       "id": "t-0cc72517a28b"
                     }
@@ -15539,7 +15539,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Did yesterday’s checks pass on this table?",
+                      "text": "昨天对该表的检查是否通过？",
                       "marks": [],
                       "id": "t-8e9a67064b45"
                     }
@@ -15565,7 +15565,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Column, table, dashboard, and report details",
+                      "text": "列、表、仪表板和报表的详细信息",
                       "marks": [],
                       "id": "t-f6237812cbd5"
                     }
@@ -15576,7 +15576,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Detail for SQL generation and BI impact",
+                      "text": "用于 SQL 生成和 BI 影响分析的详细信息",
                       "marks": [],
                       "id": "t-86547367891f"
                     }
@@ -15587,7 +15587,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Which columns does this table have, and what are their data types?",
+                      "text": "此表有哪些列，它们的数据类型是什么？",
                       "marks": [],
                       "id": "t-ee0a95883fba"
                     }
@@ -15613,7 +15613,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Data products and domains",
+                      "text": "数据产品和域",
                       "marks": [],
                       "id": "t-04136606494d"
                     }
@@ -15624,7 +15624,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Find the product that answers a question",
+                      "text": "查找能够回答某个问题的产品",
                       "marks": [],
                       "id": "t-06eb9144d2c7"
                     }
@@ -15635,7 +15635,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Which data product owns revenue metrics?",
+                      "text": "哪个数据产品拥有收入指标？",
                       "marks": [],
                       "id": "t-4aff54684276"
                     }
@@ -15651,7 +15651,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Table 1: Context tables in the gold namespace",
+              "text": "表 1：gold 命名空间中的上下文表",
               "marks": [
                 "em"
               ],
@@ -15665,7 +15665,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Connect agents to Atlan context",
+              "text": "将代理连接到 Atlan 上下文",
               "marks": [],
               "id": "t-2a235c5b9f8a"
             }
@@ -15678,7 +15678,7 @@
           "children": [
             {
               "type": "text",
-              "text": "An agent reads Atlan context the same way it reads any other table, with SQL. Give the agent a tool that runs an Athena query and returns the results. You can build the tool in one of two ways:",
+              "text": "代理读取 Atlan 上下文的方式与读取任何其他表的方式相同，即使用 SQL。为代理提供一个运行 Athena 查询并返回结果的工具。你可以通过以下两种方式之一构建该工具：",
               "marks": [],
               "id": "t-f54ede714649"
             }
@@ -15693,7 +15693,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Athena tool:",
+                  "text": "Athena 工具：",
                   "marks": [
                     "strong"
                   ],
@@ -15701,7 +15701,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " Call the Athena ",
+                  "text": " 从代理代码中的函数调用 Athena ",
                   "marks": [],
                   "id": "t-10789ae6549e"
                 },
@@ -15715,7 +15715,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " and ",
+                  "text": " 和 ",
                   "marks": [],
                   "id": "t-dfe2d93ce7a8"
                 },
@@ -15729,7 +15729,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " APIs from a function in your agent’s code, and register it as a tool for your agent. If the agent runs in Amazon Bedrock AgentCore runtime, a capability of Amazon Bedrock AgentCore, the tool uses the agent’s execution role.",
+                  "text": " API，并将其注册为代理的工具。如果代理运行在 Amazon Bedrock AgentCore 运行时中（Amazon Bedrock AgentCore 的一项能力），则该工具使用代理的执行角色。",
                   "marks": [],
                   "id": "t-a4cb1b530c90"
                 }
@@ -15739,7 +15739,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Model Context Protocol (MCP) server:",
+                  "text": "模型上下文协议（MCP）服务器：",
                   "marks": [
                     "strong"
                   ],
@@ -15747,7 +15747,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " Wrap the same Athena calls in AWS Lambda functions and register them as targets in Amazon Bedrock AgentCore gateway to expose them as MCP tools, such as ",
+                  "text": " 将相同的 Athena 调用封装在 AWS Lambda 函数中，并在 Amazon Bedrock AgentCore gateway 中将它们注册为目标，以将其作为 MCP 工具公开，例如 ",
                   "marks": [],
                   "id": "t-6f0667cf992e"
                 },
@@ -15761,7 +15761,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " and ",
+                  "text": " 和 ",
                   "marks": [],
                   "id": "t-079ef8fbe904"
                 },
@@ -15775,7 +15775,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ". Any MCP-compatible agent can discover and call them. Each tool uses its Lambda function’s execution role.",
+                  "text": "。任何兼容 MCP 的代理都可以发现并调用它们。每个工具使用其 Lambda 函数的执行角色。",
                   "marks": [],
                   "id": "t-b5f2305b97f6"
                 }
@@ -15789,7 +15789,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Lake Formation checks each query against the IAM role that calls Athena: the agent’s execution role in the first case, and the Lambda function’s execution role in the second.",
+              "text": "Lake Formation 会根据调用 Athena 的 IAM 角色检查每个查询：在第一种情况下是代理的执行角色，在第二种情况下是 Lambda 函数的执行角色。",
               "marks": [],
               "id": "t-1a54e4a9a264"
             }
@@ -15801,7 +15801,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Scope the context each agent sees",
+              "text": "限定每个代理可见的上下文范围",
               "marks": [],
               "id": "t-75f73b69b737"
             }
@@ -15814,7 +15814,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Atlan and Lake Formation together decide what each agent can see, so each agent sees only the context it needs:",
+              "text": "Atlan 和 Lake Formation 共同决定每个代理可以看到什么，因此每个代理只能看到它所需的上下文：",
               "marks": [],
               "id": "t-fc04d8a9df1c"
             }
@@ -15829,7 +15829,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Atlan decides what is shared",
+                  "text": "Atlan 决定共享什么",
                   "marks": [
                     "strong"
                   ],
@@ -15837,7 +15837,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Atlan vends short-lived, read-only Amazon S3 credentials for each table that it shares. Your account doesn’t need access to Atlan’s bucket.",
+                  "text": " – Atlan 为它共享的每个表发放短期、只读的 Amazon S3 凭证。你的账户不需要访问 Atlan 的存储桶。",
                   "marks": [],
                   "id": "t-82911dd3e153"
                 }
@@ -15847,7 +15847,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Lake Formation decides who in AWS can query it",
+                  "text": "Lake Formation 决定 AWS 中谁可以查询它",
                   "marks": [
                     "strong"
                   ],
@@ -15855,7 +15855,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Grant each role that calls Athena only the tables, columns, and rows that it needs. For tools in the agent’s code, use one role per agent. For a shared MCP server, deploy one Lambda function with its own execution role for each access level, and use Policy in Amazon Bedrock AgentCore to control which agents can call which tools. Lake Formation permissions can narrow what a role sees, but they can’t expose a table that Atlan doesn’t share.",
+                  "text": " – 只向每个调用 Athena 的角色授予它所需的表、列和行。对于代理代码中的工具，每个代理使用一个角色。对于共享的 MCP 服务器，为每个访问级别部署一个具有自身执行角色的 Lambda 函数，并使用 Amazon Bedrock AgentCore 中的 Policy 控制哪些代理可以调用哪些工具。Lake Formation 权限可以缩小某个角色可见的范围，但无法暴露 Atlan 未共享的表。",
                   "marks": [],
                   "id": "t-ab2139f071c9"
                 }
@@ -15869,7 +15869,7 @@
           "children": [
             {
               "type": "text",
-              "text": "For example, the role for an agent that answers questions only about Snowflake data can get a Lake Formation data filter that returns only Snowflake assets and hides owner details.",
+              "text": "例如，仅回答有关 Snowflake 数据问题的智能体的角色可以获得一个 Lake Formation 数据筛选器，该筛选器只返回 Snowflake 资产并隐藏所有者详细信息。",
               "marks": [],
               "id": "t-3031b7a4e202"
             }
@@ -15881,7 +15881,7 @@
           "children": [
             {
               "type": "text",
-              "text": "How Atlan context reaches AWS",
+              "text": "Atlan 上下文如何到达 AWS",
               "marks": [],
               "id": "t-c9ea564b7f92"
             }
@@ -15894,7 +15894,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The integration has three parts: an AWS Glue connection that authenticates to Atlan with OAuth2, access control in both Atlan and Lake Formation, and direct queries from AWS analytics services. Figure 1 shows how they work together.",
+              "text": "该集成包含三个部分：使用 OAuth2 向 Atlan 进行身份验证的 AWS Glue 连接、Atlan 和 Lake Formation 中的访问控制，以及来自 AWS 分析服务的直接查询。图 1 展示了它们如何协同工作。",
               "marks": [],
               "id": "t-1f78bda2f4d3"
             }
@@ -15904,7 +15904,7 @@
           "type": "figure",
           "id": "b-19162ac165db",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-1.png",
-          "alt": "Solution architecture connecting AWS analytics engines to Atlan Lakehouse through AWS Glue catalog federation and Lake Formation",
+          "alt": "通过 AWS Glue 目录联合和 Lake Formation 将 AWS 分析引擎连接到 Atlan Lakehouse 的解决方案架构",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/6661d51604bd41054149b392.webp",
@@ -15920,7 +15920,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 1: Solution architecture",
+              "text": "图 1：解决方案架构",
               "marks": [],
               "id": "t-ff923debf8af"
             }
@@ -15932,13 +15932,13 @@
           "children": [
             {
               "type": "text",
-              "text": "When an analyst or an agent runs a query, Athena checks with Lake Formation that the caller has permission, the Glue connection authenticates to Atlan with OAuth2, and Atlan returns the table metadata with short-lived credentials for that table. Athena then reads the Iceberg data files directly. There are no export pipelines to build, and queries see the latest context that Atlan has published, which Atlan typically refreshes every ",
+              "text": "当分析师或智能体运行查询时，Athena 会向 Lake Formation 检查调用方是否具有权限，Glue 连接使用 OAuth2 向 Atlan 进行身份验证，Atlan 则返回表元数据以及该表的短期凭证。然后 Athena 直接读取 Iceberg 数据文件。无需构建导出管道，查询可以看到 Atlan 已发布的最新上下文，Atlan 通常每",
               "marks": [],
               "id": "t-d7f80ca15ad9"
             },
             {
               "type": "text",
-              "text": "15 minutes",
+              "text": "15 分钟",
               "marks": [
                 {
                   "type": "link",
@@ -15949,7 +15949,7 @@
             },
             {
               "type": "text",
-              "text": ".",
+              "text": "刷新一次。",
               "marks": [],
               "id": "t-c17f8ae98c88"
             }
@@ -15961,7 +15961,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Prerequisites",
+              "text": "先决条件",
               "marks": [],
               "id": "t-a0d46fb0c909"
             }
@@ -15974,7 +15974,7 @@
           "children": [
             {
               "type": "text",
-              "text": "To follow the steps in this post, you need the following:",
+              "text": "要遵循本文中的步骤，您需要具备以下条件：",
               "marks": [],
               "id": "t-b7378d7db20e"
             }
@@ -15989,7 +15989,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "An Atlan tenant with Atlan Lakehouse enabled, and the OAuth client ID and client secret from the Lakehouse connection details.",
+                  "text": "一个已启用 Atlan Lakehouse 的 Atlan 租户，以及 Lakehouse 连接详细信息中的 OAuth 客户端 ID 和客户端密钥。",
                   "marks": [],
                   "id": "t-ae982040cfbb"
                 }
@@ -15999,7 +15999,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "An AWS Secrets Manager secret that stores the Atlan client secret under the key ",
+                  "text": "一个 AWS Secrets Manager 密钥，它使用以下键存储 Atlan 客户端密钥：",
                   "marks": [],
                   "id": "t-6ee21a8b4bbf"
                 },
@@ -16013,7 +16013,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ".",
+                  "text": "。",
                   "marks": [],
                   "id": "t-e9065adf04a6"
                 }
@@ -16023,7 +16023,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "An AWS Identity and Access Management (IAM) role or user that is a Lake Formation data lake administrator or has the ",
+                  "text": "一个 AWS Identity and Access Management (IAM) 角色或用户，该角色或用户是 Lake Formation 数据湖管理员，或者对 Data Catalog 具有以下权限：",
                   "marks": [],
                   "id": "t-7c46b88f8685"
                 },
@@ -16037,7 +16037,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " permission on the Data Catalog.",
+                  "text": "。",
                   "marks": [],
                   "id": "t-2e861fc160b2"
                 }
@@ -16047,7 +16047,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "An Amazon Athena workgroup that uses Athena engine version 3 and has a query result location in Amazon S3, or uses managed query results.",
+                  "text": "一个 Amazon Athena 工作组，使用 Athena 引擎版本 3，并在 Amazon S3 中具有查询结果位置，或使用受管查询结果。",
                   "marks": [],
                   "id": "t-fe3f210a6b17"
                 }
@@ -16057,7 +16057,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "An AWS Region where catalog federation is available.",
+                  "text": "一个支持目录联合的 AWS 区域。",
                   "marks": [],
                   "id": "t-8b09f7c3201e"
                 }
@@ -16071,7 +16071,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Federate your Atlan catalog",
+              "text": "联合您的 Atlan 目录",
               "marks": [],
               "id": "t-63bf682901c1"
             }
@@ -16084,7 +16084,7 @@
           "children": [
             {
               "type": "text",
-              "text": "To set up catalog federation, complete the following steps.",
+              "text": "要设置目录联合，请完成以下步骤。",
               "marks": [],
               "id": "t-76ccee5feeac"
             }
@@ -16099,13 +16099,13 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "In Atlan, open the Lakehouse page and note the catalog details and the OAuth client credentials for the integration. For more information, see the ",
+                  "text": "在 Atlan 中，打开 Lakehouse 页面，并记下目录详细信息以及用于集成的 OAuth 客户端凭证。有关更多信息，请参阅",
                   "marks": [],
                   "id": "t-905a0b6a7742"
                 },
                 {
                   "type": "text",
-                  "text": "Atlan Lakehouse documentation",
+                  "text": "Atlan Lakehouse 文档",
                   "marks": [
                     {
                       "type": "link",
@@ -16116,7 +16116,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ".",
+                  "text": "。",
                   "marks": [],
                   "id": "t-470b754527f9"
                 }
@@ -16126,7 +16126,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Authentication type: OAuth2.",
+                  "text": "身份验证类型：OAuth2。",
                   "marks": [],
                   "id": "t-58be7972315d"
                 }
@@ -16136,7 +16136,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Add Atlan’s token URL, client ID, and corresponding secret from AWS Secrets Manager.",
+                  "text": "添加 Atlan 的令牌 URL、客户端 ID 以及来自 AWS Secrets Manager 的相应密钥。",
                   "marks": [],
                   "id": "t-5a847ad09656"
                 }
@@ -16146,7 +16146,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "In the token URL parameter map, add the key scope with the value ",
+                  "text": "在令牌 URL 参数映射中，添加键 scope，值为",
                   "marks": [],
                   "id": "t-466bfdb62d6d"
                 },
@@ -16160,7 +16160,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ".",
+                  "text": "。",
                   "marks": [],
                   "id": "t-4de8689b8404"
                 }
@@ -16170,7 +16170,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Access delegation mode: Vended credential.",
+                  "text": "访问委派模式：Vended credential。",
                   "marks": [],
                   "id": "t-86faf7adad63"
                 }
@@ -16184,13 +16184,13 @@
           "children": [
             {
               "type": "text",
-              "text": "For more information see the ",
+              "text": "有关更多信息，请参阅发布文章中的",
               "marks": [],
               "id": "t-b63a8f4a060f"
             },
             {
               "type": "text",
-              "text": "Register AWS Glue connection with Lake Formation",
+              "text": "向 Lake Formation 注册 AWS Glue 连接",
               "marks": [
                 "em"
               ],
@@ -16198,7 +16198,7 @@
             },
             {
               "type": "text",
-              "text": " section of the launch post.",
+              "text": "部分。",
               "marks": [],
               "id": "t-c247afbaa021"
             }
@@ -16213,13 +16213,13 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "After you create the catalog, it appears in the ",
+                  "text": "创建目录后，它会出现在",
                   "marks": [],
                   "id": "t-a3c4f1344af2"
                 },
                 {
                   "type": "text",
-                  "text": "Catalogs",
+                  "text": "目录",
                   "marks": [
                     "strong"
                   ],
@@ -16227,13 +16227,13 @@
                 },
                 {
                   "type": "text",
-                  "text": " list with a connection status of connected. To check the setup, open the catalog details page. The ",
+                  "text": "列表中，连接状态为已连接。要检查设置，请打开目录详细信息页面。",
                   "marks": [],
                   "id": "t-3b07dbebd14a"
                 },
                 {
                   "type": "text",
-                  "text": "Databases",
+                  "text": "数据库",
                   "marks": [
                     "strong"
                   ],
@@ -16241,7 +16241,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " tab lists the Atlan namespaces as databases in the AWS Glue Data Catalog.",
+                  "text": "选项卡会将 Atlan 命名空间列为 AWS Glue Data Catalog 中的数据库。",
                   "marks": [],
                   "id": "t-a372985e877e"
                 }
@@ -16253,7 +16253,7 @@
           "type": "figure",
           "id": "b-996d0e5147cf",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-2.png",
-          "alt": "Lake Formation console Databases tab listing the five Atlan namespaces as databases in the federated catalog",
+          "alt": "Lake Formation 控制台“数据库”选项卡列出联合目录中作为数据库的五个 Atlan 命名空间",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/766faef4220195b6dfe5795f.webp",
@@ -16269,7 +16269,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 2: Console screenshot showcasing Atlan namespaces in the federated catalog",
+              "text": "图 2：展示联合目录中 Atlan 命名空间的控制台截图",
               "marks": [],
               "id": "t-c3399ac93fba"
             }
@@ -16284,7 +16284,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "In Lake Formation, grant ",
+                  "text": "在 Lake Formation 中，向分析师和智能体的 IAM 角色授予对联合表的",
                   "marks": [],
                   "id": "t-2c0a16e675e2"
                 },
@@ -16298,7 +16298,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " and ",
+                  "text": "和",
                   "marks": [],
                   "id": "t-ffd3c84b75c5"
                 },
@@ -16312,7 +16312,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " on the federated tables to the IAM roles of your analysts and agents. Grant them on the tables: a grant on the catalog alone isn’t enough.",
+                  "text": "权限。应在表上授予这些权限：仅在目录上授权是不够的。",
                   "marks": [],
                   "id": "t-169792319a47"
                 }
@@ -16326,7 +16326,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Use cases: From analytics to agentic workflows",
+              "text": "使用案例：从分析到智能体工作流",
               "marks": [],
               "id": "t-116be88422b2"
             }
@@ -16339,7 +16339,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Because Atlan context is now a set of governed tables in AWS, you can query them with AWS analytics services such as Amazon Athena and Amazon Redshift, or give an agent a tool that queries them. The following patterns start with analytics that work as soon as the catalog is federated and move to agentic workflows that you can build with AWS services. We ran the queries in the first three patterns in our test tenant. The others are reference patterns for you to adapt.",
+              "text": "由于 Atlan 上下文现在是 AWS 中一组受治理的表，您可以使用 Amazon Athena 和 Amazon Redshift 等 AWS 分析服务查询它们，或者为智能体提供一个查询它们的工具。以下模式从目录一经联合即可使用的分析开始，然后转向可以使用 AWS 服务构建的智能体工作流。我们在测试租户中运行了前三种模式中的查询。其他模式是供您调整的参考模式。",
               "marks": [],
               "id": "t-4bfe3aba528d"
             }
@@ -16349,7 +16349,7 @@
           "type": "figure",
           "id": "b-c917b533e96d",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-3.png",
-          "alt": "Diagram of Atlan context federated into the Glue Data Catalog and consumed by agents on Amazon Bedrock",
+          "alt": "Atlan 上下文联合到 Glue Data Catalog 并由 Amazon Bedrock 上的智能体使用的示意图",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/797d341420950b61e860cfea.webp",
@@ -16365,7 +16365,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 3: Atlan context, federated into the Glue Data Catalog, for agents on Amazon Bedrock",
+              "text": "图 3：联合到 Glue Data Catalog 的 Atlan 上下文，供 Amazon Bedrock 上的智能体使用",
               "marks": [],
               "id": "t-5c30e9f00d8a"
             }
@@ -16382,7 +16382,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Pattern",
+                      "text": "模式",
                       "marks": [
                         "strong"
                       ],
@@ -16395,7 +16395,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Trigger",
+                      "text": "触发器",
                       "marks": [
                         "strong"
                       ],
@@ -16408,7 +16408,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Atlan context",
+                      "text": "Atlan 上下文",
                       "marks": [
                         "strong"
                       ],
@@ -16421,7 +16421,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "AWS services",
+                      "text": "AWS 服务",
                       "marks": [
                         "strong"
                       ],
@@ -16438,7 +16438,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "1. Measure AI readiness",
+                      "text": "1. 衡量 AI 准备情况",
                       "marks": [],
                       "id": "t-62bdd2a7289f"
                     }
@@ -16449,7 +16449,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Dashboard or schedule",
+                      "text": "仪表板或计划",
                       "marks": [],
                       "id": "t-3068812beccb"
                     }
@@ -16471,7 +16471,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon Athena, AWS Quick Sight",
+                      "text": "Amazon Athena、AWS Quick Sight",
                       "marks": [],
                       "id": "t-3e0665025601"
                     }
@@ -16486,7 +16486,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "2. Text-to-SQL agent",
+                      "text": "2. 文本转 SQL 智能体",
                       "marks": [],
                       "id": "t-3ff4ae719263"
                     }
@@ -16497,7 +16497,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "User question",
+                      "text": "用户问题",
                       "marks": [],
                       "id": "t-21f3c11622a4"
                     }
@@ -16508,7 +16508,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "glossary_details, assets",
+                      "text": "glossary_details、assets",
                       "marks": [],
                       "id": "t-53545f7bda7d"
                     }
@@ -16519,7 +16519,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon Bedrock AgentCore, Amazon Athena, Amazon Redshift",
+                      "text": "Amazon Bedrock AgentCore、Amazon Athena、Amazon Redshift",
                       "marks": [],
                       "id": "t-a4afc0b8e07c"
                     }
@@ -16534,7 +16534,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "3. Pipeline change review",
+                      "text": "3. 管道变更审查",
                       "marks": [],
                       "id": "t-790146ceb17e"
                     }
@@ -16545,7 +16545,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Pull request",
+                      "text": "拉取请求",
                       "marks": [],
                       "id": "t-65e4b330d8c3"
                     }
@@ -16556,7 +16556,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "lineage_adjacency_list, assets",
+                      "text": "lineage_adjacency_list、assets",
                       "marks": [],
                       "id": "t-fe92cf54a562"
                     }
@@ -16567,7 +16567,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "AWS Lambda, Amazon Bedrock AgentCore, Amazon Athena",
+                      "text": "AWS Lambda、Amazon Bedrock AgentCore、Amazon Athena",
                       "marks": [],
                       "id": "t-830cbe8ff57f"
                     }
@@ -16582,7 +16582,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "4. GDPR readiness",
+                      "text": "4. GDPR 准备情况",
                       "marks": [],
                       "id": "t-7d4f3e8caf3a"
                     }
@@ -16593,7 +16593,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Weekly schedule",
+                      "text": "每周计划",
                       "marks": [],
                       "id": "t-aa0404952056"
                     }
@@ -16604,7 +16604,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "assets, relational_asset_details, lineage_adjacency_list",
+                      "text": "assets、relational_asset_details、lineage_adjacency_list",
                       "marks": [],
                       "id": "t-4870b3c8eb5d"
                     }
@@ -16615,7 +16615,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon EventBridge Scheduler, Amazon Bedrock AgentCore, Amazon Athena",
+                      "text": "Amazon EventBridge Scheduler、Amazon Bedrock AgentCore、Amazon Athena",
                       "marks": [],
                       "id": "t-1577bf2fa87f"
                     }
@@ -16630,7 +16630,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "5. Context plus operations",
+                      "text": "5. 上下文加运维",
                       "marks": [],
                       "id": "t-14c1785709e6"
                     }
@@ -16641,7 +16641,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Analyst or agent question",
+                      "text": "分析师或智能体问题",
                       "marks": [],
                       "id": "t-27d1c3d93b07"
                     }
@@ -16663,7 +16663,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon Athena, AWS Data Exports, AWS CloudTrail",
+                      "text": "Amazon Athena、AWS Data Exports、AWS CloudTrail",
                       "marks": [],
                       "id": "t-b8c96abd87d2"
                     }
@@ -16678,7 +16678,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "6. Data incident triage",
+                      "text": "6. 数据事件分诊",
                       "marks": [],
                       "id": "t-b24663fd0451"
                     }
@@ -16689,7 +16689,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Failed quality check",
+                      "text": "质量检查失败",
                       "marks": [],
                       "id": "t-f4ed9d731908"
                     }
@@ -16700,7 +16700,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "data_quality_details, lineage_adjacency_list",
+                      "text": "data_quality_details、lineage_adjacency_list",
                       "marks": [],
                       "id": "t-a7d1420d9194"
                     }
@@ -16711,7 +16711,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon EventBridge, Amazon Bedrock AgentCore, Amazon SNS, Amazon Athena",
+                      "text": "Amazon EventBridge、Amazon Bedrock AgentCore、Amazon SNS、Amazon Athena",
                       "marks": [],
                       "id": "t-7db1b0fc37a2"
                     }
@@ -16726,7 +16726,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "7. Shared context for agent swarms",
+                      "text": "7. 供智能体群共享的上下文",
                       "marks": [],
                       "id": "t-01df5e48ed37"
                     }
@@ -16737,7 +16737,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Any agent",
+                      "text": "任意智能体",
                       "marks": [],
                       "id": "t-1aeae13ac79c"
                     }
@@ -16748,7 +16748,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "All gold tables",
+                      "text": "所有黄金表",
                       "marks": [],
                       "id": "t-17c7997fc347"
                     }
@@ -16759,7 +16759,7 @@
                   "children": [
                     {
                       "type": "text",
-                      "text": "Amazon Bedrock AgentCore gateway, Policy in Amazon Bedrock AgentCore",
+                      "text": "Amazon Bedrock AgentCore 网关、Amazon Bedrock AgentCore 中的策略",
                       "marks": [],
                       "id": "t-02d51dca8ddb"
                     }
@@ -16775,7 +16775,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Table 2: Patterns at a glance",
+              "text": "表 2：模式一览",
               "marks": [
                 "em"
               ],
@@ -16789,7 +16789,7 @@
           "children": [
             {
               "type": "text",
-              "text": "1. Measure AI readiness across the data estate",
+              "text": "1. 衡量整个数据资产的 AI 准备情况",
               "marks": [],
               "id": "t-2a373cd51624"
             }
@@ -16802,7 +16802,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Before you point agents at data, you need to know how much of it is documented, owned, certified, and traced. Because Atlan covers every connected data source, one Athena query gives you that picture for the whole estate, not only for AWS. In Athena, reference federated tables as ",
+              "text": "在让智能体使用数据之前，您需要了解其中有多少数据已有文档记录、有所有者、已认证并可追溯。由于 Atlan 覆盖每个已连接的数据源，一个 Athena 查询就能为您提供整个数据资产的情况，而不仅是 AWS 中的情况。在 Athena 中，将联合表引用为",
               "marks": [],
               "id": "t-89c9f042ed8a"
             },
@@ -16816,7 +16816,7 @@
             },
             {
               "type": "text",
-              "text": ". The catalog name contains hyphens, so put it in double quotes.",
+              "text": "。目录名称包含连字符，因此请用双引号将其括起来。",
               "marks": [],
               "id": "t-027ee74546bf"
             }
@@ -16831,7 +16831,7 @@
           "type": "figure",
           "id": "b-363d61a265fd",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-4.png",
-          "alt": "Athena query results showing governance coverage by source system, with counts of undocumented, unowned, verified, and lineage-bearing tables",
+          "alt": "Athena 查询结果显示按源系统划分的治理覆盖率，包括无文档、无所有者、已验证和带血统的表计数",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/be527f425773f7dbb0bfc35a.webp",
@@ -16847,7 +16847,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 4: Governance coverage by source system in Athena",
+              "text": "图 4：Athena 中按源系统划分的治理覆盖率",
               "marks": [],
               "id": "t-26e9f21de39a"
             }
@@ -16859,7 +16859,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The query returns one row for each connector, which is a source system that Atlan catalogs. For each connector, the table column shows the number of active tables. The other columns count how many of those tables have no description (undocumented), have no owner user or group (unowned), are certified as Verified in Atlan (verified), and have lineage (with_lineage). Each count is a readiness signal for agents. A description tells an agent what a table holds, an owner tells it whom to cite or ask, a Verified certificate tells it that the table is approved for use, and lineage shows where the data comes from. For example, almost all the 23,498 tables from the largest source in our test tenant have a description, but none has an owner or a certificate. As a result, an agent has no trusted tables to choose from in that source. In our test tenant, which holds about 568,000 assets, the query finished in about 3 seconds. To track readiness over time, publish the query as a dataset in AWS Quick Sight and schedule a SPICE refresh.",
+              "text": "该查询为每个连接器返回一行，连接器是 Atlan 编目的源系统。对于每个连接器，table 列显示活动表的数量。其他列统计这些表中没有描述（undocumented）、没有所有者用户或组（unowned）、在 Atlan 中被认证为 Verified（verified）以及具有血缘关系（with_lineage）的数量。每个计数都是针对智能体的就绪度信号。描述告诉智能体表包含什么，所有者告诉它应引用或询问谁，Verified 证书告诉它该表已被批准使用，血缘关系显示数据来自何处。例如，在我们测试租户中最大的源系统的 23,498 张表中，几乎全部都有描述，但没有任何一张有所有者或证书。因此，智能体在该源系统中没有可信的表可供选择。在我们的测试租户中（包含约 568,000 个资产），该查询大约在 3 秒内完成。要随时间跟踪就绪度，请将该查询作为数据集发布到 AWS Quick Sight 中，并安排 SPICE 刷新。",
               "marks": [],
               "id": "t-54abc323514a"
             }
@@ -16871,7 +16871,7 @@
           "children": [
             {
               "type": "text",
-              "text": "2. Ground a text-to-SQL agent in trusted context",
+              "text": "2. 为 text-to-SQL 智能体提供可信上下文以奠定基础",
               "marks": [],
               "id": "t-52e3669da916"
             }
@@ -16884,7 +16884,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Text-to-SQL agents often fail because they pick the wrong table or misread a business term. With Atlan context in the Glue Data Catalog, an agent built with Amazon Bedrock AgentCore can follow this discipline:",
+              "text": "text-to-SQL 智能体经常失败，因为它们选错了表或误读了业务术语。借助 Glue Data Catalog 中的 Atlan 上下文，使用 Amazon Bedrock AgentCore 构建的智能体可以遵循以下规范：",
               "marks": [],
               "id": "t-819f90c31edc"
             }
@@ -16899,7 +16899,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Look up the business term in glossary_details to get the agreed definition and the linked assets.",
+                  "text": "在 glossary_details 中查找业务术语，以获取商定的定义和关联资产。",
                   "marks": [],
                   "id": "t-4ec897cac6f3"
                 }
@@ -16909,7 +16909,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Pick only certified, documented tables from assets.",
+                  "text": "仅从 assets 中选择已认证且有文档的表。",
                   "marks": [],
                   "id": "t-c4c85efe39a7"
                 }
@@ -16919,7 +16919,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Write SQL against those tables in Athena or Redshift and include the owner and certification status in the answer.",
+                  "text": "针对这些表在 Athena 或 Redshift 中编写 SQL，并在答案中包含所有者和认证状态。",
                   "marks": [],
                   "id": "t-12c063a1bd1b"
                 }
@@ -16933,7 +16933,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The following query returns the agreed definition and trusted tables for a business term. The query looks up the verified glossary term active customer in assets and follows it through glossary_details to the tables and views that are linked to the term in Atlan. It keeps only linked assets that are active, certified as Verified, and documented, and it returns the term’s definition, where each table lives, and who owns it. With this context, an agent that’s asked, “How many active customers did we have last quarter?” doesn’t need to guess what “active” means or which table to use. It applies the agreed definition, a customer who placed at least one order in the trailing 90 days, as a filter in its SQL, queries only approved tables, and names the owner in its answer. In our test tenant, the query narrowed 26,077 active tables and views to 12 trusted candidates.",
+              "text": "以下查询返回某个业务术语的商定定义和可信表。该查询在 assets 中查找已验证的术语表术语 active customer，并通过 glossary_details 追踪到在 Atlan 中与该术语关联的表和视图。它仅保留处于活动状态、认证为 Verified 且有文档的关联资产，并返回该术语的定义、每张表的所在位置以及其所有者。有了这一上下文，当智能体被问到“我们上个季度有多少活跃客户？”时，就不需要猜测“活跃”的含义或该使用哪张表。它会在其 SQL 中应用商定的定义——在过去 90 天内至少下过一笔订单的客户——作为筛选条件，仅查询已批准的表，并在答案中指明所有者。在我们的测试租户中，该查询将 26,077 张活动表和视图缩小到了 12 个可信候选。",
               "marks": [],
               "id": "t-62095f69ad87"
             }
@@ -16948,7 +16948,7 @@
           "type": "figure",
           "id": "b-07d26dfd015e",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-5.png",
-          "alt": "Athena query results listing certified, documented tables and views linked to the active customer glossary term",
+          "alt": "Athena 查询结果，列出与 active customer 术语表术语关联的已认证且有文档的表和视图",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/847a78aa49d4fcb06f7ef171.webp",
@@ -16964,7 +16964,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 5: Certified, documented assets for AI agents",
+              "text": "图 5：面向 AI 智能体的已认证且有文档的资产",
               "marks": [],
               "id": "t-2c7e84e6afea"
             }
@@ -16976,7 +16976,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Lake Formation applies the permissions of the role that runs the query, so the agent sees only what that role is granted, and Atlan’s certification controls what counts as trusted.",
+              "text": "Lake Formation 应用运行查询的角色的权限，因此智能体只能看到该角色被授予的内容，而 Atlan 的认证控制什么算作可信。",
               "marks": [],
               "id": "t-d216531ef7d8"
             }
@@ -16988,7 +16988,7 @@
           "children": [
             {
               "type": "text",
-              "text": "3. Review data pipeline changes before they merge",
+              "text": "3. 在数据管道更改合并之前进行审查",
               "marks": [],
               "id": "t-4edc7b7f6857"
             }
@@ -17001,7 +17001,7 @@
           "children": [
             {
               "type": "text",
-              "text": "A pull request that renames a column can break dashboards and models for other teams. A review agent can check the impact before anyone approves the change. When a pull request opens, a webhook starts an AWS Lambda function that calls the agent. The agent reads the changed tables and columns, finds every downstream asset in lineage_adjacency_list, and looks up their owners and certification in assets.The following query runs the first part of that check for one column, ",
+              "text": "重命名列的拉取请求可能会破坏其他团队的仪表板和模型。审查智能体可以在任何人批准该更改之前检查影响。当拉取请求打开时，webhook 会启动一个 AWS Lambda 函数来调用该智能体。该智能体读取发生更改的表和列，在 lineage_adjacency_list 中查找所有下游资产，并在 assets 中查找它们的所有者和认证状态。以下查询针对一列执行该检查的第一部分：",
               "marks": [],
               "id": "t-73f5e8161d36"
             },
@@ -17015,7 +17015,7 @@
             },
             {
               "type": "text",
-              "text": " in the Amazon Redshift table ",
+              "text": "位于 Amazon Redshift 表中",
               "marks": [],
               "id": "t-06cf9edaec7a"
             },
@@ -17029,7 +17029,7 @@
             },
             {
               "type": "text",
-              "text": ". It returns each downstream column, the table or dataset that contains it, and that asset’s certificate and owners.",
+              "text": "。它返回每个下游列、包含它的表或数据集，以及该资产的证书和所有者。",
               "marks": [],
               "id": "t-21189a541231"
             }
@@ -17044,7 +17044,7 @@
           "type": "figure",
           "id": "b-31f875005ebd",
           "src": "https://d2908q01vomqb2.cloudfront.net/b6692ea5df920cad691c20319a6fffd7a4a766b8/2026/12/24/BDB-6392-6.png",
-          "alt": "Athena query results showing downstream certified assets affected by a column change, with their owners",
+          "alt": "Athena 查询结果，显示受列更改影响的下游已认证资产及其所有者",
           "caption": "",
           "source_url": "https://aws.amazon.com/blogs/big-data/query-atlan-metadata-using-catalog-federation-in-aws-glue-data-catalog/",
           "cached_src": "../media/330a7587c9ae/2273059fdc1fc43ee484eb2e.webp",
@@ -17060,7 +17060,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Figure 6: Certified assets affected by a column change, with their owners",
+              "text": "图 6：受列更改影响的已认证资产及其所有者",
               "marks": [],
               "id": "t-3110eadb15f8"
             }
@@ -17072,7 +17072,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The query walks lineage_adjacency_list recursively from the changed column. Atlan records each transformation as a process asset between its input and output, so each step downstream adds two hops, and the query leaves process assets out of the results. Athena supports up to 10 levels of recursion, so the query stops at 10 hops, which covers five transformations. To find the table or dataset that contains each affected column, the query removes the column name from the end of the column’s qualified name and looks up that parent in assets.In our test tenant, renaming ",
+              "text": "该查询从发生更改的列开始，递归遍历 lineage_adjacency_list。Atlan 将每次转换记录为其输入和输出之间的流程资产，因此每个下游步骤会增加两跳，而查询会在结果中排除流程资产。Athena 支持最多 10 层递归，因此该查询在 10 跳处停止，可覆盖五次转换。为了找到包含每个受影响列的表或数据集，该查询会从列的限定名称末尾移除列名，并在 assets 中查找该父级。在我们的测试租户中，重命名",
               "marks": [],
               "id": "t-cd98cb22139d"
             },
@@ -17086,7 +17086,7 @@
             },
             {
               "type": "text",
-              "text": " affects three columns: ",
+              "text": "会影响三列：",
               "marks": [],
               "id": "t-dc37295adc74"
             },
@@ -17100,7 +17100,7 @@
             },
             {
               "type": "text",
-              "text": " in ",
+              "text": "在",
               "marks": [],
               "id": "t-e062b9e98961"
             },
@@ -17114,7 +17114,7 @@
             },
             {
               "type": "text",
-              "text": " and ",
+              "text": "和",
               "marks": [],
               "id": "t-d6f73dea10f0"
             },
@@ -17128,7 +17128,7 @@
             },
             {
               "type": "text",
-              "text": " in ",
+              "text": "在",
               "marks": [],
               "id": "t-e463a673f141"
             },
@@ -17142,7 +17142,7 @@
             },
             {
               "type": "text",
-              "text": " in Redshift, and ",
+              "text": "（位于 Redshift）中，以及",
               "marks": [],
               "id": "t-9d54cafe9311"
             },
@@ -17156,7 +17156,7 @@
             },
             {
               "type": "text",
-              "text": " in the Customer Insights dataset in AWS Quick Sight. All three parent assets are Verified. The agent then follows table-level lineage from the dataset to the Customer Insights dashboard, which is also Verified. It comments on the pull request with this impact, asks the owners of the affected certified assets to review, and, because a certified dashboard is affected, recommends a hold. The query finished in about 11 seconds.",
+              "text": "位于 AWS Quick Sight 中的 Customer Insights 数据集。这三个父级资产均为 Verified。随后，该智能体沿着从数据集到 Customer Insights 仪表板的表级血缘进行追踪，该仪表板也为 Verified。它在拉取请求中添加评论说明这一影响，请受影响的已认证资产的所有者进行审查，并且由于受影响的是一个已认证仪表板，建议暂缓。该查询大约在 11 秒内完成。",
               "marks": [],
               "id": "t-9af38c260435"
             }
@@ -17168,7 +17168,7 @@
           "children": [
             {
               "type": "text",
-              "text": "4. Assess GDPR readiness and propose next steps",
+              "text": "4. 评估 GDPR 就绪度并提出后续步骤",
               "marks": [],
               "id": "t-66304c15c705"
             }
@@ -17181,7 +17181,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Compliance teams need to know where personal data lives and whether someone is accountable for it. A readiness agent can check this every week. Amazon EventBridge Scheduler starts the agent, and the agent looks for three kinds of gaps:",
+              "text": "合规团队需要知道个人数据位于何处，以及是否有人对其负责。就绪度智能体可以每周检查一次。Amazon EventBridge Scheduler 启动该智能体，智能体查找三类缺口：",
               "marks": [],
               "id": "t-dbc2f96ec1a0"
             }
@@ -17196,7 +17196,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Columns whose names suggest personal data, such as ",
+                  "text": "名称暗示为个人数据（例如",
                   "marks": [],
                   "id": "t-5f1e583f2197"
                 },
@@ -17210,7 +17210,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " or ",
+                  "text": "或",
                   "marks": [],
                   "id": "t-263ef6205544"
                 },
@@ -17224,7 +17224,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ", that have no classification tag in Atlan.",
+                  "text": "）但在 Atlan 中没有分类标签的列。",
                   "marks": [],
                   "id": "t-2c7313fee562"
                 }
@@ -17234,7 +17234,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Tables with tagged personal data that have no owner.",
+                  "text": "具有带标签的个人数据但没有所有者的表。",
                   "marks": [],
                   "id": "t-204929d9724c"
                 }
@@ -17244,7 +17244,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Uncertified assets that receive personal data, found by following lineage_adjacency_list downstream.",
+                  "text": "接收个人数据的未认证资产，通过向下游遍历 lineage_adjacency_list 找到。",
                   "marks": [],
                   "id": "t-598d0954bdf3"
                 }
@@ -17258,7 +17258,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The agent writes a report that lists each gap and drafts a fix for it. It assigns each fix to the asset owner, or to the data steward when the asset has no owner. The report also covers sources outside AWS, because Atlan catalogs them too. If you turn on asset history snapshots in Atlan, the agent can also show how the gaps change from week to week.",
+              "text": "智能体编写一份报告，列出每个缺口并为其起草修复方案。它将每个修复方案分配给资产所有者；如果资产没有所有者，则分配给数据管理员。该报告还涵盖 AWS 之外的源系统，因为 Atlan 也对它们进行编目。如果你在 Atlan 中启用资产历史快照，该智能体还可以显示这些缺口如何逐周变化。",
               "marks": [],
               "id": "t-63a4f6e5ee9b"
             }
@@ -17270,7 +17270,7 @@
           "children": [
             {
               "type": "text",
-              "text": "5. Combine context with AWS operational data",
+              "text": "5. 将上下文与 AWS 运维数据相结合",
               "marks": [],
               "id": "t-4fbe11be3599"
             }
@@ -17283,7 +17283,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Athena can join tables from different catalogs in one query, so you can put Atlan context next to the operational data that AWS already records, such as cost and usage reports from AWS Data Exports and AWS CloudTrail logs. Analysts and agents can then answer questions that neither source answers alone:",
+              "text": "Athena 可以在一个查询中联接来自不同目录的表，因此你可以将 Atlan 上下文与 AWS 已经记录的操作数据放在一起，例如来自 AWS Data Exports 的成本和使用情况报告以及 AWS CloudTrail 日志。于是，分析师和智能体可以回答任何单一来源都无法回答的问题：",
               "marks": [],
               "id": "t-12bea782313f"
             }
@@ -17298,7 +17298,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Which uncertified tables cost the most to query in Athena?",
+                  "text": "哪些未认证的表在 Athena 中的查询成本最高？",
                   "marks": [],
                   "id": "t-1ac8933dd232"
                 }
@@ -17308,7 +17308,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Who queried tables tagged as sensitive this week, and do they belong to the owning team?",
+                  "text": "本周谁查询了标记为敏感的表，他们是否属于拥有该表的团队？",
                   "marks": [],
                   "id": "t-ead476c012e8"
                 }
@@ -17318,7 +17318,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Which datasets have heavy query traffic but no owner in Atlan?",
+                  "text": "哪些数据集有大量查询流量，但在 Atlan 中没有负责人？",
                   "marks": [],
                   "id": "t-b4d94d572267"
                 }
@@ -17332,7 +17332,7 @@
           "children": [
             {
               "type": "text",
-              "text": "6. Triage data incidents automatically",
+              "text": "6. 自动分诊数据事件",
               "marks": [],
               "id": "t-ef25523f83c6"
             }
@@ -17345,7 +17345,7 @@
           "children": [
             {
               "type": "text",
-              "text": "When a data quality check fails, the first questions are always the same: what caused it, and who is affected? A triage agent, started by an Amazon EventBridge rule, can read the failed check from data_quality_details, walk upstream in lineage_adjacency_list to find the likely source, and walk downstream to find affected dashboards and models. It then notifies the owners through Amazon Simple Notification Service (Amazon SNS) or your chat tool, before bad data spreads.",
+              "text": "当数据质量检查失败时，最先提出的问题总是同样的：是什么导致的，谁受到了影响？由 Amazon EventBridge 规则启动的分诊智能体可以从 data_quality_details 读取失败的检查，在上游 lineage_adjacency_list 中追溯以找到可能的来源，并在下游追溯以找到受影响的仪表板和模型。然后，它会在坏数据扩散之前通过 Amazon Simple Notification Service（Amazon SNS）或你的聊天工具通知负责人。",
               "marks": [],
               "id": "t-8f4634563613"
             }
@@ -17357,7 +17357,7 @@
           "children": [
             {
               "type": "text",
-              "text": "7. Share one context tool across agent swarms",
+              "text": "7. 在智能体集群之间共享一个上下文工具",
               "marks": [],
               "id": "t-86b7958a9539"
             }
@@ -17370,7 +17370,7 @@
           "children": [
             {
               "type": "text",
-              "text": "As organizations run more agents, each team should not build its own way to find trusted data. With Amazon Bedrock AgentCore gateway, you can wrap the queries in this post as Lambda-backed tools, such as ",
+              "text": "随着组织运行越来越多的智能体，每个团队都不应各自构建查找可信数据的方式。借助 Amazon Bedrock AgentCore gateway，你可以将本文中的查询封装为由 Lambda 支持的工具，例如 ",
               "marks": [],
               "id": "t-6a1451b5652c"
             },
@@ -17384,7 +17384,7 @@
             },
             {
               "type": "text",
-              "text": ", ",
+              "text": "、",
               "marks": [],
               "id": "t-e60228f63a22"
             },
@@ -17398,7 +17398,7 @@
             },
             {
               "type": "text",
-              "text": ", and ",
+              "text": " 和 ",
               "marks": [],
               "id": "t-ff29a73e3967"
             },
@@ -17412,7 +17412,7 @@
             },
             {
               "type": "text",
-              "text": ", and expose them once as an MCP server. Every agent, whatever framework it uses, discovers and calls the same tools. Policy in Amazon Bedrock AgentCore controls which agents can call which tools, Lake Formation controls which tables each tool’s execution role can read, and Atlan’s certification gives every agent the same definition of trusted data.",
+              "text": "，并将它们一次性以 MCP 服务器的方式公开。无论智能体使用什么框架，每个智能体都能发现并调用相同的工具。Amazon Bedrock AgentCore 中的策略控制哪些智能体可以调用哪些工具，Lake Formation 控制每个工具的执行角色可以读取哪些表，而 Atlan 的认证则为每个智能体提供相同的可信数据定义。",
               "marks": [],
               "id": "t-9380a4763afc"
             }
@@ -17424,7 +17424,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Considerations",
+              "text": "注意事项",
               "marks": [],
               "id": "t-587dadcbfef5"
             }
@@ -17440,7 +17440,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Read-only",
+                  "text": "只读",
                   "marks": [
                     "strong"
                   ],
@@ -17448,7 +17448,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Catalog federation is read-only. Agents read context through AWS. Changes, such as certifying an asset, happen in Atlan.",
+                  "text": " – 目录联合是只读的。智能体通过 AWS 读取上下文。诸如认证资产之类的更改在 Atlan 中进行。",
                   "marks": [],
                   "id": "t-57a6ca53d415"
                 }
@@ -17458,7 +17458,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Freshness",
+                  "text": "新鲜度",
                   "marks": [
                     "strong"
                   ],
@@ -17466,7 +17466,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Queries see the latest context that Atlan has published to the Lakehouse, typically every 15 minutes.",
+                  "text": " – 查询看到的是 Atlan 已发布到 Lakehouse 的最新上下文，通常每 15 分钟更新一次。",
                   "marks": [],
                   "id": "t-c78b4a11bc97"
                 }
@@ -17476,7 +17476,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Grants on tables",
+                  "text": "表上的授权",
                   "marks": [
                     "strong"
                   ],
@@ -17484,7 +17484,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – With Atlan-vended credentials, grant ",
+                  "text": " – 使用 Atlan 提供的凭证时，请在 Lake Formation 中对表授予 ",
                   "marks": [],
                   "id": "t-cd6547084f19"
                 },
@@ -17498,7 +17498,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " on the tables in Lake Formation. A grant on the catalog alone isn’t enough.",
+                  "text": " 权限。仅对目录授予权限是不够的。",
                   "marks": [],
                   "id": "t-2866dc7c59b0"
                 }
@@ -17508,7 +17508,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Names",
+                  "text": "名称",
                   "marks": [
                     "strong"
                   ],
@@ -17516,7 +17516,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – Use lowercase names for federated databases and tables.",
+                  "text": " – 联合数据库和表请使用小写名称。",
                   "marks": [],
                   "id": "t-23ced6c2923d"
                 }
@@ -17526,7 +17526,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Agent actions",
+                  "text": "智能体操作",
                   "marks": [
                     "strong"
                   ],
@@ -17534,7 +17534,7 @@
                 },
                 {
                   "type": "text",
-                  "text": " – The agentic patterns are reference designs. Test them with your data, keep a person in the loop for actions with impact, such as holding a pull request, and validate webhook signatures so that only your source control system can start a review.",
+                  "text": " – 这些智能体模式是参考设计。请用你的数据进行测试，对有影响的操作（例如暂存拉取请求）保留人工参与，并验证 Webhook 签名，以确保只有你的源代码控制系统才能启动审查。",
                   "marks": [],
                   "id": "t-56b404e5ce03"
                 }
@@ -17544,7 +17544,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Engines and Regions",
+                  "text": "引擎和区域",
                   "marks": [
                     "strong"
                   ],
@@ -17552,13 +17552,13 @@
                 },
                 {
                   "type": "text",
-                  "text": " – For the engines and Regions that support catalog federation, see the ",
+                  "text": " – 有关支持目录联合的引擎和区域，请参阅 ",
                   "marks": [],
                   "id": "t-8b947e7f4293"
                 },
                 {
                   "type": "text",
-                  "text": "Lake Formation documentation",
+                  "text": "Lake Formation 文档",
                   "marks": [
                     {
                       "type": "link",
@@ -17569,7 +17569,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ".",
+                  "text": "。",
                   "marks": [],
                   "id": "t-d27161182c69"
                 }
@@ -17583,7 +17583,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Cost considerations",
+              "text": "成本注意事项",
               "marks": [],
               "id": "t-e1be329977f1"
             }
@@ -17596,7 +17596,7 @@
           "children": [
             {
               "type": "text",
-              "text": "The integration has no infrastructure for you to run. Atlan stores the Iceberg files in an Atlan-owned Amazon S3 bucket and vends its own credentials to read them, so you don’t pay to store them. Your AWS costs come from the following:",
+              "text": "该集成没有需要你运行的基础设施。Atlan 将 Iceberg 文件存储在 Atlan 拥有的 Amazon S3 存储桶中，并提供自己的凭证来读取这些文件，因此你无需支付存储费用。你的 AWS 成本来自以下方面：",
               "marks": [],
               "id": "t-a576232f5829"
             }
@@ -17611,7 +17611,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Athena queries – Athena charges for the data that each query scans, rounded up to the nearest megabyte, with a 10 MB minimum per query. In our test tenant, the readiness query in Pattern 1 scanned less than 1 MB, so it’s billed at the 10 MB minimum, and the column impact query in Pattern 3 scanned 199 MB. At $5 per TB in US East (N. Virginia), running the readiness query every hour for a month costs about 4 cents, and 1,000 pull request reviews cost about $1.",
+                  "text": "Athena 查询 – Athena 对每个查询扫描的数据收费，按最接近的兆字节向上取整，每个查询最低 10 MB。在我们的测试租户中，模式 1 的就绪状态查询扫描了不到 1 MB，因此按 10 MB 的最低标准计费，而模式 3 的列影响查询扫描了 199 MB。在美国东部（弗吉尼亚北部）按每 TB 5 美元计算，每小时运行一次就绪状态查询一个月约花费 4 美分，1,000 次拉取请求审查约花费 1 美元。",
                   "marks": [],
                   "id": "t-5a5d534cee64"
                 }
@@ -17621,7 +17621,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Glue Data Catalog, Lake Formation, and Secrets Manager – Data Catalog pricing applies to storage and requests. The federated Atlan catalog has about 530 tables, well within the free tier of one million objects and one million requests each month. Lake Formation permissions and data filters cost nothing extra. Secrets Manager charges are for one secret.",
+                  "text": "Glue Data Catalog、Lake Formation 和 Secrets Manager – Data Catalog 定价适用于存储和请求。联合的 Atlan 目录约有 530 张表，远低于每月一百万个对象和一百万次请求的免费额度。Lake Formation 权限和数据筛选器不产生额外费用。Secrets Manager 的收费针对一个密钥。",
                   "marks": [],
                   "id": "t-80f7412864de"
                 }
@@ -17631,7 +17631,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Atlan Lakehouse is included in the Atlan subscription at no additional charge. Atlan sets subscription pricing for each customer. For a quote, contact ",
+                  "text": "Atlan Lakehouse 包含在 Atlan 订阅中，不额外收费。Atlan 为每位客户设定订阅价格。如需报价，请联系 ",
                   "marks": [],
                   "id": "t-0e52af6271fc"
                 },
@@ -17648,7 +17648,7 @@
                 },
                 {
                   "type": "text",
-                  "text": ".",
+                  "text": "。",
                   "marks": [],
                   "id": "t-bced4cb8a93b"
                 }
@@ -17662,7 +17662,7 @@
           "children": [
             {
               "type": "text",
-              "text": "To keep agent costs predictable, run each agent’s queries in its own Athena workgroup and set a per-query data usage limit. Athena then cancels any query that scans more than you expect, such as SQL that an agent wrote against the wrong table. Workgroup data usage alerts can notify you through Amazon SNS when total scans pass a threshold. For current prices, see the pricing pages for ",
+              "text": "为使智能体成本可预测，请在各自独立的 Athena 工作组中运行每个智能体的查询，并设置单次查询的数据使用量上限。Athena 随后会取消扫描量超过你预期的任何查询，例如智能体针对错误的表编写的 SQL。工作组数据使用量警报可以在总扫描量超过阈值时通过 Amazon SNS 通知你。有关当前价格，请参阅 ",
               "marks": [],
               "id": "t-2707c817a3b6"
             },
@@ -17679,7 +17679,7 @@
             },
             {
               "type": "text",
-              "text": ", ",
+              "text": "、",
               "marks": [],
               "id": "t-e25af08feae1"
             },
@@ -17696,7 +17696,7 @@
             },
             {
               "type": "text",
-              "text": ", ",
+              "text": "、",
               "marks": [],
               "id": "t-db0a0b174547"
             },
@@ -17713,7 +17713,7 @@
             },
             {
               "type": "text",
-              "text": ", and ",
+              "text": " 和 ",
               "marks": [],
               "id": "t-0cb2cd98f024"
             },
@@ -17730,7 +17730,7 @@
             },
             {
               "type": "text",
-              "text": ".",
+              "text": " 的定价页面。",
               "marks": [],
               "id": "t-75f3026f6e26"
             }
@@ -17742,7 +17742,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Clean up",
+              "text": "清理",
               "marks": [],
               "id": "t-d208bb2cb660"
             }
@@ -17755,7 +17755,7 @@
           "children": [
             {
               "type": "text",
-              "text": "To avoid ongoing charges, delete the resources that you created for this post, in the following order:",
+              "text": "为避免持续产生费用，请按以下顺序删除你为本文创建的资源：",
               "marks": [],
               "id": "t-598cde84668d"
             }
@@ -17770,7 +17770,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "In Lake Formation, revoke the permissions that you granted on the federated catalog, its databases, and its tables, and delete any data filters that you created.",
+                  "text": "在 Lake Formation 中，撤销你在联合目录、其数据库及其表上授予的权限，并删除你创建的任何数据筛选器。",
                   "marks": [],
                   "id": "t-b1beadc30c5c"
                 }
@@ -17780,7 +17780,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Delete the federated catalog. Deleting a catalog doesn’t delete its AWS Glue connection, so deregister the connection from Lake Formation, and then delete it with the AWS CLI command: aws glue delete-connection.",
+                  "text": "删除联合目录。删除目录不会删除其 AWS Glue 连接，因此请先从 Lake Formation 注销该连接，然后使用 AWS CLI 命令删除它：aws glue delete-connection。",
                   "marks": [],
                   "id": "t-827538b2d0ae"
                 }
@@ -17790,7 +17790,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Delete the IAM role that Lake Formation uses for the connection, and the Secrets Manager secret that stores the Atlan client secret.",
+                  "text": "删除 Lake Formation 用于该连接的 IAM 角色，以及存储 Atlan 客户端密钥的 Secrets Manager 密钥。",
                   "marks": [],
                   "id": "t-55c3d435b897"
                 }
@@ -17800,7 +17800,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "If you built any of the agent patterns, delete the Lambda functions, AgentCore Runtime agents, AgentCore Gateway gateways and targets, Amazon EventBridge rules and schedules, SNS topics, and the IAM roles that they use.",
+                  "text": "如果你构建了任何智能体模式，请删除 Lambda 函数、AgentCore Runtime 智能体、AgentCore Gateway 网关和目标、Amazon EventBridge 规则和计划、SNS 主题，以及它们使用的 IAM 角色。",
                   "marks": [],
                   "id": "t-3b5d064cbbf8"
                 }
@@ -17810,7 +17810,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Delete the Athena query results from Amazon S3, and delete the Athena workgroup if you created one for this post.",
+                  "text": "从 Amazon S3 删除 Athena 查询结果，并删除你为本文创建的 Athena 工作组（如果已创建）。",
                   "marks": [],
                   "id": "t-a34f91e90188"
                 }
@@ -17824,7 +17824,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Conclusion",
+              "text": "结论",
               "marks": [],
               "id": "t-f176f64f87d5"
             }
@@ -17837,13 +17837,13 @@
           "children": [
             {
               "type": "text",
-              "text": "With Atlan and AWS Glue Data Catalog federation, the context that Atlan maintains across your data estate becomes a set of governed tables in AWS, with no pipelines to maintain and no access to Atlan’s storage to manage. Atlan governs what is shared, and Lake Formation governs who in AWS can use it. Your analysts can measure AI readiness with SQL today, and your teams can build agents on Amazon Bedrock that check lineage, find trusted data, assess compliance, and triage incidents from the same source of truth. The Glue Data Catalog remains the entry point for your AWS engines, and Atlan adds the context from the rest of your data estate.To get started, see the ",
+              "text": "借助 Atlan 和 AWS Glue Data Catalog 联合，Atlan 在你的数据资产中维护的上下文在 AWS 中成为一组受治理的表，无需维护管道，也无需管理对 Atlan 存储的访问。Atlan 管理共享的内容，Lake Formation 管理 AWS 中谁可以使用它。你的分析师现在就可以用 SQL 衡量 AI 就绪度，你的团队可以基于 Amazon Bedrock 构建智能体，从同一事实来源检查血缘、查找可信数据、评估合规性并对事件进行分诊。Glue Data Catalog 仍是你使用 AWS 引擎的入口，而 Atlan 则添加来自你其余数据资产的上下文。要开始使用，请参阅 ",
               "marks": [],
               "id": "t-40ab202d5012"
             },
             {
               "type": "text",
-              "text": "catalog federation launch post",
+              "text": "目录联合发布博客文章",
               "marks": [
                 {
                   "type": "link",
@@ -17854,13 +17854,13 @@
             },
             {
               "type": "text",
-              "text": " and the ",
+              "text": " 和 ",
               "marks": [],
               "id": "t-99eabe0d61c0"
             },
             {
               "type": "text",
-              "text": "Atlan Lakehouse documentation",
+              "text": "Atlan Lakehouse 文档",
               "marks": [
                 {
                   "type": "link",
@@ -17871,7 +17871,7 @@
             },
             {
               "type": "text",
-              "text": ".",
+              "text": "。",
               "marks": [],
               "id": "t-57fd3c91387d"
             }
@@ -17883,7 +17883,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Disclaimer: The content and opinions in this blog are those of the third-party author and AWS is not responsible for the content or accuracy of this blog.",
+              "text": "免责声明：本博客中的内容和观点属于第三方作者，AWS 不对本博客的内容或准确性负责。",
               "marks": [
                 "em"
               ],
@@ -17897,7 +17897,7 @@
           "children": [
             {
               "type": "text",
-              "text": "Resources",
+              "text": "资源",
               "marks": [],
               "id": "t-7025111cde56"
             }
@@ -17913,7 +17913,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Catalog federation for remote Apache Iceberg catalogs",
+                  "text": "针对远程 Apache Iceberg 目录的目录联合",
                   "marks": [
                     {
                       "type": "link",
@@ -17928,7 +17928,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Atlan Lakehouse documentation",
+                  "text": "Atlan Lakehouse 文档",
                   "marks": [
                     {
                       "type": "link",
@@ -17943,7 +17943,7 @@
               "children": [
                 {
                   "type": "text",
-                  "text": "Amazon Bedrock AgentCore gateway documentation",
+                  "text": "Amazon Bedrock AgentCore 网关文档",
                   "marks": [
                     {
                       "type": "link",
@@ -17964,11 +17964,11 @@
         "AWS",
         "Atlan"
       ],
-      "heat": 55,
+      "heat": 51,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 36,
+      "trend_score": 30,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -18011,9 +18011,9 @@
       },
       "enrichment_status": "complete",
       "content_parse": {
-        "run_id": "github-52823812944-1",
+        "run_id": "github-53190634892-1",
         "processor_version": "original-first-v7",
-        "attempted_at": "2026-12-31T04:47:31.896260+08:00",
+        "attempted_at": "2027-01-02T04:08:39.362735+08:00",
         "status": "ready",
         "source": "AWS Big Data Blog",
         "strategy": "semantic_container",
@@ -18058,32 +18058,30 @@
           "integrity_gate",
           "semantic_container"
         ],
-        "reason": "LLMBudgetExceeded",
         "media": {
           "figures": 6,
           "cached": 6,
           "link_only": 0,
           "policy_version": "source-cdn-v2"
         },
-        "content_mode": "original",
+        "content_mode": "translated",
         "source_language": "other",
-        "translation_status": "failed",
-        "source_content_hash": "e26fde9b58bcf78facebdd87",
+        "translation_status": "complete",
+        "source_content_hash": "c1b2b805f7541508ebdac5b9",
         "translation": {
-          "run_id": "github-52823812944-1",
+          "run_id": "github-53190634892-1",
           "policy_version": "faithful-translation-retry-v1",
-          "attempted_at": "2026-12-31T04:47:31.896311+08:00",
-          "purpose": "body_translation",
-          "status": "budget_deferred",
-          "error": "LLMBudgetExceeded"
+          "attempted_at": "2027-01-02T04:08:39.362773+08:00",
+          "purpose": "body_translation_backfill",
+          "status": "complete"
         }
       },
-      "content_mode": "original",
-      "content_level": "original",
+      "content_mode": "translated",
+      "content_level": "translated",
       "source_language": "other",
-      "translation_status": "failed",
-      "source_content_hash": "e26fde9b58bcf78facebdd87",
-      "body_chars": 26155
+      "translation_status": "complete",
+      "source_content_hash": "c1b2b805f7541508ebdac5b9",
+      "body_chars": 13759
     },
     {
       "event_id": "e007cde85292",
@@ -21852,11 +21850,11 @@
         "DuckDB",
         "Apache Spark"
       ],
-      "heat": 50,
+      "heat": 47,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 36,
+      "trend_score": 30,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -23003,11 +23001,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 52,
+      "heat": 48,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 36,
+      "trend_score": 30,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -23509,11 +23507,11 @@
       "vendors": [
         "爱分析"
       ],
-      "heat": 41,
+      "heat": 38,
       "star": false,
       "importance": 53,
       "quality_score": 53,
-      "trend_score": 32,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -24125,11 +24123,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 53,
+      "heat": 50,
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 32,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -24826,11 +24824,11 @@
         "Teradata",
         "Microsoft"
       ],
-      "heat": 47,
+      "heat": 45,
       "star": false,
       "importance": 72,
       "quality_score": 72,
-      "trend_score": 27,
+      "trend_score": 23,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -25532,11 +25530,11 @@
         "IDC",
         "德勤"
       ],
-      "heat": 41,
+      "heat": 38,
       "star": false,
       "importance": 53,
       "quality_score": 53,
-      "trend_score": 32,
+      "trend_score": 26,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -26315,11 +26313,11 @@
         "Amazon Quick",
         "QuickSight"
       ],
-      "heat": 42,
+      "heat": 40,
       "star": false,
       "importance": 62,
       "quality_score": 62,
-      "trend_score": 26,
+      "trend_score": 21,
       "signal": 0,
       "topics": [
         "ChatBI",
@@ -28451,11 +28449,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 45,
+      "heat": 42,
       "star": false,
       "importance": 69,
       "quality_score": 69,
-      "trend_score": 25,
+      "trend_score": 21,
       "signal": 0,
       "topics": [
         "语义层",
@@ -28993,11 +28991,11 @@
         "StarRocks",
         "Flink"
       ],
-      "heat": 48,
+      "heat": 46,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 25,
+      "trend_score": 21,
       "signal": 0,
       "topics": [
         "实时分析",
@@ -31105,11 +31103,11 @@
       "vendors": [
         "Confluence"
       ],
-      "heat": 50,
+      "heat": 48,
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 24,
+      "trend_score": 20,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -31529,11 +31527,11 @@
       "vendors": [
         "Aloudata"
       ],
-      "heat": 34,
+      "heat": 32,
       "star": false,
       "importance": 49,
       "quality_score": 49,
-      "trend_score": 22,
+      "trend_score": 18,
       "signal": 0,
       "topics": [
         "语义层",
@@ -33602,11 +33600,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 43,
+      "heat": 41,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 21,
+      "trend_score": 18,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -39367,11 +39365,11 @@
       "vendors": [
         "Aloudata"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 59,
       "quality_score": 59,
-      "trend_score": 16,
+      "trend_score": 13,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -40572,11 +40570,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 46,
+      "heat": 44,
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 19,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -45627,11 +45625,11 @@
         "AWS",
         "AWS/Amazon"
       ],
-      "heat": 43,
+      "heat": 42,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -45754,11 +45752,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 21,
+      "heat": 19,
       "star": false,
       "importance": 23,
       "quality_score": 23,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -46247,11 +46245,11 @@
       "category": "platform",
       "category_label": "AI 数据平台",
       "vendors": [],
-      "heat": 46,
+      "heat": 45,
       "star": true,
       "importance": 81,
       "quality_score": 81,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -46907,11 +46905,11 @@
       "vendors": [
         "AWS"
       ],
-      "heat": 44,
+      "heat": 42,
       "star": true,
       "importance": 77,
       "quality_score": 77,
-      "trend_score": 17,
+      "trend_score": 14,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -48481,11 +48479,11 @@
       "vendors": [
         "Snowflake"
       ],
-      "heat": 45,
+      "heat": 43,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 19,
+      "trend_score": 16,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -50846,11 +50844,11 @@
       "vendors": [
         "Netflix"
       ],
-      "heat": 49,
+      "heat": 47,
       "star": true,
       "importance": 87,
       "quality_score": 87,
-      "trend_score": 18,
+      "trend_score": 15,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -52896,11 +52894,11 @@
       "vendors": [
         "美团"
       ],
-      "heat": 52,
+      "heat": 50,
       "star": true,
       "importance": 92,
       "quality_score": 92,
-      "trend_score": 20,
+      "trend_score": 17,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -53866,11 +53864,11 @@
       "vendors": [
         "IBM"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": false,
       "importance": 74,
       "quality_score": 74,
-      "trend_score": 9,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -54378,11 +54376,11 @@
         "Google Cloud",
         "GitHub"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -56288,11 +56286,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 40,
+      "heat": 39,
       "star": true,
       "importance": 75,
       "quality_score": 75,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -57505,7 +57503,7 @@
       "star": false,
       "importance": 42,
       "quality_score": 42,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -60496,11 +60494,11 @@
       "vendors": [
         "ClickHouse"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 12,
+      "trend_score": 10,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -63349,11 +63347,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 8,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -67288,11 +67286,11 @@
         "美团",
         "Palantir"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 9,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -68353,11 +68351,11 @@
       "vendors": [
         "美团"
       ],
-      "heat": 42,
+      "heat": 41,
       "star": true,
       "importance": 82,
       "quality_score": 82,
-      "trend_score": 9,
+      "trend_score": 7,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -70873,7 +70871,7 @@
       "star": true,
       "importance": 79,
       "quality_score": 79,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -80637,11 +80635,11 @@
       "vendors": [
         "爱分析"
       ],
-      "heat": 39,
+      "heat": 38,
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -81765,11 +81763,11 @@
         "英伟达",
         "Thinking Machines Lab"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 71,
       "quality_score": 71,
-      "trend_score": 7,
+      "trend_score": 6,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -82305,7 +82303,7 @@
       "star": false,
       "importance": 63,
       "quality_score": 63,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -82708,11 +82706,11 @@
         "Delta Lake",
         "DuckLake"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "湖仓"
@@ -83766,7 +83764,7 @@
       "star": false,
       "importance": 35,
       "quality_score": 35,
-      "trend_score": 12,
+      "trend_score": 11,
       "signal": 10,
       "topics": [
         "平台AI化"
@@ -84788,11 +84786,11 @@
         "Applied Compute",
         "Anthropic"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "平台AI化",
@@ -85838,11 +85836,11 @@
       "vendors": [
         "Palantir"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "数据人"
@@ -86708,11 +86706,11 @@
       "category": "agent",
       "category_label": "Data Agent",
       "vendors": [],
-      "heat": 41,
+      "heat": 40,
       "star": true,
       "importance": 84,
       "quality_score": 84,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -88073,11 +88071,11 @@
       "category": "insight",
       "category_label": "AI分析",
       "vendors": [],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "销售增长",
@@ -88913,7 +88911,7 @@
       "star": false,
       "importance": 64,
       "quality_score": 64,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "湖仓",
@@ -90432,11 +90430,11 @@
       "vendors": [
         "中国联通"
       ],
-      "heat": 28,
+      "heat": 27,
       "star": false,
       "importance": 55,
       "quality_score": 55,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -91156,7 +91154,7 @@
       "star": false,
       "importance": 65,
       "quality_score": 65,
-      "trend_score": 6,
+      "trend_score": 5,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -93219,7 +93217,7 @@
       "star": true,
       "importance": 83,
       "quality_score": 83,
-      "trend_score": 5,
+      "trend_score": 4,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -94136,205 +94134,6 @@
       "source_modified": "2026-12-22"
     },
     {
-      "event_id": "a812712f0953",
-      "zh_title": "Claude写的临时SQL完全看不懂，但结果与旧看板一致",
-      "zh_summary": "一位数据仓库使用者在Bluesky发帖称，Claude为其生成的临时查询在可读性上完全失控：队友也写出了难以理解的超长SQL，但结果与旧看板一致，测试也看起来可信，于是照样上线。该帖是一个真实使用场景下的观察，指向AI生成SQL的可维护性问题。",
-      "reason": "点出了Text-to-SQL落地中最容易被忽略的代价：结果一致不等于可维护，超长难读的生成SQL会累积技术债，需要靠测试而非可读性来兜底。",
-      "full_zh": "帖子\n\n戴夫，松鼠爱好者\n\nquercusmax.bsky.social\n\ndid:plc:lc6q6qougst5enofgsc4bfyp\n\n我时不时会处理数据仓库，Claude 给我写的那些临时查询简直离谱。我的队友们构建了一些坦率地说疯狂至极的巨型查询，完全无法理解，但它们产生的结果与旧仪表板相同，所以 🤷？测试看起来很有说服力。🚢\n\n2026-12-24T05:20:18.842Z",
-      "content_blocks": [
-        {
-          "type": "heading",
-          "id": "b-f1546d21bfb7",
-          "children": [
-            {
-              "type": "text",
-              "text": "帖子",
-              "marks": [],
-              "id": "t-fe2d3f816c42"
-            }
-          ],
-          "level": 3
-        },
-        {
-          "type": "paragraph",
-          "id": "b-80057c59d36d",
-          "children": [
-            {
-              "type": "text",
-              "text": "戴夫，松鼠爱好者",
-              "marks": [],
-              "id": "t-289c1be64a29"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d23e46ce586e",
-          "children": [
-            {
-              "type": "text",
-              "text": "quercusmax.bsky.social",
-              "marks": [],
-              "id": "t-f26a61d24589"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-d88bff3fb666",
-          "children": [
-            {
-              "type": "text",
-              "text": "did:plc:lc6q6qougst5enofgsc4bfyp",
-              "marks": [],
-              "id": "t-c406d135837c"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-74191e8fd4f6",
-          "children": [
-            {
-              "type": "text",
-              "text": "我时不时会处理数据仓库，Claude 给我写的那些临时查询简直离谱。我的队友们构建了一些坦率地说疯狂至极的巨型查询，完全无法理解，但它们产生的结果与旧仪表板相同，所以 🤷？测试看起来很有说服力。🚢",
-              "marks": [],
-              "id": "t-fa29156ffe6d"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "id": "b-79360619572a",
-          "children": [
-            {
-              "type": "text",
-              "text": "2026-12-24T05:20:18.842Z",
-              "marks": [],
-              "id": "t-1dc83d610289"
-            }
-          ]
-        }
-      ],
-      "content_format": "blocks-v1",
-      "category": "agent",
-      "category_label": "Data Agent",
-      "vendors": [],
-      "heat": 24,
-      "star": false,
-      "importance": 40,
-      "quality_score": 40,
-      "trend_score": 11,
-      "signal": 12,
-      "topics": [
-        "ChatBI"
-      ],
-      "shelf": "news",
-      "pinned": false,
-      "published": "2026-12-24T13:20:19.163000+08:00",
-      "first_seen": "2026-12-24T22:07:45.960614+08:00",
-      "items": [
-        {
-          "id": "a812712f0953",
-          "source": "Bluesky 数据社区",
-          "link": "https://bsky.app/profile/quercusmax.bsky.social/post/3n5fdikglvs2c",
-          "published": "2026-12-24T13:20:19.163000+08:00",
-          "ingested_at": "2026-12-24T22:07:45.960614+08:00",
-          "title": "I work with a data warehouse from time to time and the ad hoc queries Claude writes me are completel"
-        }
-      ],
-      "work_tags": {
-        "taxonomy_version": "work-tags-v1",
-        "product_objects": [
-          "知识与上下文"
-        ],
-        "use_cases": [
-          "指标问答"
-        ],
-        "decision_concerns": [
-          "准确性与语义一致性",
-          "可维护性与复用"
-        ]
-      },
-      "quality_breakdown": {
-        "originality": 12,
-        "evidence_density": 5,
-        "information_gain": 15,
-        "actionability_depth": 8
-      },
-      "enrichment_status": "complete",
-      "content_parse": {
-        "run_id": "github-51598478085-1",
-        "processor_version": "original-first-v7",
-        "attempted_at": "2026-12-24T22:09:05.315393+08:00",
-        "status": "ready",
-        "source": "Bluesky 数据社区",
-        "strategy": "semantic_container",
-        "blocks": 6,
-        "text_chars": 415,
-        "figures": 0,
-        "tables": 0,
-        "figures_discovered": 0,
-        "figures_selected": 0,
-        "figures_rejected": 0,
-        "candidate_count": 1,
-        "figures_rejected_author": 0,
-        "figures_rejected_decorative": 0,
-        "figures_rejected_duplicate": 0,
-        "figures_rejected_small": 0,
-        "figures_rejected_limit": 0,
-        "trimmed_tail_blocks": 0,
-        "trimmed_head_blocks": 0,
-        "trimmed_promotional_blocks": 0,
-        "trimmed_embedded_ui_blocks": 0,
-        "embedded_ui_components": 0,
-        "selected_depth": 3,
-        "selected_raw_blocks": 6,
-        "selected_raw_text_chars": 415,
-        "broad_raw_blocks": 6,
-        "broad_raw_text_chars": 410,
-        "parent_extra_blocks": 0,
-        "candidate_count_raw": 1,
-        "candidate_duplicates": 0,
-        "candidate_quality_rejected": 0,
-        "duplicate_blocks": 0,
-        "selected_score": 766.58,
-        "quality_status": "pass",
-        "selected_tag": "div",
-        "focus_ratio": 1.0,
-        "link_ratio": 0.0,
-        "duplicate_ratio": 0.0,
-        "selection_evidence": [
-          "prose_density",
-          "integrity_gate",
-          "semantic_container"
-        ],
-        "media": {
-          "figures": 0,
-          "cached": 0,
-          "link_only": 0,
-          "policy_version": "source-cdn-v1"
-        },
-        "content_mode": "translated",
-        "source_language": "other",
-        "translation_status": "complete",
-        "source_content_hash": "4c13eedcf4c22678b231e4df",
-        "translation": {
-          "run_id": "github-51598478085-1",
-          "policy_version": "faithful-translation-retry-v1",
-          "attempted_at": "2026-12-24T22:09:05.315431+08:00",
-          "purpose": "body_translation",
-          "status": "complete"
-        }
-      },
-      "content_mode": "translated",
-      "content_level": "translated",
-      "source_language": "other",
-      "translation_status": "complete",
-      "source_content_hash": "4c13eedcf4c22678b231e4df",
-      "body_chars": 196
-    },
-    {
       "event_id": "0d69a5601212",
       "zh_title": "统一指标语义层支撑的案例：会员经营连续追问与业财穿透归因",
       "zh_summary": "Aloudata 首席业务架构师杜雪芳分享两个落地案例。零售客户用 15 张物理表构建的逻辑语义模型，标准化 89 个原子指标、110 个分析维度、10000 多个口径，业务人员围绕羽绒服会员多件购买与 Data Agent 连续追问三四十轮，完成客群、渠道、城市、门店逐层归因并输出差异化策略。某国企将供给方式从\"知识库+大模型生成 SQL\"改为\"指标语义数据库底座+Agent\"，用原子指标动态装配支撑科目、借贷方向、期间、单体/合并口径的财务穿透，实现成本激增从科目到凭证、总资产增长到存货与户型层面的层层归因。",
@@ -95129,7 +94928,7 @@
       "star": true,
       "importance": 78,
       "quality_score": 78,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "语义层",
@@ -96719,7 +96518,7 @@
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -97888,11 +97687,11 @@
       "vendors": [
         "极客时间"
       ],
-      "heat": 34,
+      "heat": 33,
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "数据人",
@@ -99066,7 +98865,7 @@
       "star": false,
       "importance": 49,
       "quality_score": 49,
-      "trend_score": 4,
+      "trend_score": 3,
       "signal": 0,
       "topics": [
         "组织人才"
@@ -100104,7 +99903,7 @@
         "Amazon Quick",
         "AWS"
       ],
-      "heat": 36,
+      "heat": 35,
       "star": true,
       "importance": 75,
       "quality_score": 75,
@@ -103227,7 +103026,7 @@
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -105556,7 +105355,7 @@
         "Salesforce",
         "Skyvia"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": false,
       "importance": 73,
       "quality_score": 73,
@@ -106747,7 +106546,7 @@
       "star": false,
       "importance": 70,
       "quality_score": 70,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -108007,7 +107806,7 @@
       "star": false,
       "importance": 57,
       "quality_score": 57,
-      "trend_score": 3,
+      "trend_score": 2,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -117935,7 +117734,7 @@
       "star": true,
       "importance": 90,
       "quality_score": 90,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -125049,7 +124848,7 @@
       "star": false,
       "importance": 67,
       "quality_score": 67,
-      "trend_score": 2,
+      "trend_score": 1,
       "signal": 0,
       "topics": [
         "平台AI化"
@@ -140108,7 +139907,7 @@
       "star": false,
       "importance": 68,
       "quality_score": 68,
-      "trend_score": 1,
+      "trend_score": 0,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -146643,7 +146442,7 @@
       "star": false,
       "importance": 73,
       "quality_score": 73,
-      "trend_score": 1,
+      "trend_score": 0,
       "signal": 0,
       "topics": [
         "Data Agent"
@@ -148366,7 +148165,7 @@
       "star": true,
       "importance": 80,
       "quality_score": 80,
-      "trend_score": 1,
+      "trend_score": 0,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -149819,11 +149618,11 @@
         "Dataverse",
         "Power Platform"
       ],
-      "heat": 35,
+      "heat": 34,
       "star": true,
       "importance": 76,
       "quality_score": 76,
-      "trend_score": 1,
+      "trend_score": 0,
       "signal": 0,
       "topics": [
         "Data Agent",
@@ -188145,7 +187944,7 @@
         "Google Cloud",
         "BigQuery"
       ],
-      "heat": 38,
+      "heat": 37,
       "star": true,
       "importance": 83,
       "quality_score": 83,
@@ -196214,7 +196013,7 @@
       "vendors": [
         "Fivetran"
       ],
-      "heat": 24,
+      "heat": 23,
       "star": false,
       "importance": 52,
       "quality_score": 52,
@@ -1462989,7 +1462788,7 @@
   "top": [
     "60705cfd2f22",
     "43346a4e4c29",
-    "1225072b7f2c"
+    "87d842664297"
   ],
   "sources": [
     {
@@ -1463025,19 +1462824,8 @@
       "name": "OpenAI News",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 0,
-      "prefiltered": 20,
-      "prefilter_dropped": {
-        "time": 20,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463052,19 +1462840,8 @@
       "name": "Claude 官方博客",
       "ok": true,
       "new": 0,
-      "fetched": 0,
-      "eligible": 0,
-      "prefiltered": 0,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463078,20 +1462855,9 @@
     {
       "name": "Anthropic Economic Index",
       "ok": true,
-      "new": 2,
-      "fetched": 14,
-      "eligible": 5,
-      "prefiltered": 9,
-      "prefilter_dropped": {
-        "time": 9,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463109,20 +1462875,9 @@
     {
       "name": "Indeed Hiring Lab",
       "ok": true,
-      "new": 2,
-      "fetched": 10,
-      "eligible": 2,
-      "prefiltered": 8,
-      "prefilter_dropped": {
-        "time": 8,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463138,20 +1462893,9 @@
     {
       "name": "Josh Bersin",
       "ok": true,
-      "new": 2,
-      "fetched": 20,
-      "eligible": 3,
-      "prefiltered": 17,
-      "prefilter_dropped": {
-        "time": 17,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463170,19 +1462914,8 @@
       "name": "AIHR",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 8,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 2
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463200,20 +1462933,9 @@
     {
       "name": "Handshake Network Trends",
       "ok": true,
-      "new": 1,
-      "fetched": 11,
-      "eligible": 5,
-      "prefiltered": 6,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 6,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463229,20 +1462951,9 @@
     {
       "name": "SHRM Research",
       "ok": true,
-      "new": 2,
-      "fetched": 20618,
-      "eligible": 15,
-      "prefiltered": 20603,
-      "prefilter_dropped": {
-        "time": 18966,
-        "missing_date": 0,
-        "path": 1596,
-        "keyword": 41,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:2101m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1463259,20 +1462970,9 @@
     {
       "name": "Mercer Insights",
       "ok": true,
-      "new": 2,
-      "fetched": 2203,
-      "eligible": 48,
-      "prefiltered": 2155,
-      "prefilter_dropped": {
-        "time": 1745,
-        "missing_date": 0,
-        "path": 309,
-        "keyword": 98,
-        "excluded": 3
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:2101m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1463289,20 +1462989,9 @@
     {
       "name": "ADP Research",
       "ok": true,
-      "new": 2,
-      "fetched": 10,
-      "eligible": 5,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 5,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463319,19 +1463008,8 @@
       "name": "Workday Newsroom",
       "ok": true,
       "new": 0,
-      "fetched": 5,
-      "eligible": 0,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 4,
-        "excluded": 1
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463349,20 +1463027,9 @@
     {
       "name": "Microsoft WorkLab",
       "ok": true,
-      "new": 2,
-      "fetched": 285,
-      "eligible": 23,
-      "prefiltered": 262,
-      "prefilter_dropped": {
-        "time": 168,
-        "missing_date": 4,
-        "path": 10,
-        "keyword": 80,
-        "excluded": 0
-      },
-      "skipped_seen": 9,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:2101m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1463380,20 +1463047,9 @@
     {
       "name": "Lightcast Research",
       "ok": true,
-      "new": 2,
-      "fetched": 1596,
-      "eligible": 23,
-      "prefiltered": 1573,
-      "prefilter_dropped": {
-        "time": 164,
-        "missing_date": 0,
-        "path": 1381,
-        "keyword": 28,
-        "excluded": 0
-      },
-      "skipped_seen": 4,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:2101m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 48.0,
@@ -1463605,19 +1463261,8 @@
       "name": "Visier Blog",
       "ok": true,
       "new": 0,
-      "fetched": 484,
-      "eligible": 2,
-      "prefiltered": 482,
-      "prefilter_dropped": {
-        "time": 479,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1463743,20 +1463388,9 @@
     {
       "name": "人人都是产品经理",
       "ok": true,
-      "new": 5,
-      "fetched": 15,
-      "eligible": 11,
-      "prefiltered": 4,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 4,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1463801,20 +1463435,9 @@
     {
       "name": "InfoQ 中文",
       "ok": true,
-      "new": 5,
-      "fetched": 20,
-      "eligible": 6,
-      "prefiltered": 14,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 14,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1463843,20 +1463466,9 @@
     {
       "name": "量子位",
       "ok": true,
-      "new": 2,
-      "fetched": 10,
-      "eligible": 2,
-      "prefiltered": 8,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 8,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1463870,18 +1463482,18 @@
     {
       "name": "InfoQ（AI/数据工程）",
       "ok": true,
-      "new": 7,
+      "new": 4,
       "fetched": 15,
-      "eligible": 9,
-      "prefiltered": 6,
+      "eligible": 8,
+      "prefiltered": 7,
       "prefilter_dropped": {
-        "time": 6,
+        "time": 7,
         "missing_date": 0,
         "path": 0,
         "keyword": 0,
         "excluded": 0
       },
-      "skipped_seen": 2,
+      "skipped_seen": 4,
       "limit_reached": false,
       "schedule_reason": "interval_elapsed",
       "control": {
@@ -1463897,20 +1463509,9 @@
     {
       "name": "TechCrunch AI",
       "ok": true,
-      "new": 1,
-      "fetched": 20,
-      "eligible": 1,
-      "prefiltered": 19,
-      "prefilter_dropped": {
-        "time": 3,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 16,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1463924,20 +1463525,9 @@
     {
       "name": "The Verge AI",
       "ok": true,
-      "new": 4,
-      "fetched": 10,
-      "eligible": 5,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 0,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 5,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": true,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "media_low",
         "fetch_interval_hours": 24.0,
@@ -1463951,12 +1463541,12 @@
     {
       "name": "Hacker News（数据关键词）",
       "ok": true,
-      "new": 4,
+      "new": 3,
       "fetched": 13,
-      "eligible": 4,
-      "prefiltered": 9,
+      "eligible": 3,
+      "prefiltered": 10,
       "prefilter_dropped": {
-        "time": 9,
+        "time": 10,
         "missing_date": 0,
         "path": 0,
         "keyword": 0,
@@ -1463978,9 +1463568,9 @@
     {
       "name": "Bluesky 数据社区",
       "ok": true,
-      "new": 2,
-      "fetched": 2,
-      "eligible": 2,
+      "new": 3,
+      "fetched": 3,
+      "eligible": 3,
       "prefiltered": 0,
       "prefilter_dropped": {
         "time": 0,
@@ -1464396,19 +1463986,8 @@
       "name": "美团技术团队",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 3,
-      "prefiltered": 7,
-      "prefilter_dropped": {
-        "time": 7,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 3,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464427,19 +1464006,8 @@
       "name": "Shopify Engineering",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 1,
-      "prefiltered": 19,
-      "prefilter_dropped": {
-        "time": 15,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 3,
-        "excluded": 1
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464458,19 +1464026,8 @@
       "name": "Airbnb Engineering",
       "ok": true,
       "new": 0,
-      "fetched": 10,
-      "eligible": 0,
-      "prefiltered": 10,
-      "prefilter_dropped": {
-        "time": 10,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464489,19 +1464046,8 @@
       "name": "Spotify Engineering",
       "ok": true,
       "new": 0,
-      "fetched": 5,
-      "eligible": 0,
-      "prefiltered": 5,
-      "prefilter_dropped": {
-        "time": 5,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464519,20 +1464065,9 @@
     {
       "name": "Grab Engineering",
       "ok": true,
-      "new": 1,
-      "fetched": 10,
-      "eligible": 3,
-      "prefiltered": 7,
-      "prefilter_dropped": {
-        "time": 7,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 2,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464550,20 +1464085,9 @@
     {
       "name": "Booking.com Data Science",
       "ok": true,
-      "new": 1,
-      "fetched": 10,
-      "eligible": 2,
-      "prefiltered": 8,
-      "prefilter_dropped": {
-        "time": 8,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 1,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "new": 0,
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464582,19 +1464106,8 @@
       "name": "Zalando Engineering",
       "ok": true,
       "new": 0,
-      "fetched": 20,
-      "eligible": 0,
-      "prefiltered": 20,
-      "prefilter_dropped": {
-        "time": 20,
-        "missing_date": 0,
-        "path": 0,
-        "keyword": 0,
-        "excluded": 0
-      },
-      "skipped_seen": 0,
-      "limit_reached": false,
-      "schedule_reason": "interval_elapsed",
+      "skipped": true,
+      "skip_reason": "frequency_gate:661m_remaining",
       "control": {
         "tier": "low_precision",
         "fetch_interval_hours": 24.0,
@@ -1464611,83 +1464124,68 @@
     }
   ],
   "structured_content": {
-    "run_id": "github-53103170703-1",
-    "attempted": 10,
-    "ready": 10,
-    "figures": 40,
-    "tables": 3,
-    "media_cached": 11,
-    "media_link_only": 29,
-    "candidate_duplicates": 74,
-    "candidate_quality_rejected": 41,
+    "run_id": "github-53190634892-1",
+    "attempted": 5,
+    "ready": 5,
+    "figures": 19,
+    "tables": 4,
+    "media_cached": 10,
+    "media_link_only": 9,
+    "candidate_duplicates": 39,
+    "candidate_quality_rejected": 27,
     "strategies": {
-      "semantic_container": 8,
-      "rss_document_fallback": 2
+      "semantic_container": 4,
+      "rss_document_fallback": 1
     },
     "quality_statuses": {
-      "pass": 10
+      "pass": 5
     },
     "content_modes": {
-      "translated": 6,
-      "original": 4
+      "translated": 5
     },
     "fallbacks": {},
     "by_source": {
+      "AWS Big Data Blog": {
+        "attempted": 1,
+        "ready": 1,
+        "figures": 6,
+        "tables": 2,
+        "media_cached": 6
+      },
+      "Netflix Technology Blog": {
+        "attempted": 1,
+        "ready": 1,
+        "figures": 9,
+        "tables": 0,
+        "media_cached": 0
+      },
       "Databricks Blog": {
         "attempted": 3,
         "ready": 3,
         "figures": 4,
         "tables": 2,
         "media_cached": 4
-      },
-      "Indeed Hiring Lab": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 7,
-        "tables": 0,
-        "media_cached": 0
-      },
-      "人人都是产品经理": {
-        "attempted": 2,
-        "ready": 2,
-        "figures": 24,
-        "tables": 1,
-        "media_cached": 5
-      },
-      "InfoQ 中文": {
-        "attempted": 1,
-        "ready": 1,
-        "figures": 2,
-        "tables": 0,
-        "media_cached": 2
-      },
-      "InfoQ（AI/数据工程）": {
-        "attempted": 3,
-        "ready": 3,
-        "figures": 3,
-        "tables": 0,
-        "media_cached": 0
       }
     },
     "catalog": {
-      "events": 1094,
-      "structured": 1037,
-      "renderable": 1036,
-      "current_pass": 1030,
+      "events": 1090,
+      "structured": 1033,
+      "renderable": 1032,
+      "current_pass": 1026,
       "parser_debt": 7,
-      "display_trimmed": 3,
+      "display_trimmed": 4,
       "display_suspect": 0,
       "embedded_ui_trimmed": 0,
       "embedded_ui_blocks": 0,
       "modes": {
-        "translated": 703,
-        "original": 333,
+        "translated": 704,
+        "original": 328,
         "ai_fallback": 27,
         "editorial_excerpt": 18,
         "missing": 13
       },
       "processor_versions": {
-        "original-first-v7": 1071,
+        "original-first-v7": 1067,
         "missing": 23
       }
     },
@@ -1464702,25 +1464200,25 @@
     },
     "backfill": {
       "foreign_limit": 6,
-      "eligible": 107,
+      "eligible": 105,
       "attempted": 12,
-      "ready": 2,
+      "ready": 4,
       "original": 0,
-      "translated": 2,
-      "deferred_foreign": 10,
-      "deferred_budget": 10,
+      "translated": 4,
+      "deferred_foreign": 8,
+      "deferred_budget": 8,
       "stored_original_retries": 12,
       "parser_debt_eligible": 0,
       "skipped": 0,
       "failed": 0,
-      "planned": 2
+      "planned": 4
     },
     "media_eviction": {
       "evicted_events": 0,
       "evicted_files": 0,
       "evicted_bytes": 0,
-      "total_bytes_before": 155641883,
-      "total_bytes_after": 155641883
+      "total_bytes_before": 154338705,
+      "total_bytes_after": 154338705
     },
     "media_refresh": {
       "policy_version": "source-cdn-v2",
@@ -1464733,7 +1464231,7 @@
     },
     "article_ui_cleanup": {
       "policy_version": "article-chrome-v3",
-      "scanned": 1086,
+      "scanned": 1089,
       "cleaned_events": 0,
       "removed_blocks": 0
     }

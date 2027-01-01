@@ -2,6 +2,7 @@ import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
@@ -68,20 +69,22 @@ class WeeklyScheduleNoteTests(unittest.TestCase):
 
 class SourceHealthTests(unittest.TestCase):
     def test_source_rows_name_the_fetch_failure_and_last_success(self):
-        self.assertEqual(
-            build_site.source_health_text({
-                "fails": 6, "error": "HTTP Error 429: Too Many Requests",
-                "last_ok": "2026-12-09T02:39:11+08:00",
-            }),
-            "抓取被限流 · 上次成功 12-09",
-        )
-        self.assertEqual(
-            build_site.source_health_text({
-                "fails": 121, "error": "HTTP Error 404: Not Found",
-                "last_ok": "2026-10-20T06:28:30+08:00",
-            }),
-            "抓取地址返回 404 · 上次成功 10-20",
-        )
+        limited = {
+            "fails": 6, "error": "HTTP Error 429: Too Many Requests",
+            "last_ok": "2026-12-09T02:39:11+08:00",
+        }
+        missing = {
+            "fails": 121, "error": "HTTP Error 404: Not Found",
+            "last_ok": "2026-10-20T06:28:30+08:00",
+        }
+        for utc, limited_date, missing_date in (
+            ("2026-12-31T15:59:59+00:00", "12-09", "10-20"),
+            ("2026-12-31T16:00:00+00:00", "2026-12-09", "2026-10-20"),
+        ):
+            with self.subTest(utc=utc), patch.object(build_site, "datetime", wraps=datetime) as clock:
+                clock.now.side_effect = datetime.fromisoformat(utc).astimezone
+                self.assertEqual(build_site.source_health_text(limited), f"抓取被限流 · 上次成功 {limited_date}")
+                self.assertEqual(build_site.source_health_text(missing), f"抓取地址返回 404 · 上次成功 {missing_date}")
 
 
 if __name__ == "__main__":

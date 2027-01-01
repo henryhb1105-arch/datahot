@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -269,12 +270,18 @@ class HomeHeaderTests(unittest.TestCase):
                 {"source": "X 线索·@JasonSCui"},
             ],
         }
-        card = build_site.render_card(item)
-        self.assertIn('data-editorial="true"', card)
-        self.assertIn('class="heatnum is-featured"', card)
-        self.assertIn("编辑精选 59", card)
-        self.assertIn("09-04 收录 · 原文 03-10", card)
-        self.assertIn("X 线索·@JasonSCui", card)
+        for utc, expected in (
+            ("2026-12-31T15:59:59+00:00", "09-04 收录 · 原文 03-10"),
+            ("2026-12-31T16:00:00+00:00", "2026-09-04 收录 · 原文 2026-03-10"),
+        ):
+            with self.subTest(utc=utc), patch.object(build_site, "datetime", wraps=datetime) as clock:
+                clock.now.side_effect = datetime.fromisoformat(utc).astimezone
+                card = build_site.render_card(item)
+                self.assertIn('data-editorial="true"', card)
+                self.assertIn('class="heatnum is-featured"', card)
+                self.assertIn("编辑精选 59", card)
+                self.assertIn(f'<span class="card-time">{expected}</span>', card)
+                self.assertIn("X 线索·@JasonSCui", card)
 
     def test_home_hot_list_has_one_lead_intro_and_two_secondary_links(self):
         items = []

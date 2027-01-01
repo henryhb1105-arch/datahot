@@ -2,7 +2,9 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'pipeline'))
@@ -47,16 +49,25 @@ class AudioHomeTests(unittest.TestCase):
             self.assertEqual(audio_home.catalog([event], manifest, directory), [])
 
     def test_article_info_matches_detail_page_and_keeps_source_labels(self):
-        event = {"published": "2026-12-04T22:05:00+00:00", "first_seen": "2026-12-06T08:00:00+08:00"}
+        collected = {"first_seen": "2026-12-06T08:00:00+08:00"}
+        event = dict(collected, published="2026-12-04T22:05:00+00:00")
         primary = {"published": "2026-12-01T04:00:00Z", "link": "https://example.org/read?x=1&y=2"}
-        info = audio_home.article_info(event, primary)
-        self.assertEqual(info["displayDate"], "12/05 发布")
-        self.assertEqual(info["dateInfo"], "原文 2026-12-05 06:05")
-        self.assertEqual(info["original"], primary["link"])
-        del event["published"]
-        self.assertEqual(audio_home.article_info(event, primary)["displayDate"], "12/06 收录")
-        event["source_date_label"] = "原始发布日期未核验"
-        self.assertEqual(audio_home.article_info(event, primary)["displayDate"], event["source_date_label"])
+        # The compact label changes at midnight in Beijing, while the full date stays fixed.
+        for utc, published_label, collected_label in (
+            ("2026-12-31T15:59:59+00:00", "12/05 发布", "12/06 收录"),
+            ("2026-12-31T16:00:00+00:00", "2026/12/05 发布", "2026/12/06 收录"),
+        ):
+            with self.subTest(utc=utc), patch("article_time.datetime", wraps=datetime) as clock:
+                clock.now.side_effect = datetime.fromisoformat(utc).astimezone
+                info = audio_home.article_info(event, primary)
+                self.assertEqual(info["displayDate"], published_label)
+                self.assertEqual(info["dateInfo"], "原文 2026-12-05 06:05")
+                self.assertEqual(info["original"], primary["link"])
+                fallback = audio_home.article_info(collected, primary)
+                self.assertEqual(fallback["displayDate"], collected_label)
+                self.assertEqual(fallback["dateInfo"], "收录 2026-12-06 08:00")
+                unverified = dict(collected, source_date_label="原始发布日期未核验")
+                self.assertEqual(audio_home.article_info(unverified, primary)["displayDate"], "原始发布日期未核验")
         for bad in ["javascript:alert(1)", "//host", "https://a:b@host", "https://host:xyz", "http://[", None]:
             self.assertEqual(audio_home.original_url(bad), "")
 
@@ -65,13 +76,16 @@ class AudioHomeTests(unittest.TestCase):
             path = 'audio/2026/12/012345abcdef-0123456789ab.mp3'
             target = Path(directory) / path; target.parent.mkdir(parents=True); target.touch()
             event = {'event_id': '012345abcdef', 'published': '2026-12-01T08:00:00+08:00', 'zh_title': '</script><script>alert(1)</script>', 'items': [{'source': 'S', 'link': 'https://example.org/read?a=1&b=2', 'published': '2026-12-01T08:00:00+08:00'}]}
-            record = audio_home.catalog([event], {'items': {event['event_id']: {'status':'ready','audio_path':path,'duration_seconds':45}}}, directory)[0]
+            manifest = {'items': {event['event_id']: {'status':'ready','audio_path':path,'duration_seconds':45}}}
+            with patch("article_time.datetime", wraps=datetime) as clock:
+                clock.now.side_effect = datetime.fromisoformat("2026-12-31T15:59:59+00:00").astimezone
+                record = audio_home.catalog([event], manifest, directory)[0]
             self.assertEqual(record['modeLabel'], '摘要朗读')
             self.assertEqual(record['dateLabel'], '原文 2026-12-01')
             markup = audio_home.body([record], 'abc')
             self.assertNotIn('</script><script>alert', markup)
             self.assertIn('href="https://example.org/read?a=1&amp;b=2" target="_blank" rel="noopener noreferrer"', markup)
-            self.assertIn('12/01 发布</time><a class="audio-original"', markup)
+            self.assertIn('>12/01 发布</time><a class="audio-original"', markup)
             self.assertIn('<strong>今日精选</strong><span>技术实现</span><span>0:45</span>', markup)
             self.assertEqual(markup.count('id="radio-dial"'), 1)
             self.assertIn('<use href="#radio-dial"/>', markup)

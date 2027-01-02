@@ -1,17 +1,17 @@
 # DataHot 信源侦察（影子模式）
 
-- 生成时间：2027-01-01T07:08:04.131961+00:00
-- 本轮原始发现：22
+- 生成时间：2027-01-02T06:22:27.577988+00:00
+- 本轮原始发现：25
 - 未收录文章候选：45
-- 新信源候选：129
+- 新信源候选：130
 - 已收录链接去重：1
 - 安全边界：候选不会自动进入公共时间轴，ACTIVE 仍需编辑确认。
 
 ## 发现通道
 
 - openai_web_search: skipped · OPENAI_API_KEY 未配置
-- hn_official: ok · 2 条
-- accepted_link_graph: ok · 20 条
+- hn_official: ok · 4 条
+- accepted_link_graph: ok · 21 条
 
 ## 优先检查的新信源
 
@@ -33,7 +33,7 @@
 
 ## 现有信源健康提醒
 
-- **雷锋网** · DEGRADED · 连续失败 16 次
+- **雷锋网** · DEGRADED · 连续失败 18 次
 
 ## 优先检查的文章
 
@@ -47,13 +47,13 @@
 - [WhatsApp's metadata collection undermines end-to-end encryption](https://symbolic.software/blog/2026-12-30-whatsapp) · hn
 - [Nvidia's AI chips use 6–9% of world EUV capacity, up from 1% in 2023](https://epoch.ai/data-insights/nvidia-euv-capacity-share) · hn
 - [Redis confirms breach: 8.4 MB of backups from 26 customer databases taken](https://redis.io/blog/security-incident-redis-development-systems-122026) · hn
-- [ATProto's private data protocol is now in beta](https://atproto.com/blog/the-spaces-public-beta-is-now-live) · hn
 - [Pretraining data can play a large role in misalignment](https://alignment.anthropic.com/2026/pretraining-misalignment) · hn
 - [Zerotier Data Security Incident](https://status.zerotier.com/posts/details/PEAUZTB) · hn
 - [Luxir: Open-source, Full-text, vector and faceted search with analytics engine](https://luxir.org/) · hn
 - [Dither is a programming language for creative coding](https://dither-lang.netlify.app/) · hn
 - [Australia Post hacked, data of 5M customers accessed](https://www.nine.com.au/australia-news/australia-post-hack-cyber-security-incident-5-million-customers-20261208-p61kve.html) · hn
 - [Happy Eyeballs v3 in Firefox](https://datatracker.ietf.org/meeting/125/materials/slides-125-happy-hev3-in-firefox-00) · hn
+- [Weirdstuff Warehouse Reopens](https://weirdstuff.com/) · hn
 - [A Wave of Data Leaks in Japan Comes from a Single Marketing Tool](https://unseen-japan.com/karte-data-leak-japan-banks) · hn
 - [Loading the Dice in SQLite](https://philipotoole.com/loading-the-dice-in-sqlite) · hn
 - [A map of almost 40k places in the US that have been renamed](https://www.beautifulpublicdata.com/places-renamed) · hn
